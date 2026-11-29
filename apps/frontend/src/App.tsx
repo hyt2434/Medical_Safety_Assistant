@@ -280,6 +280,7 @@ function Shell() {
         <Outlet />
         <ProfileReminder />
       </main>
+      <TieuBachLauncher />
       <Footer />
       {notifications && (
         <Modal
@@ -376,6 +377,7 @@ function ScrollTitle() {
   return null;
 }
 export function App() {
+  const { pathname } = useLocation();
   return (
     <>
       <ScrollTitle />
@@ -471,7 +473,7 @@ export function App() {
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>
-      <TieuBachLauncher />
+      {(pathname === "/" || pathname === "/policy") && <TieuBachLauncher />}
     </>
   );
 }

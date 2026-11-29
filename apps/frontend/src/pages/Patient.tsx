@@ -1,3 +1,4 @@
+import { useCareMode, LiveReminders } from "./PersistentCare";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { IntakeWorkspace } from "../IntakeWorkspace";
@@ -131,7 +132,7 @@ export function Medications() {
             icon={<DesignAsset name="pill" />}
             title="Hiểu từng thuốc"
           />
-          <p>Mở chi tiết để xem nguồn, lịch và trạng thái xác nhận.</p>
+          <p>Chọn thuốc để xem chi tiết.</p>
           <div className="illustration-panel">
             <DesignAsset name="clinic" />
           </div>
@@ -233,7 +234,7 @@ export function Medications() {
   );
 }
 
-export function Reminders() {
+function DemoReminders() {
   const { state, update } = useDemo();
   const [selected, setSelected] = useState(today());
   const [symptom, setSymptom] = useState(false);
@@ -592,7 +593,7 @@ export function Profile() {
               <CardHeading
                 icon={<Stethoscope />}
                 title="Thông tin cần lưu ý"
-                detail="Thông tin hỗ trợ trình bày hồ sơ, không dùng để tự chẩn đoán"
+
               />
               <Field label="Dị ứng hoặc phản ứng từng gặp *">
                 <textarea
@@ -635,7 +636,7 @@ export function Profile() {
               <CardHeading
                 icon={<Stethoscope />}
                 title="Quan hệ chăm sóc"
-                detail="Tách khỏi role của tài khoản"
+
               />
               {state.careRelationships.filter(
                 (item) =>
@@ -665,7 +666,7 @@ export function Profile() {
                     })}
                 </ul>
               ) : (
-                <p>Chưa có quan hệ chăm sóc trong phiên này.</p>
+                <p>Chưa có chuyên gia hỗ trợ.</p>
               )}
             </Card>
           </div>
@@ -673,7 +674,7 @@ export function Profile() {
             <Card>
               <CardHeading
                 icon={<SlidersHorizontal />}
-                title="Hiển thị dễ nhìn hơn"
+                title="Hiển thị"
               />
               <Field label="Cỡ chữ">
                 <select
@@ -731,4 +732,11 @@ export function Profile() {
 
 export function Chat() {
   return <IntakeWorkspace initialMode="chat" />;
+}
+
+export function Reminders() {
+  const {authStatus} = useDemo();
+  const mode = useCareMode(authStatus);
+  if (mode === "loading") return <p role="status">Đang tải…</p>;
+  return mode === "live" ? <LiveReminders /> : <DemoReminders />;
 }

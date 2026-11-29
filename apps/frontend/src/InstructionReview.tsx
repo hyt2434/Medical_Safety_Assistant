@@ -13,16 +13,19 @@ export function InstructionReview({ medicine, onChange }: { medicine: Medicine; 
         from: medicine.instruction, to, action, at: new Date().toISOString(), ruleVersion: INSTRUCTION_RULE_VERSION,
       }] });
   }
+  const showSuggestion = Boolean(suggestion) && dismissed !== medicine.instruction;
+  const unitNote = missingUnit && <small className="instruction-unit-note" id={`instruction-unit-${medicine.id}`}>
+    Chưa rõ đơn vị ở liều sáng/trưa/chiều/tối. Đối chiếu toa gốc; không tự thêm viên, gói hoặc ml.
+  </small>;
   return <div className="medicine-spelling instruction-review">
-    {missingUnit && <p className="medicine-missing" id={`instruction-unit-${medicine.id}`}>
-      Chưa rõ đơn vị ở liều sáng/trưa/chiều/tối. Hãy đối chiếu toa gốc; không tự thêm viên, gói hoặc ml.
-    </p>}
-    {suggestion && dismissed !== medicine.instruction && <div className="spelling-suggestions" aria-label="Gợi ý chỉnh cách dùng">
+    {!showSuggestion && unitNote}
+    {showSuggestion && <div className="spelling-suggestions" aria-label="Gợi ý chỉnh cách dùng">
       <strong>Gợi ý chỉnh cách dùng</strong>
       <p className="instruction-suggestion">{suggestion}</p>
-      <small>Sửa lỗi chữ thông dụng và cách trình bày. Đối chiếu lại với toa trước khi áp dụng.</small>
+      <small>Sửa lỗi chữ và cách trình bày. Đối chiếu lại với toa trước khi áp dụng.</small>
+      {unitNote}
       <div className="actions">
-        <button type="button" className="button secondary" onClick={() => change(suggestion, "apply")}>Áp dụng cách trình bày</button>
+        <button type="button" className="button secondary" onClick={() => { if (suggestion) change(suggestion, "apply"); }}>Áp dụng cách trình bày</button>
         <button type="button" className="text-link" onClick={() => setDismissed(medicine.instruction)}>Giữ nguyên cách dùng</button>
       </div>
     </div>}

@@ -54,6 +54,11 @@ def confidence_from_segments(segments) -> float | None:
     return round(min(1.0, max(0.0, math.exp(weighted / total))), 4)
 
 
+def _is_gpu_runtime_error(error: Exception) -> bool:
+    text = str(error).lower()
+    return any(key in text for key in ("cublas", "cudnn", "cuda"))
+
+
 class WhisperASR:
     """faster-whisper chạy local. Import và nạp model lười (lần gọi đầu tiên)."""
 
@@ -85,6 +90,13 @@ class WhisperASR:
             raise VoiceInputError("ASR_UNAVAILABLE", "chưa cài faster-whisper (pip install faster-whisper)") from e
         return decode_audio(io.BytesIO(audio), sampling_rate=SAMPLE_RATE)
 
+    def _run(self, samples, language: str) -> list:
+        segments, _ = self._get_model().transcribe(
+            samples, language=whisper_language(language), vad_filter=True,
+            beam_size=5, condition_on_previous_text=False,
+        )
+        return [s for s in segments if s.text.strip()]  # generator lười: lỗi GPU nổ ở đây
+
     def transcribe(self, audio: bytes, language: str) -> ASRResult:
         try:
             samples = self._decode(audio)
@@ -104,11 +116,16 @@ class WhisperASR:
             raise VoiceInputError("NO_SPEECH_DETECTED", "không có tiếng nói")
 
         try:
-            segments, _ = self._get_model().transcribe(
-                samples, language=whisper_language(language), vad_filter=True,
-                beam_size=5, condition_on_previous_text=False,
-            )
-            segs = [s for s in segments if s.text.strip()]
+            try:
+                segs = self._run(samples, language)
+            except RuntimeError as error:
+                # device="auto" chọn CUDA khi có GPU NVIDIA, nhưng Windows thường thiếu
+                # cuBLAS/cuDNN; lỗi chỉ lộ ra khi encoder chạy. Chuyển hẳn sang CPU.
+                if self.device == "cpu" or not _is_gpu_runtime_error(error):
+                    raise
+                logger.warning("Whisper GPU không dùng được (%s); chuyển sang CPU", str(error)[:120])
+                self.device, self.compute_type, self._model = "cpu", "int8", None
+                segs = self._run(samples, language)
         except VoiceInputError:
             raise
         except Exception as error:

@@ -133,13 +133,15 @@ export function NavigationTrail() {
       {canBack && (
         <button
           className="trail-back"
+          type="button"
+          aria-label="Quay lại"
+          title="Quay lại"
           onClick={() => {
             if (Number(window.history.state?.idx) > 0) navigate(-1);
             else navigate(parent);
           }}
         >
-          <ArrowLeft size={17} />
-          <span>Quay lại</span>
+          <ArrowLeft size={18} aria-hidden="true" />
         </button>
       )}
       <nav aria-label="Vị trí hiện tại">
