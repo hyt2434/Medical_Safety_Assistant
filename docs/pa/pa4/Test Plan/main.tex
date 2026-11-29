@@ -12,8 +12,8 @@
 \newcommand{\DocumentAuthors}{Cao Hoàng Long, Hoàng Yến Trang, Lỗ Chí Thành}
 \newcommand{\DocumentTitle}{Test Plan}
 \newcommand{\DocumentIdentifier}{PA4-Group02-TP}
-\newcommand{\DocumentVersion}{1.0}
-\newcommand{\DocumentDate}{28 November 2026}
+\newcommand{\DocumentVersion}{1.1}
+\newcommand{\DocumentDate}{29 November 2026}
 \newcommand{\ConfidentialityText}{Confidential}
 
 % -------------------- Fonts and layout (same as PA3 documents) --------------------
@@ -58,7 +58,8 @@
 
 % -------- PA4 update marking: text added or changed in PA4 is blue --------
 \definecolor{pafourblue}{RGB}{0,82,204}
-\newcommand{\upd}[1]{{\color{pafourblue}#1}}
+\newcommand{\upd}[1]{{\ifvmode\leavevmode\fi\color{pafourblue}#1}}
+\pdfstringdefDisableCommands{\def\upd#1{#1}}
 \newenvironment{updated}{\par\color{pafourblue}}{\par}
 \newcommand{\frontmattertitle}[1]{\begin{center}{\normalfont\bfseries\fontsize{16}{20}\selectfont #1\par}\end{center}}
 
@@ -109,6 +110,7 @@
   \hline
   \textbf{Date} & \textbf{Version} & \textbf{Description} & \textbf{Author}\\ \hline
   \upd{28 Nov 2026} & \upd{1.0} & \upd{New document in PA4: system test plan for the release produced in this iteration. Test cases and results are kept in the instructor's workbooks PA4-Group02-Test-Cases.xlsx and PA4-Group02-Test-Report.xlsx.} & \upd{Group 02}\\ \hline
+  \upd{29 Nov 2026} & \upd{1.1} & \upd{Environmental needs split into Hardware Requirements, Software in the Test Environment and Productivity and Support Tools; People and Roles detailed; acceptance criterion aligned with the assignment; test-case coverage and end-to-end evidence stated.} & \upd{Group 02}\\ \hline
 \end{tabularx}
 
 \medskip
@@ -150,13 +152,17 @@ Web client & React/TypeScript single-page application (\texttt{apps/frontend}), 
 Application server & FastAPI REST API (\texttt{apps/backend}) with routes for authentication, administration, intake/OCR, reference data, HCP review (Module 4) and reminders (Module 5).\\ \hline
 Domain modules & \texttt{src/module1\_intake} (manual, voice, OCR, chatbot), \texttt{module2\_medications}, \texttt{module3\_interactions}, \texttt{module4\_hcp}, \texttt{module5\_reminders}, \texttt{shared} (auth, database repositories).\\ \hline
 Database & PostgreSQL 18 schemas \texttt{identity}, \texttt{msa}, \texttt{msa\_ref} created by migrations 001--005 with row-level security and domain guards.\\ \hline
-Release under test & Branch \texttt{dev} at commit \texttt{de32207c} (PR \#86), tagged as release \texttt{v0.4.0} on \texttt{main}.\\ \hline
+Release under test & \upd{Release \texttt{v0.4.0}: tag on \texttt{main} at commit \texttt{5d2b37eb} (PR \#90, 29 Nov 2026), which contains Modules 4/5 (PR \#86), the final patient UI and the live acceptance suites (PR \#89).}\\ \hline
 \end{longtable}
 
 % =====================================================================
 \section{Features to Be Tested}
 Each feature corresponds to one use case. At least five functional test cases are written for every use case
 (main flow, invalid input, boundary values, permission/role checks, and error or recovery flows).
+\upd{The test-case workbook PA4-Group02-Test-Cases.xlsx contains \textbf{114 test cases} for all twenty use cases
+(five to seven per use case, including UC-12 and UC-19, which are not implemented). In this iteration 72 cases
+were executed and passed, and 42 are recorded as \emph{Not run}; the reason for each Not-run case (missing
+reference data, prototype-only screen, opt-in model, or pending manual check) is written in its Remark column.}
 \begin{longtable}{|L{1.35cm}|L{5.4cm}|L{4.1cm}|L{4.2cm}|}
 \hline \textbf{ID} & \textbf{Feature (use case)} & \textbf{Implementation level} & \textbf{Execution in PA4}\\ \hline \endhead
 UC-01 & Sign In & Server + UI & Executed (automated)\\ \hline
@@ -207,7 +213,30 @@ use-case specifications.
   \item \textbf{Manual exploratory tests} for cases without automation (recorded as \emph{Not run} until executed).
   \item An AI coding assistant was used to help draft test cases from the use-case specifications; every result
         recorded as Pass is backed by an executed automated test named in the test-case workbook.
+  \item \upd{\textbf{Live acceptance tests} against the running application (no mocked responses):
+        pytest suites in \texttt{tests/acceptance} call the real REST API, and Playwright suites in
+        \texttt{apps/frontend/tests-live} drive two browser sessions (patient and HCP). They are started with
+        \texttt{scripts/run-acceptance.ps1}.}
 \end{itemize}
+
+\subsection{\upd{End-to-end evidence for the main flows}}
+\begin{updated}
+API and integration tests are supporting evidence; the following tests show that the main flows run
+through the whole system (browser UI \textrightarrow{} REST API \textrightarrow{} PostgreSQL) without stubs:
+\begin{itemize}
+  \item \textbf{UC-01 Sign In:} \texttt{tests-live/auth.spec.ts} (valid sign-in, wrong password, locked account,
+        route guard, sign-out) and \texttt{tests/acceptance/test\_auth.py}.
+  \item \textbf{UC-02 / UC-03 Enter, confirm and check medication:} \texttt{tests-live/care-flow.spec.ts},
+        test ``manual intake \textrightarrow{} confirm \textrightarrow{} assessment'', which confirms two products and
+        shows a Major interaction from the reference data; \texttt{tests/acceptance/test\_intake\_assessment.py}.
+  \item \textbf{UC-04 -- UC-08 HCP review and reminders:} \texttt{care-flow.spec.ts} continues the same session:
+        the patient creates a schedule, sends it for review, the HCP approves it, the patient activates and toggles
+        the reminder; \texttt{tests/acceptance/test\_reminders\_hcp.py} and \texttt{tests/integration/test\_module4\_5\_api.py}
+        check the same flow on the API and database.
+\end{itemize}
+Tests that replace API responses with stubs (for example some cases in \texttt{apps/frontend/tests}) are used
+only for alternative and error flows that are hard to trigger on a live server.
+\end{updated}
 
 \subsection{Regression}
 The full automated suite is executed before every merge to \texttt{dev}; results are compared with the
@@ -218,7 +247,7 @@ previous baseline (27 Nov 2026) to detect regressions.
 \begin{itemize}
   \item A test case \textbf{passes} when the actual result matches the expected result in every step.
   \item A test case \textbf{fails} when any step deviates; a defect is recorded in the Bug report.
-  \item The release is \textbf{accepted} when the main flows of at least two main use-case groups pass,
+  \item The release is \textbf{accepted} when \upd{the main flows of at least two main use cases} pass,
         no executed test case of severity High is failing, and all open defects are documented with a plan.
 \end{itemize}
 
@@ -233,22 +262,54 @@ automated test scripts in \texttt{tests/} and \texttt{apps/frontend/tests/}; exe
 
 % =====================================================================
 \section{Environmental Needs}
-\begin{longtable}{|L{3.6cm}|L{11.9cm}|}
-\hline \textbf{Component} & \textbf{Specification}\\ \hline \endhead
-Client devices & Windows 11 laptop; desktop browser (Chromium/Microsoft Edge, Firefox); mobile viewport 375\,px.\\ \hline
-Server & Python 3.14, FastAPI/Uvicorn, Node.js for the frontend build and OCR helper.\\ \hline
-Database & PostgreSQL 18; separate marked test database for destructive integration tests.\\ \hline
-Optional services & Ollama with a local Qwen model (chatbot), faster-whisper (voice), Tesseract (OCR).\\ \hline
-Test data & Synthetic patient accounts and synthetic medication records only; no real patient data.\\ \hline
-Tools & pytest, Playwright, Git/GitHub (pull requests, releases).\\ \hline
+\begin{updated}
+All system tests run on one Windows test machine that hosts the server, the database and the browsers
+(a single-machine deployment of the nodes described in Section 5 of the SAD). Mobile clients are simulated
+with a 375\,px browser viewport.
+\end{updated}
+
+\subsection{\upd{Hardware Requirements}}
+\begin{longtable}{|L{3.6cm}|L{5.9cm}|L{6.0cm}|}
+\hline \upd{\textbf{Item}} & \upd{\textbf{Minimum}} & \upd{\textbf{Test machine used}}\\ \hline \endhead
+\upd{CPU} & \upd{4 cores, x64} & \upd{Intel Core i5-13500H, 12 cores / 16 threads}\\ \hline
+\upd{Memory (RAM)} & \upd{8 GB (16 GB when the local Qwen model is enabled)} & \upd{16 GB}\\ \hline
+\upd{Free disk space} & \upd{10 GB (source, dependencies, database, reference data, browser binaries); about 10 GB more for optional AI models} & \upd{215 GB SSD, 77 GB free}\\ \hline
+\upd{Display} & \upd{1280\,$\times$\,720} & \upd{Laptop display, 1920\,$\times$\,1080}\\ \hline
+\upd{Network} & \upd{Local loopback; Internet only for installing dependencies} & \upd{Wi-Fi}\\ \hline
+\upd{Device model} & \upd{--} & \upd{GIGABYTE G5 KF5 laptop}\\ \hline
 \end{longtable}
 
-\section{Responsibilities}
-\begin{longtable}{|L{3.8cm}|L{11.7cm}|}
-\hline \textbf{Member} & \textbf{Responsibility}\\ \hline \endhead
-Hoàng Yến Trang & Test lead; Modules 4 and 5, User Management (UC-01, UC-15, UC-20) and OCR intake; test plan and report.\\ \hline
-Cao Hoàng Long & Modules 2 and 3 and the database; safety checks (UC-03) and reference data (UC-14); provides reference datasets.\\ \hline
-Lỗ Chí Thành & Voice and manual input (UC-02), reminders review (UC-06--UC-09).\\ \hline
+\subsection{\upd{Software in the Test Environment}}
+\begin{longtable}{|L{3.6cm}|L{4.6cm}|L{7.3cm}|}
+\hline \upd{\textbf{Component}} & \upd{\textbf{Version}} & \upd{\textbf{Purpose}}\\ \hline \endhead
+\upd{Operating system} & \upd{Windows 11 Home 10.0.26300 (x64)} & \upd{Host for all nodes.}\\ \hline
+\upd{Python} & \upd{3.14.0} & \upd{Runtime of the application server and domain modules.}\\ \hline
+\upd{FastAPI / Uvicorn} & \upd{0.136.3 / 0.48.0} & \upd{REST API framework and ASGI server.}\\ \hline
+\upd{Node.js / npm} & \upd{24.18.0 / 11.16.0} & \upd{Frontend build and OCR helper.}\\ \hline
+\upd{React / TypeScript / Vite} & \upd{19 / 5.7 / 6.0} & \upd{Web client (production build).}\\ \hline
+\upd{Database} & \upd{PostgreSQL 17.6} & \upd{Application database (schemas \texttt{identity}, \texttt{msa}, \texttt{msa\_ref}) and a separate marked test database.}\\ \hline
+\upd{Browsers} & \upd{Chromium (Playwright build 1234); Microsoft Edge 158; Google Chrome 158} & \upd{Automated UI tests (Chromium) and manual checks (Edge, Chrome) at 1280\,px and 375\,px.}\\ \hline
+\upd{Optional services} & \upd{Ollama + Qwen (chatbot), faster-whisper (voice), Tesseract (OCR)} & \upd{Model-dependent cases; opt-in, see Section 4.}\\ \hline
+\upd{Test data} & \upd{Synthetic accounts and medication records} & \upd{No real patient data is used.}\\ \hline
+\end{longtable}
+
+\subsection{\upd{Productivity and Support Tools}}
+\begin{longtable}{|L{4.2cm}|L{11.3cm}|}
+\hline \upd{\textbf{Tool}} & \upd{\textbf{Purpose}}\\ \hline \endhead
+\upd{pytest 9 (+ pytest-html)} & \upd{Runs unit, integration and live API acceptance tests; produces HTML/JUnit reports.}\\ \hline
+\upd{Playwright 1.64} & \upd{Runs end-to-end UI tests in Chromium at desktop and mobile widths; takes screenshots.}\\ \hline
+\upd{Microsoft Excel (instructor templates v1.1)} & \upd{Test-case management (PA4-Group02-Test-Cases.xlsx) and test reporting, including the Bug report sheet (PA4-Group02-Test-Report.xlsx).}\\ \hline
+\upd{GitHub (repository, pull requests, releases)} & \upd{Version control, code review of every fix, defect follow-up in pull requests, and publishing the release under test.}\\ \hline
+\upd{Visual Studio Code} & \upd{Editing test scripts and inspecting logs.}\\ \hline
+\upd{psql / pgAdmin} & \upd{Preparing the test database and checking stored records after a test.}\\ \hline
+\end{longtable}
+
+\section{\upd{People and Roles}}
+\begin{longtable}{|L{3.4cm}|L{3.4cm}|L{8.7cm}|}
+\hline \textbf{Member} & \upd{\textbf{Test role}} & \textbf{Responsibility}\\ \hline \endhead
+Hoàng Yến Trang & \upd{Test lead, test executor} & Modules 4 and 5, User Management (UC-01, UC-15, UC-20) and OCR intake; test plan and report. \upd{Runs the automated and live acceptance suites, records Actual Result, Status and Tested Date in the test-case workbook, and maintains the Bug report.}\\ \hline
+Cao Hoàng Long & \upd{Environment and data owner, test executor} & Modules 2 and 3 and the database; safety checks (UC-03) and reference data (UC-14); provides reference datasets. \upd{Prepares and resets the test database, runs migrations, and executes the UC-03 and UC-14 cases.}\\ \hline
+Lỗ Chí Thành & \upd{Test executor, reviewer} & Voice and manual input (UC-02), reminders review (UC-06--UC-09). \upd{Executes manual (Not-run) cases for UC-02 and UC-06--UC-09 and reviews recorded results before submission.}\\ \hline
 \end{longtable}
 
 \section{Schedule}
@@ -257,7 +318,7 @@ Lỗ Chí Thành & Voice and manual input (UC-02), reminders review (UC-06--UC-0
 27 Nov 2026 & Baseline run on \texttt{dev}; defects B001--B004 recorded & Trang\\ \hline
 27--28 Nov 2026 & Modules 4/5 implemented; code reviews and fixes (B008--B013) & Trang\\ \hline
 28 Nov 2026 & Full system run, test-case execution, report & Trang\\ \hline
-29 Nov 2026 & Release v0.4.0 and PA4 submission & Group 02\\ \hline
+\upd{29 Nov 2026} & \upd{Final patient UI merged (PR \#89); release v0.4.0 tagged on \texttt{main} (PR \#90, commit \texttt{5d2b37eb}); acceptance run on the release; PA4 submission} & \upd{Group 02}\\ \hline
 Next iteration & Manual execution of Not-run cases; fixes for B005--B007, B014 & Group 02\\ \hline
 \end{longtable}
 

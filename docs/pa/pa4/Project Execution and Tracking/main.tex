@@ -15,7 +15,7 @@
 \emergencystretch=3em
 \pagestyle{fancy}\fancyhf{}
 \fancyhead[L]{\fontsize{12}{14}\selectfont MEDICATION SAFETY ASSISTANT\\Project Execution and Tracking (PA4-Group02-Execution)}
-\fancyhead[R]{\small Version 3.0\\28 November 2026}
+\fancyhead[R]{\small Version 3.1\\29 November 2026}
 \fancyfoot[L]{\small University of Science, VNU-HCM -- Course Project}
 \fancyfoot[R]{\small Page \thepage\ of \pageref{LastPage}}
 \renewcommand{\headrulewidth}{.4pt}\renewcommand{\footrulewidth}{.4pt}
@@ -46,15 +46,15 @@
 \vfill
 Cao Hoàng Long, Hoàng Yến Trang, Lỗ Chí Thành\par
 University of Science, VNU-HCM\par
-PA3: 02--14 November 2026; \upd{PA4: 16--28 November 2026}\par
+PA3: 02--14 November 2026; \upd{PA4: 16--29 November 2026}\par
 \vspace{5mm}
 \begin{minipage}{.87\linewidth}\centering
-Execution, collaboration, delivery and verification evidence. \upd{Part A (blue) records the PA4 iteration, checked on 28 November 2026. Part B keeps the PA3 record unchanged so progress across iterations stays traceable.}
+Execution, collaboration, delivery and verification evidence. \upd{Part A (blue) records the PA4 iteration, checked on 29 November 2026. Part B keeps the PA3 record unchanged so progress across iterations stays traceable.}
 \end{minipage}
 \end{center}
 
 
-\reportpage{\upd{Part A -- PA4 iteration (16--28 November 2026)}}
+\reportpage{\upd{Part A -- PA4 iteration (16--29 November 2026)}}
 \color{pafourblue}
 \textbf{A1. Execution summary.} The PA4 goal was a working release with at least two main use-case groups and system testing. All feature branches were integrated into \texttt{dev} and \texttt{main}; Modules 4 and 5 were implemented and merged; a full system test run was executed on 28 November.
 
@@ -65,9 +65,9 @@ Module 4 and Module 5 & Implemented on a feature branch and merged by \pr{86} on
 Intake, chatbot, database & Long integrated voice/manual input, RAG chatbot, OCR/RBAC and the complete system schema (commits 19--23 November).\\
 System testing & Backend/unit tests: 644 passed, 8 failed and 85 errors.
 UI tests: 43 passed and 1 skipped. The Module 4/5 PostgreSQL
-flow passed. Of 114 functional test cases, 68 passed and
-46 were not run. See A5 for detailed results.\\
-Release & Release v0.4.0 prepared from \texttt{main} for PA4 submission.\\\bottomrule
+flow passed. Of 114 functional test cases, 72 passed and
+42 were not run (29 Nov update). On the release, live acceptance tests ran in a real browser and against the running API: 15/15 UI and 96 API tests passed; 12 API tests were blocked by missing reference data (B001). See A5 for detailed results.\\
+Release & Release \texttt{v0.4.0} published on 29 November: tag on \texttt{main} at \commitref{5d2b37eb} (\pr{90}), after the final patient UI and the live acceptance suites were merged into \texttt{dev} by \pr{89}.\\\bottomrule
 \end{tabularx}
 
 \reportpage{\upd{A2. Task allocation and status (PA4 board, issues \#72--\#77)}}
@@ -94,7 +94,8 @@ Release & Release v0.4.0 prepared from \texttt{main} for PA4 submission.\\\botto
 24 Nov & Trang & \pr{78}: \texttt{dev} merged into \texttt{main}.\\
 27 Nov & Trang & Repository cleanup; unified DB setup and intake chat UI; \pr{79}, \pr{81}, \pr{82}, \pr{83}, \pr{84} merged -- all branches integrated, conflicts in Module 1 resolved in favour of the restructured version.\\
 27--28 Nov & Trang & Module 4/5 implementation in goals G1--G11 on a feature branch, merged by \pr{86}.\\
-28 Nov & Trang & Full system test run, test cases and report, SAD v2.0, final UI design.\\\bottomrule
+28 Nov & Trang & Full system test run, test cases and report, SAD v2.0, final UI design.\\
+29 Nov & Trang & Live acceptance suites and simplified patient intake UI merged (\pr{89}); \texttt{dev} merged into \texttt{main} (\pr{90}); release \texttt{v0.4.0} tagged at \commitref{5d2b37eb}; acceptance run on the release; Test Plan v1.1, Working Software guide and test workbooks updated.\\\bottomrule
 \end{tabularx}}
 
 \reportpage{\upd{A4. Collaboration and quality control -- review cycle}}
@@ -119,13 +120,16 @@ Backend + unit (pytest) & 644 pass / 8 fail / 85 error & 558 / 8 / 85\\
 Integration (pytest, opt-in suites skipped) & 2 pass / 33 error / 73 skip & 2 / 33 / 71\\
 Module 4/5 flow on real PostgreSQL & 2 pass & --\\
 End-to-end UI (Playwright) & 43 pass / 1 skip & 34 / 1\\
-Functional test cases (UC-01--UC-20) & 114 written: 68 pass, 46 not run & --\\\bottomrule
+Functional test cases (UC-01--UC-20) & 114 written: 72 pass, 42 not run (29 Nov) & 68 / 46 on 28 Nov\\
+Live API acceptance on release v0.4.0 (29 Nov) & 96 pass / 12 fail / 23 skip & --\\
+Live UI acceptance on v0.4.0 (29 Nov) & 15 pass & --\\\bottomrule
 \end{tabularx}
 
 \textbf{Interpretation.} More tests passed than in the previous run,
 but full regression verification remains incomplete.
 Remaining failures and errors are attributed to missing
-local reference data (B001) in the Test Report. The 46
+local reference data (B001) in the Test Report; the 12 live
+acceptance failures on the release have the same cause. The 42
 unexecuted functional cases are listed with reasons in the
 test-case workbook. Open defects: B001--B003, B005--B007 and
 B014; fixed during PA4: B004 and B008--B013.
@@ -136,7 +140,7 @@ B014; fixed during PA4: B004 and B008--B013.
 \textbf{Work} & \textbf{Owner} & \textbf{Approach}\\\midrule
 Migration 006 for standalone schedule proposals (B005--B007) & Trang, Long & Relax \texttt{one\_schedule\_root} for proposals; re-run the Module 4/5 DB test.\\
 Reference data package for testers (B001) & Long & Share \texttt{data/DDInter} and \texttt{data/reference}; re-run Module 2/3 suites.\\
-Manual execution of the 46 not-run cases & All & Record actual results in the test-case workbook.\\
+Manual execution of the 42 not-run cases & All & Record actual results in the test-case workbook.\\
 Server APIs for UC-12--UC-18, UC-20 (B014) & Long, Thanh & Use the existing tables of migration 003.\\
 Review of Modules 4/5 by the issue owners & Thanh & Close \#72/\#73 after review and manual tests.\\\bottomrule
 \end{tabularx}
