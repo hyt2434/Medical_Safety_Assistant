@@ -25,7 +25,7 @@ ENVIRONMENT = [
     ('Frontend', 'Node.js 24.18 + Vite production build (apps/frontend), React 19'),
     ('Browsers', 'Chromium (Playwright build 1234, desktop 1280px and mobile 375px viewports); Google Chrome 158 for live acceptance runs; manual checks on Microsoft Edge 158'),
     ('Hardware', 'GIGABYTE G5 KF5 laptop, Intel Core i5-13500H (12 cores / 16 threads), 16 GB RAM'),
-    ('Source version', 'Release v0.4.0: tag on main @ 5d2b37eb (PR #90, 29 Nov 2026). The 28 Nov baseline ran on dev @ de32207c (PR #86).'),
+    ('Source version', 'Release v0.4.0: tag on main @ 629f60a0 (PR #90, 29 Nov 2026). The 28 Nov baseline ran on dev @ 12c6e576 (PR #86).'),
 ]
 
 SUITES = [
