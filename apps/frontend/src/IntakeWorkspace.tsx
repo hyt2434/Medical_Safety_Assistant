@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { FileImage, Mic, PencilLine, Upload, ImagePlus, Camera, ArrowRight, FileCheck2, ShieldAlert, X } from "lucide-react";
+import { FileImage, PencilLine, Upload, ImagePlus, Camera, ArrowRight, FileCheck2, ShieldAlert, X, Mic, Square } from "lucide-react";
 import { api, ApiError } from "./api";
 import type { CatalogProduct, IntakeDetails, IntakeEntry, IntakeReview, MedicationFields, VoicePreview } from "./api";
 import { useDemo } from "./state";
 import { Badge, Card, CardHeading, EmptyState, Notice, PageHeading, Stepper } from "./components";
 import { IntakeChat } from "./IntakeChat";
-import { CoreOcrReview, ProductPicker } from "./CoreOcrReview";
+import { VoiceActivity } from "./VoiceActivity";
+import { CoreOcrReview, ProductPicker, missingFields } from "./CoreOcrReview";
 import { RegionPicker } from "./OcrReview";
 import type { ImageRegion } from "./OcrReview";
 
@@ -54,6 +55,8 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
   const fileInput = useRef<HTMLInputElement>(null), cameraInput = useRef<HTMLInputElement>(null);
   const [params] = useSearchParams();
   const requested = params.get("mode");
+  const [showVoice, setShowVoice] = useState(requested === "voice");
+  useEffect(() => { if (!chatPage && requested === "voice") navigate("/chat?mode=voice", { replace: true }); }, [chatPage, requested, navigate]);
   const [mode, setMode] = useState<Mode>(["manual", "chat", "voice", "image"].includes(requested || "") ? requested as Mode : initialMode);
   const [details, setDetails] = useState<IntakeDetails | null>(null);
   const [voice, setVoice] = useState<VoicePreview | null>(null);
@@ -65,14 +68,17 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
   const [strength, setStrength] = useState(""), [form, setForm] = useState(""), [dose, setDose] = useState(""), [timing, setTiming] = useState("");
   const [message, setMessage] = useState("");
   const [audio, setAudio] = useState<File | null>(null), [recording, setRecording] = useState(false);
+  const [recordedAudio, setRecordedAudio] = useState(false);
   const [image, setImage] = useState<File | null>(null), [imageUrl, setImageUrl] = useState("");
   const [region, setRegion] = useState<ImageRegion | null>(null);
   const [ocrFeedback, setOcrFeedback] = useState("");
+  const [confirmNewPrescription, setConfirmNewPrescription] = useState(false);
   const lock = useRef(false), alive = useRef(true), current = useRef<IntakeReview | null>(null);
   const capturePending = useRef(false), requestKeys = useRef(new Map<string, string>());
   const recorder = useRef<MediaRecorder | null>(null), stream = useRef<MediaStream | null>(null), timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const pointer = "msa-intake-workflow:" + account;
   const terminal = ["COMPLETED", "CANCELLED", "FAILED"].includes(details?.review.state || "");
+  const missingList = (details?.review.entries || []).flatMap((entry, index) => missingFields(entry.medication).length ? [index + 1] : []);
   const fail = (reason: unknown) => reason instanceof ApiError && reason.status === 403
     ? "Không có quyền truy cập hoặc tài khoản chưa được liên kết Core. Liên hệ người quản trị để cấp liên kết."
     : reason instanceof Error ? reason.message : "Yêu cầu chưa hoàn tất. Hãy thử lại.";
@@ -147,6 +153,20 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
   useEffect(() => () => { if (imageUrl) URL.revokeObjectURL(imageUrl); }, [imageUrl]);
 
   async function accept(result: IntakeReview) { remember(result); await sync(result.workflow_id); }
+  async function startNewPrescription() {
+    // Load the new workspace before switching: a failed request keeps the old draft visible.
+    const review = await api<IntakeReview>("/api/v1/intake/workflows", post({}));
+    const fresh = await api<IntakeDetails>(`/api/v1/intake/workflows/${review.workflow_id}/details`);
+    if (!alive.current) return;
+    remember(fresh.review); setDetails(fresh); setDirty(new Set());
+    setVoice(null); setVoiceText(""); setAudio(null); setRecordedAudio(false);
+    setImage(null); setImageUrl(""); setRegion(null); setOcrFeedback("");
+    setSelected(null); setStrength(""); setForm(""); setDose(""); setTiming(""); setMessage("");
+    if (fileInput.current) fileInput.current.value = "";
+    if (cameraInput.current) cameraInput.current.value = "";
+    setConfirmNewPrescription(false); navigate("/intake");
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
   function loadImage(file?: File) {
     if (!file || busy || capable !== true || terminal) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 10 * 1024 * 1024) {
@@ -180,7 +200,7 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
       capture.onerror = () => { if (alive.current) setError("Không thu được âm thanh. Bản nháp hiện tại được giữ nguyên; hãy thử lại hoặc tải WAV lên."); };
       capture.onstop = () => {
         clearTimeout(timer.current); device.getTracks().forEach(track => track.stop());
-        if (alive.current) { setRecording(false); setAudio(new File(chunks, "thu-am.webm", { type: capture.mimeType })); }
+        if (alive.current) { setRecording(false); setAudio(new File(chunks, "thu-am.webm", { type: capture.mimeType })); setRecordedAudio(true); }
       };
       capture.start(); setRecording(true); setError(""); timer.current = setTimeout(() => capture.state !== "inactive" && capture.stop(), 29000);
     } catch {
@@ -188,25 +208,63 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
       if (alive.current) setError("Microphone chưa được cấp quyền hoặc không khả dụng. Bản nháp được giữ nguyên; hãy tải WAV hoặc thử thu lại.");
     } finally { capturePending.current = false; }
   }
+  const voicePanel = <div className="chat-voice-panel"><div className="voice-heading"><div><h2>Nói với Tiểu Bạch</h2><p role="status">{recording ? "Đang thu âm… Bấm dừng khi nói xong." : "Thu tối đa 30 giây · Xem lại trước khi gửi"}</p></div><button className="icon-button" aria-label="Đóng thu âm" disabled={recording || Boolean(voice?.draft)} onClick={() => setShowVoice(false)}><X size={18} /></button></div><div className="voice-toolbar">
+          <button className={`button secondary${recording ? " voice-recording" : ""}`} type="button" disabled={busy || capable !== true || terminal} onClick={() => recording ? recorder.current?.stop() : void startRecording()}>{recording ? <Square size={16} /> : <Mic size={18} />}{recording ? "Dừng thu âm" : "Thu âm"}</button>
+          <label className="button secondary voice-upload"><Upload size={17} /><span>Tải âm thanh</span><input aria-label="Tải âm thanh" type="file" accept="audio/*,.wav" disabled={busy || recording || capable !== true || terminal} onChange={event => { setAudio(event.target.files?.[0] || null); setRecordedAudio(false); }} /></label>
+          <button className="button" disabled={capable !== true || terminal || busy || !audio || recording || dirty.size > 0} onClick={() => void run(async () => {
+            if (!audio) return;
+            if (audio.size > 15 * 1024 * 1024) throw new Error("Âm thanh không được lớn hơn 15 MB.");
+            const value = await ensureWorkflow();
+            const payload = await audioPayload(audio, /\.wav$/i.test(audio.name));
+            const preview = await api<VoicePreview>("/api/v1/intake/voice", post({ workflow_id: value.workflow_id, revision: value.revision, audio_payload: payload, language: "vi-VN" }));
+            if (preview.error_code) throw new Error(`Chưa nhận dạng được (${preview.error_code}). Hãy thử lại; bản nháp hiện tại được giữ nguyên.`);
+            await sync(value.workflow_id);
+          })}>Chuyển thành văn bản</button>
+        </div>{recording && <VoiceActivity stream={stream.current} />}{audio && !recording && <p className="voice-filename" role="status">{recordedAudio ? "Đã thu âm · Sẵn sàng chuyển thành văn bản" : `Đã chọn âm thanh: ${audio.name}`}</p>}{voice?.draft && <section aria-label="Xem và sửa transcript" className="voice-review">
+      <h2>Xem lại lời nói</h2><details><summary>Nội dung nghe được</summary><p data-testid="raw-transcript">{voice.draft.raw_transcript}</p></details>
+      <label className="field">Bản chép lời để gửi<textarea aria-label="Bản chép lời để gửi" value={voiceText} disabled={busy} onChange={event => setVoiceText(event.target.value)} maxLength={12000} /></label>
+      <div className="voice-review-actions"><button className="button" disabled={busy || !voiceText.trim()} onClick={() => void run(async () => {
+        if (!voice?.draft || !current.current) return;
+        const draftId = voice.draft.draft_id;
+        if (voiceText !== voice.draft.text) {
+          const edited = await api<VoicePreview>("/api/v1/intake/voice/edit", post({ workflow_id: current.current.workflow_id, revision: current.current.revision, draft_id: draftId, text: voiceText }));
+          current.current = { ...current.current, revision: edited.revision };
+        }
+        await accept(await api<IntakeReview>("/api/v1/intake/voice/submit", post({ workflow_id: current.current.workflow_id, revision: current.current.revision, draft_id: draftId, explicit_confirmation: true })));
+      })}>Xác nhận và gửi</button>
+      <button className="button secondary" disabled={busy} onClick={() => void run(async () => {
+        if (!voice?.draft || !current.current) return;
+        await api<VoicePreview>("/api/v1/intake/voice/discard", post({ workflow_id: current.current.workflow_id, revision: current.current.revision, draft_id: voice.draft.draft_id }));
+        await sync(current.current.workflow_id);
+      })}>Bỏ bản chép lời này</button></div>
+    </section>}</div>;
   // All mutations are sent with the latest server revision; source adapters do not route text locally.
   return <div className="intake-workspace" aria-busy={busy}>
-    <PageHeading title={chatPage ? "Trò chuyện cùng Tiểu Bạch" : stage === "verify" ? "Xác nhận thông tin thuốc" : stage === "results" ? "Kết quả kiểm tra" : "Nhập toa thuốc"} />
+    <PageHeading title={chatPage ? "Trò chuyện cùng Tiểu Bạch" : stage === "verify" ? "Xác nhận thông tin thuốc" : stage === "results" ? "Kết quả kiểm tra" : "Nhập toa thuốc"}
+      action={!chatPage && <button className="button secondary" disabled={busy || recording || capable !== true} onClick={() => setConfirmNewPrescription(true)}><FileImage size={18} />Nhập toa mới</button>} />
+    {!chatPage && confirmNewPrescription && <Notice title="Bắt đầu toa mới?">
+      <p>Danh sách thuốc sẽ được làm trống để nhập toa khác. Các chỉnh sửa chưa lưu sẽ bị bỏ. Toa đã lưu vẫn được giữ trong hệ thống.</p>
+      <div className="button-row"><button className="button" disabled={busy || recording} onClick={() => void run(startNewPrescription)}>Bắt đầu toa mới</button><button className="button secondary" disabled={busy} onClick={() => setConfirmNewPrescription(false)}>Giữ toa hiện tại</button></div>
+    </Notice>}
     {!chatPage && <Stepper step={stage === "intake" ? 1 : stage === "verify" ? 2 : 3} />}
-    {capable === false && <Notice tone="warning">Chưa có quyền nhập thuốc hoặc liên kết hồ sơ Core. Không thể lưu bản nháp; hãy liên hệ người quản trị.</Notice>}
+    {capable === false && <Notice tone="warning">Chưa thể lưu toa thuốc. Vui lòng liên hệ hỗ trợ để kiểm tra tài khoản.</Notice>}
     {error && <Notice tone="warning"><p role="alert">{error}</p><button className="button secondary" disabled={busy || !current.current} onClick={() => void run(async () => { if (current.current) await sync(current.current.workflow_id); })}>Tải lại bản đã lưu</button></Notice>}
-    {busy && <p role="status">Đang xử lý… Vui lòng chờ, không cần gửi lại.</p>}
-    {stage === "verify" && <Notice tone="warning" title="Lưu ý trước khi xác nhận">Đối chiếu thuốc với toa gốc. Nếu bạn sửa thông tin, hãy lưu lại trước khi xác nhận.</Notice>}
+    {busy && <p role="status">Đang xử lý…</p>}
+    {!chatPage && voice?.draft && <Notice>Bạn có bản chép lời chưa gửi. <Link to="/chat?mode=voice">Mở trong Tiểu Bạch</Link></Notice>}
     {stage === "results" && details && <section className="result-banner">
-      <span className="result-icon"><ShieldAlert size={35} /></span><div><Badge tone="warning">{details.assessment && !error ? "KẾT QUẢ ĐỐI CHIẾU" : "CHƯA CÓ ĐÁNH GIÁ"}</Badge>
-        <h2>{details.assessment && !error ? "Xem kết quả và phạm vi đánh giá" : "Thuốc chưa được đánh giá"}</h2><p>Xác nhận toa chỉ xác nhận thông tin đã nhập. Không suy ra thuốc an toàn từ việc chưa thấy cảnh báo.</p></div>
+      <span className="result-icon"><ShieldAlert size={35} /></span><div><Badge tone={details.assessment && !error ? "warning" : "info"}>{details.assessment && !error ? "KẾT QUẢ ĐỐI CHIẾU" : "CHƯA CÓ ĐÁNH GIÁ"}</Badge>
+        <h2>{details.assessment && !error ? "Kết quả kiểm tra thuốc" : "Thuốc chưa được đánh giá"}</h2>
+        <p>{details.assessment && !error ? "Xem chi tiết từng cảnh báo bên dưới." : details.review.state === "COMPLETED" ? "Bấm “Nhận diện và đánh giá tương tác” để bắt đầu kiểm tra." : "Bạn cần xác nhận danh sách thuốc trước khi kiểm tra."}</p></div>
     </section>}
     {chatPage && <IntakeChat messages={details?.messages || []} value={message} onChange={setMessage} onSend={sendMessage}
-      disabled={busy || capable !== true || terminal || dirty.size > 0 || Boolean(voice?.draft)} />}
-    {!chatPage && stage === "intake" && <nav className="input-mode-tabs" aria-label="Cách nhập thuốc">{([["image", FileImage, "Ảnh toa thuốc"], ["voice", Mic, "Giọng nói"], ["manual", PencilLine, "Nhập bằng tay"]] as const).map(([value, Icon, text]) =>
+      voiceOpen={showVoice || Boolean(voice?.draft)} voicePanel={voicePanel}
+      onToggleVoice={() => setShowVoice(!showVoice)} voiceToggleDisabled={recording || Boolean(voice?.draft)}
+      disabled={recording || busy || capable !== true || terminal || dirty.size > 0 || Boolean(voice?.draft)} />}
+    {!chatPage && stage === "intake" && <nav className="input-mode-tabs" aria-label="Cách nhập thuốc">{([["image", FileImage, "Ảnh toa thuốc"], ["manual", PencilLine, "Nhập bằng tay"]] as const).map(([value, Icon, text]) =>
       <button type="button" className={mode === value ? "active" : ""} aria-pressed={mode === value} key={value} disabled={busy || recording} onClick={() => setMode(value)}><Icon size={20} />{text}</button>)}</nav>}
     <div className={!chatPage && stage === "intake" ? "intake-grid" : "stack"}>
-    {!chatPage && stage === "intake" && <div className="stack"><Card className="source-card">
-      <CardHeading icon={mode === "voice" ? <Mic /> : mode === "manual" ? <PencilLine /> : <FileImage />} title={mode === "voice" ? "Nói thông tin thuốc" : mode === "manual" ? "Nhập từ toa gốc" : "Toa thuốc của bạn"} detail="Đối chiếu thông tin với toa gốc trước khi xác nhận" />
+    {!chatPage && stage === "intake" && <div className={`stack${mode === "image" && imageUrl ? " intake-source-sticky" : mode === "manual" ? " intake-manual-sticky" : ""}`}><Card className="source-card">
+      <CardHeading icon={mode === "manual" ? <PencilLine /> : <FileImage />} title={mode === "manual" ? "Nhập từ toa gốc" : "Toa thuốc của bạn"} />
       <fieldset disabled={busy || capable !== true || terminal} className="intake-fieldset">
         {mode === "manual" && <form onSubmit={event => { event.preventDefault(); if (selected) void run(async () => {
           const value = await ensureWorkflow(); await accept(await api<IntakeReview>("/api/v1/intake/manual", post({ workflow_id: value.workflow_id,
@@ -225,20 +283,6 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
           if (alive.current) setMessage("");
         }); }}><h2>Nhắn với Tiểu Bạch</h2><label className="field">Tin nhắn<textarea aria-label="Tin nhắn" value={message} maxLength={12000} onChange={event => setMessage(event.target.value)} placeholder="Nhập thuốc đang dùng hoặc câu hỏi về thuốc…" /></label>
           <button className="button" disabled={!message.trim() || dirty.size > 0 || Boolean(voice?.draft)}>Gửi tin nhắn</button></form>}
-        {mode === "voice" && <div className="stack"><h2>Giọng nói qua Whisper</h2><p>Âm thanh tối đa 30 giây. Audio không lưu lâu dài; bản chép lời và bản sửa được lưu để đối chiếu.</p>
-          <button className="button secondary" type="button" onClick={() => recording ? recorder.current?.stop() : void startRecording()}>{recording ? "Dừng thu âm" : "Thu âm"}</button>
-          <label className="field">Tải âm thanh<input type="file" accept="audio/*,.wav" disabled={recording} onChange={event => setAudio(event.target.files?.[0] || null)} /></label>
-          {audio && <span>{audio.name}</span>}
-          <button className="button" disabled={!audio || recording || dirty.size > 0} onClick={() => void run(async () => {
-            if (!audio) return;
-            if (audio.size > 15 * 1024 * 1024) throw new Error("Âm thanh không được lớn hơn 15 MB.");
-            const value = await ensureWorkflow();
-            const payload = await audioPayload(audio, /\.wav$/i.test(audio.name));
-            const preview = await api<VoicePreview>("/api/v1/intake/voice", post({ workflow_id: value.workflow_id, revision: value.revision, audio_payload: payload, language: "vi-VN" }));
-            if (preview.error_code) throw new Error(`Chưa nhận dạng được (${preview.error_code}). Hãy thử lại; bản nháp hiện tại được giữ nguyên.`);
-            await sync(value.workflow_id);
-          })}>Chuyển thành văn bản</button>
-        </div>}
         {mode === "image" && <div className="stack">
           <input ref={fileInput} className="sr-only" aria-label="Chọn ảnh toa thuốc" type="file" accept="image/jpeg,image/png,image/webp" onChange={event => loadImage(event.target.files?.[0])} />
           <input ref={cameraInput} className="sr-only" aria-label="Chụp ảnh toa thuốc" type="file" capture="environment" accept="image/*" onChange={event => loadImage(event.target.files?.[0])} />
@@ -247,7 +291,10 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
           </button>}
           {imageUrl && <><div className="prescription-preview"><img src={imageUrl} alt={image?.name || "Toa thuốc đã chọn"} />
             <button className="icon-button" aria-label="Bỏ ảnh đã chọn" onClick={() => { setImage(null); setImageUrl(""); setRegion(null); }}><X size={17} /></button></div>
-            <RegionPicker image={imageUrl} value={region} onChange={setRegion} disabled={busy} /></>}
+            </>}
+          <div className="stack prescription-tools">
+          {!!details?.review.entries.length && <small>Ảnh tiếp theo sẽ thêm thuốc vào toa hiện tại. Đổi toa khác? Chọn “Nhập toa mới” ở đầu trang.</small>}
+          {imageUrl && <RegionPicker image={imageUrl} value={region} onChange={setRegion} disabled={busy} />}
           {image && <small>{image.name}</small>}
           <div className="prescription-image-choices"><button className="button secondary grow" onClick={() => cameraInput.current?.click()}><Camera size={18} /> Chụp toa</button><button className="button secondary grow" onClick={() => fileInput.current?.click()}><ImagePlus size={18} /> Chọn ảnh</button></div>
           <button className="button full-width prescription-read" disabled={!image || dirty.size > 0 || Boolean(voice?.draft)} onClick={() => void run(async () => {
@@ -262,34 +309,16 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
             if (!result.ocr.medication_entries.length) throw new Error(guidance || (output?.ocr?.text?.trim()
               ? "Đã đọc được chữ nhưng chưa tách được danh sách thuốc. Hãy chọn vùng gồm tên thuốc và cách dùng, hoặc nhập tay."
               : "Chưa đọc được chữ từ ảnh. Hãy chọn ảnh rõ hơn, đủ sáng hoặc nhập tay."));
-            setOcrFeedback(`Đã tạo bản nháp ${result.ocr.medication_entries.length} thuốc. ${guidance || "Hãy đối chiếu đủ số thuốc, tên, hàm lượng và cách dùng với ảnh gốc."}`);
-          })}>Đọc thông tin từ ảnh</button></div>}
+            setOcrFeedback(`Ảnh vừa đọc thêm ${result.ocr.medication_entries.length} thuốc.${guidance ? " " + guidance : ""}`);
+          })}>Đọc thông tin từ ảnh</button></div></div>}
       </fieldset>
     </Card>
-      <Notice>Kết quả đọc ảnh và giọng nói có thể sai hoặc thiếu. Hãy kiểm tra tên thuốc, hàm lượng và cách dùng.</Notice>
+      {mode === "image" && <Notice>Ảnh có thể đọc sai. Kiểm tra lại với toa gốc.</Notice>}
     </div>}
     <div className="stack">
-    {ocrFeedback && <Notice tone="warning" title="Kiểm tra kết quả đọc ảnh"><p role="status">{ocrFeedback}</p></Notice>}
-    {voice?.draft && <Card><section aria-label="Xem và sửa transcript" className="stack">
-      <h2>Xem và sửa bản chép lời</h2><p>Whisper nghe được: <span data-testid="raw-transcript">{voice.draft.raw_transcript}</span></p>
-      <label className="field">Bản chép lời để gửi<textarea aria-label="Bản chép lời để gửi" value={voiceText} disabled={busy} onChange={event => setVoiceText(event.target.value)} maxLength={12000} /></label>
-      <button className="button" disabled={busy || !voiceText.trim()} onClick={() => void run(async () => {
-        if (!voice?.draft || !current.current) return;
-        const draftId = voice.draft.draft_id;
-        if (voiceText !== voice.draft.text) {
-          const edited = await api<VoicePreview>("/api/v1/intake/voice/edit", post({ workflow_id: current.current.workflow_id, revision: current.current.revision, draft_id: draftId, text: voiceText }));
-          current.current = { ...current.current, revision: edited.revision };
-        }
-        await accept(await api<IntakeReview>("/api/v1/intake/voice/submit", post({ workflow_id: current.current.workflow_id, revision: current.current.revision, draft_id: draftId, explicit_confirmation: true })));
-      })}>Đã xem transcript — gửi vào chatbot</button>
-      <button className="button secondary" disabled={busy} onClick={() => void run(async () => {
-        if (!voice?.draft || !current.current) return;
-        await api<VoicePreview>("/api/v1/intake/voice/discard", post({ workflow_id: current.current.workflow_id, revision: current.current.revision, draft_id: voice.draft.draft_id }));
-        await sync(current.current.workflow_id);
-      })}>Bỏ bản chép lời này</button>
-    </section></Card>}
+    {ocrFeedback && !details?.review.entries.length && <Notice tone="warning" title="Kiểm tra kết quả đọc ảnh"><p role="status">{ocrFeedback}</p></Notice>}
     {details && <>
-      <CoreOcrReview review={details.review} sources={details.entry_sources} assessment={error ? null : details.assessment} busy={busy}
+      <CoreOcrReview review={details.review} ocrNote={ocrFeedback} sources={details.entry_sources} assessment={error ? null : details.assessment} busy={busy}
         stage={chatPage ? "chat" : stage}
         hasDirty={dirty.size > 0} onDirty={setDirtyEntry}
         onSave={(entry: IntakeEntry, medication: MedicationFields, product: CatalogProduct | null) => run(async () => {
@@ -310,7 +339,7 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
           if (alive.current) navigate("/intake");
         })} />
       <div className="button-row">
-        {!terminal && <button className="button secondary" disabled={busy || Boolean(voice?.draft)} onClick={() => void run(async () => {
+        {!terminal && <button className="text-button cancel-request" disabled={busy || Boolean(voice?.draft)} onClick={() => void run(async () => {
           const value = current.current!; await accept(await api<IntakeReview>("/api/v1/intake/messages", post({ workflow_id: value.workflow_id, revision: value.revision, text: "hủy yêu cầu" })));
         })}>Hủy yêu cầu hiện tại</button>}
         {terminal && <button className="button secondary" disabled={busy} onClick={() => void run(async () => {
@@ -319,10 +348,16 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
         })}>Cuộc hội thoại mới</button>}
       </div>
     </>}
-    {!details && !chatPage && <Card className="intake-form"><CardHeading icon={<PencilLine />} title="Thông tin thuốc" detail="0 thuốc · Chưa xác nhận" action={<Badge tone="warning">Bản nháp</Badge>} />
-      <EmptyState title={stage === "intake" ? "Chưa có thuốc được nhập" : "Chưa có toa để xem"} description="Chọn ảnh toa thuốc hoặc nhập thông tin bằng tay để bắt đầu." />
+    {!details && !chatPage && <Card className="intake-form"><CardHeading icon={<PencilLine />} title="Thông tin thuốc"  />
+      <EmptyState title={stage === "intake" ? "Chưa có thuốc" : "Chưa có toa để xem"} description="Tải ảnh hoặc nhập toa bằng tay." />
       {stage !== "intake" && <Link className="button" to="/intake">Nhập toa thuốc</Link>}
     </Card>}
+    {details && stage === "intake" && details.review.state !== "COMPLETED" && <p className="next-step" role="status"><strong>Bước tiếp theo:</strong> {
+      voice?.draft ? "Gửi hoặc bỏ bản chép lời giọng nói trong Tiểu Bạch trước khi tiếp tục."
+      : dirty.size > 0 ? "Bạn còn thay đổi chưa lưu. Bấm “Lưu thay đổi thuốc …” ở thuốc vừa sửa."
+      : !details.review.entries.length ? (mode === "manual" ? "Tìm và chọn thuốc trong danh mục, điền thông tin rồi bấm “Lưu thuốc vào bản nháp”." : "Chọn ảnh toa rồi bấm “Đọc thông tin từ ảnh”.")
+      : missingList.length ? `Còn ${missingList.length} thuốc cần bổ sung (thuốc ${missingList.join(", ")}). Điền ô có viền vàng ở thuốc đang mở rồi bấm “Lưu thay đổi thuốc …”. Không rõ thì hỏi Tiểu Bạch, đừng tự đoán.`
+      : `Đã đủ thông tin bắt buộc cho ${details.review.entries.length} thuốc. Nếu toa còn thuốc khác, hãy thêm tiếp; khi đủ, bấm “Tiếp tục xác nhận”.`}</p>}
     {details && stage === "intake" && <div className="actions"><button className="button" disabled={busy || dirty.size > 0 || !details.review.entries.length || Boolean(voice?.draft)} onClick={() => navigate(details.review.state === "COMPLETED" ? "/results" : "/verify")}><FileCheck2 size={18} />{details.review.state === "COMPLETED" ? "Xem kết quả" : "Tiếp tục xác nhận"}<ArrowRight size={18} /></button></div>}
     {stage !== "intake" && !chatPage && <Link className="text-link" to="/intake">Quay lại toa thuốc</Link>}
     </div></div>

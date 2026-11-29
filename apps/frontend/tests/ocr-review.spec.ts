@@ -1,6 +1,27 @@
 import { test, expect } from '@playwright/test';
 import { fixture, login } from './intake-fixture';
 
+test('new prescription starts empty and the next OCR does not append to the old draft', async ({ page }) => {
+  const state = await fixture(page); await login(page); await page.goto('/intake');
+  const upload = () => page.getByLabel('Chọn ảnh toa thuốc', { exact: true }).setInputFiles('public/assets/prescription-sample.png');
+  await upload(); await page.getByRole('button', { name: 'Đọc thông tin từ ảnh', exact: true }).click();
+  await expect(page.getByLabel('Tên thuốc #1', { exact: true })).toBeVisible();
+  const oldId = state.review.workflow_id;
+  await page.getByRole('button', { name: 'Nhập toa mới', exact: true }).click();
+  await page.getByRole('button', { name: 'Giữ toa hiện tại', exact: true }).click();
+  await expect(page.getByLabel('Tên thuốc #1', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Nhập toa mới', exact: true }).click();
+  await page.getByRole('button', { name: 'Bắt đầu toa mới', exact: true }).click();
+  await expect(page.getByLabel('Tên thuốc #1', { exact: true })).toHaveCount(0);
+  expect(state.review.workflow_id).not.toBe(oldId);
+  await upload(); await page.getByRole('button', { name: 'Đọc thông tin từ ảnh', exact: true }).click();
+  await expect(page.getByLabel('Tên thuốc #1', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Tên thuốc #2', { exact: true })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByLabel('Tên thuốc #1', { exact: true })).toBeVisible();
+  expect(state.review.entries).toHaveLength(1);
+});
+
 test('OCR explains recognized text with unsupported structure instead of claiming no text', async ({ page }) => {
   const state = await fixture(page);
   await page.route('**/api/v1/intake/workflows/*/ocr', route => route.fulfill({ json: {
@@ -66,7 +87,6 @@ test('crop coordinates reach Core OCR without exposing engine diagnostics (HTTP 
 test('manual catalog preserves second product and build through form edits; double click sends once (HTTP fixtures)',async({page})=>{
   const state=await fixture(page);await login(page);await page.goto('/intake?mode=manual');
   await page.getByLabel('Tìm thuốc trong danh mục',{exact:true}).fill('Lenalimid');
-  await page.getByRole('button',{name:'Tìm sản phẩm',exact:true}).click();
   await expect(page.getByRole('button',{name:/^Chọn Lenalimid/})).toHaveCount(2);
   await expect(page.getByRole('button',{name:'Lưu thuốc vào bản nháp',exact:true})).toHaveCount(0);
   await page.getByRole('button',{name:'Chọn Lenalimid — catalog-2',exact:true}).click();
@@ -84,7 +104,7 @@ test('manual catalog preserves second product and build through form edits; doub
 });
 
 test('Voice retains editable transcript after invalid audio and submits the reviewed text (HTTP fixtures)',async({page})=>{
-  const state=await fixture(page);await login(page);await page.goto('/intake?mode=voice');
+  const state=await fixture(page);await login(page);await page.goto('/chat');await page.getByRole('button',{name:'Nhập bằng giọng nói',exact:true}).click();
   await page.getByLabel('Tải âm thanh',{exact:true}).setInputFiles({name:'fixture.wav',mimeType:'audio/wav',buffer:Buffer.from('HTTP fixture, not real audio')});
   await page.getByRole('button',{name:'Chuyển thành văn bản',exact:true}).click();
   await expect(page.getByTestId('raw-transcript')).toHaveText('Panadone năm trăm miligam');
@@ -93,7 +113,9 @@ test('Voice retains editable transcript after invalid audio and submits the revi
   await page.getByRole('button',{name:'Chuyển thành văn bản',exact:true}).click();
   await expect(page.getByRole('alert')).toContainText('INVALID_AUDIO');
   await expect(page.getByLabel('Bản chép lời để gửi',{exact:true})).toHaveValue('Panadol 500 mg, hai viên');
-  await page.getByRole('button',{name:'Đã xem transcript — gửi vào chatbot',exact:true}).dblclick();
+  await page.getByRole('button',{name:'Xác nhận và gửi',exact:true}).dblclick();
+  await expect(page.getByLabel('Bản chép lời để gửi',{exact:true})).toHaveCount(0);
+  await page.goto('/intake');
   await expect(page.getByLabel('Liều mỗi lần #1',{exact:true})).toHaveValue('hai viên');
   expect(state.calls.filter(c=>c.path.endsWith('/voice/submit'))).toHaveLength(1);
   expect(state.calls.some(c=>c.path.endsWith('/confirm')||c.path.endsWith('/actions'))).toBe(false);
@@ -115,7 +137,7 @@ test('chat renders backend QA and does not create a local medication draft; expi
 
 test('API failures and denied microphone retain input and never display sample safety results (HTTP fixtures)',async({page})=>{
   await page.addInitScript(()=>{Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:()=>Promise.reject(new DOMException('denied','NotAllowedError'))}})});
-  await fixture(page);await login(page);await page.goto('/intake?mode=voice');
+  await fixture(page);await login(page);await page.goto('/chat');await page.getByRole('button',{name:'Nhập bằng giọng nói',exact:true}).click();
   await page.getByRole('button',{name:'Thu âm',exact:true}).click();
   await expect(page.getByRole('alert')).toContainText('Microphone');
   await page.goto('/chat');

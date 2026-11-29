@@ -45,7 +45,11 @@ export async function fixture(page: Page, medication: Partial<MedicationFields> 
     const body=route.request().postDataJSON() || {};
     calls.push({path,body});
     expect(body).not.toHaveProperty('owner'); expect(body).not.toHaveProperty('user_id');
-    if(path.endsWith('/workflows')) return route.fulfill({json:review});
+    if(path.endsWith('/workflows')) {
+      review={...review,workflow_id:`11111111-1111-4111-8111-${String(sequence++).padStart(12,'0')}`,revision:1,state:'COLLECTING',entries:[],missing_blockers:[],qa_results:[],assistant_message:'Hãy nhập thông tin thuốc'};
+      sources={}; assessment=null; voice={workflow_id:review.workflow_id,revision:1,error_code:null,retry_allowed:true,draft:null};
+      return route.fulfill({json:review});
+    }
     expect(body.revision).toBe(review.revision);
     if(!path.endsWith('/revise')) expect(body.workflow_id).toBe(review.workflow_id);
     if(path.endsWith('/manual')) add(body.medication,products.find(p=>p.source_medication_id===body.source_medication_id)!, 'MANUAL');

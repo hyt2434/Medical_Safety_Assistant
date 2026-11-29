@@ -1945,9 +1945,10 @@ tbody tr:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.45rem;
-  padding: 0.5rem 0.75rem;
-  min-height: 40px;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  padding: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
