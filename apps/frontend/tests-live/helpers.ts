@@ -71,9 +71,9 @@ export async function freshIntake(page: Page, mode: "manual" | "chat" | "voice" 
 
 /** Search the catalog, pick the exact product, fill label fields and save to the draft. */
 export async function addProduct(page: Page, brand: string, strength: string, timing = "uống lúc 08:00 và 20:00", dose = "1 viên") {
+  // The catalog searches as the patient types (300 ms debounce); there is no search button.
+  const search = page.waitForResponse((r) => r.url().includes("/api/reference/medications?q=" + encodeURIComponent(brand)));
   await page.getByRole("textbox", { name: "Tìm thuốc trong danh mục", exact: true }).fill(brand);
-  const search = page.waitForResponse((r) => r.url().includes("/api/reference/medications?"));
-  await page.getByRole("button", { name: "Tìm sản phẩm", exact: true }).click();
   const catalog = (await (await search).json()).medications as { brand_name: string; source_medication_id: string; dosage_form: string }[];
   const product = catalog.find((p) => p.brand_name === brand);
   expect(product, `${brand} in catalog`).toBeTruthy();

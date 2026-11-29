@@ -3,6 +3,8 @@
 Cấu hình qua biến môi trường:
   MEDICATION_DATA_DIR   thư mục chứa CSV (mặc định: data/datasets trong repo)
   WHISPER_MODEL_SIZE    tiny | base | small | medium ... (mặc định: small)
+  WHISPER_DEVICE        auto | cpu | cuda (mặc định: auto; tự chuyển CPU nếu thiếu CUDA)
+  WHISPER_COMPUTE_TYPE  int8 | float16 ... (mặc định: int8)
 """
 from __future__ import annotations
 
@@ -56,5 +58,7 @@ def transcribe_voice(audio_payload: bytes | str, language: str = "vi-VN") -> dic
     """
     global _asr
     if _asr is None:
-        _asr = WhisperASR(model_size=os.environ.get("WHISPER_MODEL_SIZE", "small"))
+        _asr = WhisperASR(model_size=os.environ.get("WHISPER_MODEL_SIZE", "small"),
+                          device=os.environ.get("WHISPER_DEVICE", "auto"),
+                          compute_type=os.environ.get("WHISPER_COMPUTE_TYPE", "int8"))
     return _transcribe_voice(audio_payload, language, engine=_asr)

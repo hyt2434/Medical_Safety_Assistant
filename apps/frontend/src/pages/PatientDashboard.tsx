@@ -19,10 +19,11 @@ export function PatientDashboard() {
     </header>
     <div className="patient-home-grid">
       <Card className="patient-today">
-        <CardHeading title="Lịch uống hôm nay" detail={new Date(now).toLocaleDateString("vi-VN", {weekday:"long",day:"2-digit",month:"2-digit",year:"numeric"})} />
+        <CardHeading title="Lịch uống minh họa" detail={new Date(now).toLocaleDateString("vi-VN", {weekday:"long",day:"2-digit",month:"2-digit",year:"numeric"})} />
+        <p className="patient-home-empty">Lịch mẫu, không dùng để uống thuốc. Xem lịch thật tại “Lịch thuốc”.</p>
         <Link className="patient-next-dose" to="/reminders">
           <Clock3 size={24} aria-hidden="true" />
-          <div><span>Lần uống tiếp theo</span><strong>{next ? <time dateTime={`${next.date}T${next.time}`}>{next.time} · {new Date(`${next.date}T${next.time}`).toLocaleDateString("vi-VN", {day:"2-digit",month:"2-digit",year:"numeric"})}</time> : "Chưa có lịch uống sắp tới"}</strong>{next && <p>{next.name}</p>}</div>
+          <div><span>Lần tiếp theo (mẫu)</span><strong>{next ? <time dateTime={`${next.date}T${next.time}`}>{next.time} · {new Date(`${next.date}T${next.time}`).toLocaleDateString("vi-VN", {day:"2-digit",month:"2-digit",year:"numeric"})}</time> : "Chưa có lịch mẫu sắp tới"}</strong>{next && <p>{next.name}</p>}</div>
           <ArrowRight size={18} aria-hidden="true" />
         </Link>
         {doses.length ? <div className="patient-day-progress"><div><span>Đã ghi nhận hôm nay</span><strong>{done}/{doses.length} lần</strong></div><progress value={done} max={doses.length} aria-label="Số lần uống đã ghi nhận" /></div> : <p className="patient-home-empty">Bạn chưa có lịch uống trong hôm nay.</p>}
@@ -31,7 +32,7 @@ export function PatientDashboard() {
       <Card className="patient-home-medicines">
         <CardHeading title="Thuốc của tôi" action={<Badge>{state.medicines.length} thuốc</Badge>} />
         {unverified > 0 && <p className="patient-review-count">{unverified} thuốc cần đối chiếu thông tin</p>}
-        <div className="patient-home-list">{state.medicines.slice(0,3).map(m => <Link to={`/medications/${m.id}`} key={m.id}><div><strong>{m.name} {m.strength}</strong><span>{m.verified ? "Đã xác nhận" : "Cần đối chiếu"}</span></div><ArrowRight size={18} aria-hidden="true" /></Link>)}</div>
+        <div className="patient-home-list">{state.medicines.slice(0,3).map(m => <Link to={`/medications/${m.id}`} key={m.id}><div><strong>{m.name} {m.strength}</strong><span>{m.verified ? "Đã xác nhận mẫu" : "Cần xác nhận"}</span></div><ArrowRight size={18} aria-hidden="true" /></Link>)}</div>
         {!state.medicines.length && <p className="patient-home-empty">Chưa có thuốc trong danh sách.</p>}
         <TextLink to="/medications">Xem danh sách thuốc</TextLink>
       </Card>
