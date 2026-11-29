@@ -2,7 +2,8 @@
 
 Run from repo root:  python docs/pa/pa4/tools/build_test_cases.py
 Status policy: Pass = covered by an automated test that passed in the 28 Nov 2026
-system run (test named in Remark); Not run = not executed yet (reason in Remark).
+system run or the 29 Nov 2026 live acceptance run on release v0.4.0 (test named in
+Remark); Not run = not executed yet (reason in Remark).
 """
 from copy import copy
 from datetime import datetime
@@ -13,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = ROOT / 'test-cases template-v1.1.xlsx'
 OUT = ROOT / 'PA4-Group02-Test-Cases.xlsx'
 DATE = datetime(2026, 11, 28)
+RELEASE_RUN = datetime(2026, 11, 29)  # live acceptance run on v0.4.0 (629f60a0)
 TESTER = 'HYTrang'
 P, N = 'Pass', 'Not run'
 SAME = 'The same as ER'
@@ -27,7 +29,7 @@ UC = [
   ('Sign in with valid patient credentials', '1. Open /login\n2. Enter a valid patient account and password\n3. Click Sign in', '1. Session cookie is created\n2. Patient dashboard opens with patient features only', P, SAME, 'Auto: test_auth::test_login_me_and_logout; workflows.spec "password login, locked account, multi-role context, refresh and logout"'),
   ('Sign in with wrong password', '1. Enter a valid account\n2. Enter a wrong password\n3. Click Sign in', '1. Error message is shown\n2. No session is created', P, SAME, 'Auto: test_auth::test_wrong_password_and_locked_account'),
   ('Sign in with a locked or inactive account', '1. Use an account that is locked/inactive\n2. Enter its correct password', 'Access is denied and no session is created (A2)', P, SAME, 'Auto: test_rbac::test_expiration_and_account_lock'),
-  ('Sign in with blank account name and password', '1. Leave both fields empty\n2. Click Sign in', 'The form blocks submission and shows required-field errors', N, '', 'Manual UI check pending'),
+  ('Sign in with blank account name and password', '1. Leave both fields empty\n2. Click Sign in', 'The form blocks submission and shows required-field errors', P, SAME, 'Live UI check on v0.4.0: no login request sent; both fields show "Please fill out this field". API: test_auth::test_auth06_invalid_login_body_is_422_and_never_echoes_password', RELEASE_RUN),
   ('Repeated failed sign-ins are throttled', '1. Submit wrong passwords repeatedly for one account\n2. Restart the server\n3. Try again', 'Further attempts are rate-limited, also after restart', P, SAME, 'Auto: test_security_audit::test_login_throttle_persists_across_restart'),
   ('Multi-role user selects a context', '1. Sign in with an account holding patient and HCP roles\n2. Switch context to HCP', 'Only the permissions of the selected context are granted; context is stored on the server', P, SAME, 'Auto: test_auth::test_single_and_multi_role_payloads; rbac.spec "server context persists and client storage cannot escalate privileges"'),
   ('Role revoked while signed in', '1. Sign in as HCP\n2. Administrator revokes the HCP role\n3. Open an HCP page', 'Access is denied immediately (A3); no stale protected data is shown', P, SAME, 'Auto: test_rbac::test_live_revocation_invalidates_active_role; rbac.spec "live role revocation and 401 restore route protection"'),
@@ -51,7 +53,7 @@ UC = [
  ]),
  ('UC-04', 'Arrange HCP Review', 'The patient arranges an HCP review for an assessment or a schedule with case-specific consent.', LIVE, [
   ('Create a schedule review case with consent', '1. Open Reminders\n2. Choose "Gửi chuyên gia" on a schedule\n3. Pick an HCP and tick consent\n4. Submit', 'Case is created, access granted to the chosen HCP, status OPEN', P, SAME, 'Auto: reminders.spec; test_module4_5_api (PostgreSQL)'),
-  ('Submit without consent', '1. Choose an HCP\n2. Leave consent unticked\n3. Submit', 'Request is rejected; no HCP receives access (A1)', N, '', 'Manual check pending (server rule: "Explicit patient consent required")'),
+  ('Submit without consent', '1. Choose an HCP\n2. Leave consent unticked\n3. Submit', 'Request is rejected; no HCP receives access (A1)', P, SAME, 'Live: test_reminders_hcp::test_hcp21_case_request_validation[no-consent]; the UI keeps "Gửi ca cho chuyên gia" disabled until consent is ticked', RELEASE_RUN),
   ('Choose an inactive or unknown HCP', '1. Send a case with an HCP id that is not an active provider', 'Request rejected; no access granted (A2/A4)', P, SAME, 'Auto: test_hcp_providers::test_unlinked_or_inactive_requested_provider_is_a_conflict'),
   ('Safety case needs a completed assessment', '1. Send a SAFETY case for a running/failed assessment', 'Request rejected with a clear message', P, SAME, 'Auto: test_reminder_assessment::test_safety_case_rejects_incomplete_or_missing_assessment'),
   ('Patient sees own case status', '1. Open My cases after submitting', 'Case appears with status and latest outcome', P, SAME, 'Auto: hcp-case.spec; test_module4_5_api'),
@@ -85,8 +87,8 @@ UC = [
  ('UC-08', 'Record Dose Status', 'The patient records Taken, Missed or Skipped for a scheduled dose.', LIVE, [
   ('Mark a due dose as Taken', '1. Open Today\n2. Click Taken on a due dose', 'Dose saved as TAKEN with recorded time', P, SAME, 'Auto: reminders.spec "corrects dose"; test_module4_5_api'),
   ('Correct a recorded dose', '1. Mark Taken\n2. Change to Skipped', 'Correction supersedes the earlier record (A1)', P, SAME, 'Auto: test_adherence::test_corrections_replace_original_and_skipped_remains_in_denominator'),
-  ('Future dose cannot be recorded', '1. Try to record a dose scheduled later today', 'Rejected: cannot record a future dose', N, '', 'Manual check pending (server rule: "Cannot record a future dose")'),
-  ('Dose outside the schedule period is rejected', '1. POST a dose time that is not an occurrence of the schedule', 'Rejected; no unsupported record created (A3)', N, '', 'Manual check pending (server rule: "outside the verified schedule effective period")'),
+  ('Future dose cannot be recorded', '1. Try to record a dose scheduled later today', 'Rejected: cannot record a future dose', P, SAME, 'Live: test_reminders_hcp::test_rem22_future_dose_cannot_be_recorded', RELEASE_RUN),
+  ('Dose outside the schedule period is rejected', '1. POST a dose time that is not an occurrence of the schedule', 'Rejected; no unsupported record created (A3)', P, SAME, 'Live: test_reminders_hcp::test_rem_dose_before_schedule_existed_is_rejected', RELEASE_RUN),
   ('Old due dose stays recordable', '1. Leave a morning dose unrecorded\n2. Record it in the evening', 'Dose can still be recorded; due banner not shown', P, SAME, "Auto: reminder-timing.spec 'old due doses stay recordable'"),
   ('Double click records once', '1. Click Taken twice quickly', 'Only one record is stored', N, '', 'Manual check pending (repository returns the existing record)'),
  ]),
@@ -210,9 +212,11 @@ def main():
             style_like(cases.cell(r, c), head_style[c - 1])
         cases.cell(r, 1, f'Function {n:02d}: {name}')
         r += 1
-        for k, (title, steps, er, status, actual, remark) in enumerate(rows, 1):
+        for k, row in enumerate(rows, 1):
+            title, steps, er, status, actual, remark = row[:6]
+            tested = row[6] if len(row) > 6 else DATE
             values = (uid, f'TC{n:02d}-{k:02d}', title, steps, er, actual, status,
-                      TESTER if status == P else '', DATE if status == P else None, remark)
+                      TESTER if status == P else '', tested if status == P else None, remark)
             for c, v in enumerate(values, 1):
                 cell = cases.cell(r, c, v)
                 style_like(cell, body[c - 1])

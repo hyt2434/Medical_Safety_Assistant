@@ -14,17 +14,18 @@ ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = ROOT / 'test-report template-v1.1.xlsx'
 CASES = ROOT / 'PA4-Group02-Test-Cases.xlsx'
 OUT = ROOT / 'PA4-Group02-Test-Report.xlsx'
-DATE = datetime(2026, 11, 28)
+DATE = datetime(2026, 11, 29)
 WRAP = Alignment(wrap_text=True, vertical='top')
 BOLD = Font(bold=True)
 
 ENVIRONMENT = [
     ('Operating system', 'Windows 11 Home 10.0.26300 (x64)'),
     ('Backend', 'Python 3.14, FastAPI/Uvicorn (apps/backend), pytest 9'),
-    ('Database', 'PostgreSQL 18 (local, port 5432); isolated marked test DB msa_core_test_v4m45checks for integration tests'),
-    ('Frontend', 'Node.js + Vite production build (apps/frontend)'),
-    ('Browsers', 'Chromium (Playwright, desktop 1280px and mobile 375px viewports); manual checks planned on Microsoft Edge and Firefox'),
-    ('Source version', 'branch dev @ de32207c (PR #86 merged, 28 Nov 2026)'),
+    ('Database', 'PostgreSQL 17.6 (local, port 5432); isolated marked test DB msa_core_test_v4m45checks for integration tests'),
+    ('Frontend', 'Node.js 24.18 + Vite production build (apps/frontend), React 19'),
+    ('Browsers', 'Chromium (Playwright build 1234, desktop 1280px and mobile 375px viewports); Google Chrome 158 for live acceptance runs; manual checks on Microsoft Edge 158'),
+    ('Hardware', 'GIGABYTE G5 KF5 laptop, Intel Core i5-13500H (12 cores / 16 threads), 16 GB RAM'),
+    ('Source version', 'Release v0.4.0: tag on main @ 629f60a0 (PR #90, 29 Nov 2026). The 28 Nov baseline ran on dev @ 12c6e576 (PR #86).'),
 ]
 
 SUITES = [
@@ -33,13 +34,16 @@ SUITES = [
     ('Module 4/5 API on real PostgreSQL (test_module4_5_api)', 2, 0, 0, 0, 'Full flow: schedule -> HCP review -> activation -> doses -> access rules'),
     ('End-to-end UI tests (Playwright, Chromium)', 43, 0, 0, 1, 'One opt-in real-model test skipped'),
     ('Frontend production build (npm run build)', 1, 0, 0, 0, 'TypeScript + Vite build passed'),
+    ('Live API acceptance on v0.4.0 (pytest tests/acceptance, 29 Nov)', 96, 12, 0, 23, 'All 12 failures have one cause: no DDInter index on the test machine (B001), so assessment is UNAVAILABLE and the schedule/HCP flows that require an assessment stop. Skips = slow model tests (Qwen/Whisper/OCR).'),
+    ('Live UI acceptance on v0.4.0 (Playwright tests-live: auth, role screens)', 15, 0, 0, 0, 'Real browser against the running app; care-flow.spec not run because it needs an assessment (B001)'),
+    ('Intake/chat UI regression on v0.4.0 (Playwright, HTTP fixtures)', 26, 0, 0, 0, 'ocr-review, instruction-review, medicine-spelling, workflows, restored-ui'),
 ]
 
 # (id, title, description, function, severity, status, comment)
 BUGS = [
     ('B001', 'Module 2/3 tests cannot run without local reference data',
      'data/DDInter/ (git-ignored) and data/reference/ (never committed) are missing on the test machine, so 85 unit errors, 8 failures and 33 integration errors occur in Module 2/3 suites.',
-     'UC-03', 'Medium', 'Open', 'Environment/data issue; obtain the dataset from the database owner (Cao Hoang Long) and re-run.'),
+     'UC-03', 'Medium', 'Open', 'Environment/data issue; obtain the dataset from the database owner (Cao Hoang Long) and re-run. 29 Nov: also blocks 12 live acceptance tests on v0.4.0 (data/DDInter/official.sqlite missing; the UI now reports "cannot check interactions yet" instead of a result).'),
     ('B002', 'NLP interactive test subprocess misses PYTHONPATH',
      'tests/unit/test_nlp_interactive.py starts a subprocess that cannot import module1_intake because PYTHONPATH=src is not passed.',
      'UC-11', 'Low', 'Open', 'Test harness defect, not a product defect.'),
@@ -82,9 +86,9 @@ BUGS = [
 ]
 
 SHOTS = [
-    ('01-ocr-review.jpeg', 'UC-02: patient enters a prescription (image, voice or manual) and reviews it before confirmation'),
+    ('01-intake-review-v040.jpeg', 'UC-02 (release v0.4.0): patient enters medicines; one medicine is open for editing, the others are collapsed with a "missing data" chip and a single next-step hint'),
     ('02-hcp-case-review.jpeg', 'UC-05: assigned HCP opens a SCHEDULE case and the case conversation'),
-    ('03-reminders-dose.jpeg', "UC-06/UC-08/UC-18: patient dashboard with today's doses (1/3 recorded) and the profile-completion reminder"),
+    ('03-reminders-today-v040.jpeg', "UC-06/UC-08 (release v0.4.0): today's doses with Taken / Skipped / Missed actions and the 7-day adherence panel"),
 ]
 
 
@@ -122,7 +126,7 @@ def main():
         summary.merge_cells(start_row=r, start_column=2, end_row=r, end_column=7)
         r += 1
     r += 1
-    summary.cell(r, 1, 'Automated test execution (28 Nov 2026)').font = BOLD
+    summary.cell(r, 1, 'Automated test execution (28 Nov 2026 baseline and 29 Nov 2026 runs on release v0.4.0)').font = BOLD
     r += 1
     for c, h in enumerate(('Suite', 'Passed', 'Failed', 'Errors', 'Skipped', 'Note'), 1):
         summary.cell(r, c if c == 1 else c + 1, h).font = BOLD
@@ -159,10 +163,12 @@ def main():
         summary.cell(r, c, v).font = BOLD
     r += 2
     summary.cell(r, 1, 'Conclusion').font = BOLD
-    summary.cell(r, 2, ('The two main use-case groups required for this release are implemented and pass system tests: '
-                        'medication intake and confirmation (UC-01..UC-03) and HCP review with medication reminders '
-                        '(UC-04..UC-09). No executed test case failed. Not-run cases are listed with reasons; '
-                        'open defects are tracked in the Bug report sheet.')).alignment = WRAP
+    summary.cell(r, 2, ('The main flows of the main use cases pass system tests on release v0.4.0: Sign In (UC-01) and '
+                        'Enter and Confirm Medication Information (UC-02) in a real browser against the running release, and '
+                        'HCP review with medication reminders (UC-04..UC-09) on the isolated PostgreSQL test database. '
+                        'No executed test case in the workbook failed. Interaction assessment (UC-03) and the assessment-dependent '
+                        'live flows are blocked on the test machine by missing reference data (B001), so those cases are Not run with '
+                        'that reason. Open defects are tracked in the Bug report sheet.')).alignment = WRAP
     summary.merge_cells(start_row=r, start_column=2, end_row=r, end_column=7)
     summary.row_dimensions[r].height = 75
     summary.column_dimensions['A'].width = 24
@@ -183,7 +189,7 @@ def main():
 
     # ---- Screenshots ----
     shots = wb.create_sheet('Screenshots')
-    shots['A1'] = 'Screenshots captured from the 28 Nov 2026 Playwright system-test traces (Chromium, 800x450 screencast frames)'
+    shots['A1'] = 'Screenshots from the system-testing sessions: 01 and 03 captured on release v0.4.0 (29 Nov 2026, Chrome 158, 1366px); 02 from the 28 Nov 2026 Playwright run (Chromium)'
     shots['A1'].font = BOLD
     row = 3
     for fname, caption in SHOTS:
