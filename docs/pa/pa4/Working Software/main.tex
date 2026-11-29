@@ -1,0 +1,318 @@
+% !TeX program = xelatex
+% !TeX encoding = UTF-8
+% Working Software -- single self-contained file (preamble, metadata, cover, body).
+% Build from this directory:  latexmk -xelatex main.tex   (or xelatex main.tex twice)
+\documentclass[10pt,letterpaper]{article}
+
+% -------------------- Metadata --------------------
+\newcommand{\ProjectName}{MEDICATION SAFETY ASSISTANT}
+\newcommand{\GroupName}{Medication Safety Assistant Team}
+\newcommand{\GroupNumber}{Group 02}
+\newcommand{\OrganizationName}{University of Science, VNU-HCM}
+\newcommand{\DocumentAuthors}{Cao Hoàng Long, Hoàng Yến Trang, Lỗ Chí Thành}
+\newcommand{\DocumentTitle}{Working Software}
+\newcommand{\DocumentIdentifier}{PA4-Group02-WS}
+\newcommand{\DocumentVersion}{1.0}
+\newcommand{\DocumentDate}{29 November 2026}
+\newcommand{\ConfidentialityText}{Confidential}
+
+% -------------------- Release under test (fill in once the release is published) --------------------
+\newcommand{\RepoURL}{https://github.com/hyt2434/Medical_Safety_Assistant}
+\newcommand{\ReleaseTag}{v0.4.0}
+\newcommand{\ReleaseURL}{https://github.com/hyt2434/Medical_Safety_Assistant/releases/tag/v0.4.0}
+\newcommand{\ReleaseBranch}{main}
+\newcommand{\ReleaseCommit}{629f60a0}
+\newcommand{\ReleaseDate}{29 November 2026}
+
+% -------------------- Fonts and layout (same as the other PA4 documents) --------------------
+\usepackage{fontspec}
+\defaultfontfeatures{Ligatures=TeX}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{Liberation Serif}}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{Liberation Sans}}
+\usepackage[letterpaper,margin=1in,headheight=34pt,headsep=16pt,footskip=28pt]{geometry}
+\usepackage{setspace}\setstretch{1.08}
+\usepackage{microtype}
+\usepackage{array,tabularx,longtable,booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{xcolor}
+\usepackage{tocloft}
+\usepackage{fancyvrb}
+\usepackage[unicode,hidelinks]{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.23}
+\emergencystretch=2em
+\setcounter{tocdepth}{2}
+\setlist[itemize]{topsep=3pt,itemsep=2pt,parsep=0pt}
+\setlist[enumerate]{topsep=3pt,itemsep=2pt,parsep=0pt}
+\renewcommand{\contentsname}{Table of Contents}
+\titleformat{\section}{\normalfont\bfseries\fontsize{12}{15}\selectfont}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\normalfont\bfseries\normalsize}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{8pt}{3pt}
+\titlespacing*{\subsection}{0pt}{6pt}{3pt}
+\renewcommand{\cfttoctitlefont}{\hfill\normalfont\bfseries\fontsize{17}{21}\selectfont}
+\renewcommand{\cftaftertoctitle}{\hfill\mbox{}}
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftsecaftersnum}{.}
+\tocloftpagestyle{fancy}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\fvset{fontsize=\small,frame=single,framesep=6pt,xleftmargin=2pt,xrightmargin=2pt}
+
+% -------- PA4 update marking: text added or changed in PA4 is blue --------
+\definecolor{pafourblue}{RGB}{0,82,204}
+\newcommand{\upd}[1]{{\ifvmode\leavevmode\fi\color{pafourblue}#1}}
+\pdfstringdefDisableCommands{\def\upd#1{#1}}
+\newenvironment{updated}{\par\color{pafourblue}}{\par}
+\newcommand{\frontmattertitle}[1]{\begin{center}{\normalfont\bfseries\fontsize{16}{20}\selectfont #1\par}\end{center}}
+\newcommand{\ui}[1]{\textsf{#1}}   % on-screen label (the UI is in Vietnamese)
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\begin{minipage}[b]{.73\textwidth}\raggedright\fontsize{9}{11}\selectfont
+  \ProjectName\\[-1pt]{\fontsize{8}{10}\selectfont\DocumentTitle\enspace(\DocumentIdentifier)}\end{minipage}}
+\fancyhead[R]{\begin{minipage}[b]{.24\textwidth}\raggedleft\fontsize{9}{11}\selectfont
+  Version \DocumentVersion\\[-1pt]{\fontsize{8}{10}\selectfont\DocumentDate}\end{minipage}}
+\fancyfoot[L]{\fontsize{8.5}{10}\selectfont\OrganizationName{} -- Course Project}
+\fancyfoot[C]{\fontsize{8}{10}\selectfont\ConfidentialityText}
+\fancyfoot[R]{\fontsize{8.5}{10}\selectfont Page \thepage\ of \pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.45pt}
+\renewcommand{\footrulewidth}{0.45pt}
+\fancypagestyle{cover}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\renewcommand{\footrulewidth}{0pt}}
+\hypersetup{pdftitle={\DocumentTitle\ - \ProjectName},pdfauthor={\DocumentAuthors}}
+
+\begin{document}
+
+% ------------------ Cover ------------------
+\thispagestyle{cover}
+\begin{center}
+  \vspace*{.35in}
+  {\bfseries\fontsize{13}{17}\selectfont \ProjectName\par}
+  \vspace*{1.50in}
+  {\bfseries\fontsize{22}{27}\selectfont \DocumentTitle\par}
+  \vspace{8pt}
+  {\fontsize{12}{16}\selectfont (Release \ReleaseTag{} -- Repository, Setup and Demo Guide)\par}
+  \vspace{.92in}
+  {\fontsize{12}{15}\selectfont Version \DocumentVersion\par}
+  \vfill
+  {\fontsize{10}{14}\selectfont
+    \begin{tabular}{@{}r@{\quad}l@{}}
+      \textbf{Document identifier:} & \DocumentIdentifier\\
+      \textbf{Prepared by:} & \GroupNumber{} -- \GroupName\\
+      \textbf{Authors:} & \DocumentAuthors\\
+      \textbf{Organization:} & \OrganizationName\\
+      \textbf{Date:} & \DocumentDate
+    \end{tabular}\par}
+  \vspace*{1.05in}
+\end{center}
+\clearpage
+
+% ------------------ Revision History ------------------
+\frontmattertitle{Revision History}
+\vspace{7pt}
+\begin{tabularx}{\textwidth}{|L{2.10cm}|L{1.30cm}|Y|L{2.60cm}|}
+  \hline
+  \textbf{Date} & \textbf{Version} & \textbf{Description} & \textbf{Author}\\ \hline
+  \upd{29 Nov 2026} & \upd{1.0} & \upd{New document in PA4 (requirement c): repository and release links, the commit under test, setup instructions and step-by-step demo scenarios for the implemented main use cases.} & \upd{Group 02}\\ \hline
+\end{tabularx}
+
+\medskip
+\upd{\textit{Convention: in all PA4 documents, text written in blue was added or changed in PA4.}}
+\clearpage
+
+\tableofcontents
+\clearpage
+
+\frontmattertitle{\DocumentTitle}
+
+% =====================================================================
+\section{Purpose}
+This document helps the teaching assistants find, run and check the working version of the Medication
+Safety Assistant produced at the end of the PA4 iteration. It gives the repository and release links,
+the exact commit that was tested, the steps to start the system on a local machine, and short demo
+scenarios that walk through the main flow of each implemented main use case.
+
+% =====================================================================
+\section{Repository and Release}
+\begin{longtable}{|L{3.6cm}|L{11.9cm}|}
+\hline \textbf{Item} & \textbf{Value}\\ \hline \endhead
+Repository & \url{\RepoURL}\\ \hline
+Release & \ReleaseTag{} -- \url{\ReleaseURL}\\ \hline
+Branch / commit & \texttt{\ReleaseBranch} at commit \texttt{\ReleaseCommit}\\ \hline
+Release date & \ReleaseDate\\ \hline
+Test evidence & PA4-Group02-Test-Plan.pdf, PA4-Group02-Test-Cases.xlsx and PA4-Group02-Test-Report.xlsx were
+produced against this commit.\\ \hline
+Development process & Every change is merged into \texttt{dev} through a reviewed pull request; \texttt{dev} is merged into
+\texttt{main} for a release. Release history is listed on the repository's \emph{Releases} page.\\ \hline
+\end{longtable}
+
+% =====================================================================
+\section{Implemented Use Cases}
+The assignment requires the main flow of at least two main use cases to work. The release implements
+the following use cases end to end (browser UI, REST API and PostgreSQL database). The remaining use cases
+are UI prototypes or future work; their status is listed in Section 4.1 of the Test Plan.
+\begin{longtable}{|L{1.35cm}|L{5.6cm}|L{8.3cm}|}
+\hline \textbf{ID} & \textbf{Use case} & \textbf{Main flow available in the release}\\ \hline \endhead
+UC-01 & Sign In & Sign in with e-mail and password, role-based dashboard, sign out; locked accounts and wrong passwords are refused.\\ \hline
+UC-02 & Enter and Confirm Medication Information & Manual entry with catalog search, prescription image (OCR) and voice input; the patient reviews and confirms the list.\\ \hline
+UC-03 & Check Medication Safety & After confirmation the system checks drug--drug interactions and duplicate ingredients and shows findings with severity and source.\\ \hline
+UC-04 & Arrange HCP Review & The patient sends an assessment or a reminder schedule to a chosen health-care professional with explicit consent.\\ \hline
+UC-05 & Review Medication Safety Case & The HCP opens the case from the queue, messages the patient and records one review outcome.\\ \hline
+UC-06 & Set Up Medication Reminders & The patient creates a schedule from a confirmed medicine; it can be activated after HCP approval.\\ \hline
+UC-07 & Manage Medication Reminders & The patient turns reminders on or off and proposes a new timing.\\ \hline
+UC-08 & Record Dose Status & The patient records Taken or Skipped for each scheduled dose.\\ \hline
+UC-09 & View Adherence History & The patient sees the 7-day adherence summary and dose history.\\ \hline
+UC-11 & Ask a Medication Question & Chatbot answers from local reference documents (requires the optional local model).\\ \hline
+UC-15 & Manage User Accounts and Roles & The administrator grants, revokes and sets expiry for roles; changes take effect immediately.\\ \hline
+\end{longtable}
+
+% =====================================================================
+\section{How to Run the Release}
+\subsection{Requirements}
+\begin{itemize}
+  \item Windows 10/11 (the scripts are PowerShell), Python 3.14, Node.js 24 with npm, PostgreSQL 17 or later, Git.
+  \item Optional: Tesseract (OCR), Ollama with a local Qwen model (chatbot), faster-whisper (voice), and the
+        DDInter reference dataset for interaction assessment. Sign-in, intake, HCP review and reminders work without
+        the AI components.
+\end{itemize}
+
+\subsection{Installation}
+\begin{Verbatim}
+git clone https://github.com/hyt2434/Medical_Safety_Assistant.git
+cd Medical_Safety_Assistant
+git checkout v0.4.0
+.\scripts\setup.ps1                 # creates .venv and installs Python + OCR dependencies
+cd apps\frontend; npm ci; cd ..\..  # web client dependencies
+\end{Verbatim}
+
+\subsection{Database}
+Create an empty PostgreSQL database, put its connection settings (\texttt{DB\_*} or \texttt{DATABASE\_URL})
+in \texttt{apps/backend/.env}, then run once:
+\begin{Verbatim}
+.\.venv\Scripts\python.exe db\setup_system.py --apply
+\end{Verbatim}
+The command creates the schemas \texttt{identity}, \texttt{msa} and \texttt{msa\_ref}, applies the
+migrations, imports the medication catalog and seeds the demo accounts below. Details are in \texttt{db/README.md}.
+
+\subsection{Start the system}
+\begin{Verbatim}
+.\.venv\Scripts\python.exe scripts\preview-ui.py
+\end{Verbatim}
+The web client opens at \url{http://127.0.0.1:5173} and the API runs at \url{http://127.0.0.1:8000}
+(health check: \texttt{/health}). \texttt{Ctrl+C} stops both. Use \texttt{--port} and \texttt{--api-port} if the
+ports are busy.
+
+\subsection{Demo accounts}
+All accounts and data are synthetic; no real patient data is used.
+\begin{longtable}{|L{5.0cm}|L{3.8cm}|L{6.5cm}|}
+\hline \textbf{E-mail} & \textbf{Password} & \textbf{Role}\\ \hline \endhead
+\texttt{mai.demo@example.com} & \texttt{Mai-patient-2026} & Patient\\ \hline
+\texttt{an.demo@example.com} & \texttt{An-hcp-2026} & Health-care professional (HCP)\\ \hline
+\texttt{ha.demo@example.com} & \texttt{Ha-admin-2026} & Administrator\\ \hline
+\texttt{multi.demo@example.com} & \texttt{Multi-role-2026} & HCP and medical reviewer (chooses a context)\\ \hline
+\texttt{locked.demo@example.com} & \texttt{Locked-patient-2026} & Patient, locked (to test refusal)\\ \hline
+\end{longtable}
+
+% =====================================================================
+\section{Demo Scenarios}
+The user interface is in Vietnamese; on-screen labels are written in \ui{sans-serif} with an English
+meaning in brackets. The scenarios follow the automated live test
+\texttt{apps/frontend/tests-live/care-flow.spec.ts}, so they can also be replayed automatically (Section 6).
+Use two browser windows (or one normal and one private window): one for the patient, one for the HCP.
+
+\subsection{Scenario 1 -- UC-01 Sign In}
+\begin{enumerate}
+  \item Open \url{http://127.0.0.1:5173/login}. Enter \texttt{mai.demo@example.com} with a wrong password:
+        an error message is shown and the page stays on the sign-in form.
+  \item Enter the correct password \texttt{Mai-patient-2026}: the patient dashboard opens.
+  \item Try \texttt{locked.demo@example.com}: access is refused.
+  \item Sign out, then open \texttt{/dashboard} directly: the browser is sent back to \texttt{/login}.
+\end{enumerate}
+
+\subsection{Scenario 2 -- UC-02 Enter and Confirm Medication, UC-03 Check Medication Safety}
+\begin{enumerate}
+  \item As the patient, open \ui{Nhập toa thuốc} (enter prescription) in the top menu and choose
+        \ui{Nhập bằng tay} (manual input), or go to \texttt{/intake?mode=manual}.
+  \item In \ui{Tìm thuốc trong danh mục} (search the catalog) type \texttt{Hatacil 500}, press
+        \ui{Tìm sản phẩm} (search) and choose the product. Fill \ui{Hàm lượng theo nhãn} (strength) \texttt{500mg},
+        \ui{Liều mỗi lần} (dose) \texttt{1 viên} and \ui{Thời điểm dùng} (timing) \texttt{uống lúc 08:00 và 20:00},
+        then save the entry.
+  \item Add a second product, \texttt{DOMESIM 20 mg} (strength \texttt{20mg}), in the same way.
+  \item Press \ui{Tiếp tục xác nhận} (continue to confirmation). The \ui{Xác nhận danh sách} (confirm list) button is
+        disabled until the patient ticks \ui{Tôi đã đối chiếu danh sách với toa gốc} (I have compared the list with the
+        original prescription). Tick it and confirm.
+  \item On the results page press \ui{Nhận diện và đánh giá tương tác} (identify and assess interactions).
+        The result panel shows a \textbf{Major} interaction between the two medicines, with its source.
+        Checks that cannot be completed are shown as partial instead of ``safe''. Without the DDInter dataset the page
+        says instead that interactions cannot be checked yet, and that this does not mean the medicines are safe (B001).
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=.82\textwidth,height=.36\textheight,keepaspectratio]{../screenshots/01-intake-review-v040.jpeg}
+  \caption{UC-02: one medicine is open for editing, the others are collapsed with a status chip and a next-step hint.}
+\end{figure}
+
+\subsection{Scenario 3 -- UC-06, UC-04, UC-05, UC-08: reminder schedule reviewed by an HCP}
+\begin{enumerate}
+  \item \textbf{UC-06.} As the patient open \texttt{/reminders/new}. In \ui{Thuốc đã xác nhận} (confirmed medicine) choose
+        \texttt{Hatacil 500}; the dose is copied from the label. Enter \texttt{8h} in the times field and save: the
+        form rejects it and asks for the \texttt{HH:MM} format. Enter \texttt{08:00, 20:00} and press
+        \ui{Lưu lịch dùng thuốc} (save schedule). The schedule card appears with status \texttt{PATIENT\_CONFIRMED}.
+  \item Press \ui{Bật nhắc} (turn on reminder): because the assessment found a Major interaction, the system explains
+        that an HCP must approve the schedule first.
+  \item \textbf{UC-04.} On the card choose \ui{Chuyên gia nhận ca} (HCP) \texttt{Lê Minh An}, tick the consent box and press
+        \ui{Gửi ca cho chuyên gia} (send to HCP). The proposal shows \ui{Chờ rà soát} (waiting for review).
+  \item \textbf{UC-05.} In the second window sign in as \texttt{an.demo@example.com} and open \texttt{/hcp/queue}. Press
+        \ui{Mở ca} (open case) on the newest case. The case shows the medicine, dose, times and the Major finding.
+        Send a message to the patient, then choose \ui{Quyết định} (decision) \texttt{APPROVED}, write a professional note
+        and press \ui{Lưu kết quả rà soát} (save outcome). The outcome form disappears; a second outcome cannot be recorded.
+  \item Back as the patient, open \texttt{/reminders} and press \ui{Kích hoạt lịch đã duyệt} (activate approved schedule).
+        The card changes to \texttt{HCP\_VERIFIED}; \ui{Tắt nhắc}/\ui{Bật nhắc} turn the reminder off and on (UC-07).
+  \item \textbf{UC-08 / UC-09.} On the dashboard, mark a due dose as \ui{Đã uống} (taken) or \ui{Bỏ qua} (skipped).
+        The \ui{Tuân thủ 7 ngày} (7-day adherence) panel is updated.
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=.82\textwidth,height=.36\textheight,keepaspectratio]{../screenshots/02-hcp-case-review.jpeg}
+  \caption{UC-05: the assigned HCP reviews a schedule case and records the outcome.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=.82\textwidth,height=.36\textheight,keepaspectratio]{../screenshots/03-reminders-today-v040.jpeg}
+  \caption{UC-06/UC-08: today's doses with the Taken / Skipped / Missed actions and the 7-day adherence panel.}
+\end{figure}
+
+% =====================================================================
+\section{Checking the Release with Automated Tests}
+With the system running (Section 4.4), the same scenarios can be replayed without manual steps.
+These tests write synthetic records, so use them on a test database.
+\begin{Verbatim}
+.\scripts\run-acceptance.ps1 -Fast   # live API (pytest) + two-browser UI (Playwright)
+cd apps\frontend; npm run test:e2e   # UI regression suite
+\end{Verbatim}
+Reports are written to \texttt{artifacts/acceptance/} (HTML report and screenshots). The results of the
+PA4 run are summarised in PA4-Group02-Test-Report.xlsx.
+
+% =====================================================================
+\section{Known Limitations}
+\begin{itemize}
+  \item Interaction assessment needs the DDInter reference dataset; without it the system saves and confirms
+        medication lists but marks the safety check as not assessed (defect B001).
+  \item A schedule proposal sent for review cannot yet carry a new timing (B005, deferred to the next iteration).
+  \item Health summary, support tickets, reference-data review and the health profile (UC-10, UC-12--UC-14,
+        UC-16--UC-18) are UI prototypes whose data is not stored on the server (B014). UC-19 is future work.
+  \item The product is a course prototype and does not replace professional medical advice.
+\end{itemize}
+
+\end{document}

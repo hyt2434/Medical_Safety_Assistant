@@ -4,10 +4,38 @@ Vietnamese medication intake, reference lookup and interaction assessment. Intak
 confirmation verifies transcription; it does not establish medication identity or
 clinical safety.
 
-## Kiểm tra UI trên branch tích hợp
+## Release v0.4.0 (PA4)
 
-Branch `integration/ui-intake-dev` hợp nhất `origin/dev` (`1268b73c`) và
-`NLP-ChatBot` (`451be27c`). UI dùng `apps/frontend`; API dùng `apps/backend/api`,
+Course project of Group 02 (Introduction to Software Engineering, University of
+Science, VNU-HCM). The current release is
+[v0.4.0](https://github.com/hyt2434/Medical_Safety_Assistant/releases/tag/v0.4.0).
+
+Implemented end to end (web UI → REST API → PostgreSQL):
+
+- UC-01 Sign In, UC-15 Manage User Accounts and Roles
+- UC-02 Enter and Confirm Medication Information (manual, OCR image, voice), UC-03 Check Medication Safety
+- UC-04 Arrange HCP Review, UC-05 Review Medication Safety Case
+- UC-06 to UC-09 Medication reminders, dose status and adherence history
+- UC-11 Ask a Medication Question (needs the optional local model)
+
+Quick start (Windows, Python 3.14, Node.js 24, PostgreSQL 17+):
+
+```powershell
+.\scripts\setup.ps1                                   # .venv + Python/OCR dependencies
+cd apps\frontend; npm ci; cd ..\..                    # web client dependencies
+.\.venv\Scripts\python.exe db\setup_system.py --apply # once, after setting DB_* in apps/backend/.env
+.\.venv\Scripts\python.exe scripts\preview-ui.py      # UI http://127.0.0.1:5173, API :8000
+```
+
+Demo accounts (synthetic): patient `mai.demo@example.com` / `Mai-patient-2026`,
+HCP `an.demo@example.com` / `An-hcp-2026`, admin `ha.demo@example.com` / `Ha-admin-2026`.
+Step-by-step demo scenarios, the test plan, test cases and test report are in
+[`docs/pa/pa4/`](docs/pa/pa4/). Live acceptance tests: `.\scripts\run-acceptance.ps1 -Fast`
+while the app is running.
+
+## Chạy UI và API
+
+UI dùng `apps/frontend`; API dùng `apps/backend/api`,
 Auth dùng `src/shared/auth`, module nghiệp vụ dùng `src/`. Bản backend cũ trong
 `apps/backend/src` đã được hợp nhất, không chạy song song hai bộ API.
 
@@ -33,7 +61,8 @@ vào cùng database Auth/OCR, nhập danh mục, liên kết UUID và cập nh�
 Chi tiết ở [hướng dẫn database chung](db/README.md#unified-local-deployment).
 Tesseract cần cho OCR, Qwen/Ollama cho NLP, Whisper cho Voice và DDInter index
 cho đánh giá tương tác. Thiếu DDInter không chặn lưu bản nháp nhưng chưa thể
-đánh giá. HCP review, hồ sơ và lịch nhắc vẫn là prototype.
+đánh giá. HCP review (Module 4) và lịch nhắc (Module 5) đã chạy thật trên
+PostgreSQL; hồ sơ sức khỏe, tóm tắt sức khỏe và ticket hỗ trợ vẫn là prototype.
 
 Trong Intake: chọn nguồn → nhập/upload → sửa và **Lưu thay đổi** từng thuốc →
 đồng ý xác nhận → **Xác nhận danh sách** → **Nhận diện và đánh giá tương tác**.
@@ -53,7 +82,7 @@ khi có đủ database test và model thật, xem [hướng dẫn frontend](apps
 | `src/module1_intake/` | Intake adapters, OCR and the layered NLP MVP V2. |
 | `src/module2_medications/` | Medication identification and reference services. |
 | `src/module3_interactions/` | Interaction assessment and official-source adapters. |
-| `src/module4_hcp/`, `src/module5_reminders/` | Existing package contracts for future HCP/reminder services. |
+| `src/module4_hcp/`, `src/module5_reminders/` | HCP review cases and medication reminders (schedules, doses, adherence). |
 | `src/shared/` | Shared intake contracts, import utilities and Core V4 application adapters. |
 | `db/` | Canonical Core Database V4 migrations, management tools, contracts and DB tests. |
 | `data/` | Approved original/processed medication data and documentation; preserve source bytes. |
