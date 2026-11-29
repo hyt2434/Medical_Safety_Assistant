@@ -24,7 +24,7 @@ test("MAN/VER: manual intake → confirm → assessment shows the Major interact
 
   const confirmButton = patient.getByRole("button", { name: "Xác nhận danh sách", exact: true });
   await expect(confirmButton).toBeDisabled(); // VER-02
-  await patient.getByText("Tôi đã xem lại và đồng ý xác nhận đúng bản nháp này.").click();
+  await patient.getByText("Tôi đã đối chiếu danh sách với toa gốc.").click();
   const confirmed = patient.waitForResponse((r) => r.url().endsWith("/api/v1/intake/confirm"));
   await confirmButton.click();
   expect((await confirmed).status()).toBe(200);

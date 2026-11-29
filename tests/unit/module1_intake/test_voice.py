@@ -119,3 +119,25 @@ def test_inference_and_lazy_segment_failures_are_retryable(lazy):
     asr = WhisperASR(model=BrokenModel())
     asr._decode = lambda _: tone(1)
     assert code_of(lambda: asr.transcribe(b'audio', 'vi-VN')) == 'ASR_UNAVAILABLE'
+
+
+def test_missing_cuda_library_falls_back_to_cpu(monkeypatch):
+    class GpuModel:
+        def transcribe(self, *args, **kwargs):
+            def segments():
+                raise RuntimeError('Library cublas64_12.dll is not found or cannot be loaded')
+                yield
+            return segments(), None
+    seg = NS(start=0, end=1, text=' Paracetamol ', avg_logprob=math.log(0.9))
+    loaded = []
+
+    def load_cpu(self):
+        loaded.append((self.device, self.compute_type))
+        self._model = StubModel([seg])
+        return self._model
+    asr = WhisperASR(model=GpuModel())
+    asr._decode = lambda _: tone(1)
+    monkeypatch.setattr(WhisperASR, '_get_model', lambda self: self._model or load_cpu(self))
+    assert asr.transcribe(b'audio', 'vi-VN').text == 'Paracetamol'
+    assert loaded == [('cpu', 'int8')] and asr.device == 'cpu'
+    assert asr.transcribe(b'audio', 'vi-VN').text == 'Paracetamol' and len(loaded) == 1

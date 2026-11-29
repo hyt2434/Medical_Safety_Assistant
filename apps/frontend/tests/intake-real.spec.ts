@@ -40,7 +40,6 @@ async function fresh(page:Page,mode:string) {
 async function addProduct(page:Page,query:string,id:string,strength:string) {
   await page.getByRole('textbox',{name:'Tìm thuốc trong danh mục',exact:true}).fill(query);
   const response=page.waitForResponse(r=>r.url().includes('/api/reference/medications?'));
-  await page.getByRole('button',{name:'Tìm sản phẩm',exact:true}).click();
   const catalog=(await (await response).json()).medications;
   const product=catalog.find((p:{source_medication_id:string})=>p.source_medication_id===id);expect(product).toBeTruthy();
   await page.getByRole('button',{name:'Chọn '+product.brand_name+' — '+id,exact:true}).click();
@@ -82,7 +81,6 @@ test('four inputs use real API/Auth/PostgreSQL and Qwen/Whisper/Tesseract, with 
   await fresh(page,'manual');let baseline=oracle().counts;
   await page.getByRole('textbox',{name:'Tìm thuốc trong danh mục',exact:true}).fill('Lenalimid');
   const search=page.waitForResponse(r=>r.url().includes('/api/reference/medications?'));
-  await page.getByRole('button',{name:'Tìm sản phẩm',exact:true}).click();
   const duplicates=(await (await search).json()).medications;
   const duplicateIds=duplicates.map((p:{source_medication_id:string})=>p.source_medication_id);
   expect(duplicateIds).toEqual(expect.arrayContaining(['PC_010cdfd04f615a42914b4719','PC_03b9ee6ccfefa60db000d48f',
@@ -149,7 +147,7 @@ test('four inputs use real API/Auth/PostgreSQL and Qwen/Whisper/Tesseract, with 
   await expect(page.getByRole('alert')).toContainText('INVALID_AUDIO');
   await expect(page.getByLabel('Bản chép lời để gửi',{exact:true})).toHaveValue(sentence);
   const submit=page.waitForResponse(r=>r.url().endsWith('/api/v1/intake/voice/submit'));
-  await page.getByRole('button',{name:'Đã xem transcript — gửi vào chatbot',exact:true}).click();
+  await page.getByRole('button',{name:'Xác nhận và gửi',exact:true}).click();
   const voiceReview=await (await submit).json();expect(voiceReview.state).toBe('AWAITING_CONFIRMATION');
   const voiceResult=await confirmAndAssess(page,voiceReview,baseline);
   expect(voiceResult.actual.inputs.every((input:{payload:Record<string,unknown>})=>!input.payload.object_locator)).toBe(true);
