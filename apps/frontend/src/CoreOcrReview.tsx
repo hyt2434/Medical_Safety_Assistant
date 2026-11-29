@@ -10,30 +10,105 @@ import type { Medicine } from "./state";
 
 export type CoreReview = IntakeReview;
 
+const inputSourceLabels: Record<string, string> = {
+  OCR: "Từ ảnh toa thuốc",
+  VOICE: "Từ giọng nói",
+  MANUAL: "Nhập bằng tay",
+  TEXT: "Từ tin nhắn",
+};
+
+// Patient-facing wording for server status codes; the code stays visible in small print.
+const statusLabels: Record<string, string> = {
+  MATCHED: "Đã nhận diện", EXACT: "Đã nhận diện", AMBIGUOUS: "Chưa chắc chắn", NOT_FOUND: "Không tìm thấy", UNMATCHED: "Không tìm thấy",
+  COMPLETED: "Đã kiểm tra", EXECUTED: "Đã kiểm tra", PARTIAL: "Chưa kiểm tra đủ", FULL: "Đầy đủ", NONE: "Chưa có dữ liệu",
+  NOT_EXECUTED: "Chưa kiểm tra", UNAVAILABLE: "Chưa khả dụng", WORKING: "Có kết quả", DEFERRED: "Để sau", NOT_ASSESSED: "Chưa đánh giá",
+  NOT_IMPLEMENTED: "Chưa hỗ trợ", NO_DOCUMENT_EVIDENCE: "Chưa có tài liệu nguồn", DOCUMENT_EXCERPTS: "Trích từ tài liệu",
+  MEDICATION_IDENTITY_ONLY: "Chỉ nhận diện thuốc", IDENTITY_UNRESOLVED: "Chưa xác định được thuốc",
+  REFERENCE_CANDIDATES_ONLY: "Chỉ có ứng viên tham chiếu", ASSESSMENT_SCOPED: "Theo đánh giá đã lưu",
+  HISTORICAL_PRODUCT_IDENTITY: "Theo thuốc đã lưu trước đây", OWNER_SCOPED_HISTORY: "Theo lịch sử của bạn",
+  POPULATION_MISMATCH: "Không khớp đối tượng", APPLICATION_FUNCTIONALITY: "Hướng dẫn dùng ứng dụng", SKIPPED: "Bỏ qua", FAILED: "Lỗi khi kiểm tra", UNASSESSED: "Chưa đánh giá",
+};
+const checkLabels: Record<string, string> = {
+  ddi: "Tương tác thuốc–thuốc", interaction: "Tương tác thuốc–thuốc", INTERACTION: "Tương tác thuốc–thuốc",
+  duplicate: "Trùng hoạt chất", duplicate_ingredient: "Trùng hoạt chất", DUPLICATE_INGREDIENT: "Trùng hoạt chất",
+};
+function Status({ code }: { code?: string | null }) {
+  if (!code) return null;
+  return <>{statusLabels[code] || code}{statusLabels[code] && <small className="status-code"> ({code})</small>}</>;
+}
+type QaResult = NonNullable<IntakeReview["qa_results"]>[number];
+// Limitations written for developers ("UNAVAILABLE: …", English) go to the technical details.
+const isTechnical = (text: string) => /^[A-Z_]{4,}:/.test(text.trim()) || !/[à-ỹÀ-Ỹđ]/.test(text);
+function QaAnswer({ answer, stage }: { answer: QaResult; stage: string }) {
+  const technical = answer.limitations.filter(isTechnical);
+  const readable = answer.limitations.filter(text => !isTechnical(text));
+  // The server text already repeats the status line and the limitations; show each once.
+  const body = answer.text.split("\n").filter(line => !line.startsWith("Status: ") && !answer.limitations.includes(line)).join("\n").trim();
+  const unavailable = answer.status === "UNAVAILABLE";
+  const missingData = technical.some(text => /dataset|Core build/i.test(text));
+  return <section className="stack qa-answer" aria-label="Câu trả lời có nguồn">
+    {unavailable && stage === "results" ? <Notice tone="warning" title="Chưa thể kiểm tra tương tác">
+      <p>{missingData ? "Hệ thống chưa có dữ liệu tương tác thuốc nên chưa đánh giá được." : "Hiện chưa đánh giá được danh sách thuốc này."}{" "}
+        Danh sách thuốc của bạn vẫn được lưu. Điều này <strong>không</strong> có nghĩa là thuốc an toàn; nếu lo lắng, hãy hỏi bác sĩ hoặc dược sĩ.</p>
+    </Notice> : body && <p style={{ whiteSpace: "pre-wrap" }}>{body}</p>}
+    {readable.map((value, i) => <p key={i} className="qa-limitation">{value}</p>)}
+    <p className="qa-meta">Trạng thái: <Status code={answer.status} /> · Phạm vi dữ liệu: <Status code={answer.coverage} /></p>
+    {(technical.length > 0 || answer.evidence_refs.length > 0 || (unavailable && stage === "results" && body)) && <details><summary>Chi tiết kỹ thuật</summary>
+      {unavailable && stage === "results" && body && <p style={{ whiteSpace: "pre-wrap" }}>{body}</p>}
+      {technical.map((value, i) => <p key={i}>{value}</p>)}
+      {answer.evidence_refs.length > 0 && <pre>{JSON.stringify(answer.evidence_refs, null, 2)}</pre>}
+    </details>}
+  </section>;
+}
+
+/** Required label fields that are still empty, in patient wording. */
+export function missingFields(m: MedicationFields) {
+  return ([["name_raw", "Tên thuốc"], ["strength_raw", "Hàm lượng"], ["dosage_form_raw", "Dạng thuốc"]] as const)
+    .filter(([field]) => !String(m[field] || "").trim()).map(([, label]) => label);
+}
+const missingRequired = (m: MedicationFields) => missingFields(m).length > 0;
+function MissingChip({ medication }: { medication: MedicationFields }) {
+  const missing = missingFields(medication);
+  return <Badge tone={missing.length ? "warning" : "neutral"}>{missing.length ? "Cần bổ sung: " + missing.join(", ") : "Đủ thông tin"}</Badge>;
+}
+
+function RequiredMark() {
+  return <span className="intake-required-mark" aria-hidden="true"> *</span>;
+}
+
 export function ProductPicker({ label, onSelect, selected, disabled }: {
   label: string; onSelect: (product: CatalogProduct) => void; selected?: string; disabled?: boolean;
 }) {
   const [query, setQuery] = useState(""), [found, setFound] = useState("");
   const [products, setProducts] = useState<CatalogProduct[]>([]), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const id = useId();
+  const term = query.trim();
   // Search never selects a product. Selection is an explicit click on its source ID.
-  async function search() {
-    if (!query.trim() || busy) return;
-    setBusy(true); setError("");
-    try {
-      const result = await api<{ medications: CatalogProduct[]; dataset_build: string }>("/api/reference/medications?q=" + encodeURIComponent(query.trim()));
-      setProducts(result.medications.map(product => ({ ...product, dataset_build: result.dataset_build }))); setFound(query.trim());
-    } catch (reason) { setProducts([]); setError(reason instanceof Error ? reason.message : "Không tìm được danh mục."); }
-    finally { setBusy(false); }
-  }
+  useEffect(() => {
+    setProducts([]); setFound(""); setError("");
+    if (!term || disabled) { setBusy(false); return; }
+    const controller = new AbortController();
+    let active = true;
+    setBusy(true);
+    const timer = window.setTimeout(async () => {
+      try {
+        const result = await api<{ medications: CatalogProduct[]; dataset_build: string }>("/api/reference/medications?q=" + encodeURIComponent(term), { signal: controller.signal });
+        if (!active) return;
+        setProducts(result.medications.map(product => ({ ...product, dataset_build: result.dataset_build }))); setFound(term);
+      } catch (reason) {
+        if (active) setError(reason instanceof Error ? reason.message : "Không tìm được danh mục.");
+      } finally { if (active) setBusy(false); }
+    }, 300);
+    return () => { active = false; window.clearTimeout(timer); controller.abort(); };
+  }, [term, disabled]);
   return <section className="catalog-picker" aria-label={label + " — kết quả"}>
     <label className="field" htmlFor={id}>{label}</label>
-    <div className="button-row"><input id={id} value={query} disabled={disabled || busy} onChange={event => setQuery(event.target.value)}
-      onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); void search(); } }} />
-      <button className="button secondary" type="button" disabled={disabled || busy || !query.trim()} onClick={() => void search()}>{busy ? "Đang tìm…" : "Tìm sản phẩm"}</button></div>
+    <div className="button-row"><input id={id} value={query} placeholder="Gõ tên thuốc để tìm" disabled={disabled} onChange={event => setQuery(event.target.value)}
+      onKeyDown={event => { if (event.key === "Enter") event.preventDefault(); }} /></div>
     {error && <p role="alert">{error}</p>}
-    {found && <p role="status">{products.length} sản phẩm cho “{found}”. Hãy chọn đúng mã sản phẩm; không có lựa chọn tự động.</p>}
-    <div className="catalog-list">{products.map(product => <button className="catalog-product" type="button"
+    {busy && term && !disabled && <p role="status">Đang tìm…</p>}
+    {found === term && found && <p role="status">{products.length ? `${products.length} kết quả cho “${found}”. Chọn đúng thuốc trên toa.` : `Không tìm thấy thuốc “${found}”. Thử tên khác trên toa.`}</p>}
+    <div className="catalog-list">{(found === term ? products : []).map(product => <button className="catalog-product" type="button"
       key={product.id} disabled={disabled || busy} aria-pressed={selected === product.source_medication_id}
       aria-label={`Chọn ${product.brand_name} — ${product.source_medication_id}`} onClick={() => onSelect(product)}>
       <strong>{product.brand_name}</strong><span>{product.dosage_form || "Chưa có dạng thuốc"} · {product.manufacturer || "Chưa có nhà sản xuất"}</span>
@@ -43,12 +118,13 @@ export function ProductPicker({ label, onSelect, selected, disabled }: {
   </section>;
 }
 
-function EntryEditor({ entry, source, ordinal, editable, busy, onSave, onDirty }: {
-  entry: IntakeEntry; source?: EntrySource; ordinal: number; editable: boolean; busy: boolean;
+function EntryEditor({ entry, source, ordinal, editable, busy, onSave, onDirty, onClose }: {
+  entry: IntakeEntry; source?: EntrySource; ordinal: number; editable: boolean; busy: boolean; onClose?: () => void;
   onSave: (entry: IntakeEntry, medication: MedicationFields, selected: CatalogProduct | null) => Promise<void>;
   onDirty: (id: string, value: boolean) => void;
 }) {
   const original = entry.medication;
+  const requirementsId = useId();
   const [name, setName] = useState(String(original.name_raw || ""));
   const [strength, setStrength] = useState(String(original.strength_raw || ""));
   const [form, setForm] = useState(String(original.dosage_form_raw || ""));
@@ -89,16 +165,23 @@ function EntryEditor({ entry, source, ordinal, editable, busy, onSave, onDirty }
   }
   return <form className="medicine-editor intake-entry stack" aria-label={`Thuốc ${ordinal}`} onSubmit={event => { event.preventDefault(); void save(); }}>
     <div className="editor-header"><span className="index-number">{String(ordinal).padStart(2, "0")}</span><strong>{original.name_raw || "Thuốc chưa đặt tên"}</strong>
-      <Badge tone={entry.confirmed ? "info" : "warning"}>{entry.confirmed ? "Bản đã xác nhận" : "Chưa xác nhận"}</Badge>
-      <span>Nguồn: {source?.input_source || "TEXT"}</span></div>
+      {entry.confirmed ? <Badge tone="success">Bản đã xác nhận</Badge> : <MissingChip medication={original} />}
+      {source?.input_source && inputSourceLabels[source.input_source] && <span className="entry-source">{inputSourceLabels[source.input_source]}</span>}
+      {onClose && <button type="button" className="text-button entry-close" disabled={changed} onClick={onClose}>Thu gọn</button>}</div>
     {source?.selected_product && <details><summary>Sản phẩm đã chọn</summary><p>Mã đã chọn: {source.selected_product.source_medication_id} · Phiên bản danh mục: {source.selected_product.dataset_build.slice(0, 12)}</p></details>}
-    {original.administrations && original.administrations.length > 1 && <p>Có nhiều cữ dùng trong bản nháp. Form này sửa cữ đầu tiên; các cữ còn lại được giữ nguyên. Bạn có thể nhắn với chatbot để làm rõ thêm.</p>}
     <fieldset className="intake-fieldset" disabled={busy || !editable}>
+      {(!name || !strength || !form) && <p id={requirementsId} className="sr-only">Ô có dấu * là bắt buộc.</p>}
       <div className="two-grid">{([
-        ["Tên thuốc", name, setName], ["Hàm lượng", strength, setStrength], ["Dạng thuốc", form, setForm],
-        ["Liều mỗi lần", dose, setDose], ["Thời điểm", timing, setTiming], ["Hướng dẫn", instructions, setInstructions],
-      ] as const).map(([label, value, change]) => <label className="field" key={label}>{label} #{ordinal}
-        <input value={value} readOnly={label === "Tên thuốc" && Boolean(selected)} onChange={event => change(event.target.value)} /></label>)}</div>
+        ["Tên thuốc", name, setName, "Ghi đúng tên trên toa hoặc bao bì"],
+        ["Hàm lượng", strength, setStrength, "VD: 500 mg, 5 mg/ml"],
+        ["Dạng thuốc", form, setForm, "VD: Viên nén, viên nang, siro"],
+        ["Liều mỗi lần", dose, setDose, "Số viên hoặc ml mỗi lần theo toa"],
+        ["Thời điểm", timing, setTiming, "Buổi hoặc giờ dùng ghi trên toa"],
+        ["Hướng dẫn", instructions, setInstructions, "Chép cách dùng được ghi trên toa"],
+      ] as const).map(([label, value, change, placeholder], index) => <label className="field" key={label}><span>{label} #{ordinal}{index < 3 && <RequiredMark />}</span>
+        <input aria-label={label + ' #' + ordinal} placeholder={placeholder} value={value} aria-describedby={index < 3 && (!name || !strength || !form) ? requirementsId : undefined}
+          aria-invalid={index < 3 && !value.trim() ? true : undefined} readOnly={label === "Tên thuốc" && Boolean(selected)} onChange={event => change(event.target.value)} /></label>)}</div>
+      {original.administrations && original.administrations.length > 1 && <small className="field-hint">Đang sửa cữ đầu tiên. Muốn sửa cữ khác, hãy nhắn với Tiểu Bạch.</small>}
       {!selected && <MedicineSpelling medicine={suggestionMedicine} onChange={applySuggestion} />}
       <InstructionReview medicine={suggestionMedicine} onChange={applySuggestion} />
       <details><summary>Chọn/đối chiếu sản phẩm trong danh mục</summary>
@@ -110,72 +193,104 @@ function EntryEditor({ entry, source, ordinal, editable, busy, onSave, onDirty }
   </form>;
 }
 
-export function CoreOcrReview({ review, sources, assessment, busy, hasDirty, onDirty, onSave, onConfirm, onAssess, onRevise, stage = "intake" }: {
-  stage?: "intake" | "verify" | "results" | "chat";
+export function CoreOcrReview({ review, sources, assessment, busy, hasDirty, onDirty, onSave, onConfirm, onAssess, onRevise, stage = "intake", ocrNote = "" }: {
+  stage?: "intake" | "verify" | "results" | "chat"; ocrNote?: string;
   review: IntakeReview; sources: Record<string, EntrySource>; assessment: IntakeDetails["assessment"]; busy: boolean; hasDirty: boolean;
   onDirty: (id: string, value: boolean) => void;
   onSave: (entry: IntakeEntry, medication: MedicationFields, selected: CatalogProduct | null) => Promise<void>;
   onConfirm: () => void; onAssess: () => void; onRevise: () => void;
 }) {
   const [agreedRevision, setAgreedRevision] = useState("");
+  const [showMessage, setShowMessage] = useState(false);
+  const messageId = useId();
   const revision = review.workflow_id + ":" + review.revision;
   const agreed = !hasDirty && agreedRevision === revision;
   const completed = review.state === "COMPLETED";
   const editable = !["COMPLETED", "CANCELLED", "FAILED"].includes(review.state);
+  const missingCount = review.entries.filter(entry => missingRequired(entry.medication)).length;
+  const lowConfidence = review.entries.some(entry => Array.isArray(entry.medication.uncertain_fields) && entry.medication.uncertain_fields.includes('ocr_low_confidence'));
+  const blockers = (review.missing_blockers || []).map(blocker => blocker.question).filter(Boolean);
+  // The server message often repeats the first blocker question; show each sentence once.
+  const message = (review.assistant_message || "").trim();
+  const messageRepeatsBlocker = blockers.some(question => question.trim() === message);
+  // Intake shows one medicine editor at a time. Track it by position: saving creates a new entry version id.
+  const [chosen, setChosen] = useState<number | null>(null);
+  const firstMissing = review.entries.findIndex(entry => missingRequired(entry.medication));
+  useEffect(() => { // After a save, move on once the open medicine is complete.
+    setChosen(previous => previous !== null && review.entries[previous] && !missingRequired(review.entries[previous].medication) ? null : previous);
+  }, [review.revision]); // eslint-disable-line react-hooks/exhaustive-deps
+  const openIndex = chosen ?? (firstMissing >= 0 ? firstMissing : 0);
   return <Card className="intake-form"><section aria-label="Bản nháp đã lưu trên máy chủ" className="stack">
-    <CardHeading icon={<PencilLine />} title={stage === "results" ? "Thông tin đã xác nhận" : "Thông tin thuốc"} detail={`${review.entries.length} thuốc · ${completed ? "Đã xác nhận" : "Chưa xác nhận"}`} action={<Badge tone={completed ? "info" : "warning"}>{completed ? "Đã xác nhận" : "Bản nháp"}</Badge>} />
-    <p role="status" style={{ whiteSpace: "pre-wrap" }}>{review.assistant_message}</p>
-    {review.entries.some(entry => Array.isArray(entry.medication.uncertain_fields) && entry.medication.uncertain_fields.includes('ocr_low_confidence')) &&
-      <Notice tone="warning" title="Dò lại toa thuốc">Có thông tin OCR chưa chắc chắn. Bản nháp có thể thiếu hoặc đọc sai thuốc; hãy đối chiếu đủ số thuốc, tên, hàm lượng và cách dùng với ảnh gốc.</Notice>}
-    {review.missing_blockers?.map((blocker, index) => <Notice tone="warning" key={index}>{blocker.question}</Notice>)}
-    {hasDirty && <Notice tone="warning">Bạn có thay đổi chưa lưu. Lưu từng thuốc trước khi xác nhận; kết quả cũ không áp dụng cho thông tin đang sửa.</Notice>}
+    <CardHeading icon={<PencilLine />} title={stage === "results" ? "Thông tin đã xác nhận" : "Thông tin thuốc"} detail={`${review.entries.length} thuốc · ${completed ? "Đã xác nhận" : "Chưa xác nhận"}`} action={<Badge tone={completed ? "success" : "neutral"}>{completed ? "Đã xác nhận" : "Bản nháp"}</Badge>} />
+    {stage !== "chat" && (review.state === "AWAITING_CONFIRMATION" || completed || messageRepeatsBlocker) ?
+      message && !messageRepeatsBlocker && <div><button type="button" className="text-button" aria-expanded={showMessage} aria-controls={messageId} onClick={() => setShowMessage(!showMessage)}>Thông tin xử lý chi tiết</button>
+        <div id={messageId} hidden={!showMessage}><p style={{ whiteSpace: "pre-wrap" }}>{review.assistant_message}</p></div></div> :
+      stage !== "chat" && message && <p role="status" style={{ whiteSpace: "pre-wrap" }}>{review.assistant_message}</p>}
+    {stage === "intake" && (ocrNote || lowConfidence) && review.entries.length > 0 &&
+      <Notice tone={missingCount ? "warning" : "info"} title="Kiểm tra kết quả đọc ảnh">
+        <p>{review.entries.length} thuốc trong bản nháp{missingCount ? ` · ${missingCount} thuốc cần bổ sung` : " · đã đủ thông tin bắt buộc"}. Đối chiếu từng thuốc với toa gốc.</p>
+        {ocrNote && <small>{ocrNote}</small>}
+      </Notice>}
+    {stage !== "intake" && lowConfidence && <Notice tone="warning" title="Ảnh có chỗ chưa rõ">Kiểm tra đủ số thuốc, tên, hàm lượng và cách dùng với toa gốc.</Notice>}
+    {blockers.length > 0 && <Notice tone="warning" title="Cần bổ sung">{blockers.length === 1 ? <p>{blockers[0]}</p> :
+      <ul className="blocker-list">{blockers.map((question, index) => <li key={index}>{question}</li>)}</ul>}</Notice>}
     {(stage === "verify" || stage === "results") && <section className="medicine-confirmation" aria-label="Đối chiếu thuốc">
       <div className="confirmation-summary"><h2>Danh sách thuốc</h2><span>{review.entries.length} thuốc · {completed ? "Đã xác nhận" : "Cần đối chiếu"}</span></div>
-      <p className="confirmation-help">Đối chiếu từng dòng với toa gốc trước khi xác nhận.</p>
+      {review.entries.some(entry => missingRequired(entry.medication)) && <p className="confirmation-help">Ô “Chưa có” hoặc “Chưa rõ” ở cột có dấu<RequiredMark /> cần bổ sung trong “Sửa thông tin thuốc”. Nếu không rõ, hãy hỏi Tiểu Bạch.</p>}
       <div className="confirmation-scroll" tabIndex={0} role="region" aria-label="Bảng xác nhận thuốc, cuộn ngang để xem đầy đủ">
         <table className="confirmation-table"><caption className="sr-only">Thông tin thuốc cần đối chiếu với toa gốc</caption>
-          <thead><tr><th scope="col">Thuốc</th><th scope="col">Hàm lượng</th><th scope="col">Cách dùng</th><th scope="col">Xác nhận</th></tr></thead>
+          <thead><tr><th scope="col">Thuốc<RequiredMark /></th><th scope="col">Hàm lượng<RequiredMark /></th><th scope="col">Cách dùng</th><th scope="col">Xác nhận</th></tr></thead>
           <tbody>{review.entries.map((entry, index) => <tr key={entry.entry_version_id} className={entry.confirmed ? "is-confirmed" : undefined}>
-            <th scope="row"><strong>{index + 1}. {entry.medication.name_raw || "Chưa rõ tên"}</strong><small>{entry.medication.dosage_form_raw || "Chưa rõ dạng thuốc"}</small></th>
+            <th scope="row"><strong>{index + 1}. {entry.medication.name_raw || "Chưa rõ tên"}</strong><small>Dạng thuốc<RequiredMark />: {entry.medication.dosage_form_raw || "Chưa rõ"}</small></th>
             <td>{entry.medication.strength_raw || "Chưa có"}</td>
             <td className="confirmation-instruction">{[entry.medication.dose_raw, entry.medication.instructions_raw, ...(entry.medication.administrations || []).map(item => item.timing_raw)].filter(Boolean).join(" · ") || "Chưa có"}</td>
-            <td><Badge tone={entry.confirmed ? "success" : "warning"}>{entry.confirmed ? "Đã xác nhận" : "Chưa xác nhận"}</Badge></td>
+            <td><Badge tone={entry.confirmed ? "success" : missingRequired(entry.medication) ? "warning" : "neutral"}>{entry.confirmed ? "Đã xác nhận" : missingRequired(entry.medication) ? "Cần bổ sung" : "Chờ xác nhận"}</Badge></td>
           </tr>)}</tbody>
         </table>
       </div>
     </section>}
     {stage === "chat" && review.entries.length > 0 && <details><summary>Danh sách thuốc trong cuộc trò chuyện</summary><div className="medicine-list">{review.entries.map(entry =>
       <div className="medicine-row" key={entry.entry_version_id}><span className="medicine-stripe" /><div className="grow"><strong>{entry.medication.name_raw} {entry.medication.strength_raw}</strong><p>{entry.medication.instructions_raw || entry.medication.dose_raw}</p></div></div>)}</div><Link to="/intake">Xem và sửa thông tin thuốc</Link></details>}
-    {stage === "intake" && review.entries.map((entry, index) => <EntryEditor key={revision.split(":")[0] + ":" + entry.entry_version_id}
-      entry={entry} ordinal={index + 1} source={sources[entry.entry_version_id]} busy={busy} editable={editable} onDirty={onDirty} onSave={onSave} />)}
+    {stage === "intake" && review.entries.map((entry, index) => index === openIndex
+      ? <EntryEditor key={revision.split(":")[0] + ":" + entry.entry_version_id}
+        entry={entry} ordinal={index + 1} source={sources[entry.entry_version_id]} busy={busy} editable={editable} onDirty={onDirty} onSave={onSave}
+        onClose={review.entries.length > 1 ? () => setChosen(-1) : undefined} />
+      : <div className="entry-summary" key={entry.entry_version_id} aria-label={`Tóm tắt thuốc ${index + 1}`}>
+        <span className="index-number">{String(index + 1).padStart(2, "0")}</span>
+        <div className="entry-summary-main"><strong>{entry.medication.name_raw || "Chưa rõ tên"}</strong>
+          <span>{[entry.medication.strength_raw, entry.medication.dose_raw, entry.medication.administrations?.[0]?.timing_raw].filter(Boolean).join(" · ") || "Chưa có hàm lượng, liều"}</span></div>
+        {entry.confirmed ? <Badge tone="success">Bản đã xác nhận</Badge> : <MissingChip medication={entry.medication} />}
+        <button type="button" className="button secondary entry-open" disabled={busy || hasDirty}
+          title={hasDirty ? "Lưu thuốc đang sửa trước" : undefined} onClick={() => setChosen(index)}>Sửa thuốc {index + 1}</button>
+      </div>)}
     {stage === "verify" && <details><summary>Sửa thông tin thuốc</summary><div className="stack">{review.entries.map((entry, index) => <EntryEditor key={entry.entry_version_id}
       entry={entry} ordinal={index + 1} source={sources[entry.entry_version_id]} busy={busy} editable={editable} onDirty={onDirty} onSave={onSave} />)}</div></details>}
     {stage === "verify" && editable && review.entries.length > 0 && <>
+      <p className="next-step" role="status"><strong>Bước tiếp theo:</strong> {
+        hasDirty ? "Bạn còn thay đổi chưa lưu trong “Sửa thông tin thuốc”. Bấm “Lưu thay đổi thuốc …” trước khi xác nhận."
+        : review.state !== "AWAITING_CONFIRMATION" ? "Bổ sung các thông tin còn thiếu ở trên, sau đó quay lại xác nhận."
+        : !agreed ? "Đối chiếu bảng trên với toa gốc, đánh dấu ô bên dưới rồi bấm “Xác nhận danh sách”."
+        : "Bấm “Xác nhận danh sách” để chuyển sang kiểm tra tương tác."}</p>
       <label><input type="checkbox" checked={agreed} disabled={busy || hasDirty || review.state !== "AWAITING_CONFIRMATION"}
-        onChange={event => setAgreedRevision(event.target.checked ? revision : "")} /> Tôi đã xem lại và đồng ý xác nhận đúng bản nháp này.</label>
+        onChange={event => setAgreedRevision(event.target.checked ? revision : "")} /> Tôi đã đối chiếu danh sách với toa gốc.</label>
       <button className="button" disabled={busy || !agreed || review.state !== "AWAITING_CONFIRMATION"} onClick={onConfirm}>Xác nhận danh sách</button>
     </>}
     {stage === "results" && !completed && <Notice>Bạn cần xem lại và xác nhận toa trước khi đánh giá. <Link to="/verify">Đến bước xác nhận</Link></Notice>}
     {stage === "results" && completed && <>
-      <Notice>Xác nhận là xác nhận thông tin bạn nhập. Nhận diện sản phẩm và đánh giá an toàn là các bước riêng.</Notice>
       <div className="button-row"><button className="button" disabled={busy} onClick={onAssess}>Nhận diện và đánh giá tương tác</button>
         <button className="button secondary" disabled={busy} onClick={onRevise}>Sửa danh sách đã xác nhận</button></div>
     </>}
     {stage === "results" && review.identification_results?.map((result, index) => <section key={index} aria-label={`Nhận diện thuốc ${index + 1}`}>
-      <h3>Nhận diện thuốc {index + 1}: {result.core_match_status}</h3>
-      {result.core_match_status === "AMBIGUOUS" && <Notice tone="warning">Có nhiều ứng viên. Chọn “Sửa danh sách đã xác nhận”, đối chiếu và chọn đúng sản phẩm từ danh mục ở thuốc tương ứng, rồi xác nhận lại. Không có sản phẩm được chọn tự động.</Notice>}
-      <details><summary>Xem định danh, hoạt chất và ứng viên từ Module 2</summary><pre>{JSON.stringify(result, null, 2)}</pre></details>
+      <h3>Nhận diện thuốc {index + 1}: <Status code={result.core_match_status} /></h3>
+      {result.core_match_status === "AMBIGUOUS" && <Notice tone="warning">Chưa xác định được đúng thuốc. Chọn “Sửa danh sách đã xác nhận” để chọn lại từ danh mục.</Notice>}
+      <details><summary>Chi tiết kỹ thuật</summary><pre>{JSON.stringify(result, null, 2)}</pre></details>
     </section>)}
-    {review.qa_results?.map((answer, index) => <section className="stack" key={index} aria-label="Câu trả lời có nguồn">
-      <p style={{ whiteSpace: "pre-wrap" }}>{answer.text}</p><Badge tone="warning">Coverage: {answer.coverage} · {answer.status}</Badge>
-      {answer.limitations.map((value, i) => <p key={i}>{value}</p>)}
-      <details><summary>Bằng chứng câu trả lời</summary><pre>{JSON.stringify(answer.evidence_refs, null, 2)}</pre></details>
-    </section>)}
+    {review.qa_results?.map((answer, index) => <QaAnswer key={index} answer={answer} stage={stage} />)}
     {stage === "results" && assessment && <section aria-label="Kết quả tương tác thực tế" className="stack">
-      <h2>Kết quả tương tác</h2><p>Thực thi: {assessment.execution_status}</p>
-      {Object.entries(assessment.check_results).map(([kind, check]) => <div key={kind}><strong>{kind}: {check.execution} · Coverage {check.coverage}</strong>
+      <h2>Kết quả tương tác</h2><p>Trạng thái: <Status code={assessment.execution_status} /></p>
+      {Object.entries(assessment.check_results).map(([kind, check]) => <div key={kind}><strong>{checkLabels[kind] || kind}: <Status code={check.execution} /> · Phạm vi dữ liệu: <Status code={check.coverage} /></strong>
         {check.limitations?.map((value, index) => <p key={index}>{value}</p>)}</div>)}
-      <Notice tone="warning">PARTIAL/chưa đánh giá đầy đủ không có nghĩa là an toàn. Không tự đổi liều hoặc ngừng thuốc.</Notice>
+      <Notice tone="warning">Chưa thấy cảnh báo không có nghĩa là an toàn. Không tự đổi liều hoặc ngừng thuốc.</Notice>
       {assessment.findings.map((finding, index) => <article key={index}><Badge tone={["MAJOR", "CONTRAINDICATED"].includes(finding.severity) ? "danger" : "warning"}>
         {finding.source_severity || finding.severity}</Badge><p>{finding.explanation}</p>
         <details><summary>Bằng chứng cảnh báo</summary><pre>{JSON.stringify(finding.evidence, null, 2)}</pre></details></article>)}
