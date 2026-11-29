@@ -31,7 +31,7 @@
  MEDICATION SAFETY ASSISTANT\\[-1pt]
  {\fontsize{10}{12}\selectfont UI Design\enspace(PA4-Group02-UI)}\end{minipage}}
 \fancyhead[R]{\begin{minipage}[b]{.24\textwidth}\raggedleft\fontsize{10}{12}\selectfont
- Version 2.0\\[-1pt]{\fontsize{9}{11}\selectfont 28 November 2026}\end{minipage}}
+ Version 2.1\\[-1pt]{\fontsize{9}{11}\selectfont 29 November 2026}\end{minipage}}
 \fancyfoot[L]{\fontsize{10}{12}\selectfont University of Science, VNU-HCM -- Course Project}
 \fancyfoot[R]{\fontsize{10}{12}\selectfont Page \thepage\ of \pageref{LastPage}}
 \renewcommand{\headrulewidth}{.45pt}
@@ -77,7 +77,7 @@
  \vspace{8pt}
  {\fontsize{12}{16}\selectfont \upd{PA4 -- Final User Interface Design}\par}
  \vspace{.25in}
- {\fontsize{12}{15}\selectfont \upd{Version 2.0}\par}
+ {\fontsize{12}{15}\selectfont \upd{Version 2.1}\par}
  \vfill
  {\fontsize{12}{15}\selectfont
  \begin{tabular}{@{}r@{\quad}l@{}}
@@ -85,7 +85,7 @@
  \textbf{Prepared by:} & Group 02 -- Medication Safety Assistant Team\\
  \textbf{Authors:} & Cao Hoàng Long, Hoàng Yến Trang, Lỗ Chí Thành\\
  \textbf{Organization:} & University of Science, VNU-HCM\\
- \textbf{Date:} & \upd{28 November 2026}
+ \textbf{Date:} & \upd{29 November 2026}
  \end{tabular}\par}
  \vspace{4mm}
  \begin{minipage}{.9\textwidth}\centering\normalsize
@@ -103,6 +103,7 @@
 \textbf{Date} & \textbf{Version} & \textbf{Description} & \textbf{Author}\\ \hline
 15 Nov 2026 & 1.0 & PA3: two UI design options (A and B) for eleven screens across five roles. & Group 02\\ \hline
 \upd{28 Nov 2026} & \upd{2.0} & \upd{PA4: final design selected (Option A for all screens, with rationale); Option B kept as not-selected alternatives; new screens for HCP case review and medication reminders implemented in release v0.4.0 (Section 6).} & \upd{Group 02}\\ \hline
+\upd{29 Nov 2026} & \upd{2.1} & \upd{Figures 3, 4 and 6 replaced with the final intake and confirmation screens of release v0.4.0 (collapsed medicine rows, one editor at a time, next-step hint, single list confirmation); decision rationale updated.} & \upd{Group 02}\\ \hline
 \end{tabularx}
 
 \medskip
@@ -119,8 +120,8 @@ After discussing the PA3 options, the team chose \textbf{Option A} for all eleve
 \hline
 \textbf{Screen} & \textbf{Final choice} & \textbf{Rationale}\\ \hline
 Patient home & Option A & Balanced overview of the next dose, today's progress and medicines; works without a sidebar on mobile.\\ \hline
-Medication intake & Option A & Shows all draft medicines next to the source for comparison; supports image, voice and manual input already tested.\\ \hline
-Medication confirmation & Option A & Table with per-medicine and confirm-all actions is faster; explicit confirmation is still required.\\ \hline
+Medication intake & Option A & Keeps the source next to the draft for comparison and supports image, voice and manual input. \upd{Usability testing showed too many simultaneous editors and warnings, so the final version opens one medicine at a time with a status chip and a single next-step hint (the useful part of Option B).}\\ \hline
+Medication confirmation & Option A & \upd{The comparison table gives an overview of the whole list; one attestation checkbox and one ``confirm list'' action keep confirmation explicit with fewer steps than per-medicine confirmation.}\\ \hline
 HCP workspace and queue & Option A & Metric-led overview and table scale to many cases; the live queue now loads real assigned cases (Section 6).\\ \hline
 Medical Reviewer workspace and queue & Option A & Table editing matches the catalog workflow; the Option B save-draft boundary is a future improvement.\\ \hline
 Admin workspace and account management & Option A & Immediate role changes are protected by server authorization and audit; a review wizard (Option B) is a future improvement.\\ \hline
@@ -139,27 +140,27 @@ Technical Support workspace and queue & Option A & Simple list with filters is s
  {A large next-dose card leads into a chronological daily schedule. The medication list and help panel occupy a secondary column. The sidebar keeps the patient workspace navigation visible.}
  {In the proposed interaction, open the highlighted dose to inspect the schedule, select a medicine or start a new prescription. The timeline supports scanning the day in order. This layout emphasizes the next action but dedicates more width to navigation; small screens would require a collapsed sidebar.}}
 
-\designfigure{02-intake-a-upper.png}
- {Figure 3. Medication intake -- Option A -- Current frontend (upper view)}
+\designfigure{02-intake-final-upper.png}
+ {Figure 3. Medication intake -- Option A -- \upd{Final design in release v0.4.0 (upper view)}}
  {\screendetails{Collect an editable medication draft while keeping the input source available for comparison.}
- {The upper view contains the workflow indicator, image/voice/manual input methods, a prescription-image area and medication fields. The displayed draft comes from the sample-data action; the photo is illustrative and is not evidence of a completed OCR extraction.}
- {Select an input method. For image entry, choose a JPG, PNG or WebP file up to 10 MB, optionally select a region and request extraction. Review the resulting draft and correct the medicine name, strength and instructions against the source. Leave an unknown ingredient unresolved rather than guessing. Scroll down to complete the remaining entries.}}
-\designfigure{02-intake-a-lower.png}
- {Figure 4. Medication intake -- Option A -- Current frontend (lower view)}
+ {\upd{The upper view contains the workflow indicator, the image/manual input methods, the catalogue search on the left and the medication draft on the right. Questions about missing label data are grouped in one ``Cần bổ sung'' (needs data) panel instead of separate warnings. The data shown is synthetic.}}
+ {\upd{Choose an input method. For manual entry, type a product name, pick the exact catalogue product and save it to the draft; for image entry, choose a JPG, PNG or WebP file up to 10 MB and request extraction. Answer the questions in the ``Cần bổ sung'' panel from the original prescription; leave unknown values empty rather than guessing.}}}
+\designfigure{02-intake-final-lower.png}
+ {Figure 4. Medication intake -- Option A -- \upd{Final design in release v0.4.0 (lower view)}}
  {\screendetails{Finish editing the medication list and move from data entry to explicit confirmation. This is the lower portion of the same intake screen.}
- {Additional medicine editors, the add-medicine control, draft/source actions and the review button continue the upper view. Each entry retains its own medication details so the patient can compare and correct the list.}
- {Scroll through all entries, add missing medicines and remove unwanted rows. Correct names, strengths and instructions before selecting the review action. The current frontend requires a non-empty draft and no active OCR request before continuing. The next screen checks required fields and explicit confirmation; reaching it does not itself confirm the draft.}}
+ {\upd{Medicines are shown as collapsed rows with a status chip (``Đủ thông tin'' complete, or ``Cần bổ sung: \ldots'' listing the missing required fields). Only one medicine editor is open at a time; it opens on the first medicine that needs data, and empty required fields are outlined. A single ``Bước tiếp theo'' (next step) line tells the patient what to do, above the ``Tiếp tục xác nhận'' (continue to confirmation) button.}}
+ {\upd{Fill the outlined fields of the open medicine and save it; the next incomplete medicine opens automatically. Use ``Sửa thuốc N'' to reopen another medicine. Continue to confirmation when the next-step line says all required data is present; the button stays disabled while a change is unsaved. This adopts the one-medicine-at-a-time idea of Option B inside the Option A layout.}}}
 \designfigure{02-intake-b.png}
  {Figure 5. Medication intake -- Option B \upd{(PA3 alternative -- not selected)}}
  {\screendetails{Reduce simultaneous editing by guiding the patient through one medicine at a time, rather than presenting all medicine editors together as in Option A.}
  {A three-stage indicator separates source selection, medicine editing and confirmation. The main panel contains one medicine; the side panel retains the source choice and draft list. The prototype illustrates manual entry.}
  {Choose the source, enter the current medicine and use the proposed save-and-continue action to move through the draft. Select a draft item to revisit it, then proceed to confirmation after reviewing the list. Unknown ingredients stay unresolved. The design reduces visible field density but adds navigation steps; these staged controls are proposed.}}
 
-\designfigure{03-confirm-a-focus.png}
- {Figure 6. Medication confirmation -- Option A -- Current frontend}
+\designfigure{03-confirm-final.png}
+ {Figure 6. Medication confirmation -- Option A -- \upd{Final design in release v0.4.0}}
  {\screendetails{Require the patient to compare entered medication information with the source before continuing to results.}
- {A table lists medicines, strengths, instructions and confirmation states. The screen includes a confirmed-count indicator, per-medicine and confirm-all controls, a correction action, a result action and a reminder about missing health-profile information.}
- {Read each row against the original source. Return to intake if a value is incorrect, then confirm each reviewed medicine or use confirm-all after checking the full list. Missing required fields prevent confirmation, and unconfirmed entries block continuation. Select the result action only after every entry is confirmed. Confirmation records input review; it does not establish clinical safety or resolve missing allergy and condition information.}}
+ {\upd{A table lists each medicine with its dosage form, strength, instructions and status (``Chờ xác nhận'' waiting, or ``Cần bổ sung'' when required data is missing). A collapsed ``Sửa thông tin thuốc'' section reopens the editors. A next-step line, one attestation checkbox and the ``Xác nhận danh sách'' (confirm list) button complete the screen.}}
+ {\upd{Read each row against the original prescription. Use ``Sửa thông tin thuốc'' to correct a value and save it. Tick ``Tôi đã đối chiếu danh sách với toa gốc'' (I have compared the list with the original prescription) and press ``Xác nhận danh sách''; the button stays disabled until the box is ticked and every change is saved. The whole list is confirmed in one explicit step. Confirmation records input review; it does not establish clinical safety.}}}
 
 \designfigure{03-confirm-b.png}
  {Figure 7. Medication confirmation -- Option B \upd{(PA3 alternative -- not selected)}}

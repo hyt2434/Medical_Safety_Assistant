@@ -247,16 +247,18 @@ Use two browser windows (or one normal and one private window): one for the pati
         then save the entry.
   \item Add a second product, \texttt{DOMESIM 20 mg} (strength \texttt{20mg}), in the same way.
   \item Press \ui{Tiếp tục xác nhận} (continue to confirmation). The \ui{Xác nhận danh sách} (confirm list) button is
-        disabled until the patient ticks the statement that the draft has been reviewed. Tick it and confirm.
+        disabled until the patient ticks \ui{Tôi đã đối chiếu danh sách với toa gốc} (I have compared the list with the
+        original prescription). Tick it and confirm.
   \item On the results page press \ui{Nhận diện và đánh giá tương tác} (identify and assess interactions).
         The result panel shows a \textbf{Major} interaction between the two medicines, with its source.
-        Checks that cannot be completed are shown as partial instead of ``safe''.
+        Checks that cannot be completed are shown as partial instead of ``safe''. Without the DDInter dataset the page
+        says instead that interactions cannot be checked yet, and that this does not mean the medicines are safe (B001).
 \end{enumerate}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=.82\textwidth,height=.36\textheight,keepaspectratio]{../screenshots/01-ocr-review.jpeg}
-  \caption{UC-02: the patient reviews recognised medication fields before confirming.}
+  \includegraphics[width=.82\textwidth,height=.36\textheight,keepaspectratio]{../screenshots/01-intake-review-v040.jpeg}
+  \caption{UC-02: one medicine is open for editing, the others are collapsed with a status chip and a next-step hint.}
 \end{figure}
 
 \subsection{Scenario 3 -- UC-06, UC-04, UC-05, UC-08: reminder schedule reviewed by an HCP}
@@ -287,8 +289,8 @@ Use two browser windows (or one normal and one private window): one for the pati
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=.82\textwidth,height=.36\textheight,keepaspectratio]{../screenshots/03-reminders-dose.jpeg}
-  \caption{UC-06/UC-08: active reminders and today's doses on the patient dashboard.}
+  \includegraphics[width=.82\textwidth,height=.36\textheight,keepaspectratio]{../screenshots/03-reminders-today-v040.jpeg}
+  \caption{UC-06/UC-08: today's doses with the Taken / Skipped / Missed actions and the 7-day adherence panel.}
 \end{figure}
 
 % =====================================================================

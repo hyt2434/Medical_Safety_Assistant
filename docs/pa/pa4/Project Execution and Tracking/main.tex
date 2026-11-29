@@ -56,10 +56,10 @@ Execution, collaboration, delivery and verification evidence. \upd{Part A (blue)
 
 \reportpage{\upd{Part A -- PA4 iteration (16--29 November 2026)}}
 \color{pafourblue}
-\textbf{A1. Execution summary.} The PA4 goal was a working release with at least two main use-case groups and system testing. All feature branches were integrated into \texttt{dev} and \texttt{main}; Modules 4 and 5 were implemented and merged; a full system test run was executed on 28 November.
+\textbf{A1. Execution summary.} The PA4 goal was a working release in which the main flows of at least two main use cases work, together with system testing. All feature branches were integrated into \texttt{dev} and \texttt{main}; Modules 4 and 5 were implemented and merged; a full system test run was executed on 28 November and a live acceptance run on release \texttt{v0.4.0} on 29 November.
 
 \begin{tabularx}{\linewidth}{@{}p{55mm}X@{}}\toprule
-\textbf{Area} & \textbf{Verified result as of 28 November 2026}\\\midrule
+\textbf{Area} & \textbf{Verified result as of 29 November 2026}\\\midrule
 Integration of all branches & \pr{79}, \pr{81}, \pr{82} and \pr{83} merged on 27 November; \texttt{dev} and \texttt{main} synchronised by \pr{84}. Only \texttt{dev} and \texttt{main} remain on GitHub.\\
 Module 4 and Module 5 & Implemented on a feature branch and merged by \pr{86} on 28 November (draft \pr{85} was closed and superseded).\\
 Intake, chatbot, database & Long integrated voice/manual input, RAG chatbot, OCR/RBAC and the complete system schema (commits 19--23 November).\\
@@ -73,7 +73,7 @@ Release & Release \texttt{v0.4.0} published on 29 November: tag on \texttt{main}
 \reportpage{\upd{A2. Task allocation and status (PA4 board, issues \#72--\#77)}}
 \color{pafourblue}
 \begin{tabularx}{\linewidth}{@{}p{16mm}p{24mm}X p{60mm}@{}}\toprule
-\textbf{Issue} & \textbf{Owner} & \textbf{Planned work} & \textbf{Status on 28 Nov (evidence)}\\\midrule
+\textbf{Issue} & \textbf{Owner} & \textbf{Planned work} & \textbf{Status on 29 Nov (evidence)}\\\midrule
 \href{https://github.com/hyt2434/Medical_Safety_Assistant/issues/73}{\#73} & Trang & Module 4 -- HCP review and communication & Implemented and merged (\pr{86}); issue still open for reviewer sign-off.\\
 \href{https://github.com/hyt2434/Medical_Safety_Assistant/issues/72}{\#72} & Thanh & Module 5 -- reminders and adherence & Implemented by Trang in \pr{86} together with Module 4 because the two share one review flow; issue open for Thanh's review and manual tests.\\
 \href{https://github.com/hyt2434/Medical_Safety_Assistant/issues/74}{\#74} & Long & Module 3 safety assessment & Open; system schema and access controls delivered (commit \commitref{6de2ce9a}).\\
@@ -115,7 +115,7 @@ Round 5 & Proposals cannot carry new timing (root cause: \texttt{one\_schedule\_
 \reportpage{\upd{A5. Testing results and problem resolution}}
 \color{pafourblue}
 \begin{tabularx}{\linewidth}{@{}p{80mm}p{38mm}X@{}}\toprule
-\textbf{Suite (28 Nov, branch dev)} & \textbf{Result} & \textbf{Baseline 27 Nov}\\\midrule
+\textbf{Suite (28 Nov on \texttt{dev} unless dated)} & \textbf{Result} & \textbf{Baseline 27 Nov}\\\midrule
 Backend + unit (pytest) & 644 pass / 8 fail / 85 error & 558 / 8 / 85\\
 Integration (pytest, opt-in suites skipped) & 2 pass / 33 error / 73 skip & 2 / 33 / 71\\
 Module 4/5 flow on real PostgreSQL & 2 pass & --\\
