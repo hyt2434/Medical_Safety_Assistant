@@ -63,7 +63,7 @@ Copy-Item apps\backend\.env.example apps\backend\.env
 ```
 
 - `setup.ps1` creates the Python environment `.venv`, installs `requirements.txt` and installs the OCR engine's Node packages. The first run takes a few minutes.
-- `apps\backend\.env` holds your local settings. Never commit it.
+- `apps\backend\.env` holds your local settings. Each setting is explained inside the file, and the defaults work as they are. Never commit it.
 
 ### Step 4. Frontend (web client)
 
@@ -91,16 +91,13 @@ In this mode, sign-in uses a small SQLite file that is created automatically, so
    createdb -U postgres medical_safety_assistant
    ```
    If `createdb` is not found, add PostgreSQL's `bin` folder to `PATH`, for example `C:\Program Files\PostgreSQL\17\bin`.
-2. Open `apps\backend\.env`:
-   - Put `#` in front of the line `AUTH_DB_PATH=...`.
-   - Add these lines, with your own PostgreSQL password:
-     ```ini
-     DB_HOST=127.0.0.1
-     DB_PORT=5432
-     DB_NAME=medical_safety_assistant
-     DB_USER=postgres
-     DB_PASSWORD=<your local password>
-     ```
+2. Open `apps\backend\.env` and fill in two values in section *1. Database*:
+   ```ini
+   DB_HOST=127.0.0.1
+   DB_PASSWORD=<your PostgreSQL password>
+   ```
+   The other values (`DB_PORT=5432`, `DB_NAME=medical_safety_assistant`, `DB_USER=postgres`) already match a default PostgreSQL installation. Change them only if yours differ.
+   If you copied `.env` from an older version and it still has a line `AUTH_DB_PATH=...`, delete that line or copy `.env.example` again. While that line is there, the app keeps using SQLite.
 3. Check the settings, then set up the database (only once):
    ```powershell
    .\.venv\Scripts\python.exe db\setup_system.py           # check only, changes nothing
@@ -122,7 +119,7 @@ The `postgres` superuser is acceptable for a local demo only. A deployed system 
 
 ### Step 7. Optional AI and data parts
 
-Without these parts the app still runs; the matching feature only reports that it is unavailable.
+Without these parts the app still runs; the matching feature only reports that it is unavailable. Their settings are in section *2* of `apps\backend\.env`.
 
 | Feature | What to do |
 | --- | --- |
@@ -178,7 +175,7 @@ Single-command test runners with code coverage are planned for PA5 (issues #96, 
 | `py` is not recognized | Reinstall Python and keep the *py launcher* option selected. |
 | `Install frontend dependencies first` | Run step 4. |
 | `Port ... is occupied` | Stop the previous run, or pass `--port <web port>` and `--api-port <API port>` to `preview-ui.py`. |
-| Intake, HCP or reminder pages say the database is unavailable (HTTP 503) | Complete step 6, then restart. |
+| Intake, HCP or reminder pages say the database is unavailable (HTTP 503) | Complete step 6: `DB_HOST` and `DB_PASSWORD` filled in, no `AUTH_DB_PATH` line in `.env`, `setup_system.py --apply` run once. Then restart without `--isolated-auth`. |
 | Sign-in or saving is refused with HTTP 403 on another web port | Add that address, for example `http://127.0.0.1:5174`, to `AUTH_ALLOWED_ORIGINS` in `apps\backend\.env`, then restart. |
 | The chatbot asks you to type the medicines yourself | Ollama is not running, or the model has not been pulled (step 7). |
 | The safety check says that assessment is unavailable | The DDInter index is missing (step 7). |
