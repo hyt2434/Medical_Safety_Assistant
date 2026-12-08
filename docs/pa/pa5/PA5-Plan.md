@@ -34,6 +34,7 @@ Mỗi nhóm việc phụ thuộc vào nhóm trước đó. Đừng bắt đầu 
 - #96 Công cụ coverage: coverage.py có branch, vitest + v8, istanbul cho system test; đo baseline — **Trang**
 - #97 Lệnh chạy test duy nhất (`scripts/test-unit.ps1`, `scripts/test-system.ps1`) và mục Testing trong README — **Trang**
 - #98 Danh sách feature F-xx tách từ UC-01..UC-20, ma trận kịch bản ↔ feature — **Thành**
+- #139 CI tối giản bằng GitHub Actions: unit test có coverage, build frontend, Playwright chế độ SQLite riêng; `dev` chỉ nhận PR khi CI xanh và có 1 review. Không làm CD/deploy. Làm sau #95–#97 — **Trang**
 
 ### 1. Hoàn thiện chức năng (mục a)
 Mỗi issue gồm: API có kiểm quyền và chỉ trả dữ liệu của chính người dùng, lưu vào bảng PostgreSQL có sẵn, UI gọi API thật thay cho dữ liệu demo, unit test, và test từ chối truy cập (bệnh nhân khác, sai vai trò, chưa đăng nhập).
