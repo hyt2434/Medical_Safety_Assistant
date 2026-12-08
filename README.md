@@ -26,87 +26,127 @@ Step-by-step demo scenarios, the test plan, test cases and test report are in
 
 ## Installation and running
 
-All commands are for **Windows PowerShell**, run from the repository root unless a step says otherwise.
-If PowerShell blocks scripts, run `Set-ExecutionPolicy -Scope Process Bypass` in that window.
-If it blocks `npm`, use `npm.cmd` instead.
+For Windows 10/11 and PowerShell. Run every command from the repository folder unless a step says otherwise.
 
-### 1. Requirements
+- **Steps 1–5** (about 15 minutes) are enough to start the app, sign in and open every screen.
+- **Step 6** adds the PostgreSQL database, which saving medications, HCP review and reminders need.
+- **Step 7** adds the optional AI and data parts.
 
-| Software | Version | Needed for |
-| --- | --- | --- |
-| Git | any | Cloning the repository |
-| Python (with the `py` launcher) | 3.14 | Backend API, business modules, tests |
-| Node.js + npm | 24 (22 or later works for the web client) | Web client, OCR engine (tesseract.js) |
-| PostgreSQL, including the client tools (`pg_dump`) | 17 or later | Full system: intake, HCP review, reminders |
-| Google Chrome or Microsoft Edge | current | Using the app; Playwright UI tests |
+> If PowerShell refuses to run a script, run `Set-ExecutionPolicy -Scope Process Bypass` in the same window first.
+> If it refuses `npm`, type `npm.cmd` instead.
 
-Optional components. The app still starts without them, and the matching function reports that it is unavailable:
+### Step 1. Install the tools
 
-| Component | Used by | How to provide it |
-| --- | --- | --- |
-| Ollama with model `qwen3.5:9b` | Chatbot and free-text intake (UC-02 chat, UC-11) | Install Ollama, run `ollama pull qwen3.5:9b`, keep Ollama running on `127.0.0.1:11434`. Another model can be set with `NLP_OLLAMA_MODEL` in `apps/backend/.env`. |
-| faster-whisper | Voice intake (UC-02) | Installed by `setup.ps1`. The model (`WHISPER_MODEL_SIZE`, default `small`) is downloaded on first use. `WHISPER_DEVICE=auto` falls back to CPU. |
-| Tesseract models (Vietnamese, English) | OCR intake (UC-02) | Already in `src/module1_intake/ocr/node/ocr/tessdata`; nothing to do. |
-| DDInter interaction index | Safety check (UC-03) | Not in Git. Place `official.sqlite` and `official.manifest.json` in `data/DDInter/`, or set `MSA_DDINTER_INDEX` to the index file. See `scripts/provision-data.ps1` (run `Get-Help .\scripts\provision-data.ps1 -Detailed`) for how to build it. |
+| Tool | Version | Download | Check that it works |
+| --- | --- | --- | --- |
+| Git | any | <https://git-scm.com> | `git --version` |
+| Python | 3.14, installed with the **py launcher** | <https://www.python.org/downloads/> | `py -3 --version` |
+| Node.js (includes npm) | 24 (22 or later also works) | <https://nodejs.org> | `node --version` |
+| PostgreSQL, with the command-line tools | 17 or later (**only needed for step 6**) | <https://www.postgresql.org/download/windows/> | `psql --version` |
+| Chrome or Edge | current | | |
 
-### 2. Get the code and install dependencies
+### Step 2. Get the code
 
 ```powershell
 git clone https://github.com/hyt2434/Medical_Safety_Assistant.git
 cd Medical_Safety_Assistant
-.\scripts\setup.ps1                        # creates .venv, installs Python and OCR (Node) dependencies
-cd apps\frontend; npm.cmd ci; cd ..\..     # web client dependencies
-Copy-Item apps\backend\.env.example apps\backend\.env      # backend settings (never commit .env)
-Copy-Item apps\frontend\.env.example apps\frontend\.env    # web client settings
 ```
 
-### 3a. Quick preview without PostgreSQL
+### Step 3. Backend (Python API)
 
-This mode uses a separate SQLite sign-in database and turns the clinical Core database off.
-Sign-in, roles, administration and all screens work. Intake, HCP review and reminders need step 3b; until then they report that the database is not configured, and the HCP pages show sample data.
+```powershell
+.\scripts\setup.ps1
+Copy-Item apps\backend\.env.example apps\backend\.env
+```
+
+- `setup.ps1` creates the Python environment `.venv`, installs `requirements.txt` and installs the OCR engine's Node packages. The first run takes a few minutes.
+- `apps\backend\.env` holds your local settings. Never commit it.
+
+### Step 4. Frontend (web client)
+
+```powershell
+cd apps\frontend
+npm.cmd ci
+Copy-Item .env.example .env
+cd ..\..
+```
+
+### Step 5. Start the app (no database yet)
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\preview-ui.py --isolated-auth
 ```
 
-### 3b. Full system with PostgreSQL
+Open <http://127.0.0.1:5173> and sign in with `mai.demo@example.com` / `Mai-patient-2026`. Press `Ctrl+C` in the terminal to stop.
 
-1. Create an empty database, for example with pgAdmin or:
+In this mode, sign-in uses a small SQLite file that is created automatically, so every screen opens. Saving medications, HCP review and reminders report that the database is not configured until you complete step 6.
+
+### Step 6. Database (PostgreSQL)
+
+1. Create an empty database, in pgAdmin (*Databases → Create → Database*) or with:
    ```powershell
    createdb -U postgres medical_safety_assistant
    ```
-2. In `apps/backend/.env`, comment out `AUTH_DB_PATH` and set the connection:
-   ```ini
-   DB_HOST=127.0.0.1
-   DB_PORT=5432
-   DB_NAME=medical_safety_assistant
-   DB_USER=postgres
-   DB_PASSWORD=<your local password>
-   ```
-3. Check the configuration, then set up the database once:
+   If `createdb` is not found, add PostgreSQL's `bin` folder to `PATH`, for example `C:\Program Files\PostgreSQL\17\bin`.
+2. Open `apps\backend\.env`:
+   - Put `#` in front of the line `AUTH_DB_PATH=...`.
+   - Add these lines, with your own PostgreSQL password:
+     ```ini
+     DB_HOST=127.0.0.1
+     DB_PORT=5432
+     DB_NAME=medical_safety_assistant
+     DB_USER=postgres
+     DB_PASSWORD=<your local password>
+     ```
+3. Check the settings, then set up the database (only once):
    ```powershell
-   .\.venv\Scripts\python.exe db\setup_system.py           # read-only check
-   .\.venv\Scripts\python.exe db\setup_system.py --apply   # backup, migrations, catalog import
+   .\.venv\Scripts\python.exe db\setup_system.py           # check only, changes nothing
+   .\.venv\Scripts\python.exe db\setup_system.py --apply   # sets up the database
    ```
-   `--apply` backs up the database with `pg_dump` first. It then creates the `identity`, `msa` and `msa_ref` schemas, imports the medication catalog, and writes `DATABASE_MODE=unified` and `CORE_REFERENCE_BUILD` into `.env`.
+   `--apply` does the following:
+   - Backs up the database with `pg_dump`.
+   - Creates the tables.
+   - Imports the medication catalog.
+   - Writes the remaining settings into `.env`.
+
    Details are in [db/README.md](db/README.md#unified-local-deployment).
-4. Start the web client and the API together:
+4. Start the app with the database. This is the same command as step 5, without `--isolated-auth`:
    ```powershell
    .\.venv\Scripts\python.exe scripts\preview-ui.py
    ```
 
-`Ctrl+C` stops both. If a port is busy, use `--port <web port>` and `--api-port <API port>`.
-The `postgres` superuser is acceptable for a local demo only. A deployed system must connect with a non-superuser role so that row-level security applies.
+The `postgres` superuser is acceptable for a local demo only. A deployed system must use a non-superuser role so that row-level security applies.
 
-### 4. Open the application
+### Step 7. Optional AI and data parts
+
+Without these parts the app still runs; the matching feature only reports that it is unavailable.
+
+| Feature | What to do |
+| --- | --- |
+| Chatbot and free-text intake (UC-02 chat, UC-11) | Install [Ollama](https://ollama.com), run `ollama pull qwen3.5:9b` (a download of several GB), and keep Ollama running. To use a smaller model, set `NLP_OLLAMA_MODEL` in `apps\backend\.env`. |
+| Voice intake (UC-02) | Nothing to install. The Whisper model (`WHISPER_MODEL_SIZE`, default `small`) downloads the first time voice is used. The model runs on the GPU when possible, otherwise on the CPU. |
+| Image (OCR) intake (UC-02) | Nothing to do. The Vietnamese and English models are already in the repository. |
+| Medication safety check (UC-03) | The DDInter interaction index is not in Git. Put `official.sqlite` and `official.manifest.json` in `data\DDInter\`. To build them, see `Get-Help .\scripts\provision-data.ps1 -Detailed`. |
+
+### Every time you start
+
+| What you want | Command |
+| --- | --- |
+| App without a database | `.\.venv\Scripts\python.exe scripts\preview-ui.py --isolated-auth` |
+| App with PostgreSQL (after step 6) | `.\.venv\Scripts\python.exe scripts\preview-ui.py` |
+| API and web client in two terminals | Terminal 1: `.\.venv\Scripts\python.exe apps\backend\app.py --port 8000 --no-reload`<br>Terminal 2: `cd apps\frontend; npm.cmd run dev` |
+
+`preview-ui.py` starts the API and the web client together.
 
 | Address | What it is |
 | --- | --- |
-| http://127.0.0.1:5173 | Web client |
-| http://127.0.0.1:8000/health | API health check |
-| http://127.0.0.1:8000/docs | API documentation (OpenAPI) |
+| <http://127.0.0.1:5173> | Web client |
+| <http://127.0.0.1:8000/health> | API health check |
+| <http://127.0.0.1:8000/docs> | API documentation |
 
-Demo accounts (synthetic data only). The API creates them at start-up when `AUTH_SEED_DEMO=1`, which is the default in `.env.example`:
+### Demo accounts
+
+All accounts use synthetic data only. The API creates them at start-up while `AUTH_SEED_DEMO=1`, which is the default.
 
 | E-mail | Password | Role |
 | --- | --- | --- |
@@ -118,39 +158,28 @@ Demo accounts (synthetic data only). The API creates them at start-up when `AUTH
 | `multi.demo@example.com` | `Multi-role-2026` | HCP and medical reviewer (chooses a context) |
 | `locked.demo@example.com` | `Locked-patient-2026` | Locked patient (sign-in is refused) |
 
-### 5. Start the API and the web client separately (optional)
-
-Use two terminals instead of `preview-ui.py`:
-
-```powershell
-# Terminal 1, repository root
-.\.venv\Scripts\python.exe apps\backend\app.py --port 8000 --no-reload
-# Terminal 2
-cd apps\frontend; npm.cmd run dev
-```
-
-If Vite moves to another port, add that origin to `AUTH_ALLOWED_ORIGINS` in `apps/backend/.env` and restart the API.
-
-### 6. Run the tests
+### Run the tests
 
 | Tests | Command | Notes |
 | --- | --- | --- |
 | Backend and unit tests | `.\.venv\Scripts\python.exe -m pytest tests/backend tests/unit -q` | Module 2/3 tests need the reference data (PA4 defect B001, issue #95). |
-| UI tests (Playwright, isolated) | `cd apps\frontend; npm.cmd run build; npm.cmd run test:e2e` | Starts its own API on port 8014 and web client on 5184 with a separate SQLite database. |
-| Live acceptance (API + UI) | `.\scripts\run-acceptance.ps1 -Fast` | Needs the full system from step 3b running. Reports go to `artifacts/acceptance/`. |
+| UI tests (Playwright) | `cd apps\frontend; npm.cmd run build; npm.cmd run test:e2e` | Starts its own API (port 8014) and web client (port 5184) with a separate SQLite database. |
+| Live acceptance (API + UI) | `.\scripts\run-acceptance.ps1 -Fast` | Needs the full system from step 6 running. Reports go to `artifacts\acceptance\`. |
 
-The single-command unit and system test runners with code coverage are planned for PA5 (issues #96, #97).
+Single-command test runners with code coverage are planned for PA5 (issues #96, #97).
 
-### 7. Troubleshooting
+### Troubleshooting
 
-| Symptom | Fix |
+| Problem | Fix |
 | --- | --- |
-| `Port ... is occupied` | Stop the previous preview or pass `--port` / `--api-port`. |
-| Intake, HCP or reminder pages report that the database is unavailable (HTTP 503) | Complete step 3b, then restart the API. |
-| A save or sign-in is refused with HTTP 403 when using another port | Add the web client's address to `AUTH_ALLOWED_ORIGINS` and restart the API. |
-| The chatbot asks you to type the medicines manually | Ollama is not running or the model is not pulled (see the optional components). |
-| The safety check reports that assessment is unavailable | The DDInter index is missing (see the optional components). |
-| `Install PostgreSQL client tools (pg_dump)` | Add the PostgreSQL `bin` folder to `PATH` or install the client tools. |
+| `py` is not recognized | Reinstall Python and keep the *py launcher* option selected. |
+| `Install frontend dependencies first` | Run step 4. |
+| `Port ... is occupied` | Stop the previous run, or pass `--port <web port>` and `--api-port <API port>` to `preview-ui.py`. |
+| Intake, HCP or reminder pages say the database is unavailable (HTTP 503) | Complete step 6, then restart. |
+| Sign-in or saving is refused with HTTP 403 on another web port | Add that address, for example `http://127.0.0.1:5174`, to `AUTH_ALLOWED_ORIGINS` in `apps\backend\.env`, then restart. |
+| The chatbot asks you to type the medicines yourself | Ollama is not running, or the model has not been pulled (step 7). |
+| The safety check says that assessment is unavailable | The DDInter index is missing (step 7). |
+| `Install PostgreSQL client tools (pg_dump)` | Add PostgreSQL's `bin` folder to `PATH`. |
 
 ## Chạy UI và API
 
