@@ -1,7 +1,7 @@
 # PA5 — Kế hoạch hoàn thiện dự án (Group 02)
 
 Đề bài: [`PA5.pdf`](PA5.pdf) — trình bày 8:00 ngày 29/12/2026, nộp bài 31/12/2026, tổng 170 điểm.
-Mọi task là issue trên GitHub, thuộc milestone **PA5 – Final (29/12)** và nằm trên board *Medical Safety Assistant*.
+Mọi task là issue trên GitHub, nằm trên board *Medical Safety Assistant*. Mỗi issue thuộc một milestone theo **ngày hạn chót** (`PA5 · dd/mm (Thứ)`); mô tả issue ghi rõ người phụ trách và mục *Depends on* (các issue phải xong trước), đồng thời được gắn quan hệ *blocked by* trong ô Relationships.
 Hiện trạng code, test và lỗi đã phát hiện: xem [`vv/01-project-audit.md`](vv/01-project-audit.md).
 
 | Thành viên | GitHub | Phụ trách chính |
