@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './coverage';
 import { isRecentDueDose } from '../src/reminderTiming';
 import type { DoseOccurrence } from '../src/api';
 import { login } from './intake-fixture';
