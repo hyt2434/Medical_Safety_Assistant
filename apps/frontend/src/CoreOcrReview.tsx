@@ -7,6 +7,8 @@ import { Link } from "react-router-dom";
 import { MedicineSpelling } from "./MedicineSpelling";
 import { InstructionReview } from "./InstructionReview";
 import type { Medicine } from "./state";
+import { EvidenceCrop, evidenceKey, fieldValues } from "./OcrEvidence";
+import type { EntryEvidence, EvidenceMap } from "./OcrEvidence";
 
 export type CoreReview = IntakeReview;
 
@@ -67,6 +69,16 @@ export function missingFields(m: MedicationFields) {
     .filter(([field]) => !String(m[field] || "").trim()).map(([, label]) => label);
 }
 const missingRequired = (m: MedicationFields) => missingFields(m).length > 0;
+/** Fields read from low-confidence words that still hold the value OCR produced. */
+function unclearFields(medication: MedicationFields, evidence?: EntryEvidence) {
+  if (!evidence) return new Set<string>();
+  const values = fieldValues(medication);
+  return new Set(Object.entries(evidence.fields).filter(([field, found]) => found.low_confidence
+    && values[field] && values[field] === evidence.original[field]).map(([field]) => field));
+}
+function UnclearNote({ fields, field }: { fields: Set<string>; field: string }) {
+  return fields.has(field) ? <small className="ocr-low-confidence">Chữ trên ảnh không rõ</small> : null;
+}
 function MissingChip({ medication }: { medication: MedicationFields }) {
   const missing = missingFields(medication);
   return <Badge tone={missing.length ? "warning" : "neutral"}>{missing.length ? "Cần bổ sung: " + missing.join(", ") : "Đủ thông tin"}</Badge>;
@@ -118,13 +130,13 @@ export function ProductPicker({ label, onSelect, selected, disabled }: {
   </section>;
 }
 
-function EntryEditor({ entry, source, ordinal, editable, busy, onSave, onDirty, onClose }: {
-  entry: IntakeEntry; source?: EntrySource; ordinal: number; editable: boolean; busy: boolean; onClose?: () => void;
+function EntryEditor({ entry, source, ordinal, editable, busy, onSave, onDirty, onClose, evidence }: {
+  entry: IntakeEntry; source?: EntrySource; ordinal: number; editable: boolean; busy: boolean; onClose?: () => void; evidence?: EntryEvidence;
   onSave: (entry: IntakeEntry, medication: MedicationFields, selected: CatalogProduct | null) => Promise<void>;
   onDirty: (id: string, value: boolean) => void;
 }) {
   const original = entry.medication;
-  const requirementsId = useId();
+  const requirementsId = useId(), unclearId = useId();
   const [name, setName] = useState(String(original.name_raw || ""));
   const [strength, setStrength] = useState(String(original.strength_raw || ""));
   const [form, setForm] = useState(String(original.dosage_form_raw || ""));
@@ -171,16 +183,26 @@ function EntryEditor({ entry, source, ordinal, editable, busy, onSave, onDirty, 
     {source?.selected_product && <details><summary>Sản phẩm đã chọn</summary><p>Mã đã chọn: {source.selected_product.source_medication_id} · Phiên bản danh mục: {source.selected_product.dataset_build.slice(0, 12)}</p></details>}
     <fieldset className="intake-fieldset" disabled={busy || !editable}>
       {(!name || !strength || !form) && <p id={requirementsId} className="sr-only">Ô có dấu * là bắt buộc.</p>}
+      {evidence && <p className="field-hint">Dưới mỗi ô là phần ảnh toa đã đọc ra giá trị đó. Ô viền vàng là chỗ chữ trên ảnh không rõ, hãy đối chiếu kỹ.</p>}
+      <p id={unclearId} className="sr-only">Chữ trên ảnh ở chỗ này không rõ, hãy đối chiếu kỹ với toa gốc.</p>
       <div className="two-grid">{([
-        ["Tên thuốc", name, setName, "Ghi đúng tên trên toa hoặc bao bì"],
-        ["Hàm lượng", strength, setStrength, "VD: 500 mg, 5 mg/ml"],
-        ["Dạng thuốc", form, setForm, "VD: Viên nén, viên nang, siro"],
-        ["Liều mỗi lần", dose, setDose, "Số viên hoặc ml mỗi lần theo toa"],
-        ["Thời điểm", timing, setTiming, "Buổi hoặc giờ dùng ghi trên toa"],
-        ["Hướng dẫn", instructions, setInstructions, "Chép cách dùng được ghi trên toa"],
-      ] as const).map(([label, value, change, placeholder], index) => <label className="field" key={label}><span>{label} #{ordinal}{index < 3 && <RequiredMark />}</span>
-        <input aria-label={label + ' #' + ordinal} placeholder={placeholder} value={value} aria-describedby={index < 3 && (!name || !strength || !form) ? requirementsId : undefined}
-          aria-invalid={index < 3 && !value.trim() ? true : undefined} readOnly={label === "Tên thuốc" && Boolean(selected)} onChange={event => change(event.target.value)} /></label>)}</div>
+        ["Tên thuốc", name, setName, "Ghi đúng tên trên toa hoặc bao bì", "name_raw"],
+        ["Hàm lượng", strength, setStrength, "VD: 500 mg, 5 mg/ml", "strength_raw"],
+        ["Dạng thuốc", form, setForm, "VD: Viên nén, viên nang, siro", "dosage_form_raw"],
+        ["Liều mỗi lần", dose, setDose, "Số viên hoặc ml mỗi lần theo toa", "dose_raw"],
+        ["Thời điểm", timing, setTiming, "Buổi hoặc giờ dùng ghi trên toa", "timing_raw"],
+        ["Hướng dẫn", instructions, setInstructions, "Chép cách dùng được ghi trên toa", "instructions_raw"],
+      ] as const).map(([label, value, change, placeholder, field], index) => {
+        // Flag only while the value is still the one OCR read; an edited field has been checked.
+        const unclear = Boolean(evidence?.fields[field]?.low_confidence && value && value === evidence.original[field]);
+        const describedBy = [index < 3 && (!name || !strength || !form) ? requirementsId : "", unclear ? unclearId : ""].filter(Boolean).join(" ");
+        return <div className="field-group" key={label}><label className="field"><span>{label} #{ordinal}{index < 3 && <RequiredMark />}</span>
+          <input aria-label={label + ' #' + ordinal} placeholder={placeholder} value={value} aria-describedby={describedBy || undefined}
+            className={unclear ? "is-low-confidence" : undefined}
+            aria-invalid={index < 3 && !value.trim() ? true : undefined} readOnly={label === "Tên thuốc" && Boolean(selected)} onChange={event => change(event.target.value)} /></label>
+          {unclear && <small className="ocr-low-confidence" aria-hidden="true">Chữ trên ảnh không rõ</small>}
+          {evidence && <EvidenceCrop evidence={evidence} field={field} label={label + ' #' + ordinal} />}</div>;
+      })}</div>
       {original.administrations && original.administrations.length > 1 && <small className="field-hint">Đang sửa cữ đầu tiên. Muốn sửa cữ khác, hãy nhắn với Tiểu Bạch.</small>}
       {!selected && <MedicineSpelling medicine={suggestionMedicine} onChange={applySuggestion} />}
       <InstructionReview medicine={suggestionMedicine} onChange={applySuggestion} />
@@ -193,8 +215,8 @@ function EntryEditor({ entry, source, ordinal, editable, busy, onSave, onDirty, 
   </form>;
 }
 
-export function CoreOcrReview({ review, sources, assessment, busy, hasDirty, onDirty, onSave, onConfirm, onAssess, onRevise, stage = "intake", ocrNote = "" }: {
-  stage?: "intake" | "verify" | "results" | "chat"; ocrNote?: string;
+export function CoreOcrReview({ review, sources, assessment, busy, hasDirty, onDirty, onSave, onConfirm, onAssess, onRevise, stage = "intake", ocrNote = "", evidence = {} }: {
+  stage?: "intake" | "verify" | "results" | "chat"; ocrNote?: string; evidence?: EvidenceMap;
   review: IntakeReview; sources: Record<string, EntrySource>; assessment: IntakeDetails["assessment"]; busy: boolean; hasDirty: boolean;
   onDirty: (id: string, value: boolean) => void;
   onSave: (entry: IntakeEntry, medication: MedicationFields, selected: CatalogProduct | null) => Promise<void>;
@@ -241,8 +263,9 @@ export function CoreOcrReview({ review, sources, assessment, busy, hasDirty, onD
         <table className="confirmation-table"><caption className="sr-only">Thông tin thuốc cần đối chiếu với toa gốc</caption>
           <thead><tr><th scope="col">Thuốc<RequiredMark /></th><th scope="col">Hàm lượng<RequiredMark /></th><th scope="col">Cách dùng</th><th scope="col">Xác nhận</th></tr></thead>
           <tbody>{review.entries.map((entry, index) => <tr key={entry.entry_version_id} className={entry.confirmed ? "is-confirmed" : undefined}>
-            <th scope="row"><strong>{index + 1}. {entry.medication.name_raw || "Chưa rõ tên"}</strong><small>Dạng thuốc<RequiredMark />: {entry.medication.dosage_form_raw || "Chưa rõ"}</small></th>
-            <td>{entry.medication.strength_raw || "Chưa có"}</td>
+            <th scope="row"><strong>{index + 1}. {entry.medication.name_raw || "Chưa rõ tên"}</strong><UnclearNote fields={unclearFields(entry.medication, evidence[evidenceKey(entry)])} field="name_raw" />
+              <small>Dạng thuốc<RequiredMark />: {entry.medication.dosage_form_raw || "Chưa rõ"}</small></th>
+            <td>{entry.medication.strength_raw || "Chưa có"}<UnclearNote fields={unclearFields(entry.medication, evidence[evidenceKey(entry)])} field="strength_raw" /></td>
             <td className="confirmation-instruction">{[entry.medication.dose_raw, entry.medication.instructions_raw, ...(entry.medication.administrations || []).map(item => item.timing_raw)].filter(Boolean).join(" · ") || "Chưa có"}</td>
             <td><Badge tone={entry.confirmed ? "success" : missingRequired(entry.medication) ? "warning" : "neutral"}>{entry.confirmed ? "Đã xác nhận" : missingRequired(entry.medication) ? "Cần bổ sung" : "Chờ xác nhận"}</Badge></td>
           </tr>)}</tbody>
@@ -252,7 +275,7 @@ export function CoreOcrReview({ review, sources, assessment, busy, hasDirty, onD
     {stage === "chat" && review.entries.length > 0 && <details><summary>Danh sách thuốc trong cuộc trò chuyện</summary><div className="medicine-list">{review.entries.map(entry =>
       <div className="medicine-row" key={entry.entry_version_id}><span className="medicine-stripe" /><div className="grow"><strong>{entry.medication.name_raw} {entry.medication.strength_raw}</strong><p>{entry.medication.instructions_raw || entry.medication.dose_raw}</p></div></div>)}</div><Link to="/intake">Xem và sửa thông tin thuốc</Link></details>}
     {stage === "intake" && review.entries.map((entry, index) => index === openIndex
-      ? <EntryEditor key={revision.split(":")[0] + ":" + entry.entry_version_id}
+      ? <EntryEditor key={revision.split(":")[0] + ":" + entry.entry_version_id} evidence={evidence[evidenceKey(entry)]}
         entry={entry} ordinal={index + 1} source={sources[entry.entry_version_id]} busy={busy} editable={editable} onDirty={onDirty} onSave={onSave}
         onClose={review.entries.length > 1 ? () => setChosen(-1) : undefined} />
       : <div className="entry-summary" key={entry.entry_version_id} aria-label={`Tóm tắt thuốc ${index + 1}`}>
@@ -263,7 +286,7 @@ export function CoreOcrReview({ review, sources, assessment, busy, hasDirty, onD
         <button type="button" className="button secondary entry-open" disabled={busy || hasDirty}
           title={hasDirty ? "Lưu thuốc đang sửa trước" : undefined} onClick={() => setChosen(index)}>Sửa thuốc {index + 1}</button>
       </div>)}
-    {stage === "verify" && <details><summary>Sửa thông tin thuốc</summary><div className="stack">{review.entries.map((entry, index) => <EntryEditor key={entry.entry_version_id}
+    {stage === "verify" && <details><summary>Sửa thông tin thuốc</summary><div className="stack">{review.entries.map((entry, index) => <EntryEditor key={entry.entry_version_id} evidence={evidence[evidenceKey(entry)]}
       entry={entry} ordinal={index + 1} source={sources[entry.entry_version_id]} busy={busy} editable={editable} onDirty={onDirty} onSave={onSave} />)}</div></details>}
     {stage === "verify" && editable && review.entries.length > 0 && <>
       <p className="next-step" role="status"><strong>Bước tiếp theo:</strong> {

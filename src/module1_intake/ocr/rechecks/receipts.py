@@ -4,6 +4,8 @@ import re
 import subprocess
 import time
 
+from module1_intake.ocr.application.tesseract import run_ocr
+
 FIELDS = ('unit_raw', 'quantity_raw', 'unit_price_raw', 'amount_raw', 'lot_number_raw', 'expiry_date_raw')
 
 
@@ -32,15 +34,9 @@ def retry_receipt(image, script, directory, extraction, deadline):
                 return
             attempts += 1
             options = {'psm': psm, 'rectangle': item['item_region']}
-            config = directory / f'receipt-{index}-{psm}-options.json'
             output = directory / f'receipt-{index}-{psm}.json'
             try:
-                config.write_text(json.dumps(options), encoding='utf-8')
-                process = subprocess.run(['node', str(script), str(image), str(output), str(config)],
-                    capture_output=True, text=True, encoding='utf-8',
-                    timeout=max(.01, min(20, deadline-time.monotonic())), check=False)
-                if process.returncode:
-                    raise ValueError('Receipt retry failed')
+                run_ocr(script, image, output, options, max(.01, min(20, deadline-time.monotonic())))
                 raw = json.loads(output.read_text(encoding='utf-8'))
                 candidate = parse_candidate(raw['text'])
                 differences = [{'field': key, 'original_value': item.get(key), 'candidate_value': candidate[key],

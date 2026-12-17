@@ -1,5 +1,76 @@
 # Nhật ký phát triển và thử nghiệm OCR
 
+## OCR-33 — 2026-12-17: màn hình duyệt hiện ảnh gốc của từng trường
+
+- Trước đây màn hình duyệt chỉ có một cảnh báo chung "ảnh có chỗ chưa rõ". Người dùng không biết trường nào đọc từ chữ mờ, và phải tự dò lại trên ảnh toa.
+- Backend: `application/evidence.py` tìm lại các từ OCR của từng trường, trả `field_evidence` (khung theo pixel ảnh đầy đủ, confidence thấp nhất, cờ dưới 70) trong `raw_output.parsed.medications[]`. Mỗi thuốc chỉ tìm trong đoạn của chính nó, nên giá trị lặp lại lấy đúng hàng. Không tìm thấy thì không trả, không sửa giá trị nào.
+- Frontend: `OcrEvidence.tsx` cắt phần ảnh từ tệp người dùng vừa chọn (URL `blob:` trong tab, thu hồi khi nhập toa mới), hiện dưới mỗi ô của `EntryEditor`. Ô có chữ mờ viền vàng kèm chú thích, và bảng đối chiếu ghi "Chữ trên ảnh không rõ" ở tên/hàm lượng. Sửa giá trị thì bỏ cờ. `MedicineSpelling` giữ nguyên.
+- Đo định vị (chỉ đếm): ảnh thật 41/42 tên, 20/24 hàm lượng, 25/32 số lượng, 38/41 cách dùng; tổng hợp 157/159 tên, 109/115 hàm lượng, 154/156 cách dùng; không khung nào ra ngoài ảnh. Trường được gắn cờ chữ mờ nhiều nhất là cách dùng (27/38 trên ảnh thật).
+- Kết quả trích xuất không đổi so với OCR-32 trên 13 ảnh thật (recall 0,915, tên đúng 0,830, CER 0,141); trung vị 6,1 giây (3 request song song).
+- Giới hạn: bằng chứng chỉ có ngay sau khi đọc ảnh trong tab đó; tải lại trang thì mất crop (không lưu, không phục vụ lại ảnh toa từ máy chủ). Nếu số thuốc trả về khác số mục mới tạo thì không ghép bằng chứng.
+- Kiểm thử: `tests/backend/test_field_evidence.py` (6 test), Playwright `ocr-review.spec.ts` thêm 2 test (crop và cờ chữ mờ, sửa giá trị bỏ cờ, nhập toa mới xóa crop; không có bằng chứng thì không hiện crop).
+
+## OCR-32 — 2026-12-17: một tiến trình Tesseract cho mỗi request
+
+- Đo trước khi sửa (13 ảnh thật, tuần tự): trung vị 9,9 giây/request, 91% là thời gian gọi Node. Mỗi lần gọi tốn khoảng 1,6 giây chỉ để khởi động Node và nạp mô hình `vie+eng` (đo trên ảnh 200×40px), trong khi một lần đọc toàn trang khoảng 2,9 giây; request nhiều thuốc gọi tới 14 lần.
+- `node/local_ocr.cjs --serve N`: giữ N worker đã nạp mô hình, nhận lệnh JSON theo dòng trên stdin, ghi file kết quả cùng định dạng; đặt lại PSM ở mỗi lệnh để worker dùng lại không giữ PSM cũ. Chế độ chạy một lần giữ nguyên.
+- `application/tesseract.py::TesseractSession`: khởi động không chờ (nạp mô hình song song với tiền xử lý ảnh), đọc hai biến thể toàn trang song song trên 2 worker, dùng tiếp cho đọc lại lịch dùng/sản phẩm/bảng kê. Không khởi động được hoặc quá thời gian thì đóng phiên và quay về mỗi lần đọc một tiến trình. `rechecks/*` nhận phiên hoặc đường dẫn script (`run_ocr`).
+- Kết quả: trung vị tuần tự 9,9 → 6,5 giây (−34%). Chạy 3 request song song như các lần đo trước: ảnh thật 17,1 → 6,4 giây, tổng hợp 8,2 → 2,3 giây (nhanh hơn cả trước OCR-29: 7,7 và 3,7 giây). Đầu ra OCR/parser giống hệt OCR-30 trên cả 61 ảnh đánh giá.
+- Kiểm thử: `tests/backend/test_tesseract_session.py` (chạy Node thật nếu có: phiên cho cùng kết quả với chạy một lần, hai lệnh song song, PSM không bị giữ giữa các lệnh; quay về chạy một lần khi script không khởi động được). Test cũ của rechecks/service không phải sửa.
+
+## OCR-31 — 2026-12-17: thử VietOCR (theo đề tài ĐHQG-HCM), giữ Tesseract
+
+- Bối cảnh: đề tài "Nhận diện tên thuốc trên đơn thuốc bản in dựa trên mạng nơ-ron tích chập" (ĐHQG-HCM, nghiệm thu 15/02/2025) dùng CRAFT phát hiện chữ + VietOCR nhận dạng. Benchmark OCR-26 chưa thử VietOCR, nên thử trước khi kết luận giữ Tesseract.
+- Thiết lập: VietOCR 0.3.13 (`vgg_transformer`, mã Apache-2.0, trọng số tải từ vocr.vn), PyTorch 2.6 CUDA 12.4 trên RTX 4060, Python 3.12 trong `tmp/vietocr-venv` (gitignored, không thêm dependency runtime). Khung dòng lấy từ Tesseract trên cả hai biến thể ảnh, tách tại khoảng trống rộng (mỗi cột một crop), VietOCR đọc lại từng crop. Ảnh không rời máy.
+- Đo nhận dạng thuần bằng `compare_vietocr.py` (không qua parser): với mỗi thuốc đã gán nhãn, CER của dòng (hoặc hai dòng liền kề) khớp nhất, lấy biến thể ảnh tốt hơn:
+
+  | Tập | CER Tesseract | CER VietOCR | Cận trên khi kết hợp (luôn chọn đúng engine) | Tên xuất hiện đúng (Tesseract / VietOCR) | Thời gian mỗi biến thể (Tesseract / VietOCR GPU) |
+  |---|---|---|---|---|---|
+  | Ảnh thật (47 thuốc) | 0,073 | 0,076 | 0,059 | 0,957 / 0,979 | 6,6 / 12,9 giây |
+  | Tổng hợp (172 thuốc) | 0,047 | 0,086 | 0,042 | 0,953 / 0,901 | 2,4 / 3,6 giây |
+
+  Ảnh thật: hai engine gần như ngang nhau (VietOCR thấy đúng thêm 1/47 tên). Ảnh tổng hợp: Tesseract tốt hơn rõ, nhất là ảnh scan sạch (CER 0,001 so với 0,133). Tập ảnh thật nhỏ, chưa đủ để kết luận VietOCR tốt hơn trên ảnh thật.
+
+- Toàn bộ parser trên chữ của VietOCR (tọa độ từng từ ước lượng từ khung đoạn, vì VietOCR chỉ trả chữ cả dòng): thuốc tìm được 0,702 (ảnh thật) và 0,698 (tổng hợp), so với 0,915 và 0,837 của Tesseract. Parser hiện dựa vào tọa độ từng từ của Tesseract nên phép so này bất lợi cho VietOCR.
+- Phát hiện vùng chữ không phải điểm yếu: với Tesseract, cả 47/47 thuốc thật có dòng chữ khớp CER ≤ 0,5 ở ít nhất một biến thể (36/47 ≤ 0,1), nên chưa thử thêm detector riêng (CRAFT/PaddleOCR det).
+- Quyết định: không thêm `OCR_ENGINE=vietocr`; giữ Tesseract. VietOCR không thắng rõ (ngang trên ảnh thật, kém trên ảnh tổng hợp), chậm hơn, và cần PyTorch/GPU trong runtime. Kết hợp hai engine chỉ có cận trên giảm CER khoảng 0,005–0,014. Có thể xem lại khi có thêm ảnh thật có nhãn hoặc fine-tune VietOCR trên ảnh toa.
+- Tái hiện: `apps/backend/scripts/compare_vietocr.py` (hướng dẫn cài môi trường trong docstring); kết quả chi tiết ghi vào `data/local/module1/eval/results/` (gitignored).
+
+## OCR-30 — 2026-12-17: parser dự phòng theo dòng và xóa đường kẻ bảng
+
+- Nguyên nhân còn lại sau OCR-29: mỗi parser cũ khớp đúng một mẫu toa (tiêu đề cố định, dấu `x`, dòng `Cộng khoản`, hằng số pixel). Lệch mẫu một chút là mất thuốc, hoặc `usage_list` nhận bừa dòng của trang bên cạnh.
+- Thêm `parsing/rows.py` (`row_anchored`): một dòng là thuốc khi có ≥ 2 dấu hiệu độc lập (số thứ tự kể cả `l.`/`I.`/`|.`, hàm lượng, cột "số + đơn vị", cách dùng ngay dưới), và cả danh sách phải có cách dùng hoặc số lượng ở ≥ 1/2 số dòng. Loại dòng nhãn bệnh nhân, dòng cách dùng (kể cả bị đọc sai chữ đầu như "Nady uống"), mọi thứ sau chân toa; chữ ở cột/trang khác không ghép vào tên. Giá trị giữ nguyên bản chép, mọi trường bị gắn cờ, `FALLBACK_LAYOUT`.
+- `dispatcher.py`: `rows.py` chạy trước `usage_list.py` khi không mẫu nào nhận ra trang. Mẫu đã nhận ra bố cục nhưng báo lỗi kiểm chứng thì `rows.py` chỉ được dùng khi danh sách kết thúc bằng chân toa rõ ràng; giữ nguyên test cũ "không tự kéo dài thuốc cuối khi không có điểm kết thúc".
+- `legacy.py`: dung sai 120px/16px của tiêu đề "Thuốc điều trị" giãn theo chiều cao chữ (không đổi ở cỡ chữ cũ).
+- Tiền xử lý: tô màu giấy lên nét ngang > 10 lần và nét dọc > 6 lần chiều cao chữ (kẻ bảng, mép giấy). Đã thử chỉ xóa khi có bảng (≥ 2 nét mỗi chiều): kém hơn trên tập tổng hợp (thuốc tìm được 0,797 so với 0,837) nên không chọn. Đánh đổi đã biết: ảnh thật 359px mất 1 thuốc vì đường chấm cạnh chữ cũng bị xóa.
+- Không dùng danh mục DAV làm điều kiện nhận dòng: danh mục chỉ có khoảng 10/39 tên thuốc trên toa thật đã gán nhãn (phần lớn biệt dược). Tập tổng hợp lấy tên từ danh mục nên sẽ đánh giá quá cao cách này.
+- Kết quả pipeline đầy đủ, sau OCR-29 → sau OCR-30:
+
+  | Tập | Thuốc tìm được | Precision | Tên đúng | Số lượng đúng | CER sản phẩm | Tách được cấu trúc | Thời gian trung vị |
+  |---|---|---|---|---|---|---|---|
+  | Ảnh thật (13 ảnh, 47 thuốc) | 0,787 → 0,915 | 0,925 → 1,000 | 0,723 → 0,830 | 0,538 → 0,641 | 0,292 → 0,141 | 0,846 → 1,000 | 12,0 → 17,1 giây |
+  | Tổng hợp (48 ảnh, 172 thuốc) | 0,750 → 0,837 | 0,915 → 0,906 | 0,733 → 0,779 | 0,337 → 0,645 | 0,323 → 0,202 | 0,896 → 0,958 | 5,4 → 8,2 giây |
+
+- Lưu ý đo: luật của `rows.py` được chỉnh khi xem lỗi trên chính 13 ảnh thật nên số ảnh thật có thể lạc quan; tập tổng hợp (không dùng để chỉnh luật ngoài việc phát hiện lỗi chung) là kiểm tra độc lập hơn. Cần thêm ảnh thật mới để xác nhận.
+- Còn yếu: bảng kẻ ô có cột Hàm lượng riêng (0,656), ảnh điện thoại khó (0,643); thời gian tăng do ảnh lớn hơn và đọc lại vùng trên nhiều thuốc hơn — xử lý ở bước worker Node chạy lâu dài.
+- Kiểm thử: `tests/backend/test_row_anchored.py` (9 test: bố cục, số thứ tự lỗi OCR, `x 10 ngày = 20 Viên`, trang bên cạnh, nhãn bệnh nhân và lời dặn đánh số, xét nghiệm có hàm lượng nhưng không có cách dùng, một thuốc, dừng ở chân toa, thứ tự dispatcher) và 2 test xóa đường kẻ trong `test_preprocessing.py`.
+
+## OCR-29 — 2026-12-17: bộ đo end-to-end, deskew và phóng theo chiều cao chữ
+
+- Thêm `apps/backend/scripts/evaluate_ocr.py`: chạy đúng `LocalOcrService` trên một manifest, chấm thuốc tìm được (ghép tham lam, tương đồng ≥ 0,6), tên đúng, số lượng đúng, CER dòng sản phẩm (bỏ khoảng trắng), thời gian. Kết quả chi tiết và nhãn nằm trong `data/local/module1/eval/` (gitignored); console chỉ in số tổng hợp.
+- Thêm `apps/backend/scripts/ocr_synthetic.py`: toa tổng hợp từ danh mục thuốc, 3 bố cục (đánh số, bảng, bảng kẻ ô có cột Hàm lượng) × 4 kiểu chụp (scan, điện thoại nhẹ, điện thoại khó, ảnh nhỏ 380–620px). Thông tin bệnh nhân là giả.
+- Bộ đo ảnh thật: 13 ảnh khác nhau trong các run cục bộ, 47 thuốc gán nhãn tay (chỉ thông tin thuốc). Tập nhỏ, một số ảnh cùng một toa; chỉ dùng để so sánh trước/sau, không suy ra độ chính xác lâm sàng.
+- Phát hiện: chữ trên ảnh thật cao trung vị 6–12px; biến thể CV cũ (`scan_gray_v1`) gần như không được chọn và tự nó làm giảm kết quả. Thử 9 biến thể (gốc, cũ, phóng 24/32/40px, cân sáng, deskew…) chỉ với OCR + parser; deskew + phóng 32px kết hợp quy tắc "nhiều mục hơn thắng" tốt nhất trên cả hai tập. Cân sáng (chia nền) không giúp thêm nên không đưa vào.
+- Kết quả pipeline đầy đủ, trước → sau (cùng máy, 3 tiến trình song song):
+
+  | Tập | Thuốc tìm được | Tên đúng | Số lượng đúng | CER sản phẩm | Đúng số thuốc | Thời gian trung vị |
+  |---|---|---|---|---|---|---|
+  | Ảnh thật (13 ảnh, 47 thuốc) | 0,745 → 0,787 | 0,660 → 0,723 | 0,436 → 0,538 | 0,325 → 0,292 | 0,538 → 0,692 | 7,7 → 12,0 giây |
+  | Tổng hợp (48 ảnh, 172 thuốc) | 0,651 → 0,750 | 0,610 → 0,733 | 0,302 → 0,337 | 0,423 → 0,323 | 0,417 → 0,583 | 3,7 → 5,4 giây |
+
+- Đánh đổi: chậm hơn vì OCR trên ảnh lớn hơn; xử lý ở bước worker Node chạy lâu dài. Còn lại: bảng kẻ ô (thuốc tìm được 0,574), ảnh nhỏ (0,641), 2/13 ảnh thật vẫn `STRUCTURE_NOT_RECOGNIZED` — thuộc bước parser.
+- Kiểm thử: `tests/backend/test_preprocessing.py` cập nhật (ảnh trắng không bị phóng; chữ nhỏ được phóng; ảnh nghiêng 4° được xoay, không cắt; chọn biến thể nhiều mục hơn; bằng số mục mà giá trị đổi thì giữ gốc).
+
 ## OCR-26 — 2026-11-15: benchmark local và chọn vùng toa
 
 - Snapshot trước thay đổi: `64ad9da2`. So sánh Tesseract.js vie+eng với PaddleOCR 3.3.2 / PP-OCRv5 Latin mobile trên 3 ảnh in, 9 crop dòng có bản chép (446 ký tự). CER tương ứng 27/446 và 116/446; giữ Tesseract. Chưa đo tập độc lập, recall toàn toa hoặc chữ viết tay; không suy độ chính xác lâm sàng từ điểm này.

@@ -11,6 +11,24 @@ def extraction_quality(extraction):
         + sum(a.dose_raw is not None for a in item.administrations) for item in extraction.medications))
 
 
+def item_count(extraction):
+    return len(extraction.receipt_items) or len(extraction.medications)
+
+
+def choose_variant(original, candidate):
+    """Return (use_candidate, blockers).
+
+    A variant that separates more items wins: on the local evaluation set the
+    deskewed/upscaled variant mostly recovers rows the original missed. With
+    equal counts the original is kept unless the candidate only adds fields
+    without changing or dropping any literal value already read.
+    """
+    blockers = cv_selection_blockers(original, candidate)
+    if item_count(candidate) != item_count(original):
+        return item_count(candidate) > item_count(original), blockers
+    return not blockers and extraction_quality(candidate)[1] > extraction_quality(original)[1], blockers
+
+
 def cv_selection_blockers(original, candidate):
     """Do not replace existing literal evidence with changed/missing values."""
     reasons = []

@@ -10,6 +10,8 @@ import { VoiceActivity } from "./VoiceActivity";
 import { CoreOcrReview, ProductPicker, missingFields } from "./CoreOcrReview";
 import { RegionPicker } from "./OcrReview";
 import type { ImageRegion } from "./OcrReview";
+import { collectEvidence } from "./OcrEvidence";
+import type { EvidenceMap, FieldEvidence } from "./OcrEvidence";
 
 type Mode = "manual" | "chat" | "voice" | "image";
 const post = (body: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(body) });
@@ -72,6 +74,8 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
   const [image, setImage] = useState<File | null>(null), [imageUrl, setImageUrl] = useState("");
   const [region, setRegion] = useState<ImageRegion | null>(null);
   const [ocrFeedback, setOcrFeedback] = useState("");
+  // Crops of the page for each OCR entry; the object URLs belong to this tab and are revoked on reset.
+  const [evidence, setEvidence] = useState<EvidenceMap>({}), evidenceUrls = useRef<string[]>([]);
   const [confirmNewPrescription, setConfirmNewPrescription] = useState(false);
   const lock = useRef(false), alive = useRef(true), current = useRef<IntakeReview | null>(null);
   const capturePending = useRef(false), requestKeys = useRef(new Map<string, string>());
@@ -151,6 +155,8 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
     };
   }, []); // This component is keyed by the authenticated account, never a request owner.
   useEffect(() => () => { if (imageUrl) URL.revokeObjectURL(imageUrl); }, [imageUrl]);
+  function clearEvidence() { evidenceUrls.current.forEach(url => URL.revokeObjectURL(url)); evidenceUrls.current = []; setEvidence({}); }
+  useEffect(() => clearEvidence, []);
 
   async function accept(result: IntakeReview) { remember(result); await sync(result.workflow_id); }
   async function startNewPrescription() {
@@ -160,7 +166,7 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
     if (!alive.current) return;
     remember(fresh.review); setDetails(fresh); setDirty(new Set());
     setVoice(null); setVoiceText(""); setAudio(null); setRecordedAudio(false);
-    setImage(null); setImageUrl(""); setRegion(null); setOcrFeedback("");
+    setImage(null); setImageUrl(""); setRegion(null); setOcrFeedback(""); clearEvidence();
     setSelected(null); setStrength(""); setForm(""); setDose(""); setTiming(""); setMessage("");
     if (fileInput.current) fileInput.current.value = "";
     if (cameraInput.current) cameraInput.current.value = "";
@@ -301,10 +307,18 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
             if (!image) return; const value = await ensureWorkflow(); const body = new FormData(); body.append("file", image); body.append("revision", String(value.revision));
             if (region) body.append("region", JSON.stringify(region));
             setOcrFeedback("");
+            const before = new Set(value.entries.map(entry => entry.entry_version_id));
             const result = await api<{ review: IntakeReview; ocr: { medication_entries: unknown[];
-              extraction_run?: { raw_output?: { parsed?: { review_guidance?: { message?: string } }; ocr?: { text?: string } } } } }>(`/api/v1/intake/workflows/${value.workflow_id}/ocr`, { method: "POST", body });
-            await accept(result.review);
+              extraction_run?: { raw_output?: { parsed?: { review_guidance?: { message?: string }; medications?: { field_evidence?: Record<string, FieldEvidence> }[] };
+                ocr?: { text?: string; image_input?: { full_normalized_size?: number[] } } } } } }>(`/api/v1/intake/workflows/${value.workflow_id}/ocr`, { method: "POST", body });
             const output = result.ocr.extraction_run?.raw_output;
+            if (alive.current && result.ocr.medication_entries.length) {
+              const url = URL.createObjectURL(image);
+              const found = collectEvidence(before, result.review.entries, output?.parsed?.medications, output?.ocr?.image_input?.full_normalized_size, url);
+              if (Object.keys(found).length) { evidenceUrls.current.push(url); setEvidence(previous => ({ ...previous, ...found })); }
+              else URL.revokeObjectURL(url);
+            }
+            await accept(result.review);
             const guidance = output?.parsed?.review_guidance?.message;
             if (!result.ocr.medication_entries.length) throw new Error(guidance || (output?.ocr?.text?.trim()
               ? "Đã đọc được chữ nhưng chưa tách được danh sách thuốc. Hãy chọn vùng gồm tên thuốc và cách dùng, hoặc nhập tay."
@@ -318,7 +332,7 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
     <div className="stack">
     {ocrFeedback && !details?.review.entries.length && <Notice tone="warning" title="Kiểm tra kết quả đọc ảnh"><p role="status">{ocrFeedback}</p></Notice>}
     {details && <>
-      <CoreOcrReview review={details.review} ocrNote={ocrFeedback} sources={details.entry_sources} assessment={error ? null : details.assessment} busy={busy}
+      <CoreOcrReview review={details.review} ocrNote={ocrFeedback} evidence={evidence} sources={details.entry_sources} assessment={error ? null : details.assessment} busy={busy}
         stage={chatPage ? "chat" : stage}
         hasDirty={dirty.size > 0} onDirty={setDirtyEntry}
         onSave={(entry: IntakeEntry, medication: MedicationFields, product: CatalogProduct | null) => run(async () => {

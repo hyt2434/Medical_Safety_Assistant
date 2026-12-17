@@ -91,16 +91,20 @@ def _join_lines(words: list[Word], tolerance: float) -> list[str]:
 
 
 def _has_hospital_header(words: list[Word], first: Word) -> bool:
+    # Pixel tolerances were tuned at ~14 px text; scale them for larger text
+    # (upscaled OCR variant) without loosening them for small images.
+    height = max(1, first["bbox"]["y1"] - first["bbox"]["y0"])
+    x_tolerance, y_tolerance = max(120, height * 8), max(16, height * 1.1)
     for word in words:
         if (
             _plain(word["text"]).strip(":") == "thuoc"
             and word["bbox"]["y0"] < first["bbox"]["y0"]
-            and abs(word["bbox"]["x0"] - first["bbox"]["x0"]) <= 120
+            and abs(word["bbox"]["x0"] - first["bbox"]["x0"]) <= x_tolerance
         ):
             same_line = {
                 _plain(item["text"]).strip(":,.")
                 for item in words
-                if abs(item["bbox"]["y0"] - word["bbox"]["y0"]) <= 16
+                if abs(item["bbox"]["y0"] - word["bbox"]["y0"]) <= y_tolerance
             }
             if {"dieu", "tri"} <= same_line:
                 return True

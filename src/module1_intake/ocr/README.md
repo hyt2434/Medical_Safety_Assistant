@@ -27,6 +27,13 @@ run cục bộ cùng ảnh nguồn (chứa dữ liệu riêng tư, đã gitignor
 
 ## So sánh engine trên nhánh nguồn (2026-11-15)
 
+Cập nhật 2026-12-17: đã thử VietOCR `vgg_transformer` (như đề tài ĐHQG-HCM) trên
+cùng khung dòng của Tesseract. Hai engine gần ngang nhau trên 13 ảnh thật (CER dòng
+thuốc 0,073 so với 0,076) và Tesseract tốt hơn trên ảnh tổng hợp (0,047 so với
+0,086); VietOCR chậm hơn và cần PyTorch/GPU, nên API giữ Tesseract.
+Tái hiện bằng `apps/backend/scripts/compare_vietocr.py`; chi tiết ở OCR-31 trong
+`docs/ocr-development-log.md`.
+
 Phần này mô tả khảo sát lịch sử của commit nguồn e41a745; các ảnh/manifest cục bộ không có trong checkout này và chưa được chạy lại. Kiểm thử tích hợp hiện hành dùng ảnh tổng hợp có câu gốc tại `tests/integration/test_ocr_api_core_v4.py`.
 
 Thử 3 ảnh in cục bộ, 9 crop dòng có bản chép đối chiếu (446 ký tự sau NFC và
@@ -123,7 +130,42 @@ Các giá trị status là quy ước ứng dụng, ERD chưa quy định enum.
 
 Nếu đổi port khi khởi động, thay port tương ứng trong URL Postman.
 
+## Tốc độ: một tiến trình Tesseract cho mỗi request
+
+Khởi động Node và nạp mô hình `vie+eng` mất khoảng 1,6 giây; trước đây mọi lần
+đọc (hai trang toàn phần và từng vùng đọc lại) đều trả chi phí này.
+`application/tesseract.py::TesseractSession` mở `node local_ocr.cjs --serve 2`
+một lần cho mỗi request: hai worker đã nạp mô hình, nhận lệnh qua stdin (mỗi dòng
+một JSON), ghi file kết quả đúng định dạng của chế độ chạy một lần. Tiến trình
+được khởi động trước khi chuẩn hóa/tiền xử lý ảnh nên việc nạp mô hình chạy song
+song; ảnh chuẩn hóa và ảnh CV được đọc song song trên hai worker. Nếu tiến trình
+không khởi động được hoặc một lần đọc quá thời gian, phiên đóng lại và các lần đọc
+sau quay về chế độ mỗi lần đọc một tiến trình (`node local_ocr.cjs ảnh kết_quả
+[tùy_chọn.json]`, vẫn dùng được độc lập). Kết quả OCR không đổi (đã so 61 ảnh
+đánh giá: 0 khác biệt).
+
 ## Giới hạn dữ liệu trích xuất
+
+### Thứ tự parser và parser dự phòng tổng quát
+
+`parsing/dispatcher.py` thử các mẫu đã biết trước (bảng kê, bảng STT/hàm lượng,
+bảng số lượng, đơn đánh số, danh sách không tiêu đề, bố cục ban đầu). Nếu không
+mẫu nào nhận ra trang, `parsing/rows.py` tách theo dòng: một dòng là thuốc khi có
+ít nhất hai dấu hiệu độc lập trong số thứ tự (chấp nhận `l.`, `I.`, `|.`, `]`
+thay cho `1.`, thiếu một số trong dãy), hàm lượng, cột "số + đơn vị"
+(`20 Viên`, `X 60 Viên`, `= 20 Viên`) và dòng cách dùng ngay dưới; cả danh sách
+phải có cách dùng hoặc số lượng cho ít nhất một nửa số dòng. Dòng nhãn bệnh nhân
+(họ tên, chẩn đoán…), dòng cách dùng và mọi thứ sau chân toa (`Lời dặn`, `Ngày …
+tháng`, `Bác sĩ`) không bao giờ thành thuốc. Chữ cách quá xa cột tên (trang bên
+cạnh, cột khác) không được ghép vào tên. Sau đó mới đến `usage_list.py`.
+Khi một mẫu đã nhận ra bố cục nhưng không kiểm chứng được (ví dụ bảng thiếu dòng
+`Cộng khoản`), `rows.py` chỉ được dùng nếu danh sách kết thúc bằng chân toa rõ
+ràng; nếu không, giữ lỗi của mẫu để không đoán ranh giới.
+Kết quả `rows.py` luôn là bản chép thô: `product_parser: row_anchored`,
+`review_guidance.reason: FALLBACK_LAYOUT`, mọi trường nằm trong `uncertain_fields`.
+Không tra/sửa tên theo danh mục: danh mục DAV chỉ chứa khoảng 10/39 tên thuốc
+trên các toa thật đã gán nhãn (phần lớn là biệt dược), nên không dùng làm điều
+kiện nhận dòng.
 
 ### Bố cục đơn đánh số có thời gian và số lượng
 
@@ -140,14 +182,21 @@ thời điểm đã bị OCR bỏ mất hoàn toàn. Không suy đơn vị liề
 
 ### Bảng kê nhà thuốc và nhật ký
 
-CV toàn trang chạy trước OCR qua `imaging/preprocessing.py`: grayscale, phóng lớn có
-giới hạn. Khi cả hai bản parse được, CV phải bảo toàn các trường đã có và
-lịch dùng trước khi xét lợi ích thêm trường; xem `selection_blockers` để
-biết lý do giữ bản gốc. Kết quả CV vẫn lưu trong `comparisons` để đối chiếu.
-Pipeline cũng có CLAHE nhẹ có điều kiện, phóng lớn có
-giới hạn và CLAHE nhẹ có điều kiện. So sánh với OCR ảnh normalized; giữ gốc
-nếu CV không parse được hoặc thay đổi số mục. Không tự cắt trang/deskew ở
-phiên bản đầu. Kết quả chọn dựa trên cấu trúc, chưa bảo đảm chính xác chữ.
+CV toàn trang (`imaging/preprocessing.py`, `deskew_text_height_v2`) tạo biến thể
+thứ hai: grayscale, xoay thẳng khi góc nghiêng ước lượng 0,5–10° (mở rộng khung,
+không cắt), rồi phóng lớn để chiều cao ký tự trung vị khoảng 32px (tối đa 4 lần,
+tối đa 20 triệu pixel, không bao giờ thu nhỏ), và tô màu giấy lên các nét ngang
+dài hơn 10 lần chiều cao chữ hoặc nét dọc dài hơn 6 lần (đường kẻ bảng, mép giấy);
+nét chữ không bao giờ dài như vậy. Ảnh chụp điện thoại thường chỉ có chữ cao
+6–12px, thấp hơn nhiều so với mức Tesseract đọc tốt.
+Chọn biến thể (`application/selection.py::choose_variant`): bản tách được nhiều
+mục hơn thắng; nếu cả hai đều có mục nhưng số mục khác nhau thì vẫn gắn
+`INCONSISTENT_ITEM_COUNT` để người dùng đối chiếu. Khi bằng số mục, giữ bản gốc
+trừ khi CV chỉ thêm trường mà không đổi/mất giá trị đã đọc (`selection_blockers`).
+Kết quả hai bản lưu trong `comparisons`; `image_input.ocr_to_full_normalized` là
+ma trận affine đầy đủ (kể cả phép xoay) để đưa tọa độ OCR về ảnh chuẩn hóa.
+Chọn dựa trên cấu trúc, không bảo đảm chính xác chữ. Đo bằng
+`apps/backend/scripts/evaluate_ocr.py` (xem OCR-29 trong `docs/ocr-development-log.md`).
 Xem `raw_output.ocr.preprocessing` và `image_input.selected_variant`.
 Ảnh và bằng chứng hai phiên bản được lưu cục bộ trong
 `data/local/module1/runs/<extraction_run_id>/`, đã gitignore nhưng chưa tự xóa.
@@ -272,6 +321,34 @@ response giữ văn bản OCR và danh sách thuốc rỗng. Đây không phải
 Nhánh `quantity_table` giữ nội dung ngoặc trong `parenthetical_raw`, hỗ trợ hàm lượng
 phối hợp và dung tích; không mặc định nội dung ngoặc là hoạt chất.
 
+## Bằng chứng từng trường trên màn hình duyệt
+
+Sau khi chọn biến thể và đọc lại, `application/evidence.py::attach_field_evidence`
+tìm lại các từ OCR đã tạo ra mỗi trường (`name_raw`, `strength_raw`,
+`dosage_form_raw`, `dose_raw`, `quantity_raw`, `instructions_raw`, `timing_raw`
+của cữ đầu) và ghi vào `medications[].field_evidence`:
+
+- `box`: khung chữ theo pixel của ảnh đầy đủ đã xoay EXIF
+  (`raw_output.ocr.image_input.full_normalized_size`), đã đổi tọa độ bằng
+  `ocr_to_full_normalized`, nên dùng được cả khi chọn vùng hoặc khi bản CV được chọn.
+- `min_confidence`: confidence thấp nhất của các từ đó; `low_confidence` khi dưới 70.
+- `match`: `exact`, hoặc `approximate` khi giá trị khác chữ OCR một chút (ví dụ sau đọc lại).
+
+Mỗi thuốc chỉ tìm trong đoạn từ tên của nó tới tên thuốc kế tiếp (đọc theo hàng),
+nên giá trị lặp lại như `1 viên` lấy đúng hàng. Ưu tiên chỗ nằm trong
+`product_region`/`schedule_region` nếu parser có. Không tìm thấy thì không có
+bằng chứng; bước này không bao giờ sửa giá trị.
+
+Giao diện (`apps/frontend/src/OcrEvidence.tsx`) cắt phần ảnh tương ứng ngay trên
+trình duyệt từ chính tệp người dùng vừa chọn, không có endpoint nào trả ảnh toa về.
+Ô có chữ mờ được viền vàng cho tới khi người dùng sửa giá trị. Bằng chứng chỉ
+tồn tại trong tab hiện tại: tải lại trang hoặc nhập toa mới thì crop biến mất,
+còn dữ liệu thuốc vẫn giữ trên máy chủ.
+
+Đo trên 13 ảnh thật: định vị được 41/42 tên thuốc, 20/24 hàm lượng, 25/32 số lượng,
+38/41 cách dùng, 14/15 thời điểm; không khung nào nằm ngoài ảnh. Trên 48 ảnh tổng
+hợp: 157/159 tên, 109/115 hàm lượng, 154/156 cách dùng.
+
 ## Cấu trúc code
 
 Controller HTTP nằm tại `src/api/routes/ocr.py`. Module này không có controller thứ hai và chưa có repository database.
@@ -284,6 +361,8 @@ ocr/
     service.py        Điều phối xử lý và ngân sách thời gian
     mapping.py        Ánh xạ kết quả sang bản ghi nháp
     selection.py      So sánh kết quả ảnh chuẩn hóa/CV
+    tesseract.py      Phiên Node/Tesseract dùng chung cho cả request
+    evidence.py       Vị trí và confidence của từng trường cho màn hình duyệt
   models/
     api.py            Hợp đồng response theo ERD
     extraction.py     Dữ liệu phân tích OCR mở rộng
@@ -300,13 +379,15 @@ ocr/
     tables.py         Bảng theo cột số lượng
     strength_table.py Bảng STT/hàm lượng
     headerless.py     Danh sách không có tiêu đề bảng
+    rows.py           Dự phòng tổng quát: dòng thuốc theo bằng chứng của hàng
+    usage_list.py     Dự phòng cũ: cặp dòng sản phẩm/cách dùng
     receipt.py        Bảng kê nhà thuốc
     products.py       Các quy tắc tách sản phẩm theo bố cục
   rechecks/
     products.py       Đọc lại vùng sản phẩm
     schedules.py      Đọc lại vùng lịch dùng
     receipts.py       Đọc lại vùng mặt hàng
-  node/               Tesseract.js và dữ liệu runtime hiện có
+  node/               Tesseract.js (local_ocr.cjs: chạy một lần hoặc --serve)
 ```
 
 Luồng: route → service → imaging → Tesseract → parsing → selection/rechecks → mapping → response.

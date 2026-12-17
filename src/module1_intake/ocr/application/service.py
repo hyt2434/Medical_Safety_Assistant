@@ -21,7 +21,11 @@ from module1_intake.ocr.rechecks.products import retry_products
 from module1_intake.ocr.imaging.input import SUFFIXES, DESCRIPTION, prepare_image
 from module1_intake.ocr.imaging.preprocessing import preprocess_document
 from module1_intake.ocr.imaging.regions import ImageRegion, crop_region
-from module1_intake.ocr.application.selection import extraction_quality, cv_selection_blockers
+from module1_intake.ocr.application.evidence import attach_field_evidence
+import numpy as np
+
+from module1_intake.ocr.application.selection import choose_variant, extraction_quality, item_count
+from module1_intake.ocr.application.tesseract import TesseractSession
 
 
 class OcrError(RuntimeError):
@@ -51,7 +55,9 @@ class LocalOcrService:
         if not dependencies.exists():
             raise OcrError("Chưa cài thư viện OCR; chạy npm install trong thư mục node/ocr")
 
-        with tempfile.TemporaryDirectory(prefix="msa-ocr-") as temporary_directory:
+        # One Node process serves every read of this request (see application/tesseract.py).
+        with tempfile.TemporaryDirectory(prefix="msa-ocr-") as temporary_directory, \
+                TesseractSession(self.script) as engine:
             normalized = Path(temporary_directory) / 'normalized.png'
             try:
                 input_metadata = prepare_image(image, normalized)
@@ -70,18 +76,14 @@ class LocalOcrService:
             shutil.copyfile(processed, artifact_dir / 'preprocessed.png')
             image = normalized
             evidence_path = Path(temporary_directory) / "evidence.json"
-            try:
-                process = subprocess.run(
-                    ["node", str(self.script), str(image), str(evidence_path)],
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                    timeout=max(0.01, deadline - time.monotonic()),
-                    check=False,
-                )
-            except subprocess.TimeoutExpired as error:
-                raise OcrError("OCR quá thời gian xử lý cho phép") from error
-            if process.returncode != 0:
+            cv_path = Path(temporary_directory) / 'cv-evidence.json'
+            # Both full-page reads run in parallel when the session is available.
+            baseline_error, cv_error = engine.recognize_many(
+                [(normalized, evidence_path, None), (processed, cv_path, None)],
+                timeout=max(0.01, deadline - time.monotonic()))
+            if isinstance(baseline_error, subprocess.TimeoutExpired):
+                raise OcrError("OCR quá thời gian xử lý cho phép") from baseline_error
+            if baseline_error is not None:
                 raise OcrError("Tesseract không xử lý được ảnh. Hãy thử ảnh rõ hơn hoặc nhập thủ công.")
             baseline = json.loads(evidence_path.read_text(encoding='utf-8'))
             results = []
@@ -90,15 +92,9 @@ class LocalOcrService:
             for label, candidate_image, candidate_raw in [('normalized', normalized, baseline), ('preprocessed', processed, None)]:
                 try:
                     if candidate_raw is None:
-                        remaining = deadline - time.monotonic()
-                        if remaining <= 0:
-                            raise ValueError('CV comparison time budget exhausted')
-                        output = Path(temporary_directory) / 'cv-evidence.json'
-                        proc = subprocess.run(['node', str(self.script), str(candidate_image), str(output)],
-                            capture_output=True, text=True, encoding='utf-8', timeout=remaining, check=False)
-                        if proc.returncode:
-                            raise ValueError('CV OCR failed')
-                        candidate_raw = json.loads(output.read_text(encoding='utf-8'))
+                        if cv_error is not None:
+                            raise ValueError('CV OCR failed') from cv_error
+                        candidate_raw = json.loads(cv_path.read_text(encoding='utf-8'))
                     (artifact_dir / f'{label}-ocr.json').write_text(json.dumps(candidate_raw, ensure_ascii=False), encoding='utf-8')
                     ocr_variants.append({'variant': label, 'text': candidate_raw.get('text', ''),
                                          'confidence': candidate_raw.get('confidence')})
@@ -116,21 +112,21 @@ class LocalOcrService:
                                     if text_detected else
                                     'Chưa đọc được chữ. Hãy chọn ảnh rõ hơn, đủ sáng và chụp gần toa thuốc.')},
                     warnings=list(dict.fromkeys(e['error'] for e in errors)))))
-            # On ties keep baseline. More detected rows alone is not enough to switch:
-            # differing counts or document types require review.
+            # More separated items wins; on ties keep baseline unless the CV
+            # variant only adds fields. Two non-empty but different counts still
+            # require review, because either reading may have missed or split a row.
             chosen = results[0]
             selection_blockers = []
             if len(results) == 2:
-                first, second = results
-                q1, q2 = extraction_quality(first[3]), extraction_quality(second[3])
-                selection_blockers = cv_selection_blockers(first[3], second[3])
-                if not selection_blockers and q2[1] > q1[1]:
-                    chosen = second
+                use_candidate, selection_blockers = choose_variant(results[0][3], results[1][3])
+                if use_candidate:
+                    chosen = results[1]
             label, image, raw, extraction = chosen
-            if 'item_count_changed' in selection_blockers:
-                counts = [len(result[3].medications) for result in results]
-                warning = (f'Hai phiên bản ảnh tách được số thuốc khác nhau ({counts[0]} và {counts[1]}). '
-                           'Bản nháp có thể thiếu thuốc; hãy đối chiếu toàn bộ toa, bổ sung thuốc còn thiếu hoặc tải ảnh rõ hơn.')
+            counts = [item_count(result[3]) for result in results]
+            if len(results) == 2 and counts[0] != counts[1] and min(counts) > 0:
+                warning = (f'Hai phiên bản ảnh tách được số thuốc khác nhau ({counts[0]} và {counts[1]}); '
+                           f'đang dùng bản có {item_count(extraction)} thuốc. Bản nháp có thể thiếu hoặc thừa thuốc; '
+                           'hãy đối chiếu toàn bộ toa, bổ sung thuốc còn thiếu hoặc tải ảnh rõ hơn.')
                 extraction.warnings.append(warning)
                 extraction.review_guidance = {
                     'action': 'REUPLOAD_OR_MANUAL_REVIEW', 'reason': 'INCONSISTENT_ITEM_COUNT',
@@ -147,10 +143,12 @@ class LocalOcrService:
             # OCR/retry coordinates stay local to the selected variant. Expose an
             # explicit inverse transform for drawing evidence on the full preview.
             crop = input_metadata.get('selected_region', {'left': 0, 'top': 0})
-            sx, sy = (cv_metadata['source_to_output'][0][0], cv_metadata['source_to_output'][1][1]) if label == 'preprocessed' else (1, 1)
-            raw['image_input']['ocr_to_full_normalized'] = [[1/sx, 0, crop['left']], [0, 1/sy, crop['top']], [0, 0, 1]]
+            to_ocr = np.array(cv_metadata['source_to_output'] if label == 'preprocessed' else np.eye(3), dtype=float)
+            to_full = np.array([[1, 0, crop['left']], [0, 1, crop['top']], [0, 0, 1]], dtype=float) @ np.linalg.inv(to_ocr)
+            raw['image_input']['ocr_to_full_normalized'] = [[round(float(v), 6) for v in row] for row in to_full]
+            raw['image_input'].setdefault('full_normalized_size', input_metadata['ocr_size'])
             raw['preprocessing'] = {**cv_metadata, 'selected_variant': label,
-                'selection_policy': 'preserve_existing_fields_and_schedules_before_quality_gain',
+                'selection_policy': 'more_items_then_preserve_existing_fields_and_schedules',
                 'selection_blockers': selection_blockers,
                 'ocr_variants': ocr_variants,
                 'artifacts': f'data/local/module1/runs/{run_id}', 'errors': errors,
@@ -161,8 +159,8 @@ class LocalOcrService:
                 selected_description = 'ảnh xử lý CV' if label == 'preprocessed' else 'ảnh chuẩn hóa'
                 extraction.warnings.append(
                     f'Đang dùng kết quả từ {selected_description}; các trường trích xuất vẫn cần đối chiếu và xác nhận.')
-            retry_schedules(image, self.script, Path(temporary_directory), extraction, deadline)
-            retry_products(image, self.script, Path(temporary_directory), extraction, deadline)
+            retry_schedules(image, engine, Path(temporary_directory), extraction, deadline)
+            retry_products(image, engine, Path(temporary_directory), extraction, deadline)
             if extraction.medications and not extraction.review_guidance:
                 unresolved = [i+1 for i, m in enumerate(extraction.medications)
                               if 'product_structure' in m.uncertain_fields or not m.name_raw]
@@ -171,7 +169,8 @@ class LocalOcrService:
                     'unresolved_ordinals': unresolved,
                     'message': 'Đối chiếu tên, hàm lượng và liều với ảnh. Nếu chữ không rõ, tải ảnh rõ hơn; không tự chọn ứng viên OCR.'}
             if extraction.document_type == 'PHARMACY_RECEIPT':
-                retry_receipt(image, self.script, Path(temporary_directory), extraction, deadline)
+                retry_receipt(image, engine, Path(temporary_directory), extraction, deadline)
+            attach_field_evidence(extraction, raw.get('words'), to_full)
             if region is not None:
                 extraction.warnings.append('Chỉ đọc vùng đã chọn; phần còn lại của ảnh chưa được xử lý. Kiểm tra đủ thuốc trước khi xác nhận.')
             raw['diagnostics'] = {'text_detected': any(v['text'].strip() for v in ocr_variants),
