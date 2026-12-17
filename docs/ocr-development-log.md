@@ -1,5 +1,15 @@
 # Nhật ký phát triển và thử nghiệm OCR
 
+## OCR-33 — 2026-12-17: màn hình duyệt hiện ảnh gốc của từng trường
+
+- Trước đây màn hình duyệt chỉ có một cảnh báo chung "ảnh có chỗ chưa rõ". Người dùng không biết trường nào đọc từ chữ mờ, và phải tự dò lại trên ảnh toa.
+- Backend: `application/evidence.py` tìm lại các từ OCR của từng trường, trả `field_evidence` (khung theo pixel ảnh đầy đủ, confidence thấp nhất, cờ dưới 70) trong `raw_output.parsed.medications[]`. Mỗi thuốc chỉ tìm trong đoạn của chính nó, nên giá trị lặp lại lấy đúng hàng. Không tìm thấy thì không trả, không sửa giá trị nào.
+- Frontend: `OcrEvidence.tsx` cắt phần ảnh từ tệp người dùng vừa chọn (URL `blob:` trong tab, thu hồi khi nhập toa mới), hiện dưới mỗi ô của `EntryEditor`. Ô có chữ mờ viền vàng kèm chú thích, và bảng đối chiếu ghi "Chữ trên ảnh không rõ" ở tên/hàm lượng. Sửa giá trị thì bỏ cờ. `MedicineSpelling` giữ nguyên.
+- Đo định vị (chỉ đếm): ảnh thật 41/42 tên, 20/24 hàm lượng, 25/32 số lượng, 38/41 cách dùng; tổng hợp 157/159 tên, 109/115 hàm lượng, 154/156 cách dùng; không khung nào ra ngoài ảnh. Trường được gắn cờ chữ mờ nhiều nhất là cách dùng (27/38 trên ảnh thật).
+- Kết quả trích xuất không đổi so với OCR-32 trên 13 ảnh thật (recall 0,915, tên đúng 0,830, CER 0,141); trung vị 6,1 giây (3 request song song).
+- Giới hạn: bằng chứng chỉ có ngay sau khi đọc ảnh trong tab đó; tải lại trang thì mất crop (không lưu, không phục vụ lại ảnh toa từ máy chủ). Nếu số thuốc trả về khác số mục mới tạo thì không ghép bằng chứng.
+- Kiểm thử: `tests/backend/test_field_evidence.py` (6 test), Playwright `ocr-review.spec.ts` thêm 2 test (crop và cờ chữ mờ, sửa giá trị bỏ cờ, nhập toa mới xóa crop; không có bằng chứng thì không hiện crop).
+
 ## OCR-32 — 2026-12-17: một tiến trình Tesseract cho mỗi request
 
 - Đo trước khi sửa (13 ảnh thật, tuần tự): trung vị 9,9 giây/request, 91% là thời gian gọi Node. Mỗi lần gọi tốn khoảng 1,6 giây chỉ để khởi động Node và nạp mô hình `vie+eng` (đo trên ảnh 200×40px), trong khi một lần đọc toàn trang khoảng 2,9 giây; request nhiều thuốc gọi tới 14 lần.

@@ -321,6 +321,34 @@ response giữ văn bản OCR và danh sách thuốc rỗng. Đây không phải
 Nhánh `quantity_table` giữ nội dung ngoặc trong `parenthetical_raw`, hỗ trợ hàm lượng
 phối hợp và dung tích; không mặc định nội dung ngoặc là hoạt chất.
 
+## Bằng chứng từng trường trên màn hình duyệt
+
+Sau khi chọn biến thể và đọc lại, `application/evidence.py::attach_field_evidence`
+tìm lại các từ OCR đã tạo ra mỗi trường (`name_raw`, `strength_raw`,
+`dosage_form_raw`, `dose_raw`, `quantity_raw`, `instructions_raw`, `timing_raw`
+của cữ đầu) và ghi vào `medications[].field_evidence`:
+
+- `box`: khung chữ theo pixel của ảnh đầy đủ đã xoay EXIF
+  (`raw_output.ocr.image_input.full_normalized_size`), đã đổi tọa độ bằng
+  `ocr_to_full_normalized`, nên dùng được cả khi chọn vùng hoặc khi bản CV được chọn.
+- `min_confidence`: confidence thấp nhất của các từ đó; `low_confidence` khi dưới 70.
+- `match`: `exact`, hoặc `approximate` khi giá trị khác chữ OCR một chút (ví dụ sau đọc lại).
+
+Mỗi thuốc chỉ tìm trong đoạn từ tên của nó tới tên thuốc kế tiếp (đọc theo hàng),
+nên giá trị lặp lại như `1 viên` lấy đúng hàng. Ưu tiên chỗ nằm trong
+`product_region`/`schedule_region` nếu parser có. Không tìm thấy thì không có
+bằng chứng; bước này không bao giờ sửa giá trị.
+
+Giao diện (`apps/frontend/src/OcrEvidence.tsx`) cắt phần ảnh tương ứng ngay trên
+trình duyệt từ chính tệp người dùng vừa chọn, không có endpoint nào trả ảnh toa về.
+Ô có chữ mờ được viền vàng cho tới khi người dùng sửa giá trị. Bằng chứng chỉ
+tồn tại trong tab hiện tại: tải lại trang hoặc nhập toa mới thì crop biến mất,
+còn dữ liệu thuốc vẫn giữ trên máy chủ.
+
+Đo trên 13 ảnh thật: định vị được 41/42 tên thuốc, 20/24 hàm lượng, 25/32 số lượng,
+38/41 cách dùng, 14/15 thời điểm; không khung nào nằm ngoài ảnh. Trên 48 ảnh tổng
+hợp: 157/159 tên, 109/115 hàm lượng, 154/156 cách dùng.
+
 ## Cấu trúc code
 
 Controller HTTP nằm tại `src/api/routes/ocr.py`. Module này không có controller thứ hai và chưa có repository database.
@@ -334,6 +362,7 @@ ocr/
     mapping.py        Ánh xạ kết quả sang bản ghi nháp
     selection.py      So sánh kết quả ảnh chuẩn hóa/CV
     tesseract.py      Phiên Node/Tesseract dùng chung cho cả request
+    evidence.py       Vị trí và confidence của từng trường cho màn hình duyệt
   models/
     api.py            Hợp đồng response theo ERD
     extraction.py     Dữ liệu phân tích OCR mở rộng
