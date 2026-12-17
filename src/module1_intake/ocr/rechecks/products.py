@@ -3,7 +3,9 @@ import json
 import re
 import subprocess
 import time
+
 from PIL import Image, ImageOps
+from module1_intake.ocr.application.tesseract import run_ocr
 from module1_intake.ocr.parsing.products import parse_numbered_product as product_fields
 from module1_intake.ocr.parsing.products import parse_strength_product
 from module1_intake.ocr.parsing.products import parse_quantity_product
@@ -34,14 +36,8 @@ def retry_products(image, script, directory, extraction, deadline):
                         crop = ImageOps.autocontrast(ImageOps.grayscale(crop))
                     crop_path = directory / f'product-{index}-{variant}.png'
                     crop.save(crop_path)
-                config = directory / f'product-{index}-options.json'
-                config.write_text(json.dumps({'psm': 6}), encoding='utf-8')
                 output = directory / f'product-{index}-{variant}.json'
-                process = subprocess.run(['node', str(script), str(crop_path), str(output), str(config)],
-                    capture_output=True, text=True, encoding='utf-8',
-                    timeout=max(.01, min(20, deadline-time.monotonic())), check=False)
-                if process.returncode:
-                    raise ValueError('Product OCR failed')
+                run_ocr(script, crop_path, output, {'psm': 6}, max(.01, min(20, deadline-time.monotonic())))
                 raw = json.loads(output.read_text(encoding='utf-8'))
                 product_text = re.sub(rf'^\s*{index + 1}[.)/]\s*', '', raw['text'])
                 parse_product = {'strength_table': parse_strength_product,

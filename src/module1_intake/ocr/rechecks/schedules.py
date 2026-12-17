@@ -3,6 +3,8 @@ import json
 import subprocess
 import time
 
+from module1_intake.ocr.application.tesseract import run_ocr
+
 from module1_intake.ocr.parsing.numbered import parse_timing_labels
 from module1_intake.ocr.common.text_geometry import plain
 
@@ -33,15 +35,9 @@ def retry_schedules(image, script, directory, extraction, deadline):
                 return
             attempts += 1
             options = {'psm': psm, 'rectangle': medication.schedule_region}
-            config = directory / f'retry-{index}-{psm}-options.json'
             output = directory / f'retry-{index}-{psm}.json'
-            config.write_text(json.dumps(options), encoding='utf-8')
             try:
-                process = subprocess.run(['node', str(script), str(image), str(output), str(config)],
-                                         capture_output=True, text=True, encoding='utf-8',
-                                         timeout=max(.01, min(20, deadline - time.monotonic())), check=False)
-                if process.returncode:
-                    raise ValueError('Regional OCR failed')
+                run_ocr(script, image, output, options, max(.01, min(20, deadline - time.monotonic())))
                 raw = json.loads(output.read_text(encoding='utf-8'))
                 candidate = parse_timing_labels(raw['text'])
                 differences = compare_schedules(medication.administrations, candidate)
