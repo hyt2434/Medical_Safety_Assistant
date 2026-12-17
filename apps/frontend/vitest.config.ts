@@ -8,6 +8,8 @@ export default defineConfig(configEnv => mergeConfig(viteConfig(configEnv), defi
     include: ["src/**/*.test.{ts,tsx}"],
     environment: "node",
     passWithNoTests: true,
+    reporters: ["default", "junit"],
+    outputFile: { junit: "../../artifacts/test-results/frontend-unit.xml" },
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
