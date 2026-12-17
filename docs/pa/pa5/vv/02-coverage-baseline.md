@@ -9,7 +9,7 @@
 | Báo cáo | Statement | Function (method) | Branch |
 |---|---|---|---|
 | Backend, unit + backend test (pytest) | 69,0% (6767/9802) | 68,3% (441/646) | 56,4% (2160/3832) |
-| Backend khi chạy system test | chưa đo (#97) | chưa đo (#97) | chưa đo (#97) |
+| Backend khi chạy system test (bổ sung #97) | 19,8% (1943/9802) | 12,7% (82/646) | 3,9% (151/3832) |
 | Frontend, unit test (vitest) | 0,0% (0/2214) | 0,0% (0/825) | 0,0% (0/2327) |
 | Frontend, system test (Playwright) | 78,9% (2596/3289) | 73,3% (686/936) | 68,9% (1982/2877) |
 
@@ -23,6 +23,15 @@ Kết quả chạy test:
 - Playwright (47 test): 46 passed, 1 skipped (`intake-real.spec.ts`, cần API/PostgreSQL/AI thật).
 
 Log và báo cáo của lần đo nằm trong `artifacts/coverage/` (gitignored); chạy lại theo mục 3 sẽ tạo lại.
+
+### Bổ sung khi hoàn thiện #97 (2026-12-17)
+
+- Log full unit suite bàn giao: **669 passed, 104 skipped, 1 failed**, 20 subtests passed. Lỗi còn lại là performance p95 nhóm A **20,2 ms**, vượt ngưỡng 20 ms; không thay đổi ngưỡng. Backend unit: statement **69,0% (6764/9802)**, function **68,1% (440/646)**, branch **56,4% (2161/3832)**. Không chạy lại full suite trong lượt này vì một số test OCR đọc fixture riêng tư trong `data/local/`.
+- Kiểm tra riêng nhóm research-data: **22 passed, 92 skipped**; bật yêu cầu dữ liệu thì test thiếu dữ liệu trả lỗi đúng. Frontend-only runner trả exit 0 nhưng vẫn chưa có unit test, coverage 0%.
+- Full system suite: **46 passed, 1 skipped**; frontend statement **79,1% (2601/3289)**, function **73,6% (689/936)**, branch **69,0% (1986/2877)**. Backend system như dòng bổ sung trong bảng trên. Có 282 coverage snapshots.
+- API dừng bình thường và ghi `stop.saved`. Lượt full suite trong môi trường hạn chế quyền cần dừng cây tiến trình Vite của chính lượt test để Playwright hoàn tất teardown; không coi đây là lần kiểm chứng tự kết thúc hoàn toàn.
+- Kiểm tra lại script cuối cùng ngoài sandbox bằng `-Grep 'server context persists'`: **1 passed**, tự dọn server, tạo đủ báo cáo và trả **exit 0**, không cần can thiệp. Log: `artifacts/test-system-smoke-97.log`. Các báo cáo coverage của lượt full được khôi phục sau smoke để bảng tổng hợp tiếp tục phản ánh lượt full.
+- Báo cáo đầy đủ được giữ tại `artifacts/issue-97-full/`; log `artifacts/test-system-97.log` và `artifacts/test-unit-run.log`. System suite mặc định dùng Auth SQLite và nhiều HTTP fixture, không thay thế kiểm thử Core PostgreSQL/AI thật.
 
 ## 2. Cách tính
 
@@ -43,22 +52,14 @@ Log và báo cáo của lần đo nằm trong `artifacts/coverage/` (gitignored)
 
 ## 3. Cách chạy
 
-Cài đặt (một lần): `pip install -r requirements.txt` trong `venv`, `npm install` trong `apps/frontend`.
+Cài đặt (một lần): làm bước 3 và 4 trong README; cần môi trường Python `.venv` hoặc `venv`, các gói trong `requirements.txt`, các gói frontend và Chrome hoặc Edge. Chạy từ thư mục gốc repo; không cần PostgreSQL hay mô hình AI cho hai lệnh dưới.
 
 ```powershell
-# Backend: unit + backend test có coverage
-venv\Scripts\python.exe -m pytest tests/unit tests/backend --cov --cov-report=html --cov-report=json
+# Backend + frontend unit test và coverage
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test-unit.ps1
 
-# Frontend: unit test có coverage
-cd apps/frontend; npm run test:unit
-
-# Frontend: system test có coverage
-cd apps/frontend; Remove-Item -Recurse -Force .nyc_output -ErrorAction SilentlyContinue
-$env:VITE_COVERAGE='true'; npx playwright test; Remove-Item Env:VITE_COVERAGE
-npm run coverage:system:report
-
-# Bảng tổng hợp ba loại coverage (artifacts/coverage/summary.md)
-cd ../..; python scripts/coverage_summary.py
+# System test và coverage của cả API lẫn trình duyệt
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test-system.ps1
 ```
 
 Báo cáo:
@@ -66,10 +67,13 @@ Báo cáo:
 | Báo cáo | HTML | JSON |
 |---|---|---|
 | Backend | `artifacts/coverage/backend/html/index.html` | `artifacts/coverage/backend/coverage.json` |
+| Backend system | `artifacts/coverage/backend-system/html/index.html` | `artifacts/coverage/backend-system/coverage.json` |
 | Frontend unit | `artifacts/coverage/frontend-unit/index.html` | `artifacts/coverage/frontend-unit/coverage-final.json`, `coverage-summary.json` |
 | Frontend system | `artifacts/coverage/frontend-system/index.html` | `artifacts/coverage/frontend-system/coverage-final.json`, `coverage-summary.json` |
 
-#97 gói các lệnh trên thành `scripts/test-unit.ps1` và `scripts/test-system.ps1`, và đo thêm backend trong lúc chạy system test.
+#97 gói các lệnh trên thành hai script. Mỗi script tạo bảng tổng hợp `artifacts/coverage/summary.md` từ những báo cáo hiện có (có thể thuộc các lần chạy khác nhau). Kết quả test HTML/JUnit nằm trong `artifacts/test-results/`. Test hoặc bước tạo báo cáo thất bại đều trả exit code khác 0.
+
+Test thiếu dữ liệu nghiên cứu được skip kèm lý do; dùng `test-unit.ps1 -ResearchData` để yêu cầu dữ liệu phải có. Không coi các test bị skip là đã kiểm chứng. Các tùy chọn chạy riêng và giới hạn fixture cục bộ được ghi trong mục **Run the tests** của README.
 
 ## 4. Ghi chú về công cụ
 
