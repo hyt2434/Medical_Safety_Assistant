@@ -48,6 +48,8 @@ class Medication(BaseModel):
     product_review_candidates: list[dict] = Field(default_factory=list)
     evidence_text: str | None = None
     uncertain_fields: list[str] = Field(default_factory=list)
+    # Where each field was read on the page, for the review screen (application/evidence.py).
+    field_evidence: dict[str, dict] = Field(default_factory=dict)
 
 
 class Extraction(BaseModel):

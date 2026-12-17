@@ -2,7 +2,8 @@ import { expect, type Page } from '@playwright/test';
 import type { IntakeReview, IntakeDetails, VoicePreview, MedicationFields, CatalogProduct } from '../src/api';
 
 // HTTP fixtures test the browser contract, NOT Qwen/Whisper/Tesseract accuracy.
-export async function fixture(page: Page, medication: Partial<MedicationFields> = {}) {
+export async function fixture(page: Page, medication: Partial<MedicationFields> = {},
+  ocrOutput: { ocr?: Record<string, unknown>; parsed?: Record<string, unknown> } = {}) {
   const build = 'b'.repeat(64);
   const products: CatalogProduct[] = [1, 2].map(n => ({id:'product-'+n, dataset_build:build,
     source_medication_id:'catalog-'+n, brand_name:'Lenalimid', dosage_form:'Viên nang',
@@ -40,7 +41,7 @@ export async function fixture(page: Page, medication: Partial<MedicationFields> 
       crop=route.request().postData() || '';
       calls.push({path,body:{}});
       add(med,null,'OCR');
-      return route.fulfill({json:{review,ocr:{medication_entries:[{extracted_name:med.name_raw}],extraction_run:{raw_output:{ocr:{text:'engine-private-diagnostic'}}}}}});
+      return route.fulfill({json:{review,ocr:{medication_entries:[{extracted_name:med.name_raw}],extraction_run:{raw_output:{ocr:{text:'engine-private-diagnostic',...ocrOutput.ocr},parsed:ocrOutput.parsed}}}}});
     }
     const body=route.request().postDataJSON() || {};
     calls.push({path,body});

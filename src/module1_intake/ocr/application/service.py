@@ -21,6 +21,7 @@ from module1_intake.ocr.rechecks.products import retry_products
 from module1_intake.ocr.imaging.input import SUFFIXES, DESCRIPTION, prepare_image
 from module1_intake.ocr.imaging.preprocessing import preprocess_document
 from module1_intake.ocr.imaging.regions import ImageRegion, crop_region
+from module1_intake.ocr.application.evidence import attach_field_evidence
 import numpy as np
 
 from module1_intake.ocr.application.selection import choose_variant, extraction_quality, item_count
@@ -145,6 +146,7 @@ class LocalOcrService:
             to_ocr = np.array(cv_metadata['source_to_output'] if label == 'preprocessed' else np.eye(3), dtype=float)
             to_full = np.array([[1, 0, crop['left']], [0, 1, crop['top']], [0, 0, 1]], dtype=float) @ np.linalg.inv(to_ocr)
             raw['image_input']['ocr_to_full_normalized'] = [[round(float(v), 6) for v in row] for row in to_full]
+            raw['image_input'].setdefault('full_normalized_size', input_metadata['ocr_size'])
             raw['preprocessing'] = {**cv_metadata, 'selected_variant': label,
                 'selection_policy': 'more_items_then_preserve_existing_fields_and_schedules',
                 'selection_blockers': selection_blockers,
@@ -168,6 +170,7 @@ class LocalOcrService:
                     'message': 'Đối chiếu tên, hàm lượng và liều với ảnh. Nếu chữ không rõ, tải ảnh rõ hơn; không tự chọn ứng viên OCR.'}
             if extraction.document_type == 'PHARMACY_RECEIPT':
                 retry_receipt(image, engine, Path(temporary_directory), extraction, deadline)
+            attach_field_evidence(extraction, raw.get('words'), to_full)
             if region is not None:
                 extraction.warnings.append('Chỉ đọc vùng đã chọn; phần còn lại của ảnh chưa được xử lý. Kiểm tra đủ thuốc trước khi xác nhận.')
             raw['diagnostics'] = {'text_detected': any(v['text'].strip() for v in ocr_variants),

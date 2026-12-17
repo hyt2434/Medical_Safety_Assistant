@@ -38,6 +38,41 @@ test('OCR explains recognized text with unsupported structure instead of claimin
   await expect(page.getByLabel('Tên thuốc #1', { exact: true })).toHaveCount(0);
 });
 
+test('OCR evidence shows where each field was read and flags unclear words (HTTP fixtures)', async ({ page }) => {
+  const box = (top: number) => ({ left: 100, top, right: 400, bottom: top + 40 });
+  await fixture(page, {}, { ocr: { image_input: { full_normalized_size: [1024, 1536] } }, parsed: { medications: [{ field_evidence: {
+    name_raw: { box: box(200), min_confidence: 91, low_confidence: false, match: 'exact' },
+    strength_raw: { box: box(260), min_confidence: 52, low_confidence: true, match: 'exact' },
+  } }] } });
+  await login(page); await page.goto('/intake');
+  await page.getByLabel('Chọn ảnh toa thuốc', { exact: true }).setInputFiles('public/assets/prescription-sample.png');
+  await page.getByRole('button', { name: 'Đọc thông tin từ ảnh', exact: true }).click();
+  const nameCrop = page.getByRole('img', { name: 'Ảnh gốc của Tên thuốc #1', exact: true });
+  await expect(nameCrop).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Ảnh gốc của Hàm lượng #1', exact: true })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Ảnh gốc của Dạng thuốc #1', exact: true })).toHaveCount(0);
+  // The crop is cut in the browser from the user's own file; no page image is requested from the server.
+  expect(await nameCrop.locator('img').getAttribute('src')).toMatch(/^blob:/);
+  const strength = page.getByLabel('Hàm lượng #1', { exact: true });
+  await expect(strength).toHaveClass(/is-low-confidence/);
+  await expect(strength).toHaveAccessibleDescription(/không rõ/);
+  await expect(page.getByLabel('Tên thuốc #1', { exact: true })).not.toHaveClass(/is-low-confidence/);
+  await strength.fill('500 mg');
+  await expect(strength).not.toHaveClass(/is-low-confidence/);
+  await page.getByRole('button', { name: 'Nhập toa mới', exact: true }).click();
+  await page.getByRole('button', { name: 'Bắt đầu toa mới', exact: true }).click();
+  await expect(nameCrop).toHaveCount(0);
+});
+
+test('OCR without field evidence shows no crops (HTTP fixtures)', async ({ page }) => {
+  await fixture(page); await login(page); await page.goto('/intake');
+  await page.getByLabel('Chọn ảnh toa thuốc', { exact: true }).setInputFiles('public/assets/prescription-sample.png');
+  await page.getByRole('button', { name: 'Đọc thông tin từ ảnh', exact: true }).click();
+  await expect(page.getByLabel('Tên thuốc #1', { exact: true })).toBeVisible();
+  await expect(page.getByRole('img', { name: /^Ảnh gốc của/ })).toHaveCount(0);
+  await expect(page.getByLabel('Hàm lượng #1', { exact: true })).not.toHaveClass(/is-low-confidence/);
+});
+
 test('persisted OCR edits, revision and confirmation precede explicit safety requests (HTTP fixtures)',async({page})=>{
   const state=await fixture(page);await login(page);await page.goto('/intake');
   await page.getByLabel('Chọn ảnh toa thuốc',{exact:true}).setInputFiles('public/assets/prescription-sample.png');
