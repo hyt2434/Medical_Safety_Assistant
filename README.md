@@ -173,7 +173,7 @@ Before the first run: steps 3 and 4 are done (the Python environment `.venv` or 
 - Tests that read the research datasets (`data\DDInter`, `data\reference`; not in git, PA4 defect B001) are reported as skipped with the missing path. With the data installed, `test-unit.ps1 -ResearchData` runs them and fails if a dataset is missing.
 - Frontend unit coverage is currently 0% because no frontend unit tests exist yet. A successful empty Vitest run does not mean the frontend has unit-test coverage.
 - The existing `test_latency_and_hit_rate` checks a 20 ms p95 limit and can fail under coverage or machine load. The runner preserves this failure and returns a nonzero exit code; inspect `backend-unit.html` for the measured timings.
-- Some backend OCR tests use optional local evidence under `data/local/`. Use an approved synthetic test checkout when these private fixtures must not be accessed.
+- Seven older backend OCR tests read saved OCR output under `data/local/` (gitignored, never shared) and are skipped when those files are absent.
 - `intake-real.spec.ts` is skipped unless dedicated test databases are set up.
 - A system test run takes about 7 minutes; the unit tests about 6.
 - If PowerShell refuses to run scripts, use `powershell -ExecutionPolicy Bypass -File .\scripts\test-unit.ps1` (same for the other scripts).

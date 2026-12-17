@@ -9,7 +9,7 @@
 | Báo cáo | Statement | Function (method) | Branch |
 |---|---|---|---|
 | Backend, unit + backend test (pytest) | 69,0% (6767/9802) | 68,3% (441/646) | 56,4% (2160/3832) |
-| Backend khi chạy system test (bổ sung #97) | 19,8% (1943/9802) | 12,7% (82/646) | 3,9% (151/3832) |
+| Backend khi chạy system test (bổ sung #97) | 19,6% (1920/9802) | 12,4% (80/646) | 3,5% (136/3832) |
 | Frontend, unit test (vitest) | 0,0% (0/2214) | 0,0% (0/825) | 0,0% (0/2327) |
 | Frontend, system test (Playwright) | 78,9% (2596/3289) | 73,3% (686/936) | 68,9% (1982/2877) |
 
@@ -24,14 +24,12 @@ Kết quả chạy test:
 
 Log và báo cáo của lần đo nằm trong `artifacts/coverage/` (gitignored); chạy lại theo mục 3 sẽ tạo lại.
 
-### Bổ sung khi hoàn thiện #97 (2026-12-17)
+### Bổ sung khi hoàn thiện #97
 
-- Log full unit suite bàn giao: **669 passed, 104 skipped, 1 failed**, 20 subtests passed. Lỗi còn lại là performance p95 nhóm A **20,2 ms**, vượt ngưỡng 20 ms; không thay đổi ngưỡng. Backend unit: statement **69,0% (6764/9802)**, function **68,1% (440/646)**, branch **56,4% (2161/3832)**. Không chạy lại full suite trong lượt này vì một số test OCR đọc fixture riêng tư trong `data/local/`.
-- Kiểm tra riêng nhóm research-data: **22 passed, 92 skipped**; bật yêu cầu dữ liệu thì test thiếu dữ liệu trả lỗi đúng. Frontend-only runner trả exit 0 nhưng vẫn chưa có unit test, coverage 0%.
-- Full system suite: **46 passed, 1 skipped**; frontend statement **79,1% (2601/3289)**, function **73,6% (689/936)**, branch **69,0% (1986/2877)**. Backend system như dòng bổ sung trong bảng trên. Có 282 coverage snapshots.
-- API dừng bình thường và ghi `stop.saved`. Lượt full suite trong môi trường hạn chế quyền cần dừng cây tiến trình Vite của chính lượt test để Playwright hoàn tất teardown; không coi đây là lần kiểm chứng tự kết thúc hoàn toàn.
-- Kiểm tra lại script cuối cùng ngoài sandbox bằng `-Grep 'server context persists'`: **1 passed**, tự dọn server, tạo đủ báo cáo và trả **exit 0**, không cần can thiệp. Log: `artifacts/test-system-smoke-97.log`. Các báo cáo coverage của lượt full được khôi phục sau smoke để bảng tổng hợp tiếp tục phản ánh lượt full.
-- Báo cáo đầy đủ được giữ tại `artifacts/issue-97-full/`; log `artifacts/test-system-97.log` và `artifacts/test-unit-run.log`. System suite mặc định dùng Auth SQLite và nhiều HTTP fixture, không thay thế kiểm thử Core PostgreSQL/AI thật.
+- `scripts/test-unit.ps1` (17/12): pytest **669 passed, 104 skipped, 1 failed**, 20 subtests passed. 92 test bị skip vì thiếu dữ liệu nghiên cứu, mỗi test ghi rõ đường dẫn còn thiếu. Test lỗi là `test_latency_and_hit_rate`: p95 nhóm A đo được **20,2 ms**, ngưỡng là 20 ms; ngưỡng được giữ nguyên. Backend unit: statement **69,0% (6764/9802)**, function **68,1% (440/646)**, branch **56,4% (2161/3832)**. Frontend chưa có unit test nên vẫn 0%.
+- `scripts/test-system.ps1` (18/12): **46 passed, 1 skipped**, exit 0. API tự dừng và lưu coverage (`stop.saved`). Frontend system: statement **79,1% (2602/3289)**, function **73,7% (690/936)**, branch **69,1% (1987/2877)**; 282 lần lấy bộ đếm.
+- Backend khi chạy system test thấp (dòng trong bảng trên) vì phần lớn test Playwright giả lập API bằng HTTP fixture, nên ít request đi tới API thật. Số này dao động nhẹ giữa các lần chạy (một lần khác đo 19,8% statement). System suite mặc định dùng Auth SQLite riêng, không thay thế kiểm thử với PostgreSQL và mô hình AI thật.
+- Log: `artifacts/test-unit-run.log`, `artifacts/test-system-review.log` (gitignored).
 
 ## 2. Cách tính
 
