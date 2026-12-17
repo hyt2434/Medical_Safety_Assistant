@@ -1,5 +1,24 @@
 # Nhật ký phát triển và thử nghiệm OCR
 
+## OCR-30 — 2026-12-17: parser dự phòng theo dòng và xóa đường kẻ bảng
+
+- Nguyên nhân còn lại sau OCR-29: mỗi parser cũ khớp đúng một mẫu toa (tiêu đề cố định, dấu `x`, dòng `Cộng khoản`, hằng số pixel). Lệch mẫu một chút là mất thuốc, hoặc `usage_list` nhận bừa dòng của trang bên cạnh.
+- Thêm `parsing/rows.py` (`row_anchored`): một dòng là thuốc khi có ≥ 2 dấu hiệu độc lập (số thứ tự kể cả `l.`/`I.`/`|.`, hàm lượng, cột "số + đơn vị", cách dùng ngay dưới), và cả danh sách phải có cách dùng hoặc số lượng ở ≥ 1/2 số dòng. Loại dòng nhãn bệnh nhân, dòng cách dùng (kể cả bị đọc sai chữ đầu như "Nady uống"), mọi thứ sau chân toa; chữ ở cột/trang khác không ghép vào tên. Giá trị giữ nguyên bản chép, mọi trường bị gắn cờ, `FALLBACK_LAYOUT`.
+- `dispatcher.py`: `rows.py` chạy trước `usage_list.py` khi không mẫu nào nhận ra trang. Mẫu đã nhận ra bố cục nhưng báo lỗi kiểm chứng thì `rows.py` chỉ được dùng khi danh sách kết thúc bằng chân toa rõ ràng; giữ nguyên test cũ "không tự kéo dài thuốc cuối khi không có điểm kết thúc".
+- `legacy.py`: dung sai 120px/16px của tiêu đề "Thuốc điều trị" giãn theo chiều cao chữ (không đổi ở cỡ chữ cũ).
+- Tiền xử lý: tô màu giấy lên nét ngang > 10 lần và nét dọc > 6 lần chiều cao chữ (kẻ bảng, mép giấy). Đã thử chỉ xóa khi có bảng (≥ 2 nét mỗi chiều): kém hơn trên tập tổng hợp (thuốc tìm được 0,797 so với 0,837) nên không chọn. Đánh đổi đã biết: ảnh thật 359px mất 1 thuốc vì đường chấm cạnh chữ cũng bị xóa.
+- Không dùng danh mục DAV làm điều kiện nhận dòng: danh mục chỉ có khoảng 10/39 tên thuốc trên toa thật đã gán nhãn (phần lớn biệt dược). Tập tổng hợp lấy tên từ danh mục nên sẽ đánh giá quá cao cách này.
+- Kết quả pipeline đầy đủ, sau OCR-29 → sau OCR-30:
+
+  | Tập | Thuốc tìm được | Precision | Tên đúng | Số lượng đúng | CER sản phẩm | Tách được cấu trúc | Thời gian trung vị |
+  |---|---|---|---|---|---|---|---|
+  | Ảnh thật (13 ảnh, 47 thuốc) | 0,787 → 0,915 | 0,925 → 1,000 | 0,723 → 0,830 | 0,538 → 0,641 | 0,292 → 0,141 | 0,846 → 1,000 | 12,0 → 17,1 giây |
+  | Tổng hợp (48 ảnh, 172 thuốc) | 0,750 → 0,837 | 0,915 → 0,906 | 0,733 → 0,779 | 0,337 → 0,645 | 0,323 → 0,202 | 0,896 → 0,958 | 5,4 → 8,2 giây |
+
+- Lưu ý đo: luật của `rows.py` được chỉnh khi xem lỗi trên chính 13 ảnh thật nên số ảnh thật có thể lạc quan; tập tổng hợp (không dùng để chỉnh luật ngoài việc phát hiện lỗi chung) là kiểm tra độc lập hơn. Cần thêm ảnh thật mới để xác nhận.
+- Còn yếu: bảng kẻ ô có cột Hàm lượng riêng (0,656), ảnh điện thoại khó (0,643); thời gian tăng do ảnh lớn hơn và đọc lại vùng trên nhiều thuốc hơn — xử lý ở bước worker Node chạy lâu dài.
+- Kiểm thử: `tests/backend/test_row_anchored.py` (9 test: bố cục, số thứ tự lỗi OCR, `x 10 ngày = 20 Viên`, trang bên cạnh, nhãn bệnh nhân và lời dặn đánh số, xét nghiệm có hàm lượng nhưng không có cách dùng, một thuốc, dừng ở chân toa, thứ tự dispatcher) và 2 test xóa đường kẻ trong `test_preprocessing.py`.
+
 ## OCR-29 — 2026-12-17: bộ đo end-to-end, deskew và phóng theo chiều cao chữ
 
 - Thêm `apps/backend/scripts/evaluate_ocr.py`: chạy đúng `LocalOcrService` trên một manifest, chấm thuốc tìm được (ghép tham lam, tương đồng ≥ 0,6), tên đúng, số lượng đúng, CER dòng sản phẩm (bỏ khoảng trắng), thời gian. Kết quả chi tiết và nhãn nằm trong `data/local/module1/eval/` (gitignored); console chỉ in số tổng hợp.

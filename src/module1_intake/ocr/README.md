@@ -125,6 +125,27 @@ Nếu đổi port khi khởi động, thay port tương ứng trong URL Postman.
 
 ## Giới hạn dữ liệu trích xuất
 
+### Thứ tự parser và parser dự phòng tổng quát
+
+`parsing/dispatcher.py` thử các mẫu đã biết trước (bảng kê, bảng STT/hàm lượng,
+bảng số lượng, đơn đánh số, danh sách không tiêu đề, bố cục ban đầu). Nếu không
+mẫu nào nhận ra trang, `parsing/rows.py` tách theo dòng: một dòng là thuốc khi có
+ít nhất hai dấu hiệu độc lập trong số thứ tự (chấp nhận `l.`, `I.`, `|.`, `]`
+thay cho `1.`, thiếu một số trong dãy), hàm lượng, cột "số + đơn vị"
+(`20 Viên`, `X 60 Viên`, `= 20 Viên`) và dòng cách dùng ngay dưới; cả danh sách
+phải có cách dùng hoặc số lượng cho ít nhất một nửa số dòng. Dòng nhãn bệnh nhân
+(họ tên, chẩn đoán…), dòng cách dùng và mọi thứ sau chân toa (`Lời dặn`, `Ngày …
+tháng`, `Bác sĩ`) không bao giờ thành thuốc. Chữ cách quá xa cột tên (trang bên
+cạnh, cột khác) không được ghép vào tên. Sau đó mới đến `usage_list.py`.
+Khi một mẫu đã nhận ra bố cục nhưng không kiểm chứng được (ví dụ bảng thiếu dòng
+`Cộng khoản`), `rows.py` chỉ được dùng nếu danh sách kết thúc bằng chân toa rõ
+ràng; nếu không, giữ lỗi của mẫu để không đoán ranh giới.
+Kết quả `rows.py` luôn là bản chép thô: `product_parser: row_anchored`,
+`review_guidance.reason: FALLBACK_LAYOUT`, mọi trường nằm trong `uncertain_fields`.
+Không tra/sửa tên theo danh mục: danh mục DAV chỉ chứa khoảng 10/39 tên thuốc
+trên các toa thật đã gán nhãn (phần lớn là biệt dược), nên không dùng làm điều
+kiện nhận dòng.
+
 ### Bố cục đơn đánh số có thời gian và số lượng
 
 Parser nhận các dòng liên tiếp 1., 2., 3. (cũng hỗ trợ dấu ) hoặc / tách riêng),
@@ -143,8 +164,10 @@ thời điểm đã bị OCR bỏ mất hoàn toàn. Không suy đơn vị liề
 CV toàn trang (`imaging/preprocessing.py`, `deskew_text_height_v2`) tạo biến thể
 thứ hai: grayscale, xoay thẳng khi góc nghiêng ước lượng 0,5–10° (mở rộng khung,
 không cắt), rồi phóng lớn để chiều cao ký tự trung vị khoảng 32px (tối đa 4 lần,
-tối đa 20 triệu pixel, không bao giờ thu nhỏ). Ảnh chụp điện thoại thường chỉ có
-chữ cao 6–12px, thấp hơn nhiều so với mức Tesseract đọc tốt.
+tối đa 20 triệu pixel, không bao giờ thu nhỏ), và tô màu giấy lên các nét ngang
+dài hơn 10 lần chiều cao chữ hoặc nét dọc dài hơn 6 lần (đường kẻ bảng, mép giấy);
+nét chữ không bao giờ dài như vậy. Ảnh chụp điện thoại thường chỉ có chữ cao
+6–12px, thấp hơn nhiều so với mức Tesseract đọc tốt.
 Chọn biến thể (`application/selection.py::choose_variant`): bản tách được nhiều
 mục hơn thắng; nếu cả hai đều có mục nhưng số mục khác nhau thì vẫn gắn
 `INCONSISTENT_ITEM_COUNT` để người dùng đối chiếu. Khi bằng số mục, giữ bản gốc
@@ -305,6 +328,8 @@ ocr/
     tables.py         Bảng theo cột số lượng
     strength_table.py Bảng STT/hàm lượng
     headerless.py     Danh sách không có tiêu đề bảng
+    rows.py           Dự phòng tổng quát: dòng thuốc theo bằng chứng của hàng
+    usage_list.py     Dự phòng cũ: cặp dòng sản phẩm/cách dùng
     receipt.py        Bảng kê nhà thuốc
     products.py       Các quy tắc tách sản phẩm theo bố cục
   rechecks/

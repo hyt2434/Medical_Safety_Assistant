@@ -65,6 +65,29 @@ def _rotation(gray, angle):
     return rotated, np.vstack([matrix, [0, 0, 1]])
 
 
+def remove_table_lines(gray, text_px):
+    """Paint long horizontal/vertical rules with the paper colour.
+
+    Horizontal strokes must span ten character heights and vertical ones six,
+    far longer than any letter, digit, dash or blurred word run, so text is
+    untouched. Table rules otherwise make Tesseract split cells into separate
+    blocks and drop columns; paper edges against a desk add similar noise.
+    Measured trade-off: on one 359 px photo, dotted fill lines next to text
+    were also removed and one item was lost. Returns (image, removed).
+    """
+    _, binary = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    horizontal = cv2.morphologyEx(binary, cv2.MORPH_OPEN,
+                                  cv2.getStructuringElement(cv2.MORPH_RECT, (max(60, int(text_px * 10)), 1)))
+    vertical = cv2.morphologyEx(binary, cv2.MORPH_OPEN,
+                                cv2.getStructuringElement(cv2.MORPH_RECT, (1, max(40, int(text_px * 6)))))
+    mask = cv2.dilate(cv2.bitwise_or(horizontal, vertical), np.ones((3, 3), np.uint8))
+    if not mask.any():
+        return gray, False
+    cleaned = gray.copy()
+    cleaned[mask > 0] = int(np.percentile(gray, 90))
+    return cleaned, True
+
+
 def preprocess_document(source, destination):
     with Image.open(source) as image:
         gray = np.asarray(ImageOps.exif_transpose(image).convert('L'))
@@ -90,6 +113,10 @@ def preprocess_document(source, destination):
         gray = cv2.resize(gray, (nw, nh), interpolation=cv2.INTER_CUBIC)
         transform = np.diag([nw / gw, nh / gh, 1.0]) @ transform
         operations.append('upscale')
+    if height:
+        gray, removed = remove_table_lines(gray, height * max(scale, 1.0))
+        if removed:
+            operations.append('table_lines_removed')
     Image.fromarray(gray).save(destination)
     return {'version': 'deskew_text_height_v2', 'operations': operations,
             'source_size': [w, h], 'output_size': [gray.shape[1], gray.shape[0]],

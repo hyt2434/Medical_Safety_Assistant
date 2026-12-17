@@ -2,7 +2,8 @@ import tempfile
 import unittest
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
-from module1_intake.ocr.imaging.preprocessing import preprocess_document
+import numpy as np
+from module1_intake.ocr.imaging.preprocessing import preprocess_document, remove_table_lines
 from module1_intake.ocr.application.selection import choose_variant, extraction_quality, cv_selection_blockers
 from module1_intake.ocr.models.extraction import Extraction, Medication
 
@@ -98,3 +99,28 @@ class PreprocessingTests(unittest.TestCase):
         use_candidate, blockers = choose_variant(old, new)
         self.assertFalse(use_candidate)
         self.assertTrue(blockers)
+
+    def test_table_rules_are_removed_but_text_is_kept(self):
+        page = Image.new('L', (900, 500), 255)
+        draw = ImageDraw.Draw(page)
+        font = ImageFont.load_default(size=30)
+        for y in (50, 150, 250, 350):
+            draw.line((40, y, 860, y), fill=0, width=3)
+        for x in (40, 200, 860):
+            draw.line((x, 50, x, 350), fill=0, width=3)
+        draw.text((220, 90), 'TestAlpha 40mg', font=font, fill=0)
+        gray = np.asarray(page)
+        cleaned, removed = remove_table_lines(gray, text_px=30)
+        self.assertTrue(removed)
+        self.assertGreater(cleaned[150, 500], 200)  # a horizontal rule is gone
+        self.assertGreater(cleaned[300, 200], 200)  # a vertical rule is gone
+        text = (slice(85, 130), slice(215, 560))
+        self.assertTrue(np.array_equal(cleaned[text], gray[text]))  # glyphs untouched
+
+    def test_plain_text_page_has_no_rules_to_remove(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source, target = Path(folder)/'in.png', Path(folder)/'out.png'
+            text_page(source, size=30)
+            result = preprocess_document(source, target)
+            self.assertNotIn('table_lines_removed', result['operations'])
+
