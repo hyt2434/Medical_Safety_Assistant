@@ -21,7 +21,9 @@ from module1_intake.ocr.rechecks.products import retry_products
 from module1_intake.ocr.imaging.input import SUFFIXES, DESCRIPTION, prepare_image
 from module1_intake.ocr.imaging.preprocessing import preprocess_document
 from module1_intake.ocr.imaging.regions import ImageRegion, crop_region
-from module1_intake.ocr.application.selection import extraction_quality, cv_selection_blockers
+import numpy as np
+
+from module1_intake.ocr.application.selection import choose_variant, extraction_quality, item_count
 
 
 class OcrError(RuntimeError):
@@ -116,21 +118,21 @@ class LocalOcrService:
                                     if text_detected else
                                     'Chưa đọc được chữ. Hãy chọn ảnh rõ hơn, đủ sáng và chụp gần toa thuốc.')},
                     warnings=list(dict.fromkeys(e['error'] for e in errors)))))
-            # On ties keep baseline. More detected rows alone is not enough to switch:
-            # differing counts or document types require review.
+            # More separated items wins; on ties keep baseline unless the CV
+            # variant only adds fields. Two non-empty but different counts still
+            # require review, because either reading may have missed or split a row.
             chosen = results[0]
             selection_blockers = []
             if len(results) == 2:
-                first, second = results
-                q1, q2 = extraction_quality(first[3]), extraction_quality(second[3])
-                selection_blockers = cv_selection_blockers(first[3], second[3])
-                if not selection_blockers and q2[1] > q1[1]:
-                    chosen = second
+                use_candidate, selection_blockers = choose_variant(results[0][3], results[1][3])
+                if use_candidate:
+                    chosen = results[1]
             label, image, raw, extraction = chosen
-            if 'item_count_changed' in selection_blockers:
-                counts = [len(result[3].medications) for result in results]
-                warning = (f'Hai phiên bản ảnh tách được số thuốc khác nhau ({counts[0]} và {counts[1]}). '
-                           'Bản nháp có thể thiếu thuốc; hãy đối chiếu toàn bộ toa, bổ sung thuốc còn thiếu hoặc tải ảnh rõ hơn.')
+            counts = [item_count(result[3]) for result in results]
+            if len(results) == 2 and counts[0] != counts[1] and min(counts) > 0:
+                warning = (f'Hai phiên bản ảnh tách được số thuốc khác nhau ({counts[0]} và {counts[1]}); '
+                           f'đang dùng bản có {item_count(extraction)} thuốc. Bản nháp có thể thiếu hoặc thừa thuốc; '
+                           'hãy đối chiếu toàn bộ toa, bổ sung thuốc còn thiếu hoặc tải ảnh rõ hơn.')
                 extraction.warnings.append(warning)
                 extraction.review_guidance = {
                     'action': 'REUPLOAD_OR_MANUAL_REVIEW', 'reason': 'INCONSISTENT_ITEM_COUNT',
@@ -147,10 +149,11 @@ class LocalOcrService:
             # OCR/retry coordinates stay local to the selected variant. Expose an
             # explicit inverse transform for drawing evidence on the full preview.
             crop = input_metadata.get('selected_region', {'left': 0, 'top': 0})
-            sx, sy = (cv_metadata['source_to_output'][0][0], cv_metadata['source_to_output'][1][1]) if label == 'preprocessed' else (1, 1)
-            raw['image_input']['ocr_to_full_normalized'] = [[1/sx, 0, crop['left']], [0, 1/sy, crop['top']], [0, 0, 1]]
+            to_ocr = np.array(cv_metadata['source_to_output'] if label == 'preprocessed' else np.eye(3), dtype=float)
+            to_full = np.array([[1, 0, crop['left']], [0, 1, crop['top']], [0, 0, 1]], dtype=float) @ np.linalg.inv(to_ocr)
+            raw['image_input']['ocr_to_full_normalized'] = [[round(float(v), 6) for v in row] for row in to_full]
             raw['preprocessing'] = {**cv_metadata, 'selected_variant': label,
-                'selection_policy': 'preserve_existing_fields_and_schedules_before_quality_gain',
+                'selection_policy': 'more_items_then_preserve_existing_fields_and_schedules',
                 'selection_blockers': selection_blockers,
                 'ocr_variants': ocr_variants,
                 'artifacts': f'data/local/module1/runs/{run_id}', 'errors': errors,

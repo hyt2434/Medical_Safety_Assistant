@@ -140,14 +140,19 @@ thời điểm đã bị OCR bỏ mất hoàn toàn. Không suy đơn vị liề
 
 ### Bảng kê nhà thuốc và nhật ký
 
-CV toàn trang chạy trước OCR qua `imaging/preprocessing.py`: grayscale, phóng lớn có
-giới hạn. Khi cả hai bản parse được, CV phải bảo toàn các trường đã có và
-lịch dùng trước khi xét lợi ích thêm trường; xem `selection_blockers` để
-biết lý do giữ bản gốc. Kết quả CV vẫn lưu trong `comparisons` để đối chiếu.
-Pipeline cũng có CLAHE nhẹ có điều kiện, phóng lớn có
-giới hạn và CLAHE nhẹ có điều kiện. So sánh với OCR ảnh normalized; giữ gốc
-nếu CV không parse được hoặc thay đổi số mục. Không tự cắt trang/deskew ở
-phiên bản đầu. Kết quả chọn dựa trên cấu trúc, chưa bảo đảm chính xác chữ.
+CV toàn trang (`imaging/preprocessing.py`, `deskew_text_height_v2`) tạo biến thể
+thứ hai: grayscale, xoay thẳng khi góc nghiêng ước lượng 0,5–10° (mở rộng khung,
+không cắt), rồi phóng lớn để chiều cao ký tự trung vị khoảng 32px (tối đa 4 lần,
+tối đa 20 triệu pixel, không bao giờ thu nhỏ). Ảnh chụp điện thoại thường chỉ có
+chữ cao 6–12px, thấp hơn nhiều so với mức Tesseract đọc tốt.
+Chọn biến thể (`application/selection.py::choose_variant`): bản tách được nhiều
+mục hơn thắng; nếu cả hai đều có mục nhưng số mục khác nhau thì vẫn gắn
+`INCONSISTENT_ITEM_COUNT` để người dùng đối chiếu. Khi bằng số mục, giữ bản gốc
+trừ khi CV chỉ thêm trường mà không đổi/mất giá trị đã đọc (`selection_blockers`).
+Kết quả hai bản lưu trong `comparisons`; `image_input.ocr_to_full_normalized` là
+ma trận affine đầy đủ (kể cả phép xoay) để đưa tọa độ OCR về ảnh chuẩn hóa.
+Chọn dựa trên cấu trúc, không bảo đảm chính xác chữ. Đo bằng
+`apps/backend/scripts/evaluate_ocr.py` (xem OCR-29 trong `docs/ocr-development-log.md`).
 Xem `raw_output.ocr.preprocessing` và `image_input.selected_variant`.
 Ảnh và bằng chứng hai phiên bản được lưu cục bộ trong
 `data/local/module1/runs/<extraction_run_id>/`, đã gitignore nhưng chưa tự xóa.

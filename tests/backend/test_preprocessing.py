@@ -1,10 +1,22 @@
 import tempfile
 import unittest
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 from module1_intake.ocr.imaging.preprocessing import preprocess_document
-from module1_intake.ocr.application.selection import extraction_quality, cv_selection_blockers
+from module1_intake.ocr.application.selection import choose_variant, extraction_quality, cv_selection_blockers
 from module1_intake.ocr.models.extraction import Extraction, Medication
+
+
+def text_page(path, size, angle=0):
+    """A 600x800 page of printed lines; optionally rotated like a tilted photo."""
+    page = Image.new('L', (600, 800), 255)
+    draw = ImageDraw.Draw(page)
+    font = ImageFont.load_default(size=size)
+    for row in range(40, 760, int(size * 1.8)):
+        draw.text((30, row), 'Paracetamol 500mg Uong sang 1 vien', font=font, fill=0)
+    if angle:
+        page = page.rotate(angle, fillcolor=255)
+    page.save(path)
 
 
 class PreprocessingTests(unittest.TestCase):
@@ -28,16 +40,39 @@ class PreprocessingTests(unittest.TestCase):
         new = old.model_copy(deep=True)
         new.medications[0].administrations[0].dose_raw = '2'
         self.assertTrue(cv_selection_blockers(old, new))
-    def test_preserves_frame_and_maps_coordinates(self):
+    def test_small_text_is_upscaled_and_mapped(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source, target = Path(folder)/'in.png', Path(folder)/'out.png'
+            text_page(source, size=12)
+            result = preprocess_document(source, target)
+            scale = result['source_to_output'][0][0]
+            self.assertIn('upscale', result['operations'])
+            self.assertGreater(scale, 1.5)
+            with Image.open(target) as output:
+                self.assertEqual(output.mode, 'L')
+                self.assertEqual(list(output.size), result['output_size'])
+                self.assertAlmostEqual(output.width, 600 * scale, delta=1)
+            self.assertEqual(result['deskew'], 'not_applied')
+            self.assertEqual(result['page_crop'], 'disabled_to_preserve_content')
+
+    def test_blank_page_is_unchanged(self):
         with tempfile.TemporaryDirectory() as folder:
             source, target = Path(folder)/'in.png', Path(folder)/'out.png'
             Image.new('RGB', (600, 800), 'white').save(source)
             result = preprocess_document(source, target)
-            with Image.open(target) as output:
-                self.assertEqual(output.size, (1200, 1600))
-                self.assertEqual(output.mode, 'L')
-            self.assertEqual(result['source_to_output'], [[2, 0, 0], [0, 2, 0], [0, 0, 1]])
-            self.assertEqual(result['page_crop'], 'disabled_to_preserve_content')
+            self.assertEqual(result['output_size'], [600, 800])
+            self.assertEqual(result['source_to_output'], [[1, 0, 0], [0, 1, 0], [0, 0, 1]])
+
+    def test_tilted_page_is_deskewed_without_cropping(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source, target = Path(folder)/'in.png', Path(folder)/'out.png'
+            text_page(source, size=30, angle=4)
+            result = preprocess_document(source, target)
+            self.assertIn('deskew', result['operations'])
+            self.assertAlmostEqual(abs(result['deskew']['angle_degrees']), 4, delta=0.5)
+            # The rotated canvas grows, so no corner of the page is cut off.
+            self.assertGreater(result['output_size'][0], 600)
+            self.assertGreater(result['output_size'][1], 800)
 
     def test_large_image_not_upscaled(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -50,3 +85,16 @@ class PreprocessingTests(unittest.TestCase):
         missing = Extraction(medications=[Medication(name_raw='A')])
         complete = Extraction(medications=[Medication(name_raw='A', strength_raw='10mg')])
         self.assertGreater(extraction_quality(complete), extraction_quality(missing))
+
+    def test_variant_with_more_items_is_chosen(self):
+        one = Extraction(medications=[Medication(name_raw='A')])
+        two = Extraction(medications=[Medication(name_raw='A'), Medication(name_raw='B')])
+        self.assertTrue(choose_variant(one, two)[0])
+        self.assertFalse(choose_variant(two, one)[0])
+
+    def test_equal_count_with_changed_value_keeps_original(self):
+        old = Extraction(medications=[Medication(name_raw='A')])
+        new = Extraction(medications=[Medication(name_raw='B', strength_raw='10mg')])
+        use_candidate, blockers = choose_variant(old, new)
+        self.assertFalse(use_candidate)
+        self.assertTrue(blockers)

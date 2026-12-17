@@ -1,5 +1,21 @@
 # Nhật ký phát triển và thử nghiệm OCR
 
+## OCR-29 — 2026-12-17: bộ đo end-to-end, deskew và phóng theo chiều cao chữ
+
+- Thêm `apps/backend/scripts/evaluate_ocr.py`: chạy đúng `LocalOcrService` trên một manifest, chấm thuốc tìm được (ghép tham lam, tương đồng ≥ 0,6), tên đúng, số lượng đúng, CER dòng sản phẩm (bỏ khoảng trắng), thời gian. Kết quả chi tiết và nhãn nằm trong `data/local/module1/eval/` (gitignored); console chỉ in số tổng hợp.
+- Thêm `apps/backend/scripts/ocr_synthetic.py`: toa tổng hợp từ danh mục thuốc, 3 bố cục (đánh số, bảng, bảng kẻ ô có cột Hàm lượng) × 4 kiểu chụp (scan, điện thoại nhẹ, điện thoại khó, ảnh nhỏ 380–620px). Thông tin bệnh nhân là giả.
+- Bộ đo ảnh thật: 13 ảnh khác nhau trong các run cục bộ, 47 thuốc gán nhãn tay (chỉ thông tin thuốc). Tập nhỏ, một số ảnh cùng một toa; chỉ dùng để so sánh trước/sau, không suy ra độ chính xác lâm sàng.
+- Phát hiện: chữ trên ảnh thật cao trung vị 6–12px; biến thể CV cũ (`scan_gray_v1`) gần như không được chọn và tự nó làm giảm kết quả. Thử 9 biến thể (gốc, cũ, phóng 24/32/40px, cân sáng, deskew…) chỉ với OCR + parser; deskew + phóng 32px kết hợp quy tắc "nhiều mục hơn thắng" tốt nhất trên cả hai tập. Cân sáng (chia nền) không giúp thêm nên không đưa vào.
+- Kết quả pipeline đầy đủ, trước → sau (cùng máy, 3 tiến trình song song):
+
+  | Tập | Thuốc tìm được | Tên đúng | Số lượng đúng | CER sản phẩm | Đúng số thuốc | Thời gian trung vị |
+  |---|---|---|---|---|---|---|
+  | Ảnh thật (13 ảnh, 47 thuốc) | 0,745 → 0,787 | 0,660 → 0,723 | 0,436 → 0,538 | 0,325 → 0,292 | 0,538 → 0,692 | 7,7 → 12,0 giây |
+  | Tổng hợp (48 ảnh, 172 thuốc) | 0,651 → 0,750 | 0,610 → 0,733 | 0,302 → 0,337 | 0,423 → 0,323 | 0,417 → 0,583 | 3,7 → 5,4 giây |
+
+- Đánh đổi: chậm hơn vì OCR trên ảnh lớn hơn; xử lý ở bước worker Node chạy lâu dài. Còn lại: bảng kẻ ô (thuốc tìm được 0,574), ảnh nhỏ (0,641), 2/13 ảnh thật vẫn `STRUCTURE_NOT_RECOGNIZED` — thuộc bước parser.
+- Kiểm thử: `tests/backend/test_preprocessing.py` cập nhật (ảnh trắng không bị phóng; chữ nhỏ được phóng; ảnh nghiêng 4° được xoay, không cắt; chọn biến thể nhiều mục hơn; bằng số mục mà giá trị đổi thì giữ gốc).
+
 ## OCR-26 — 2026-11-15: benchmark local và chọn vùng toa
 
 - Snapshot trước thay đổi: `64ad9da2`. So sánh Tesseract.js vie+eng với PaddleOCR 3.3.2 / PP-OCRv5 Latin mobile trên 3 ảnh in, 9 crop dòng có bản chép (446 ký tự). CER tương ứng 27/446 và 116/446; giữ Tesseract. Chưa đo tập độc lập, recall toàn toa hoặc chữ viết tay; không suy độ chính xác lâm sàng từ điểm này.
