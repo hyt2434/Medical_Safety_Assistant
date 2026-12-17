@@ -17,6 +17,7 @@ from module3_interactions.engine import assess, HEADERS
 from module3_interactions.official_ddinter.dataset import OfficialDataset, build_index
 from module3_interactions.official_ddinter.acquire import statistics
 from module3_interactions.official_ddinter.evaluate import FORM_CUE
+from tests.research_data import DDINTER, require
 
 ROOT = PROJECT_ROOT
 COLLECTION = ROOT / 'data/DDInter'
@@ -34,6 +35,7 @@ def med(dataset, identifier, ordinal):
 class OfficialTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        require(DDINTER)
         cls.network = patch.object(socket, 'socket', side_effect=AssertionError('Offline tests forbid network'))
         cls.network.start()
         # A class cleanup also runs when the dataset below is missing; tearDownClass would not,
