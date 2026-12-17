@@ -1,5 +1,13 @@
 # Nhật ký phát triển và thử nghiệm OCR
 
+## OCR-32 — 2026-12-17: một tiến trình Tesseract cho mỗi request
+
+- Đo trước khi sửa (13 ảnh thật, tuần tự): trung vị 9,9 giây/request, 91% là thời gian gọi Node. Mỗi lần gọi tốn khoảng 1,6 giây chỉ để khởi động Node và nạp mô hình `vie+eng` (đo trên ảnh 200×40px), trong khi một lần đọc toàn trang khoảng 2,9 giây; request nhiều thuốc gọi tới 14 lần.
+- `node/local_ocr.cjs --serve N`: giữ N worker đã nạp mô hình, nhận lệnh JSON theo dòng trên stdin, ghi file kết quả cùng định dạng; đặt lại PSM ở mỗi lệnh để worker dùng lại không giữ PSM cũ. Chế độ chạy một lần giữ nguyên.
+- `application/tesseract.py::TesseractSession`: khởi động không chờ (nạp mô hình song song với tiền xử lý ảnh), đọc hai biến thể toàn trang song song trên 2 worker, dùng tiếp cho đọc lại lịch dùng/sản phẩm/bảng kê. Không khởi động được hoặc quá thời gian thì đóng phiên và quay về mỗi lần đọc một tiến trình. `rechecks/*` nhận phiên hoặc đường dẫn script (`run_ocr`).
+- Kết quả: trung vị tuần tự 9,9 → 6,5 giây (−34%). Chạy 3 request song song như các lần đo trước: ảnh thật 17,1 → 6,4 giây, tổng hợp 8,2 → 2,3 giây (nhanh hơn cả trước OCR-29: 7,7 và 3,7 giây). Đầu ra OCR/parser giống hệt OCR-30 trên cả 61 ảnh đánh giá.
+- Kiểm thử: `tests/backend/test_tesseract_session.py` (chạy Node thật nếu có: phiên cho cùng kết quả với chạy một lần, hai lệnh song song, PSM không bị giữ giữa các lệnh; quay về chạy một lần khi script không khởi động được). Test cũ của rechecks/service không phải sửa.
+
 ## OCR-31 — 2026-12-17: thử VietOCR (theo đề tài ĐHQG-HCM), giữ Tesseract
 
 - Bối cảnh: đề tài "Nhận diện tên thuốc trên đơn thuốc bản in dựa trên mạng nơ-ron tích chập" (ĐHQG-HCM, nghiệm thu 15/02/2025) dùng CRAFT phát hiện chữ + VietOCR nhận dạng. Benchmark OCR-26 chưa thử VietOCR, nên thử trước khi kết luận giữ Tesseract.

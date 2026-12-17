@@ -130,6 +130,20 @@ Các giá trị status là quy ước ứng dụng, ERD chưa quy định enum.
 
 Nếu đổi port khi khởi động, thay port tương ứng trong URL Postman.
 
+## Tốc độ: một tiến trình Tesseract cho mỗi request
+
+Khởi động Node và nạp mô hình `vie+eng` mất khoảng 1,6 giây; trước đây mọi lần
+đọc (hai trang toàn phần và từng vùng đọc lại) đều trả chi phí này.
+`application/tesseract.py::TesseractSession` mở `node local_ocr.cjs --serve 2`
+một lần cho mỗi request: hai worker đã nạp mô hình, nhận lệnh qua stdin (mỗi dòng
+một JSON), ghi file kết quả đúng định dạng của chế độ chạy một lần. Tiến trình
+được khởi động trước khi chuẩn hóa/tiền xử lý ảnh nên việc nạp mô hình chạy song
+song; ảnh chuẩn hóa và ảnh CV được đọc song song trên hai worker. Nếu tiến trình
+không khởi động được hoặc một lần đọc quá thời gian, phiên đóng lại và các lần đọc
+sau quay về chế độ mỗi lần đọc một tiến trình (`node local_ocr.cjs ảnh kết_quả
+[tùy_chọn.json]`, vẫn dùng được độc lập). Kết quả OCR không đổi (đã so 61 ảnh
+đánh giá: 0 khác biệt).
+
 ## Giới hạn dữ liệu trích xuất
 
 ### Thứ tự parser và parser dự phòng tổng quát
@@ -319,6 +333,7 @@ ocr/
     service.py        Điều phối xử lý và ngân sách thời gian
     mapping.py        Ánh xạ kết quả sang bản ghi nháp
     selection.py      So sánh kết quả ảnh chuẩn hóa/CV
+    tesseract.py      Phiên Node/Tesseract dùng chung cho cả request
   models/
     api.py            Hợp đồng response theo ERD
     extraction.py     Dữ liệu phân tích OCR mở rộng
@@ -343,7 +358,7 @@ ocr/
     products.py       Đọc lại vùng sản phẩm
     schedules.py      Đọc lại vùng lịch dùng
     receipts.py       Đọc lại vùng mặt hàng
-  node/               Tesseract.js và dữ liệu runtime hiện có
+  node/               Tesseract.js (local_ocr.cjs: chạy một lần hoặc --serve)
 ```
 
 Luồng: route → service → imaging → Tesseract → parsing → selection/rechecks → mapping → response.
