@@ -18,7 +18,8 @@ export default defineConfig({
   fullyParallel: false,
   // Source role-grant scenarios share seeded accounts in one isolated Auth DB.
   workers: 1,
-  timeout: realIntake ? 240000 : 30000,
+  // Instrumented source (VITE_COVERAGE=true) is compiled and runs more slowly, most of all on the first page.
+  timeout: realIntake ? 240000 : process.env.VITE_COVERAGE === 'true' ? 60000 : 30000,
   outputDir: process.env.E2E_OUTPUT_DIR || 'test-results',
   reporter: "list",
   use: {

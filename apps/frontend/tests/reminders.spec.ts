@@ -1,4 +1,4 @@
-﻿import { test, expect } from "@playwright/test";
+﻿import { test, expect } from "./coverage";
 import { login } from "./intake-fixture";
 
 test("patient creates schedule, consents to review, activates approval and corrects dose", async ({
