@@ -13,10 +13,11 @@ records to the configured database, so use it only on a test database.
 Reports: artifacts/acceptance/api-report.html (+ .xml), artifacts/acceptance/ui-report/index.html,
 screenshots in artifacts/acceptance/screens/. Test IDs map to docs/testing/manual-test-plan.md.
 #>
-param([switch]$Fast, [switch]$ApiOnly, [switch]$UiOnly, [switch]$Headed)
+param([switch]$Fast, [switch]$ApiOnly, [switch]$UiOnly, [switch]$Headed, [string]$Python)
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'local-env.ps1')
+$python = Initialize-SourceEnvironment -Python $Python   # .venv or venv
 $root = Split-Path $PSScriptRoot -Parent
-$python = Join-Path $root '.venv/Scripts/python.exe'
 $failed = $false
 New-Item -ItemType Directory -Force (Join-Path $root 'artifacts/acceptance') | Out-Null
 Push-Location $root

@@ -6,9 +6,10 @@ function Initialize-SourceEnvironment {
     $env:PYTHONPATH=Join-Path $root 'src'
     $env:PYTHONDONTWRITEBYTECODE='1'
     if ($Python) { return $Python }
-    $interpreter=Join-Path $root '.venv/Scripts/python.exe'
-    if (-not (Test-Path -LiteralPath $interpreter)) {
-        throw 'Run scripts/setup.ps1 first, or pass -Python with an existing interpreter.'
+    # scripts/setup.ps1 creates .venv; an environment created by hand is often named venv.
+    foreach ($name in '.venv','venv') {
+        $interpreter=Join-Path $root "$name/Scripts/python.exe"
+        if (Test-Path -LiteralPath $interpreter) { return $interpreter }
     }
-    return $interpreter
+    throw 'No .venv or venv found. Run scripts/setup.ps1 first, or pass -Python with an existing interpreter.'
 }

@@ -24,6 +24,7 @@ from module2_medications.reference import (
 from module2_medications.service import identify, from_module1, assess_prescriptions
 from module2_medications.terminology import DirectDDInter, load_ddinter
 from module2_medications.fixtures import synthetic_rows, fixture_db
+from tests.research_data import DDINTER, require
 
 ROOT = PROJECT_ROOT
 COLLECTION = ROOT / 'data/DDInter'
@@ -93,6 +94,7 @@ class ParserTests(unittest.TestCase):
 class ReferenceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        require(DDINTER)
         cls.network = patch.object(socket, 'socket', side_effect=AssertionError('Network disabled'))
         cls.network.start()
         cls.addClassCleanup(cls.network.stop)
@@ -301,6 +303,7 @@ class ReferenceTests(unittest.TestCase):
 class DictionaryTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        require(DDINTER)
         cls.network = patch.object(socket, 'socket', side_effect=AssertionError('Network disabled'))
         cls.network.start()
         cls.addClassCleanup(cls.network.stop)
@@ -403,6 +406,10 @@ class DictionaryTests(unittest.TestCase):
 
 
 class AuditTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        require(DDINTER)
+
     def test_strict_json_and_locators(self):
         with tempfile.TemporaryDirectory() as temp:
             p = Path(temp) / 'input.jsonl'

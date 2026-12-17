@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverage";
 import { sampleMedicines } from '../src/state';
 import { fixture } from './intake-fixture';
 import type { Page } from "@playwright/test";

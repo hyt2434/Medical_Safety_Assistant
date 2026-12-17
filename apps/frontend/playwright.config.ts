@@ -1,9 +1,17 @@
 import { defineConfig } from "@playwright/test";
 import { existsSync } from 'node:fs';
+import { apiCoverageStop } from './tests/system-coverage-teardown';
 const port = Number(process.env.E2E_PORT || 5184);
 const apiPort = Number(process.env.E2E_API_PORT || 8014);
 const authDb = process.env.E2E_AUTH_DB || `../../artifacts/auth/e2e-${Date.now()}.sqlite`;
 const realIntake = process.env.INTAKE_REAL_E2E === '1';
+// System-test coverage of the API (scripts/test-system.ps1): run it under coverage and let
+// the global teardown stop it cleanly, because a killed process loses its coverage data.
+const apiCoverage = process.env.E2E_API_COVERAGE === '1';
+const python = `"${process.env.E2E_PYTHON || "python"}"`;
+const apiCommand = apiCoverage
+  ? `${python} ../../scripts/coverage_server.py --port ${apiPort} --stop-file "${apiCoverageStop}"`
+  : `${python} app.py --port ${apiPort} --no-reload`;
 if (realIntake && (!/dbname=msa_core_test_v4[a-z0-9]*checks\b/.test(process.env.E2E_CORE_DSN || '') ||
   !/\/msa_auth_test_[a-z0-9]+(?:\?|$)/.test(process.env.E2E_AUTH_URL || ''))) {
   throw new Error('Real browser automation requires explicit dedicated Core/Auth TEST databases; dev DBs are refused.');
@@ -15,10 +23,12 @@ const browserPath = process.env.CHROME_PATH || [
 
 export default defineConfig({
   testDir: "./tests",
+  globalTeardown: "./tests/system-coverage-teardown.ts",
   fullyParallel: false,
   // Source role-grant scenarios share seeded accounts in one isolated Auth DB.
   workers: 1,
-  timeout: realIntake ? 240000 : 30000,
+  // Instrumented source (VITE_COVERAGE=true) is compiled and runs more slowly, most of all on the first page.
+  timeout: realIntake ? 240000 : process.env.VITE_COVERAGE === 'true' ? 60000 : 30000,
   outputDir: process.env.E2E_OUTPUT_DIR || 'test-results',
   reporter: "list",
   use: {
@@ -33,7 +43,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: `"${process.env.E2E_PYTHON || "python"}" app.py --port ${apiPort} --no-reload`,
+      command: apiCommand,
       cwd: "../backend",
       url: `http://127.0.0.1:${apiPort}/health`,
       reuseExistingServer: false,
