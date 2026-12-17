@@ -1,5 +1,23 @@
 # Nhật ký phát triển và thử nghiệm OCR
 
+## OCR-31 — 2026-12-17: thử VietOCR (theo đề tài ĐHQG-HCM), giữ Tesseract
+
+- Bối cảnh: đề tài "Nhận diện tên thuốc trên đơn thuốc bản in dựa trên mạng nơ-ron tích chập" (ĐHQG-HCM, nghiệm thu 15/02/2025) dùng CRAFT phát hiện chữ + VietOCR nhận dạng. Benchmark OCR-26 chưa thử VietOCR, nên thử trước khi kết luận giữ Tesseract.
+- Thiết lập: VietOCR 0.3.13 (`vgg_transformer`, mã Apache-2.0, trọng số tải từ vocr.vn), PyTorch 2.6 CUDA 12.4 trên RTX 4060, Python 3.12 trong `tmp/vietocr-venv` (gitignored, không thêm dependency runtime). Khung dòng lấy từ Tesseract trên cả hai biến thể ảnh, tách tại khoảng trống rộng (mỗi cột một crop), VietOCR đọc lại từng crop. Ảnh không rời máy.
+- Đo nhận dạng thuần bằng `compare_vietocr.py` (không qua parser): với mỗi thuốc đã gán nhãn, CER của dòng (hoặc hai dòng liền kề) khớp nhất, lấy biến thể ảnh tốt hơn:
+
+  | Tập | CER Tesseract | CER VietOCR | Cận trên khi kết hợp (luôn chọn đúng engine) | Tên xuất hiện đúng (Tesseract / VietOCR) | Thời gian mỗi biến thể (Tesseract / VietOCR GPU) |
+  |---|---|---|---|---|---|
+  | Ảnh thật (47 thuốc) | 0,073 | 0,076 | 0,059 | 0,957 / 0,979 | 6,6 / 12,9 giây |
+  | Tổng hợp (172 thuốc) | 0,047 | 0,086 | 0,042 | 0,953 / 0,901 | 2,4 / 3,6 giây |
+
+  Ảnh thật: hai engine gần như ngang nhau (VietOCR thấy đúng thêm 1/47 tên). Ảnh tổng hợp: Tesseract tốt hơn rõ, nhất là ảnh scan sạch (CER 0,001 so với 0,133). Tập ảnh thật nhỏ, chưa đủ để kết luận VietOCR tốt hơn trên ảnh thật.
+
+- Toàn bộ parser trên chữ của VietOCR (tọa độ từng từ ước lượng từ khung đoạn, vì VietOCR chỉ trả chữ cả dòng): thuốc tìm được 0,702 (ảnh thật) và 0,698 (tổng hợp), so với 0,915 và 0,837 của Tesseract. Parser hiện dựa vào tọa độ từng từ của Tesseract nên phép so này bất lợi cho VietOCR.
+- Phát hiện vùng chữ không phải điểm yếu: với Tesseract, cả 47/47 thuốc thật có dòng chữ khớp CER ≤ 0,5 ở ít nhất một biến thể (36/47 ≤ 0,1), nên chưa thử thêm detector riêng (CRAFT/PaddleOCR det).
+- Quyết định: không thêm `OCR_ENGINE=vietocr`; giữ Tesseract. VietOCR không thắng rõ (ngang trên ảnh thật, kém trên ảnh tổng hợp), chậm hơn, và cần PyTorch/GPU trong runtime. Kết hợp hai engine chỉ có cận trên giảm CER khoảng 0,005–0,014. Có thể xem lại khi có thêm ảnh thật có nhãn hoặc fine-tune VietOCR trên ảnh toa.
+- Tái hiện: `apps/backend/scripts/compare_vietocr.py` (hướng dẫn cài môi trường trong docstring); kết quả chi tiết ghi vào `data/local/module1/eval/results/` (gitignored).
+
 ## OCR-30 — 2026-12-17: parser dự phòng theo dòng và xóa đường kẻ bảng
 
 - Nguyên nhân còn lại sau OCR-29: mỗi parser cũ khớp đúng một mẫu toa (tiêu đề cố định, dấu `x`, dòng `Cộng khoản`, hằng số pixel). Lệch mẫu một chút là mất thuốc, hoặc `usage_list` nhận bừa dòng của trang bên cạnh.

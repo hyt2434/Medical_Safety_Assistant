@@ -27,6 +27,13 @@ run cục bộ cùng ảnh nguồn (chứa dữ liệu riêng tư, đã gitignor
 
 ## So sánh engine trên nhánh nguồn (2026-11-15)
 
+Cập nhật 2026-12-17: đã thử VietOCR `vgg_transformer` (như đề tài ĐHQG-HCM) trên
+cùng khung dòng của Tesseract. Hai engine gần ngang nhau trên 13 ảnh thật (CER dòng
+thuốc 0,073 so với 0,076) và Tesseract tốt hơn trên ảnh tổng hợp (0,047 so với
+0,086); VietOCR chậm hơn và cần PyTorch/GPU, nên API giữ Tesseract.
+Tái hiện bằng `apps/backend/scripts/compare_vietocr.py`; chi tiết ở OCR-31 trong
+`docs/ocr-development-log.md`.
+
 Phần này mô tả khảo sát lịch sử của commit nguồn e41a745; các ảnh/manifest cục bộ không có trong checkout này và chưa được chạy lại. Kiểm thử tích hợp hiện hành dùng ảnh tổng hợp có câu gốc tại `tests/integration/test_ocr_api_core_v4.py`.
 
 Thử 3 ảnh in cục bộ, 9 crop dòng có bản chép đối chiếu (446 ký tự sau NFC và
