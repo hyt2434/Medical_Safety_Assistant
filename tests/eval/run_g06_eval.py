@@ -127,7 +127,7 @@ def freeze_state():
     from module1_intake.nlp.understanding import providers
     from module1_intake.nlp.understanding.safety_gate import VOCABULARY_VERSION
     manifest = json.loads((g02.FIXTURES / 'manifest.json').read_text(encoding='utf-8'))
-    catalog = snapshot_lookup()
+    catalog = snapshot_lookup().index  # Loads and verifies the published snapshot (and approval overlay).
     tags = {m['name']: m for m in ollama('GET', '/api/tags').get('models', [])}
     models = {}
     for tag in sorted(LOCKED_MODELS):
