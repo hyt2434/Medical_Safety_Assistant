@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { FileImage, PencilLine, Upload, ImagePlus, Camera, ArrowRight, FileCheck2, ShieldAlert, X, Mic, Square } from "lucide-react";
 import { api, ApiError } from "./api";
-import type { CatalogProduct, IntakeDetails, IntakeEntry, IntakeReview, MedicationFields, VoicePreview } from "./api";
+import type { CatalogProduct, DisplayBlock, IntakeDetails, IntakeEntry, IntakeReview, MedicationFields, VoicePreview } from "./api";
 import { useDemo } from "./state";
 import { Badge, Card, CardHeading, EmptyState, Notice, PageHeading, Stepper } from "./components";
 import { IntakeChat } from "./IntakeChat";
@@ -82,6 +82,9 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
   const recorder = useRef<MediaRecorder | null>(null), stream = useRef<MediaStream | null>(null), timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const pointer = "msa-intake-workflow:" + account;
   const terminal = ["COMPLETED", "CANCELLED", "FAILED"].includes(details?.review.state || "");
+  // D10: read-only questions stay available after confirmation; only cancelled/failed dialogues close the chat.
+  const chatClosed = ["CANCELLED", "FAILED"].includes(details?.review.state || "");
+  const [chatBlocks, setChatBlocks] = useState<DisplayBlock[]>([]);
   const missingList = (details?.review.entries || []).flatMap((entry, index) => missingFields(entry.medication).length ? [index + 1] : []);
   const fail = (reason: unknown) => reason instanceof ApiError && reason.status === 403
     ? "Không có quyền truy cập hoặc tài khoản chưa được liên kết Core. Liên hệ người quản trị để cấp liên kết."
@@ -181,10 +184,12 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
     setError(""); setOcrFeedback(""); setImage(file); setImageUrl(URL.createObjectURL(file)); setRegion(null);
   }
   function sendMessage(text: string) {
-    if (!text.trim() || busy || capable !== true || terminal || dirty.size || voice?.draft) return;
+    if (!text.trim() || busy || capable !== true || chatClosed || dirty.size || voice?.draft) return;
     void run(async () => {
       const value = await ensureWorkflow();
-      await accept(await api<IntakeReview>("/api/v1/intake/messages", post({ workflow_id: value.workflow_id, revision: value.revision, text: text.trim() })));
+      const result = await api<IntakeReview>("/api/v1/intake/messages", post({ workflow_id: value.workflow_id, revision: value.revision, text: text.trim() }));
+      if (alive.current) setChatBlocks(result.display_blocks || []);
+      await accept(result);
       if (alive.current) setMessage("");
     });
   }
@@ -262,10 +267,10 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
         <h2>{details.assessment && !error ? "Kết quả kiểm tra thuốc" : "Thuốc chưa được đánh giá"}</h2>
         <p>{details.assessment && !error ? "Xem chi tiết từng cảnh báo bên dưới." : details.review.state === "COMPLETED" ? "Bấm “Nhận diện và đánh giá tương tác” để bắt đầu kiểm tra." : "Bạn cần xác nhận danh sách thuốc trước khi kiểm tra."}</p></div>
     </section>}
-    {chatPage && <IntakeChat messages={details?.messages || []} value={message} onChange={setMessage} onSend={sendMessage}
+    {chatPage && <IntakeChat messages={details?.messages || []} blocks={chatBlocks} value={message} onChange={setMessage} onSend={sendMessage}
       voiceOpen={showVoice || Boolean(voice?.draft)} voicePanel={voicePanel}
       onToggleVoice={() => setShowVoice(!showVoice)} voiceToggleDisabled={recording || Boolean(voice?.draft)}
-      disabled={recording || busy || capable !== true || terminal || dirty.size > 0 || Boolean(voice?.draft)} />}
+      disabled={recording || busy || capable !== true || chatClosed || dirty.size > 0 || Boolean(voice?.draft)} />}
     {!chatPage && stage === "intake" && <nav className="input-mode-tabs" aria-label="Cách nhập thuốc">{([["image", FileImage, "Ảnh toa thuốc"], ["manual", PencilLine, "Nhập bằng tay"]] as const).map(([value, Icon, text]) =>
       <button type="button" className={mode === value ? "active" : ""} aria-pressed={mode === value} key={value} disabled={busy || recording} onClick={() => setMode(value)}><Icon size={20} />{text}</button>)}</nav>}
     <div className={!chatPage && stage === "intake" ? "intake-grid" : "stack"}>

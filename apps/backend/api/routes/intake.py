@@ -1,5 +1,6 @@
 """Authenticated owner-only API over the existing Core V4 application service."""
 import os
+from functools import lru_cache
 import tempfile
 from pathlib import Path
 from uuid import UUID
@@ -21,6 +22,9 @@ from module1_intake.nlp.interfaces.application import (
 )
 from module1_intake.nlp.models import Intent
 from module1_intake.nlp.understanding.providers import OllamaProvider
+from module1_intake.nlp.qa_pipeline.composition import GroundedComposer
+from module1_intake.nlp.qa_pipeline.catalog import snapshot_lookup
+from module1_intake.nlp.qa_pipeline.rag.documents import LocalDocumentRetriever
 from module1_intake.ocr.application import intake as ocr_intake
 from module1_intake.ocr.application.service import OcrError
 from module1_intake.ocr.imaging.input import CONTENT_TYPES
@@ -28,6 +32,22 @@ from module1_intake.ocr.imaging.regions import ImageRegion
 from module3_interactions.official_ddinter.dataset import OfficialDataset
 
 router = APIRouter(prefix='/api/v1/intake', tags=['Core V4 intake'])
+
+
+@lru_cache(maxsize=4)
+def _chat_resources(model, url, timeout):
+    provider = OllamaProvider(model, base_url=url, timeout=timeout)
+    return provider, LocalDocumentRetriever(provider=provider)
+
+
+def chat_resources():
+    """Reuse corpus only; services, DB connections and owner state stay per request.
+
+    Restart the backend after updating corpus files. No query/answer cache.
+    """
+    return _chat_resources(os.environ.get('NLP_OLLAMA_MODEL', 'qwen3.5:9b'),
+                           os.environ.get('NLP_OLLAMA_URL', 'http://127.0.0.1:11434'),
+                           float(os.environ.get('NLP_OLLAMA_TIMEOUT', '60')))
 
 # HTTP JSON carries UUID strings; retain the application's strict Python DTOs.
 class HttpTurn(TurnRequest):
@@ -99,9 +119,13 @@ def current_application(session=Depends(require_permission('patient.workspace'))
                 dataset = OfficialDataset()
             except (OSError, ValueError, KeyError):
                 dataset = None
-            yield ApplicationService(repo, OllamaProvider(os.environ.get('NLP_OLLAMA_MODEL', 'qwen3.5:9b')),
-                dataset_build=build, dataset=dataset,
-                data_context=os.environ.get('CORE_DATA_CONTEXT', 'PATIENT'))
+            provider, documents = chat_resources()
+            yield ApplicationService(repo, provider,
+                dataset_build=build, dataset=dataset, composer=GroundedComposer(provider), documents=documents,
+                data_context=os.environ.get('CORE_DATA_CONTEXT', 'PATIENT'),
+                # Read-only catalog over the build's hash-verified CSV snapshot (D14); the index is
+                # loaded once per process. A mismatched/missing snapshot yields "lookup unavailable".
+                catalog=snapshot_lookup(build))
     except PermissionError:
         raise HTTPException(404, 'Không tìm thấy tài nguyên của tài khoản') from None
     except (ValueError, OcrError) as error:

@@ -114,7 +114,12 @@ from module1_intake.nlp.interfaces import interactive
 interactive.run_extraction_test = lambda provider: print(provider.model)
 main(['--nlp-test'])
 '''
-    result = subprocess.run([sys.executable, '-X', 'utf8', '-c', code], capture_output=True, text=True, timeout=15)
+    # pytest.ini's `pythonpath = src` applies only in-process; give the child the same import root.
+    import os
+    from pathlib import Path
+    src = str(Path(__file__).resolve().parents[2] / 'src')
+    env = {**os.environ, 'PYTHONPATH': os.pathsep.join(filter(None, [src, os.environ.get('PYTHONPATH')]))}
+    result = subprocess.run([sys.executable, '-X', 'utf8', '-c', code], capture_output=True, text=True, timeout=15, env=env)
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == 'qwen3.5:9b'
 

@@ -19,7 +19,18 @@ WORKFLOWS = {Intent.ADD_MEDICATION: "MEDICATION_INTAKE", Intent.CHECK_INTERACTIO
              Intent.MEDICATION_QA: "Q_AND_A", Intent.APP_HELP: "Q_AND_A"}
 
 
+def application_help(text: str) -> bool:
+    """Only whole-turn greetings/capability questions; mixed medical turns fall through."""
+    value = fold(text.strip()).rstrip('.!?').strip()
+    return bool(re.fullmatch(
+        r'(?:(?:xin chao|chao|hello|hi)(?:[,.!]\s*|\s+))?'
+        r'(?:(?:ban|tieu bach)\s+)?(?:giup duoc gi|co the (?:lam|giup) (?:duoc )?gi|co (?:nhung )?chuc nang gi)', value)
+        or value in {'xin chao', 'chao', 'hello', 'hi', 'chao tieu bach'})
+
+
 def detect(text: str, understanding: Understanding) -> list[Intent]:
+    if application_help(text) and not understanding.medications:
+        return [Intent.APP_HELP]
     normalized = fold(text)
     # Attribute labels describe an intake form as well as a reference question.
     # Require a question/request signal when the user is reporting medication use.

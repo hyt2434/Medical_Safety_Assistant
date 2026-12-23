@@ -1680,6 +1680,81 @@ input[type="radio"] {
   background: var(--color-teal-soft);
   border-color: var(--color-border-teal);
 }
+/* Catalog identity card inside an assistant message (medication_card display block). */
+.chat-med-card {
+  margin-top: 0.7rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: #fff;
+  font-size: 0.8rem;
+}
+.chat-med-card header {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+}
+.chat-med-card header strong {
+  display: block;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.chat-med-card-icon {
+  display: inline-flex;
+  flex: none;
+  padding: 0.35rem;
+  border-radius: 999px;
+  background: var(--color-mint-soft, #e6f4f2);
+  color: var(--color-primary);
+}
+.chat-med-card-form {
+  display: block;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
+.chat-med-card dl {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.6rem 0 0;
+}
+.chat-med-card dl > div {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 30%) 1fr;
+  gap: 0.5rem;
+}
+.chat-med-card dt {
+  color: var(--color-muted);
+  font-weight: 600;
+}
+.chat-med-card dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.chat-message .chat-med-card-note {
+  margin-top: 0.6rem;
+  padding: 0.4rem 0.6rem;
+  border-left: 3px solid var(--color-primary);
+  background: var(--color-info-soft, #eaf5fa);
+  font-size: 0.75rem;
+}
+.chat-med-card footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.8rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 0.6rem;
+  color: var(--color-muted);
+  font-size: 0.7rem;
+}
+@media (max-width: 480px) {
+  .chat-med-card dl > div {
+    grid-template-columns: 1fr;
+    gap: 0.1rem;
+  }
+}
+.font-large.patient .chat-med-card { font-size: 0.9rem; }
+.font-extra.patient .chat-med-card { font-size: 1rem; }
 .chat-compose {
   display: flex;
   gap: 0.6rem;

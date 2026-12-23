@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { ArrowRight, History, Search, Send, ShieldCheck, Volume2, Mic } from "lucide-react";
+import { ArrowRight, History, Mic, Phone, Search, Send, ShieldCheck, Volume2 } from "lucide-react";
 import { Badge, Card, CardHeading, Notice } from "./components";
 import { TieuBachAvatar } from "./TieuBach";
-import type { IntakeDetails } from "./api";
+import type { DisplayBlock, IntakeDetails } from "./api";
+import { MedicationCard } from "./MedicationCard";
 
 /** Original chat layout, with exchanges owned by Core rather than local demo replies. */
-export function IntakeChat({ messages, value, onChange, onSend, disabled, voiceOpen, voicePanel, onToggleVoice, voiceToggleDisabled }: {
-  messages: IntakeDetails["messages"]; value: string; onChange: (value: string) => void;
+export function IntakeChat({ messages, blocks = [], value, onChange, onSend, disabled, voiceOpen, voicePanel, onToggleVoice, voiceToggleDisabled }: {
+  messages: IntakeDetails["messages"]; blocks?: DisplayBlock[]; value: string; onChange: (value: string) => void;
   onSend: (text: string) => void; disabled: boolean;
   voiceOpen: boolean; voicePanel: ReactNode; onToggleVoice: () => void; voiceToggleDisabled: boolean;
 }) {
@@ -17,6 +18,12 @@ export function IntakeChat({ messages, value, onChange, onSend, disabled, voiceO
   const scroll = useRef<HTMLDivElement>(null);
   const exchanges = messages.filter(item => ["USER", "ASSISTANT"].includes(item.role));
   const questions = exchanges.filter(item => item.role === "USER");
+  // Blocks are persisted on each assistant message, so chips and the 115 action survive a reload.
+  const lastAssistant = [...exchanges].reverse().find(item => item.role === "ASSISTANT");
+  const latestBlocks = lastAssistant?.display_blocks?.length ? lastAssistant.display_blocks : blocks;
+  const blocksOf = (item: IntakeDetails["messages"][number]) => (item === lastAssistant ? latestBlocks : item.display_blocks) || [];
+  const isEmergency = (items?: DisplayBlock[]) => (items || []).some(block => block.type === "warning" && block.level === "emergency");
+  const chips = latestBlocks.flatMap(block => block.type === "chips" ? block.options || [] : []).slice(0, 6);
   useEffect(() => { scroll.current?.scrollTo({ top: scroll.current.scrollHeight }); }, [messages]);
   useEffect(() => () => { if ("speechSynthesis" in window) speechSynthesis.cancel(); }, []);
   function read(text: string) {
@@ -33,8 +40,14 @@ export function IntakeChat({ messages, value, onChange, onSend, disabled, voiceO
         {!exchanges.length && <div className="chat-message assistant"><small>Tiểu Bạch</small><p>Bạn muốn hỏi gì về thuốc?</p></div>}
         {exchanges.map(item => <div key={item.id} id={`chat-${item.id}`} tabIndex={-1} className={`chat-message ${item.role === "USER" ? "user" : "assistant"}${selected === item.id ? " selected" : ""}`}>
           <small>{item.role === "USER" ? "Bạn" : "Tiểu Bạch"}</small><p style={{ whiteSpace: "pre-wrap" }}>{item.text_content}</p>
+          {item.role === "ASSISTANT" && blocksOf(item).filter(block => block.type === "medication_card").slice(0, 3).map((block, index) =>
+            <MedicationCard key={index} block={block} />)}
+          {item.role === "ASSISTANT" && isEmergency(blocksOf(item)) &&
+            <a className="button" role="alert" href="tel:115"><Phone size={18} /> Gọi 115</a>}
           {item.role === "ASSISTANT" && <button className="text-button" onClick={() => read(item.text_content || "")}><Volume2 size={15} /> Nghe nội dung</button>}
         </div>)}
+        {chips.length > 0 && <div className="chat-topics" aria-label="Gợi ý câu hỏi">{chips.map(option =>
+          <button key={option} type="button" disabled={disabled} onClick={() => onSend(option)}>{option}<ArrowRight size={16} /></button>)}</div>}
       </div>
       <div id="chat-voice" hidden={!voiceOpen}>{voiceOpen && voicePanel}</div>
       <form className="chat-compose" onSubmit={event => { event.preventDefault(); onSend(value); }}>

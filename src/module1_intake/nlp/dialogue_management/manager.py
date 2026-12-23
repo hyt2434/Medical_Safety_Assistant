@@ -1,6 +1,5 @@
 """Deterministic dialogue with immutable Core versions and exact displayed review."""
 from copy import deepcopy
-import json
 import re
 from uuid import UUID, uuid5
 
@@ -14,6 +13,9 @@ from ..understanding.routing import clarification_required, detect, requested_wo
 from ..understanding.validation import fold
 from .policy import CONTRACTS, dialogue_act, first_intake_blocker
 from ..qa_pipeline.pipeline import HybridQA, question_kind
+from ..presentation import messages_vi as M
+from ..presentation.renderer import render_review
+from ..understanding.providers import InferenceCategory
 from ..qa_pipeline.structured import CoreReferenceRetriever, RetrievalQuery
 
 
@@ -38,7 +40,7 @@ class Chatbot:
             ctx = deepcopy(workflow['context'])
             ctx['awaiting_purpose'] = True
             workflow = self._transition(workflow, 'COLLECTING', ctx)
-        return self._reply(workflow, "Bạn muốn nhập thuốc, tra cứu tham chiếu hay hỏi cách sử dụng?")
+        return self._reply(workflow, M.START)
 
     def _check(self, identity, revision: int) -> dict:
         workflow = self.store.workflow(identity)
@@ -51,8 +53,8 @@ class Chatbot:
         return self.repo.transition_workflow(workflow["id"], state,
                     expected_revision=workflow["revision"], context=context)
 
-    def _reply(self, workflow: dict, text: str, *, state=None, context=None, transition=True) -> Reply:
-        self.repo.append_message(workflow["conversation_id"], "ASSISTANT", text)
+    def _reply(self, workflow: dict, text: str, *, state=None, context=None, transition=True, metadata=None) -> Reply:
+        self.repo.append_message(workflow["conversation_id"], "ASSISTANT", text, metadata)
         if transition:
             ctx = deepcopy(context if context is not None else workflow['context'])
             ctx['assistant_message'] = text
@@ -74,7 +76,7 @@ class Chatbot:
                 self._accept_unknown(ctx, rows, target_id)
                 return self._intake_progress(workflow, ctx, rows)
             ctx['next_action'] = 'DEFERRED'
-            return self._reply(workflow, 'Chưa giải quyết được thông tin đang thiếu. Giữ trạng thái chưa rõ; bạn có thể nhập thủ công hoặc chọn tác vụ khác.',
+            return self._reply(workflow, M.BLOCKER_EXHAUSTED,
                                state='CLARIFYING', context=ctx)
         question = {"field_key": field_key, "question": text, 'attempt': count, 'blocker_key': key}
         if target_id is not None:
@@ -88,17 +90,8 @@ class Chatbot:
 
     def _display(self, workflow: dict, context: dict, *, question=None) -> Reply:
         rows = [self.repo._owned("medication_entry_versions", i) for i in context["entry_version_ids"]]
-        rendered = [f"{n}. " + json.dumps(row["medication_fields"], ensure_ascii=False, sort_keys=True)
-                    for n, row in enumerate(rows, 1)]
-        for n, row in enumerate(rows):
-            selection = manual_selection(self.repo, row)
-            if selection:
-                rendered[n] += '\nCatalog selection: ' + json.dumps(selection, ensure_ascii=False, sort_keys=True)
-        text = "\n".join(rendered) + ("\nMục null là chưa rõ; tên thuốc chưa được xác minh. "
-               "Kiểm tra từng mục, gõ 'xác nhận' để xác nhận đúng bản này, "
-               "hoặc 'sửa thuốc 1 ...' để sửa. Đây không phải xác nhận an toàn.")
-        if question:
-            text += '\n' + question
+        # Friendly review; the exact displayed entry digests below remain the confirmation basis.
+        text = render_review(rows, [manual_selection(self.repo, row) for row in rows], question)
         display = self.repo.append_message(workflow["conversation_id"], "ASSISTANT", text)
         revision = workflow["revision"] + 1
         entries = [{"id": str(r["id"]), "content_digest": r["content_digest"]} for r in rows]
@@ -115,12 +108,12 @@ class Chatbot:
 
     def _intake_progress(self, workflow, ctx, rows):
         if ctx.get('awaiting_purpose'):
-            return self._questions(workflow, 'Bạn muốn lưu thông tin thuốc này, kiểm tra tương tác, hay hỏi thông tin?',
+            return self._questions(workflow, M.PURPOSE,
                                    context=ctx, field_key='purpose')
         blocker = first_intake_blocker(rows, ctx.get('unknown_slots', []))
         if blocker:
             field, target, key, question = blocker
-            return self._questions(workflow, question + " Gõ 'không rõ' nếu chưa biết.", context=ctx,
+            return self._questions(workflow, question + M.UNKNOWN_SUFFIX, context=ctx,
                                    field_key=field, target_id=target, blocker_key=key)
         return self._display(workflow, ctx)
 
@@ -188,7 +181,7 @@ class Chatbot:
                 if _voice:
                     cancel_ctx.pop('voice_draft', None)
                 cancel_ctx.update(dialogue_act='CANCEL', next_action='DEFERRED', pending_questions=[], qa_results=[], error_code=None)
-                return self._reply(workflow, "Đã hủy yêu cầu; lịch sử được giữ lại.", state="CANCELLED", context=cancel_ctx)
+                return self._reply(workflow, M.CANCELLED, state="CANCELLED", context=cancel_ctx)
             rows = self.store.entries(workflow)
             ctx = deepcopy(workflow["context"])
             # Bound a legacy checkpoint's global waiver to its existing items.
@@ -203,7 +196,7 @@ class Chatbot:
                 suspended = ctx.pop('suspended_intake_question', None)
                 ctx['pending_questions'] = [suspended] if suspended else []
                 ctx['next_action'] = 'UNAVAILABLE'
-                return self._reply(workflow, 'Giữ thông tin là chưa rõ. Chưa thực hiện tác vụ; bạn có thể chọn yêu cầu khác hoặc nhập thủ công.', context=ctx)
+                return self._reply(workflow, M.UNKNOWN_KEPT, context=ctx)
             if rows and fold(text.strip()) in UNKNOWN_FIELDS and pending and pending[0].get('target_id'):
                 if _voice:
                     ctx.pop('voice_draft', None)
@@ -222,7 +215,10 @@ class Chatbot:
                     status="FAILED", errors={"schema": "error.v4", "code": "UNTRUSTED_INFERENCE",
                                              "message": "Extraction unavailable or rejected by validation", "details": {'category': error.category.value}})
                 ctx['error_code'] = error.category.value
-                return self._questions(workflow, "Chưa trích xuất tin cậy. Nhập riêng từng thuốc thành một dòng, kèm lại thông tin dùng chung cho từng thuốc, hoặc dùng nhập thủ công.", context=ctx, field_key='inference')
+                unreachable = error.category in {InferenceCategory.CONNECTIVITY, InferenceCategory.TIMEOUT,
+                                                 InferenceCategory.HTTP_STATUS, InferenceCategory.PROVIDER}
+                return self._questions(workflow, M.PROVIDER_DOWN if unreachable else M.EXTRACTION_REJECTED,
+                                       context=ctx, field_key='inference')
             intents = detect(text, value)
             if _voice:
                 ctx.pop('voice_draft', None)
@@ -267,19 +263,19 @@ class Chatbot:
                     try:
                         updates = self._targets(text, value.medications, rows)
                     except ValueError:
-                        return self._questions(workflow, 'Bạn muốn sửa thuốc số mấy?', context=ctx, field_key='target_entry')
+                        return self._questions(workflow, M.WHICH_ENTRY_TO_EDIT, context=ctx, field_key='target_entry')
                     saved = self.store.save(workflow, text, message, value.medications, updates, self.provider.name)
                     ctx['entry_version_ids'] = [str(row['id']) for row in saved]
                     ctx['resume_intake_after_qa'] = True
                 ctx['qa_targets'] = targets
                 ctx['qa_question'], ctx['qa_kind'] = text, question_kind(text)
-                return self._questions(workflow, 'Bạn muốn kiểm tra tương tác với thuốc nào khác?' if targets else
-                    'Bạn muốn kiểm tra tương tác giữa những thuốc nào?', context=ctx, field_key='interaction_target')
+                return self._questions(workflow, M.INTERACTION_TARGET_MORE if targets else
+                    M.INTERACTION_TARGET_ANY, context=ctx, field_key='interaction_target')
             if Intent.MEDICATION_QA in qa_intents and len(targets) != 1:
                 if pending and pending[0].get('target_id'):
                     ctx['suspended_intake_question'] = pending[0]
                 ctx['qa_question'], ctx['qa_kind'] = text, question_kind(text)
-                return self._questions(workflow, 'Bạn muốn hỏi thông tin về thuốc nào?', context=ctx, field_key='medication_target')
+                return self._questions(workflow, M.MEDICATION_TARGET, context=ctx, field_key='medication_target')
             if qa_intents:
                 if pending and pending[0]['field_key'] in {'interaction_target','medication_target'}:
                     suspended = ctx.pop('suspended_intake_question', None)
@@ -314,17 +310,17 @@ class Chatbot:
                     return self._reply(workflow, "\n".join(side), context=ctx)
                 self.repo.append_message(workflow["conversation_id"], "ASSISTANT", "\n".join(side))
             if clarification_required(intents, value):
-                return self._questions(workflow, "Bạn muốn nhập thuốc, tra cứu hay yêu cầu kiểm tra tương tác? Hãy nói rõ yêu cầu. Nếu có thông tin dùng chung, hãy ghi riêng từng thuốc thành một dòng kèm thông tin đó.", context=ctx, field_key='task_intent')
+                return self._questions(workflow, M.CLARIFY_TASK, context=ctx, field_key='task_intent')
             if not value.medications:
                 if rows and any(candidate.record_request_raw for candidate in value.intents):
                     return self._intake_progress(workflow, ctx, rows)
-                return self._questions(workflow, "Hãy cung cấp tên thuốc và nội dung trên nhãn/đơn. Chưa có dữ liệu để xác nhận.", context=ctx)
+                return self._questions(workflow, M.PROVIDE_MEDICATION, context=ctx)
             try:
                 pending_target = (pending[0].get('target_id') if pending and pending[0]['field_key'] in
                                   {'name_raw','strength_raw','dosage_form_raw'} else None)
                 updates = self._targets(text, value.medications, rows, pending_target=pending_target)
             except ValueError:
-                return self._questions(workflow, "Bạn muốn sửa thuốc số mấy? Gửi lại 'sửa thuốc 1 ...' với thông tin cần sửa.", context=ctx, field_key='target_entry')
+                return self._questions(workflow, M.WHICH_ENTRY_TO_EDIT, context=ctx, field_key='target_entry')
             saved = self.store.save(workflow, text, message, value.medications, updates, self.provider.name)
             ctx["entry_version_ids"] = [str(r["id"]) for r in saved]
             ctx["pending_confirmation"] = None
@@ -337,7 +333,7 @@ class Chatbot:
         with self.store.turn(identity):
             workflow = self.store.workflow(identity)
             if workflow["state"] == "COMPLETED" and workflow["context"].get("confirmation_request_key") == str(request_key):
-                return Reply(text="Đã xác nhận nội dung; chưa đánh giá an toàn.", workflow_id=UUID(str(identity)),
+                return Reply(text=M.CONFIRMED_REPEAT, workflow_id=UUID(str(identity)),
                     revision=workflow["revision"], state=workflow["state"], handoff=build_handoff(self.store, workflow))
             workflow = self._check(identity, expected_revision)
             ctx = deepcopy(workflow["context"])
@@ -369,7 +365,7 @@ class Chatbot:
             ctx['pending_questions'] = []
             ctx['qa_results'] = []
             ctx.pop('error_code', None)
-            ctx['assistant_message'] = "Đã xác nhận nội dung để chuyển Module 2. Chưa xác minh danh tính thuốc hoặc đánh giá tương tác."
+            ctx['assistant_message'] = M.CONFIRMED
             workflow = self._transition(workflow, "COMPLETED", ctx)
             result = self._reply(workflow, ctx['assistant_message'], transition=False)
             return result.model_copy(update={"handoff": build_handoff(self.store, workflow)})
@@ -388,4 +384,4 @@ class Chatbot:
             ctx.pop("confirmation_request_key", None)
             ctx.pop('error_code', None)
             ctx.pop('suspended_intake_question', None)
-            return self._reply(workflow, "Nhập 'sửa thuốc 1 ...'. Bản đã xác nhận được giữ nguyên trong lịch sử.", context=ctx)
+            return self._reply(workflow, M.REVISE, context=ctx)

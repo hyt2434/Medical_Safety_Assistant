@@ -11,6 +11,7 @@ from html.parser import HTMLParser
 import json
 import logging
 import math
+import threading
 from pathlib import Path
 import re
 import unicodedata
@@ -100,6 +101,7 @@ class LocalDocumentRetriever:
         self.fetch_html = fetch_html or self._fetch_html
         self.passages = None
         self.issues = []
+        self._load_lock = threading.Lock()
 
     @staticmethod
     def _fetch_html(url):
@@ -111,6 +113,18 @@ class LocalDocumentRetriever:
         return response.text
 
     def _load(self):
+        # The HTTP adapter shares this corpus, never patient/query state.
+        # Publish postings and passages together before another request can read.
+        with self._load_lock:
+            try:
+                self._load_once()
+            except Exception:
+                # A failed first build must not publish a partial shared index.
+                self.passages = None
+                self.issues = []
+                raise
+
+    def _load_once(self):
         if self.passages is not None:
             return
         manifest = self.root / 'data/rag/sources.csv'

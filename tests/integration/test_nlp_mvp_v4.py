@@ -1,4 +1,5 @@
 """New MVP integration on the guarded isolated NLP Core V4 database only."""
+import json
 import os
 from pathlib import Path
 import importlib.util
@@ -13,6 +14,7 @@ from module1_intake.nlp.understanding.providers import MockProvider, OllamaProvi
 from module1_intake.nlp.qa_pipeline.contracts import RetrievalQuery
 from shared.db import CoreRepository
 from tests.db_cleanup import isolated_core_owner
+from tests.integration.chat_assertions import check_coverage_shown, finding_shown, issue_shown
 
 
 @pytest.fixture
@@ -218,8 +220,8 @@ def test_real_core_explicit_module2_and_module3_adapters_with_existing_synthetic
     assert assessment['execution_status'] == 'COMPLETED'
     assert result['safe_to_take'] is None and result['no_interactions'] is None
     answer = service.answer_assessment(r.workflow_id, assessment['id'], 'Kết quả có nguồn?')
-    assert answer.status == 'PARTIAL' and answer.evidence_refs and 'coverage=PARTIAL' in answer.text
-    assert 'DDI (MAJOR)' in answer.text  # Explicit synthetic source finding, not a clinical claim.
+    assert answer.status == 'PARTIAL' and answer.evidence_refs and check_coverage_shown(answer.text, [answer], 'PARTIAL')
+    assert finding_shown(answer.text, [answer], 'DDI', 'MAJOR')  # Explicit synthetic source finding, not a clinical claim.
     repeated, _ = service.assess_snapshot(r.workflow_id, snapshot['id'], fixtures.dataset(), request_key=key)
     assert repeated['id'] == assessment['id']
     foreign = ApplicationService(CoreRepository(repo.db, authenticated_owner=uuid4()), MockProvider())
@@ -254,14 +256,26 @@ def test_real_qwen_multi_turn_core_purpose_correction_confirmation_and_resume(re
     med = service.handoff(r.workflow_id).entries[0].medication
     assert med.quantity_raw == '2 hộp' and med.dosage_form_raw == 'viên nén'
     assert repo._one('SELECT count(*) AS n FROM msa.entry_matches WHERE user_id=%s', (repo.owner,))['n'] == 0
-    assert repo._one("SELECT count(*) AS n FROM information_schema.tables WHERE table_schema IN ('msa','msa_ref') AND table_type='BASE TABLE'")['n'] == 20
+    # The chat flow never changes the schema: the live tables are exactly the published contract
+    # (20 baseline tables plus migrations 003+), as test_nlp_v4 checks.
+    contract = json.loads((Path(__file__).resolve().parents[2] / 'db/schema_contract.json').read_text(encoding='utf-8'))
+    tables = {row[0] for row in repo.db.execute(
+        "SELECT table_schema||'.'||table_name FROM information_schema.tables "
+        "WHERE table_schema IN ('msa','msa_ref') AND table_type='BASE TABLE'").fetchall()}
+    assert tables == {table['name'] for table in contract['tables']}
+    assert len(contract['baseline']['tables']) == 20 and set(contract['baseline']['tables']) <= tables
 
 
-def test_real_qwen_hybrid_composition_and_timing_extension_persistence(repo, qwen):
+def test_real_qwen_hybrid_composition_and_timing_extension_persistence(repo, qwen, monkeypatch):
     service = ApplicationService(repo, qwen)
     r = service.start()
+    calls = []
+    for name in ('infer', 'generate_structured'):
+        original = getattr(qwen, name)
+        monkeypatch.setattr(qwen, name, lambda *a, _f=original, _n=name, **k: calls.append(_n) or _f(*a, **k))
     r = send(service, r, 'cách xác nhận')
-    assert r.qa_results[0].composition == 'QWEN_GROUNDED_SELECTION'
+    # G1 contract: application help is fixed Vietnamese text with provenance, never LLM composition.
+    assert r.qa_results[0].composition == 'TEMPLATE' and calls == []
     assert r.qa_results[0].evidence_refs and r.qa_results[0].status == 'WORKING'
     r = send(service, r, 'Vui lòng lưu Augmentin 625mg, dạng viên nén, uống 1 viên sáng và tối trong 7 ngày.')
     assert r.state == 'AWAITING_CONFIRMATION'

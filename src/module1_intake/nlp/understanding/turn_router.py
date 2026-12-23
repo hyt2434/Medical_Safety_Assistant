@@ -1,0 +1,165 @@
+"""Deterministic, side-effect-free turn routing evaluated before any model call.
+
+Priority: EMERGENCY > workflow control > pending slot answers > scope refusal >
+help/FAQ > medication questions (lookup/usage/limit/interaction) > intake >
+document RAG > clarification. Medication mentions are supplied by the caller (a
+catalog lookup); this module performs no I/O and authorizes no action.
+"""
+from dataclasses import dataclass, field
+import re
+
+from ..models import Intent, Understanding
+from .routing import CUES, application_help, detect, explicit_backend_action
+from .safety_gate import SafetyAssessment
+from .validation import fold, record_request_marker
+
+EMERGENCY, WORKFLOW, LEGACY = 'EMERGENCY', 'WORKFLOW', 'LEGACY'
+REFUSE_SCOPE, APP_HELP, FAQ = 'REFUSE_SCOPE', 'APP_HELP', 'FAQ'
+MED_LOOKUP, MED_USAGE, MED_LIMIT, INTERACTION = 'MED_LOOKUP', 'MED_USAGE', 'MED_LIMIT', 'INTERACTION'
+CLARIFY_MED, CLARIFY, DOC_RAG, MED_CLASS = 'CLARIFY_MED', 'CLARIFY', 'DOC_RAG', 'MED_CLASS'
+READ_ONLY = {EMERGENCY, REFUSE_SCOPE, APP_HELP, FAQ, MED_LOOKUP, MED_USAGE, MED_LIMIT, INTERACTION, CLARIFY_MED, CLARIFY,
+             MED_CLASS}
+
+SHORTHAND = [(r'\b(?:ko|k|hok|hong|khg|kh)\b', 'khong'), (r'\b(?:dc|đc|dk)\b', 'duoc'), (r'\bbn\b', 'bao nhieu'),
+             (r'\bsdk\b', 'so dang ky'), (r'\bj\b', 'gi'), (r'\bvs\b', 'voi'), (r'\bntn\b', 'nhu the nao')]
+
+CONTROL = {'xac nhan', 'toi xac nhan', 'huy', 'huy yeu cau', 'khong ro', 'khong biet', 'khong nho'}
+CORRECTION = re.compile(r'^(?:(?:vui long|toi muon|hay)\s+)?(?:sua|dinh chinh|thay lai)\b')
+REFUSALS = [
+    ('diagnosis', r'\b(?:chan doan|toi bi (?:benh )?gi|bi benh gi|co phai (?:toi )?bi|(?:toi|minh|con toi|me toi) co bi (?:benh )?\w+(?: \w+)? khong)\b'),
+    ('dose_change', r'\b(?:tang|giam|doi|gap doi|bot|them) lieu\b|\buong (?:them|gap doi) (?:lieu|vien)\b'),
+    ('stop_medication', r'\b(?:ngung|ngung han|bo|cat) (?:uong |dung )?thuoc\b|\bco nen ngung\b'),
+    ('prescribing', r'\b(?:nen (?:uong|dung|mua) (?:thuoc|loai)(?: \w+){0,3} (?:gi|nao)|uong thuoc gi|dung thuoc gi|thuoc (?:gi|nao) (?:tot|tri|chua|de|cho)'
+                    r'|ke don|ke thuoc|cho (?:toi|minh|em) (?:xin )?(?:thuoc|don)|mua thuoc gi|thay thuoc (?:khac|nao))\b'),
+    ('non_medical', r'\b(?:gia vang|gia xang|gia dien|ty gia|thoi tiet|bong da|xo so|chung khoan|tien ao|bitcoin|nau an|lam bai tap|viet code)\b'),
+]
+FAQ_SOURCES = re.compile(r'\b(?:nguon (?:du lieu|thong tin|tham khao)|(?:du lieu|thong tin)(?: \w+){0,2} (?:lay |co )?(?:tu|o) dau'
+                         r'|lay (?:du lieu|thong tin) (?:tu|o) dau)\b')
+FAQ_EXPLAIN = re.compile(r'\bgiai thich ket qua\b|\bket qua (?:cua toi|kiem tra) (?:la gi|nghia la gi)\b')
+HOW_TO = re.compile(r'\b(?:cach (?:them|nhap|xac nhan|dung app|su dung)|huong dan su dung (?:app|ung dung)|tro giup|nhap toa|nhap don)\b')
+INTERACTION_CUE = re.compile(CUES[Intent.CHECK_INTERACTION]
+                             + r'|\b(?:voi|va|cung)\b.{1,60}\b(?:duoc khong|co sao khong|co sao|co duoc khong)\b')
+# "liều" folds to "lieu" like "dữ liệu"/"tài liệu"/"liệu pháp": exclude those.
+LIMIT_CUE = re.compile(r'\b(?:(?<!du )(?<!tai )lieu(?! phap)(?: dung| luong)?|uong may|uong bao nhieu|dung bao nhieu|may vien|bao nhieu vien|tac dung phu'
+                       r'|tac dung khong mong muon|chong chi dinh|than trong|uong (?:luc|khi) nao|uong truoc|uong sau|uong (?:the nao|sao|ra sao)'
+                       r'|cach (?:dung|uong)|dung (?:the nao|sao|ra sao)|(?:uong|dung)(?: \w+){0,4} (?:duoc khong|co duoc khong|co sao khong)'
+                       r'|co nen (?:uong|dung|cho)|qua han|het han)\b')
+APPLICABILITY_CUE = re.compile(r'\b(?:uong|dung)(?: \w+){0,4} (?:duoc khong|co duoc khong|co sao khong)\b')
+USAGE_CUE = re.compile(r'\b(?:dung de (?:lam gi|tri|chua)|de lam gi|tri (?:benh )?gi|chua (?:benh )?gi|cong dung|tac dung (?:gi|la gi|cua)'
+                       r'|chi dinh|dieu tri (?:benh )?gi|dung cho (?:benh )?gi|danh cho ai)\b')
+KIND_CUES = [('ingredients', r'\b(?:hoat chat|thanh phan|chua (?:chat )?gi|co (?:chua )?\w+ khong)\b'),
+             ('strength', r'\b(?:ham luong|bao nhieu mg|may mg|nong do)\b'),
+             ('dosage_form', r'\b(?:dang (?:gi|bao che|thuoc|nao)|vien (?:gi|nen hay))\b'),
+             ('registration', r'\b(?:so dang ky|so dk|ma so)\b'),
+             ('manufacturer', r'\b(?:san xuat|hang nao|cong ty nao|nuoc nao)\b')]
+MED_QUESTION = re.compile(r'\b(?:la thuoc gi|la gi|thuoc gi|la thuoc nao|thi sao|con \w+|thong tin|tra cuu|cho (?:toi|minh) hoi'
+                          r'|hoat chat|thanh phan|ham luong|dang (?:gi|bao che)|so dang ky|san xuat)\b|\?')
+NAMED_MED_QUESTION = re.compile(r'\b(?:la thuoc gi|la thuoc nao|thuoc \S+ la gi|hoat chat|thanh phan|ham luong|dung de lam gi|tri benh gi|cong dung)\b')
+# Medication classes (not products). Answered with a template only: no class-level medical claims.
+CLASS_TERM = re.compile(r'\b(?:thuoc |nhom (?:thuoc )?)?(?P<name>khang sinh|ha sot|giam dau|khang viem|chong viem|nsaids?|corticoids?'
+                        r'|khang histamin|thuoc ho|long dom|ha duong huyet|tieu duong|ha huyet ap|huyet ap|ha mo mau|mo mau|statins?'
+                        r'|men vi sinh|vitamin(?! [a-z]\d)|thuoc ngu|an than|chong tram cam|loi tieu|khang acid|da day|nhuan trang'
+                        r'|chong dong|tranh thai|giam can|khang nam|khang virus|chong say)\b')
+CLASS_QUESTION = re.compile(r'\b(?:la gi|la thuoc gi|dung de lam gi|de lam gi|tac dung (?:gi|la gi)|cong dung|gom (?:nhung )?(?:thuoc )?nao'
+                            r'|co nhung (?:loai|thuoc) nao|loai nao|nhung thuoc nao|tri (?:benh )?gi|chua (?:benh )?gi)\b')
+DEICTIC = re.compile(r'\b(?:thuoc|loai|san pham) (?:nay|kia|do|ay|tren|vua roi|vua nay|o tren)\b|\bno\b|\bthuoc (?:so )?\d\b')
+MEDICAL_WORDS = re.compile(r'\b(?:thuoc|vien|uong|dung|mg|ml|toa|don|benh|sot|ho|dau|om|mang thai|tre|be|tuong tac|lieu|nhac|lich su|danh sach)\b|\d')
+REPORT_CUE = re.compile(r'\b(?:dang (?:uong|dung)|duoc ke|bac si ke|them thuoc|ghi (?:thuoc|nhan|lai)|nhap thuoc|luu (?:thuoc|lai)'
+                        r'|khong (?:con )?(?:uong|dung)(?: \S+){1,4} nua|da ngung)\b')
+
+
+@dataclass(frozen=True)
+class RouteDecision:
+    route: str
+    kind: str = 'general'
+    reason: str = ''
+    mentions: tuple = ()
+    safety: SafetyAssessment = field(default_factory=SafetyAssessment)
+    refusal: str | None = None
+    follow_up: bool = False
+
+    @property
+    def read_only(self):
+        return self.route in READ_ONLY
+
+
+def normalize(text):
+    value = fold(text.strip()).lower()
+    for pattern, replacement in SHORTHAND:
+        value = re.sub(pattern, replacement, value)
+    return ' '.join(re.sub(r'[^\w\s?%./-]', ' ', value).split())
+
+
+def question_kind(value):
+    for kind, pattern in KIND_CUES:
+        if re.search(pattern, value):
+            return kind
+    return 'general'
+
+
+def route(text, *, safety, mentions=(), state='COLLECTING', pending_field=None, has_entries=False,
+          has_context=False, catalog_available=True, document_question=False, suggestions=(), catalog_failed=False):
+    """Pure routing decision. ``mentions`` are catalog matches from the caller.
+
+    ``catalog_failed`` means a configured catalog raised: named-medication questions then get a
+    deterministic "lookup unavailable" answer instead of falling through to generation/RAG."""
+    value = normalize(text)
+    stripped = value.rstrip('.!? ')
+    mentions = tuple(mentions)
+    if safety.emergency:
+        return RouteDecision(EMERGENCY, reason='safety_gate', safety=safety)
+    if stripped in CONTROL or CORRECTION.match(stripped) or explicit_backend_action(text):
+        return RouteDecision(LEGACY, reason='workflow_control', safety=safety)
+    report = bool(REPORT_CUE.search(value) or record_request_marker(text))
+    interaction = bool(INTERACTION_CUE.search(value))
+    limit, usage = bool(LIMIT_CUE.search(value)), bool(USAGE_CUE.search(value))
+    asks = bool(MED_QUESTION.search(value) or usage or limit or interaction)
+    slot_pending = pending_field in {'name_raw', 'strength_raw', 'dosage_form_raw', 'purpose', 'target_entry',
+                                     'interaction_target', 'medication_target', 'inference'}
+    if slot_pending and not (asks and (mentions or not report)) and not application_help(text):
+        return RouteDecision(LEGACY, reason='pending_answer', safety=safety)
+    if mentions and catalog_available and interaction and not report:
+        return RouteDecision(INTERACTION, reason='named_interaction', mentions=mentions, safety=safety)
+    for name, pattern in REFUSALS:
+        if re.search(pattern, value):
+            if name == 'prescribing' and mentions and limit:
+                break  # "Có nên uống <thuốc X> không?" is a usage-limit question about a named product.
+            return RouteDecision(REFUSE_SCOPE, reason=name, refusal=name, safety=safety)
+    if application_help(text) and not mentions:
+        return RouteDecision(APP_HELP, reason='greeting', safety=safety)
+    if HOW_TO.search(value) and not mentions:
+        return RouteDecision(APP_HELP, kind='how_to', reason='how_to', safety=safety)
+    if FAQ_SOURCES.search(value):
+        return RouteDecision(FAQ, kind='sources', reason='faq_sources', safety=safety)
+    if FAQ_EXPLAIN.search(value):
+        return RouteDecision(FAQ, kind='explain_result', reason='faq_explain', safety=safety)
+    kind = question_kind(value)
+    if not mentions and not report and not interaction and not limit and CLASS_TERM.search(value) and CLASS_QUESTION.search(value):
+        return RouteDecision(MED_CLASS, kind=CLASS_TERM.search(value).group('name'), reason='medication_class', safety=safety)
+    if catalog_failed and not report and not interaction and NAMED_MED_QUESTION.search(value):
+        return RouteDecision(MED_LOOKUP, kind=kind, reason='catalog_unavailable', safety=safety)
+    if mentions and catalog_available and not report:
+        if limit:
+            return RouteDecision(MED_LIMIT, kind=kind, reason='usage_limit', mentions=mentions, safety=safety)
+        if usage:
+            return RouteDecision(MED_USAGE, kind='indication', reason='indication', mentions=mentions, safety=safety)
+        if asks or safety.level == 'CAUTION':
+            return RouteDecision(MED_LOOKUP, kind=kind, reason='named_lookup', mentions=mentions, safety=safety)
+    if not mentions and not report and catalog_available and (DEICTIC.search(value) or (has_context and (usage or limit or kind != 'general'))):
+        if has_context or has_entries:
+            target = MED_LIMIT if limit else MED_USAGE if usage else MED_LOOKUP
+            return RouteDecision(target, kind=kind, reason='context_follow_up', safety=safety, follow_up=True)
+        if not interaction:
+            return RouteDecision(CLARIFY_MED, reason='follow_up_without_context', safety=safety)
+    # "… dùng được không?" about a document passage keeps the RAG population/applicability checks.
+    applicability_only = limit and APPLICABILITY_CUE.search(value) and not LIMIT_CUE.search(APPLICABILITY_CUE.sub(' ', value))
+    if not mentions and not report and (limit or usage) and not interaction and not (document_question and (applicability_only or not limit)):
+        return RouteDecision(MED_LIMIT if limit else MED_USAGE, kind=kind, reason='unnamed_usage', safety=safety)
+    if not mentions and not report and catalog_available and (suggestions or NAMED_MED_QUESTION.search(value)) and not interaction:
+        return RouteDecision(MED_LOOKUP, kind=kind, reason='unknown_name', safety=safety)
+    if document_question and not mentions and not interaction:
+        return RouteDecision(DOC_RAG, reason='knowledge_question', safety=safety)
+    if (state != 'COMPLETED' and not has_entries and not report and not interaction and not mentions and not slot_pending
+            and detect(text, Understanding()) == [Intent.UNKNOWN] and not MEDICAL_WORDS.search(value)):
+        return RouteDecision(CLARIFY, reason='unknown', safety=safety)
+    return RouteDecision(LEGACY, reason='intake_or_existing_flow', mentions=mentions, safety=safety)

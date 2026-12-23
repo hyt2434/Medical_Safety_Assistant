@@ -61,23 +61,36 @@ def test_public_service_boundary_and_dto_serialization_keep_canonical_type_ident
     assert Medication.__module__ == 'shared.intake_contracts'
 
 
+# Explicitly additive, optional fields (defaults only); every pre-existing V2 property
+# and every other public DTO retains its captured schema.
+ADDITIVE_FIELDS = {
+    'ApplicationResponse': ('identification_results', 'assessment_id', 'snapshot_id', 'executed_action',
+                            'route', 'display_blocks'),
+    'Answer': ('facts', 'display_blocks'),
+    'RetrievalResult': ('data', 'display_blocks'),
+}
+
+
+def _without_additive_fields(schema):
+    for node in (schema, *schema.get('$defs', {}).values()):
+        for field in ADDITIVE_FIELDS.get(node.get('title'), ()):
+            assert field not in node.get('required', []), (node.get('title'), field)
+            node['properties'].pop(field)
+    return schema
+
+
 def test_public_dto_schemas_match_the_working_v2_checkpoint():
     for qualified, expected in CHECKPOINT['schema_sha256'].items():
         module, symbol = qualified.rsplit('.', 1)
         model = getattr(importlib.import_module(PREFIX + module), symbol)
-        current = model.model_json_schema()
-        if qualified == 'interfaces.application.ApplicationResponse':
-            # Explicitly additive execution-result fields; all pre-existing V2
-            # properties and every other public DTO retain their captured schema.
-            for field in ('identification_results', 'assessment_id', 'snapshot_id', 'executed_action'):
-                current['properties'].pop(field)
+        current = _without_additive_fields(model.model_json_schema())
         schema = json.dumps(current, sort_keys=True).encode()
         assert hashlib.sha256(schema).hexdigest() == expected, qualified
 
 
 def test_layer_dependencies_are_acyclic_and_do_not_reenter_compatibility_modules():
     root = Path(nlp.__file__).parent
-    files = [root / 'models.py', *(path for folder in ('understanding', 'dialogue_management', 'qa_pipeline', 'integration', 'interfaces')
+    files = [root / 'models.py', *(path for folder in ('understanding', 'dialogue_management', 'qa_pipeline', 'integration', 'interfaces', 'presentation')
                                   for path in (root / folder).rglob('*.py') if path.name != '__init__.py')]
     graph = {}
     for path in files:
@@ -92,6 +105,9 @@ def test_layer_dependencies_are_acyclic_and_do_not_reenter_compatibility_modules
         assert not dependencies.intersection(PREFIX + name for name in RETIRED_MODULES), module
         if module.startswith(PREFIX + 'understanding.'):
             forbidden = ('shared.db', 'psycopg', *(PREFIX + part for part in ('integration', 'dialogue_management', 'qa_pipeline', 'interfaces')))
+        elif module.startswith(PREFIX + 'presentation.'):
+            # Wording/rendering only: no I/O, no domain services.
+            forbidden = ('shared.db', 'psycopg', *(PREFIX + part for part in ('understanding', 'integration', 'dialogue_management', 'qa_pipeline', 'interfaces')))
         elif module == PREFIX + 'qa_pipeline.contracts' or '.qa_pipeline.rag.' in module:
             forbidden = ('shared.db', 'psycopg', *(PREFIX + part for part in ('understanding', 'integration', 'dialogue_management', 'interfaces')))
         elif module == PREFIX + 'qa_pipeline.composition':

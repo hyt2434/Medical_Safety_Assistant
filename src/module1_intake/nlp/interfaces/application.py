@@ -28,6 +28,20 @@ from ..understanding.providers import InferenceError, understand
 from ..understanding.routing import detect, explicit_backend_action
 from ..qa_pipeline.structured import CoreRecords, entry_view, CoreAssessmentRetriever, CoreReferenceRetriever, EvidenceRef, RetrievalResult, VerifiedFact, identification_result
 from ..understanding.validation import fold
+from ..understanding import turn_router as router
+from ..understanding.safety_gate import CLINICAL_REVIEW_STATUS, VOCABULARY_VERSION, assess as assess_safety
+from ..presentation import messages_vi as M
+from ..presentation.renderer import chips_block, entry_summary, schedule, warning_block
+
+
+# Deterministic (read-only) routes recorded under the existing intent vocabulary.
+ROUTE_INTENT = {router.MED_LOOKUP: Intent.MEDICATION_QA, router.MED_USAGE: Intent.MEDICATION_QA,
+                router.MED_LIMIT: Intent.MEDICATION_QA, router.CLARIFY_MED: Intent.MEDICATION_QA,
+                router.INTERACTION: Intent.CHECK_INTERACTION, router.APP_HELP: Intent.APP_HELP,
+                router.FAQ: Intent.APP_HELP, router.REFUSE_SCOPE: Intent.UNSUPPORTED, router.MED_CLASS: Intent.MEDICATION_QA,
+                router.EMERGENCY: Intent.UNSUPPORTED, router.CLARIFY: Intent.UNKNOWN}
+QUERY_NAME = re.compile(r'^\s*(?:cho (?:mình|tôi|em) hỏi\s+)?(?:thuốc\s+)?(.+?)\s+(?:là thuốc gì|là thuốc nào|là gì|'
+                        r'có (?:hoạt chất|thành phần)|chứa|dùng để|có tác dụng|trị bệnh)', re.I)
 
 
 __all__ = [
@@ -143,12 +157,21 @@ class ApplicationResponse(StrictModel):
     assessment_id: UUID | None = None
     snapshot_id: UUID | None = None
     executed_action: Literal['IDENTIFY', 'ASSESS'] | None = None
+    route: str | None = None  # Additive: deterministic turn route (G1); None for non-chat actions.
+    display_blocks: list[dict] = Field(default_factory=list)  # Additive optional UI blocks (D7).
+
+
+def _help_ref(template):
+    """Provenance of fixed application-help text (same source as the Layer 1 APP_HELP fact)."""
+    return EvidenceRef(source_id='module1-help-v2', locator='module1_intake.nlp.presentation.messages_vi.' + template,
+                       scope='Implemented application behavior, not clinical guidance')
 
 
 class ApplicationService:
     def __init__(self, repo, provider, *, reference=None, medication_retriever=None, composer=None,
-                 dataset_build=None, dataset=None, data_context='PATIENT', documents=None):
+                 dataset_build=None, dataset=None, data_context='PATIENT', documents=None, catalog=None):
         self.repo = repo
+        self.catalog = catalog  # Read-only CatalogLookup over the verified published snapshot (G3).
         self.dataset_build = dataset_build or getattr(reference, 'build', None)
         self.dataset = dataset
         if data_context not in {'PATIENT', 'SYNTHETIC_TEST'}:
@@ -164,7 +187,7 @@ class ApplicationService:
     def capabilities(self):
         return {'extraction': 'WORKING', 'dialogue': 'WORKING', 'application_help': 'WORKING',
                 'medication_identification': 'PARTIAL' if self.dataset_build else 'UNAVAILABLE',
-                'medication_reference': 'PARTIAL' if self.qa.medication else 'UNAVAILABLE',
+                'medication_reference': 'PARTIAL' if self.qa.medication or self.catalog else 'UNAVAILABLE',
                 'safety': 'PARTIAL', 'owner_records': 'WORKING', 'reminders': 'UNAVAILABLE', 'document_rag': 'PARTIAL'}
 
     def _response(self, reply):
@@ -182,7 +205,8 @@ class ApplicationService:
             evidence_refs=[ref for answer in answers for ref in answer.evidence_refs],
             action_authorized=reply.state == 'COMPLETED' and bool(rows) and all(r['confirmed_at'] is not None for r in rows),
             authorization_scope='TRANSCRIPTION_ONLY' if reply.state == 'COMPLETED' and rows and all(r['confirmed_at'] is not None for r in rows) else 'NONE',
-            error_code=ctx.get('error_code'))
+            error_code=ctx.get('error_code'),
+            display_blocks=list({json.dumps(b, sort_keys=True): b for a in answers for b in a.display_blocks}.values()))
 
     def start(self, *, conversation_id=None, task=None):
         return self._response(self.bot.start(conversation_id=conversation_id, task=task))
@@ -193,12 +217,225 @@ class ApplicationService:
         workflow = self.bot._check(request.workflow_id, request.revision)
         if workflow['context'].get('voice_draft') and _voice is None:
             raise ValueError('Review, edit, submit or discard the pending voice draft first')
-        if document_question(request.text):
-            return self._document_turn(request, _voice=_voice)
+        # G1: safety gate first, then a pure route decision; read-only routes never extract or save.
+        safety = assess_safety(request.text)
+        decision = self._route(request.text, workflow, safety)
+        if decision.read_only and not (decision.route == router.INTERACTION and workflow['state'] == 'COMPLETED'):
+            return self._deterministic_turn(request, decision, _voice=_voice)
+        if decision.route == router.DOC_RAG or (decision.route == router.LEGACY and decision.reason != 'workflow_control'
+                                                and document_question(request.text)):
+            completed = workflow['state'] == 'COMPLETED'
+            response = self._document_turn(request, _voice=_voice, decision=decision)
+            return response if completed else self._persist_caution(response, decision)
         if workflow['state'] == 'COMPLETED' and fold(request.text.strip().rstrip('.!')) not in {'xac nhan', 'toi xac nhan'}:
             workflow = self.bot._check(request.workflow_id, request.revision)
-            return self._completed_turn(request, workflow)
-        return self._response(self.bot.send(request.workflow_id, request.text, expected_revision=request.revision, _voice=_voice))
+            return self._completed_turn(request, workflow, decision=decision)  # Retained text already holds the notice.
+        response = self._decorate(self._response(self.bot.send(request.workflow_id, request.text,
+                                                               expected_revision=request.revision, _voice=_voice)), decision)
+        return self._persist_caution(response, decision)
+
+    @staticmethod
+    def _message_metadata(blocks):
+        """Assistant message metadata keeping display blocks (chips, warnings) across page reloads."""
+        blocks = [block for block in blocks or [] if block]
+        return {'schema': 'message.v4', 'content_refs': [], 'display_blocks': blocks} if blocks else None
+
+    def _persist_caution(self, response, decision):
+        """Tier 2: the extraction/legacy reply is stored by the dialogue manager without the notice, so the
+        notice is stored as its own assistant message right after it (history and reload keep the warning)."""
+        warnings = [b for b in response.display_blocks if b.get('type') == 'warning' and b.get('level') == 'caution']
+        if decision.safety.level != 'CAUTION' or decision.route == router.EMERGENCY or not warnings:
+            return response
+        workflow = self.bot.store.workflow(response.workflow_id)
+        self.repo.append_message(workflow['conversation_id'], 'ASSISTANT', warnings[0]['text'],
+                                 self._message_metadata(warnings[:1]))
+        return response
+
+    # -- G1 routing / G3 deterministic answers ----------------------------------
+    def _route(self, text, workflow, safety):
+        ctx = workflow['context']
+        mentions, suggestions, failed = (), (), False
+        if self.catalog is not None and not safety.emergency:
+            try:
+                mentions = tuple(self.catalog.mentions(text))
+                suggestions = () if mentions else tuple(self.catalog.suggestions(text))
+            except Exception:  # Catalog unavailable: answer deterministically, never fall back to generation.
+                mentions, suggestions, failed = (), (), True
+        pending = (ctx.get('pending_questions') or [{}])[0].get('field_key')
+        return router.route(text, safety=safety, mentions=mentions, state=workflow['state'], pending_field=pending,
+                            has_entries=bool(ctx.get('entry_version_ids')), has_context=bool(ctx.get('catalog_context')),
+                            catalog_available=self.catalog is not None and not failed, catalog_failed=failed,
+                            document_question=document_question(text), suggestions=suggestions)
+
+    def _context_mentions(self, workflow):
+        from ..qa_pipeline.catalog import Mention
+        saved = workflow['context'].get('catalog_context') or {}
+        if not saved.get('source_medication_ids'):
+            return ()
+        return (Mention(kind='product', key=saved.get('key', ''), surface=saved.get('surface', ''),
+                        product_ids=tuple(saved['source_medication_ids'])),)
+
+    def _entry_fields(self, workflow):
+        ids = workflow['context'].get('entry_version_ids') or []
+        return [self.repo._owned('medication_entry_versions', i)['medication_fields'] for i in ids]
+
+    def _deterministic_answer(self, decision, text, workflow):
+        route = decision.route
+        if route == router.EMERGENCY:
+            self_harm = 'self_harm' in decision.safety.categories
+            message = M.EMERGENCY_SELF_HARM if self_harm else M.EMERGENCY
+            return Answer(text=message, status='WORKING', coverage='SAFETY_ESCALATION',
+                          facts=[{'kind': 'safety_escalation', 'level': 'EMERGENCY',
+                                  'categories': list(decision.safety.categories),
+                                  'vocabulary_version': VOCABULARY_VERSION,
+                                  'clinical_review_status': CLINICAL_REVIEW_STATUS}],
+                          display_blocks=[warning_block('emergency', message, categories=decision.safety.categories)])
+        if route == router.REFUSE_SCOPE:
+            return Answer(text=M.REFUSE[decision.refusal], status='WORKING', coverage='OUT_OF_SCOPE',
+                          facts=[{'kind': 'scope_refusal', 'reason': decision.refusal}])
+        if route == router.APP_HELP:
+            return Answer(text=M.APP_HELP_HOW_TO if decision.kind == 'how_to' else M.APP_HELP, status='WORKING',
+                          coverage='APPLICATION_FUNCTIONALITY', facts=[{'kind': 'application_help', 'topic': decision.kind}],
+                          evidence_refs=[_help_ref('APP_HELP_HOW_TO' if decision.kind == 'how_to' else 'APP_HELP')],
+                          display_blocks=[chips_block(['Tôi đang uống Panadol 500mg mỗi sáng',
+                                                       'Panadol Extra có hoạt chất gì?', 'Cách nhập toa thuốc?'])])
+        if route == router.FAQ:
+            if decision.kind == 'explain_result':
+                saved = self._saved_action(workflow) if workflow['state'] == 'COMPLETED' else None
+                assessment_id = (saved or {}).get('application_response', {}).get('assessment_id')
+                if assessment_id:
+                    return self.answer_assessment(workflow['id'], UUID(str(assessment_id)), text)
+                return Answer(text=M.FAQ_EXPLAIN_NO_RESULT, status='PARTIAL', coverage='APPLICATION_FUNCTIONALITY',
+                              facts=[{'kind': 'no_assessment_result'}])
+            return Answer(text=M.FAQ_SOURCES, status='WORKING', coverage='APPLICATION_FUNCTIONALITY',
+                          facts=[{'kind': 'data_sources_faq'}], evidence_refs=[_help_ref('FAQ_SOURCES')])
+        if route == router.MED_CLASS:
+            match = re.search(r'(?:thuốc |nhóm (?:thuốc )?)?(\S+(?: \S+){0,2}?)\s+(?:là gì|là thuốc gì|dùng|có tác dụng|có công dụng|gồm|có những|trị|chữa)',
+                              text, re.I)
+            name = (match.group(1) if match else decision.kind).strip(' "\'?')
+            return Answer(text=M.MED_CLASS.format(name=name), status='PARTIAL', coverage='MEDICATION_CLASS_NOT_COVERED',
+                          facts=[{'kind': 'medication_class_question', 'class_term': decision.kind, 'answered': False}],
+                          display_blocks=[chips_block(['Panadol Extra dùng để làm gì?', 'Cách nhập toa thuốc?'])])
+        if route in {router.CLARIFY, router.CLARIFY_MED}:
+            names = [f.get('name_raw') for f in self._entry_fields(workflow) if f.get('name_raw')]
+            message = M.CLARIFY_WHICH_MEDICATION if route == router.CLARIFY_MED else M.CLARIFY
+            options = [f'{n} dùng để làm gì?' for n in names] if route == router.CLARIFY_MED else [
+                'Tôi đang uống Panadol 500mg mỗi sáng', 'Panadol Extra có hoạt chất gì?', 'Cách nhập toa thuốc?']
+            return Answer(text=message, status='PARTIAL', coverage='CLARIFICATION',
+                          facts=[{'kind': 'clarification', 'reason': decision.reason}],
+                          display_blocks=[b for b in [chips_block(options)] if b])
+        # Catalog-backed medication routes (G3): verified snapshot only, never generated.
+        mentions = decision.mentions or (self._context_mentions(workflow) if decision.follow_up else ())
+        if route == router.MED_LIMIT and not mentions:
+            entries = self._entry_fields(workflow) if decision.follow_up else []
+            line = (M.USAGE_ENTRY.format(name=entries[0].get('name_raw') or 'thuốc này', schedule=schedule(entries[0]) or
+                    entry_summary(entries[0])) if len(entries) == 1 else None)
+            lines = [line, M.USAGE_LIMIT] if line else [M.USAGE_LIMIT]
+            return Answer(text='\n'.join(lines), status='PARTIAL', coverage='USAGE_ADVICE_NOT_PROVIDED',
+                          facts=[{'kind': 'usage_advice_not_provided'}])
+        if self.catalog is None or decision.reason == 'catalog_unavailable':
+            return Answer(text=M.LOOKUP_UNAVAILABLE, status='UNAVAILABLE', coverage='CATALOG_UNAVAILABLE')
+        try:
+            if route == router.INTERACTION:
+                return self.catalog.interaction(mentions)
+            if route == router.MED_LIMIT:
+                return self.catalog.limit(mentions)
+            if not mentions:
+                suggestions = () if decision.follow_up else self.catalog.suggestions(text)
+                if suggestions:  # Offer, never auto-select, a spelling correction.
+                    match = QUERY_NAME.search(text)
+                    return self.catalog.not_found(match.group(1).strip(' "\'') if match else None, suggestions)
+                if decision.follow_up or route == router.MED_USAGE:
+                    names = [f.get('name_raw') for f in self._entry_fields(workflow) if f.get('name_raw')]
+                    return Answer(text=M.CLARIFY_WHICH_MEDICATION, status='PARTIAL', coverage='CLARIFICATION',
+                                  facts=[{'kind': 'clarification', 'reason': 'no_medication_named'}],
+                                  display_blocks=[b for b in [chips_block([f'{n} dùng để làm gì?' for n in names])] if b])
+                match = QUERY_NAME.search(text)
+                return self.catalog.not_found(match.group(1).strip(' "\'') if match else None)
+            if route == router.MED_USAGE:
+                return self.catalog.usage(mentions, text)
+            return self.catalog.lookup(mentions, decision.kind, text)
+        except Exception:
+            return self.catalog.unavailable() if hasattr(self.catalog, 'unavailable') else Answer(
+                text=M.LOOKUP_UNAVAILABLE, status='UNAVAILABLE', coverage='CATALOG_UNAVAILABLE')
+
+    @staticmethod
+    def _with_caution(answer, safety, route):
+        if safety.level != 'CAUTION' or route == router.EMERGENCY or not safety.caution_categories:
+            return answer
+        groups = ', '.join(dict.fromkeys(M.CAUTION[c] for c in safety.caution_categories if c in M.CAUTION))
+        notice = M.CAUTION_TEMPLATE.format(groups=groups)
+        return answer.model_copy(update={'text': notice + '\n' + answer.text, 'display_blocks': [
+            warning_block('caution', notice, categories=safety.caution_categories), *answer.display_blocks]})
+
+    def _decorate(self, response, decision, *, answer=None):
+        """Attach route/display blocks; legacy routes get the caution notice in the response only."""
+        if decision is None:
+            return response
+        response.route = decision.route
+        if answer is None and decision.safety.level == 'CAUTION' and decision.route != router.EMERGENCY:
+            notice = self._with_caution(Answer(text='', status='WORKING', coverage='NONE'), decision.safety, decision.route)
+            if notice.display_blocks:
+                response.assistant_message = notice.text + response.assistant_message
+                response.display_blocks = list(notice.display_blocks)
+        blocks = [block for result in response.qa_results for block in result.display_blocks]
+        response.display_blocks = [*response.display_blocks, *[b for b in blocks if b not in response.display_blocks]]
+        return response
+
+    def _deterministic_turn(self, request, decision, *, _voice=None):
+        """Read-only answer: no extraction, no entry writes, no confirmation or revision change of a review."""
+        with self.bot.store.turn(request.workflow_id):
+            workflow = self.bot._check(request.workflow_id, request.revision)
+            if workflow['state'] in {'CANCELLED', 'FAILED'}:
+                raise ValueError('Terminal workflow; start a new dialogue')
+            answer = self._with_caution(self._deterministic_answer(decision, request.text, workflow),
+                                        decision.safety, decision.route)
+            intent = ROUTE_INTENT[decision.route]
+            next_action = ('SEEK_EMERGENCY_CARE' if decision.route == router.EMERGENCY else 'ASK_CLARIFICATION'
+                           if answer.coverage == 'CLARIFICATION' else 'SHOW_ANSWER')
+            self.repo.append_message(workflow['conversation_id'], 'USER', request.text, message_metadata(_voice))
+            if workflow['state'] == 'COMPLETED':
+                saved = self._saved_action(workflow)
+                response = (ApplicationResponse.model_validate_json(json.dumps(saved['application_response'])) if saved else
+                            self._response(Reply(text='', workflow_id=workflow['id'], revision=workflow['revision'], state=workflow['state'])))
+                response.assistant_message, response.qa_results = answer.text, [answer]
+                response.evidence_refs, response.executed_action = answer.evidence_refs, None
+                response.dialogue_act, response.active_intents = DialogueAct.ASK_QUESTION, [intent]
+                response.next_action, response.display_blocks = next_action, []
+                return self._retain_response(workflow, self._decorate(response, decision, answer=answer))
+            ctx = deepcopy(workflow['context'])
+            pending = (ctx.get('pending_questions') or [{}])[0].get('question')
+            text = answer.text
+            if decision.route != router.EMERGENCY:
+                if workflow['state'] == 'AWAITING_CONFIRMATION':
+                    text += '\n\n' + M.REVIEW_PENDING
+                elif pending:
+                    text += '\n\n' + M.PENDING_REMINDER.format(question=pending)
+            if workflow['state'] == 'AWAITING_CONFIRMATION':
+                # No transition: the displayed review, its digest and the revision stay exactly as confirmed-able.
+                self.repo.append_message(workflow['conversation_id'], 'ASSISTANT', text,
+                                         self._message_metadata(answer.display_blocks))
+                response = self._response(Reply(text=text, workflow_id=workflow['id'], revision=workflow['revision'],
+                                                state=workflow['state']))
+                response.qa_results, response.evidence_refs = [answer], answer.evidence_refs
+                response.dialogue_act, response.active_intents = DialogueAct.ASK_QUESTION, [intent]
+                response.next_action = next_action
+                return self._decorate(response, decision, answer=answer)
+            if _voice:
+                ctx.pop('voice_draft', None)
+            products = [f for f in answer.facts if f.get('kind') == 'catalog_product' and f.get('accepted_product')]
+            if len(products) == 1:
+                ctx['catalog_context'] = {'source_medication_ids': [products[0]['source_medication_id']],
+                                          'surface': products[0]['brand_name'], 'key': products[0]['brand_name'].lower()}
+            elif decision.mentions:
+                mention = decision.mentions[0]
+                ctx['catalog_context'] = {'source_medication_ids': list(mention.product_ids),
+                                          'surface': mention.surface, 'key': mention.key}
+            ctx.update(qa_results=[answer.model_dump(mode='json')], dialogue_act='ASK_QUESTION',
+                       active_intents=[intent.value], next_action=next_action)
+            ctx.pop('error_code', None)
+            reply = self.bot._reply(workflow, text, context=ctx, metadata=self._message_metadata(answer.display_blocks))
+            return self._decorate(self._response(reply), decision, answer=answer)
 
     def resume_voice(self, workflow_id):
         workflow = self.bot.store.workflow(workflow_id)
@@ -280,7 +517,7 @@ class ApplicationService:
             return self.send(TurnRequest(workflow_id=request.workflow_id, revision=request.revision,
                 text=draft.text), _voice=draft.model_dump(mode='json'))
 
-    def _document_turn(self, request, *, _voice=None):
+    def _document_turn(self, request, *, _voice=None, decision=None):
         """Knowledge questions need no single drug target or medication extraction."""
         with self.bot.store.turn(request.workflow_id):
             workflow = self.bot._check(request.workflow_id, request.revision)
@@ -296,7 +533,8 @@ class ApplicationService:
                 response.evidence_refs, response.executed_action = answer.evidence_refs, None
                 response.dialogue_act, response.active_intents = DialogueAct.ASK_QUESTION, [Intent.MEDICATION_QA]
                 response.next_action = 'SHOW_ANSWER' if answer.evidence_refs else 'UNAVAILABLE'
-                return self._retain_response(workflow, response)
+                response.display_blocks = []
+                return self._retain_response(workflow, self._decorate(response, decision))
             ctx = deepcopy(workflow['context'])
             if _voice:
                 ctx.pop('voice_draft', None)
@@ -310,7 +548,7 @@ class ApplicationService:
                 reply = self.bot._display(workflow, ctx)
             else:
                 reply = self.bot._reply(workflow, answer.text, context=ctx)
-            return self._response(reply)
+            return self._decorate(self._response(reply), decision)
 
     def resume(self, workflow_id):
         workflow = self.bot.store.workflow(workflow_id)
@@ -322,7 +560,7 @@ class ApplicationService:
                 response = ApplicationResponse.model_validate_json(json.dumps(saved['application_response']))
                 response.capability_status = self.capabilities()
                 return response
-        text = ctx.get('assistant_message', 'Đã khôi phục workflow; hãy kiểm tra trạng thái và revision trước khi tiếp tục.')
+        text = ctx.get('assistant_message', M.RESUMED)
         if workflow['state'] == 'AWAITING_CONFIRMATION':
             draft = ctx.get('draft') or {}
             if draft.get('display_message_id'):
@@ -453,7 +691,9 @@ class ApplicationService:
             if source == 'MANUAL' or source.endswith('_REVIEW'):
                 message['text_content'] = 'Đã lưu thông tin người dùng xem/sửa. Xem bản nháp hiện tại bên dưới.'
             message['input_source'] = source
-            message.pop('metadata')
+            metadata = message.pop('metadata') or {}
+            message['display_blocks'] = (metadata.get('display_blocks')
+                                         or (metadata.get('application_response') or {}).get('display_blocks') or [])
         assessment = None
         if review.assessment_id:
             row = self.repo._owned('safety_assessments', review.assessment_id)
@@ -517,11 +757,11 @@ class ApplicationService:
                     field = target
                     break
             blockers.append({'field_key': field, 'target_id': str(match['entry_version_id']),
-                'question': 'Đối chiếu tên đầy đủ, hàm lượng và dạng trên nhãn/đơn; bổ sung hoặc sửa đúng thuốc, rồi xác nhận lại.',
+                'question': M.IDENTIFY_BLOCKER,
                 'attempt': 1, 'blocker_key': f"identity:{match['entry_version_id']}:{field}"})
         return blockers
 
-    def execute(self, request: WorkflowActionRequest):
+    def execute(self, request: WorkflowActionRequest, *, _decision=None):
         """Explicit owner request only; models cannot call this through tool output."""
         if request.explicit_request is not True:
             raise ValueError('Explicit medication identification or assessment request required')
@@ -572,10 +812,10 @@ class ApplicationService:
                                     if assessment_id else 'SHOW_IDENTIFICATION' if matches else 'UNAVAILABLE')
             if response.missing_blockers:
                 response.assistant_message += '\n' + response.missing_blockers[0]['question']
-            return self._retain_response(workflow, response, action_request_key=str(request.request_key),
+            return self._retain_response(workflow, self._decorate(response, _decision), action_request_key=str(request.request_key),
                                          action_kind=request.action, action_configuration=configuration)
 
-    def _completed_turn(self, request, workflow):
+    def _completed_turn(self, request, workflow, decision=None):
         normalized = fold(request.text.strip())
         action = explicit_backend_action(request.text)
         retained = self._saved_action(workflow)
@@ -591,7 +831,8 @@ class ApplicationService:
                 ctx['pending_questions'] = blockers[:1]
                 revised = self.bot._transition(revised, 'CLARIFYING', ctx)
                 reply = Reply(text=reply.text, workflow_id=reply.workflow_id, revision=revised['revision'], state=revised['state'])
-            return self._response(self.bot.send(reply.workflow_id, request.text, expected_revision=reply.revision))
+            return self._decorate(self._response(self.bot.send(reply.workflow_id, request.text,
+                                                               expected_revision=reply.revision)), decision)
         try:
             value = understand(self.bot.provider, request.text,
                                {'entries': [e.medication.model_dump() for e in self.handoff(workflow['id']).entries]})
@@ -602,7 +843,7 @@ class ApplicationService:
             expected = Intent.MEDICATION_QA if action == 'IDENTIFY' else Intent.CHECK_INTERACTION
             if expected in intents:
                 return self.execute(WorkflowActionRequest(workflow_id=request.workflow_id, revision=request.revision,
-                    request_key=uuid4(), action=action, explicit_request=True))
+                    request_key=uuid4(), action=action, explicit_request=True), _decision=decision)
         response = previous or self._response(Reply(text='', workflow_id=request.workflow_id,
                                                     revision=request.revision, state=workflow['state']))
         self.handoff(workflow['id'])
@@ -627,5 +868,5 @@ class ApplicationService:
                 answer = self.qa.answer(intent, RetrievalQuery(request.text, 'general'))
         response.assistant_message, response.qa_results = answer.text, [answer]
         response.evidence_refs, response.executed_action = answer.evidence_refs, None
-        response.next_action = 'SHOW_ANSWER'
-        return self._retain_response(workflow, response)
+        response.next_action, response.display_blocks = 'SHOW_ANSWER', []
+        return self._retain_response(workflow, self._decorate(response, decision))

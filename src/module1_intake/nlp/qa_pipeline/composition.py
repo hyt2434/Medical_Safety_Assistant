@@ -1,10 +1,11 @@
 """Layer 2: bounded Qwen fact selection, validation and deterministic fallback."""
-import json
 import re
 
 from pydantic import Field, StrictBool
 
 from ..models import StrictModel
+from ..presentation import messages_vi as M
+from ..presentation.renderer import friendly_limitations, render_answer, sources_block, sources_line
 from ..understanding.providers import OllamaProvider
 from .contracts import Answer, RetrievalResult
 
@@ -73,7 +74,7 @@ class GroundedComposer:
         facts = {fact.fact_id: fact for fact in result.facts[:16]}
         selected = list(facts)
         composition = 'TEMPLATE'
-        if self.provider is not None and facts:
+        if self.provider is not None and facts and result.coverage != 'APPLICATION_FUNCTIONALITY':
             try:
                 schema = GroundedPlan.model_json_schema()
                 schema['properties']['fact_ids']['items']['enum'] = list(facts)
@@ -93,18 +94,22 @@ class GroundedComposer:
         # The model sees a bounded selection. Critical findings/coverage outside
         # that window must still be rendered, with their original evidence.
         chosen += [fact for fact in result.facts if fact.required and fact.fact_id not in selected]
-        lines = [f'{fact.text} [{n}]' for n, fact in enumerate(chosen, 1)]
+        lines = [fact.text for fact in chosen]
         if result.candidates and not chosen:
-            lines.append('Có ứng viên tham chiếu; chưa có facts đã xác minh cho câu hỏi này.')
-            lines += ['Ứng viên: ' + json.dumps(candidate, ensure_ascii=False, default=str) for candidate in result.candidates[:5]]
+            names = [c.get('brand_name') or c.get('name') for c in result.candidates[:5]]
+            names = [n for n in names if n]
+            if names:
+                lines.append('Có thể là: ' + '; '.join(names) + '. Hãy đối chiếu tên đầy đủ, hàm lượng và dạng thuốc trên nhãn.')
         if not lines:
-            lines.append('Thông tin có nguồn xác minh hiện chưa khả dụng; chưa thể kết luận.')
-        lines.append('Status: ' + result.status + '; Coverage: ' + result.coverage)
-        lines += result.limitations
-        lines += [f'[{n}] {fact.source.locator} — {fact.source.scope}' for n, fact in enumerate(chosen, 1)]
-        return Answer(text='\n'.join(lines), status=result.status, coverage=result.coverage,
-            evidence_refs=[fact.source for fact in chosen], candidates=result.candidates[:5],
-            limitations=result.limitations, composition=composition)
+            lines.append(M.NO_EVIDENCE)
+        refs = [fact.source for fact in chosen]
+        blocks = list(result.display_blocks)
+        block = sources_block(refs)
+        if block and not any(b.get('type') == 'sources' for b in blocks):
+            blocks.append(block)
+        return Answer(text=render_answer(lines, result.limitations, refs), status=result.status, coverage=result.coverage,
+            evidence_refs=refs, candidates=result.candidates[:5],
+            limitations=result.limitations, composition=composition, facts=list(result.data), display_blocks=blocks)
 
     def _documents(self, question, result):
         facts = {fact.fact_id: fact for fact in result.facts[:4]}
@@ -127,7 +132,7 @@ class GroundedComposer:
                 raise ValueError('Invalid document answer')
             plan = DocumentPlan.model_validate_json(raw)
             if not plan.statements:
-                return Answer(text='Chưa đủ bằng chứng trong tài liệu truy xuất để trả lời câu hỏi này.\n' + '\n'.join(limitations),
+                return Answer(text='\n'.join([M.DOC_NO_EVIDENCE, *friendly_limitations(limitations)]),
                     status='UNAVAILABLE', coverage='NO_DOCUMENT_EVIDENCE', limitations=limitations)
             # Citation membership is structural validation, not entailment.
             # Check the actual Vietnamese claims against their exact quotes
@@ -156,10 +161,18 @@ class GroundedComposer:
             composition = 'QWEN_GROUNDED_DOCUMENT'
         except Exception:
             refs = [f.source for f in facts.values()]
-            lines = ['Chưa soạn được câu trả lời tiếng Việt có kiểm chứng từ các đoạn đã tìm thấy; chưa đưa ra kết luận.']
+            lines = [M.DOC_UNVERIFIED]
             limitations.append('Qwen không khả dụng hoặc bản trả lời không vượt qua kiểm tra trích dẫn; chưa đưa ra kết luận.')
             composition = 'TEMPLATE_FALLBACK'
-        lines += limitations
-        lines += [f'[{n}] {ref.locator} — {ref.scope}' for n, ref in enumerate(refs, 1)]
-        return Answer(text='\n'.join(lines), status='UNAVAILABLE' if composition == 'TEMPLATE_FALLBACK' else 'PARTIAL', coverage=result.coverage,
-            evidence_refs=refs, limitations=limitations, composition=composition)
+            # Unverified excerpts are not presented as sources for an answer.
+            text = '\n'.join(lines + friendly_limitations(limitations))
+            return Answer(text=text, status='UNAVAILABLE', coverage=result.coverage, evidence_refs=refs,
+                          limitations=limitations, composition=composition)
+        lines += friendly_limitations(limitations)
+        numbered = [f'[{n}] {label}' for n, label in enumerate(
+            (sources_line([ref]) or '').removeprefix('Nguồn: ') or 'Tài liệu tham khảo' for ref in refs) if label]
+        if numbered:
+            lines.append('Nguồn: ' + '; '.join(numbered))
+        return Answer(text='\n'.join(lines), status='PARTIAL', coverage=result.coverage,
+            evidence_refs=refs, limitations=limitations, composition=composition,
+            display_blocks=[b for b in [sources_block(refs)] if b])

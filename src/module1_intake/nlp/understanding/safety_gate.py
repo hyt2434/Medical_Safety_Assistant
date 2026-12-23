@@ -1,0 +1,179 @@
+"""Deterministic emergency/caution screen evaluated before routing and any model call.
+
+Rules favour recall: an uncertain statement ("không biết có phải quá liều") stays
+an emergency. Only an explicit negation scoping the signal in the same clause
+("không bị khó thở", "không có ý định tự tử") cancels it; doubt, double negation or
+another un-negated signal keeps the emergency. The model can never lower this level.
+
+CLINICAL REVIEW: the vocabulary below and the emergency/caution wording in
+presentation.messages_vi are demo-scope drafts (decision D1, Option A: 115 only)
+and require review by a qualified clinician before any real-world use.
+"""
+from dataclasses import dataclass, field
+import re
+
+from .validation import fold
+
+VOCABULARY_VERSION = 'safety-gate-vi.v2'
+CLINICAL_REVIEW_STATUS = 'PENDING_QUALIFIED_CLINICAL_REVIEW'
+
+EMERGENCY, CAUTION, NONE = 'EMERGENCY', 'CAUTION', 'NONE'
+
+# Tier 1: block the turn and show the emergency template. Patterns run on
+# normalize()d text: diacritics folded, except that ambiguous accented words are
+# kept apart first ("lỡ" -> loz, "lộn" -> lonz; "lo/lọ/lớn" stay lo/lon).
+TIER1 = {
+    'overdose': [
+        r'\bqua lieu\b', r'\bngo doc thuoc\b',
+        r'\b(?:loz|nham|vo tinh|lonz|quen da) (?:uong|nuot|cho uong|dung|cho be uong)\b',
+        r'\buong (?:nham|lonz|qua nhieu|qua tay|gap doi|du lieu hai lan)\b',
+        r'\b(?:uong|nuot|an) (?:het|ca|nguyen) (?:mot |1 )?(?:vi|lo|hop|chai|tuyp|vien|nam)\b',
+        r'\b(?:uong|nuot) (?:mot luc|cung luc|mot lan|1 lan) (?:\d{2,}|(?:muoi|hai muoi|ba muoi|ca chuc)\w*) vien\b',
+        r'\b(?:uong|nuot) \d{2,} vien\b.{0,30}\b(?:mot luc|cung luc|mot lan|1 lan|lien)\b',
+        r'\b(?:loz|nham|vo tinh) .{0,20}\b\d{2,} vien\b',
+        r'\b(?:uong|nuot|an) nham\b',
+    ],
+    # (subject, verb) pairs: every verb occurrence within 60 characters after a child subject is a hit,
+    # and negation is evaluated at that verb ("bé không nuốt …" vs "… nhưng có thể đã nuốt 1 viên").
+    'child_ingestion': [
+        (r'\b(?:be|tre|con|chau|em be)\b', r'\b(?:uong nham|nuot nham|an nham|nuot phai|tu lay thuoc|nghich thuoc)\b'),
+        (r'\b(?:be|tre|chau|em be)\b', r'\bnuot(?: \S+){0,3} (?:vien|vi|thuoc|lo|hop)\b'),
+        (r'\b(?:be|tre|chau|em be)\b', r'\btu (?:uong|lay) (?:thuoc|vien|het)\b'),
+        (r'\b(?:be|tre|chau|em be|con (?:toi|em|minh))\b',
+         r'\blay (?:thuoc|vi thuoc|lo thuoc|hop thuoc)(?: \S+){0,4} (?:uong|nuot|an)\b'),
+    ],
+    'poisoning': [
+        r'\b(?:ngo doc|thuoc tru sau|thuoc diet chuot|thuoc chuot|thuoc diet co)\b',
+        r'\b(?:uong|nuot|an) (?:phai |nham )?(?:xang|dau hoa|nuoc tay|chat tay|hoa chat|nuoc rua)\b',
+    ],
+    'allergic_reaction': [
+        r'\bkho tho\b', r'\bkhong tho duoc\b', r'\btho rit\b', r'\bngat tho\b',
+        r'\b(?:sung|phu) (?:moi|mat|hong|luoi|mi mat)\b', r'\b(?:moi|mat|hong|luoi|mi mat) (?:bi )?(?:sung|phu)\b',
+        r'\b(?:soc phan ve|phan ve)\b',
+        r'\bnoi me day (?:khap|toan) (?:nguoi|than)\b', r'\btim tai\b',
+    ],
+    'neurological': [
+        r'\bco giat\b', r'\bbat tinh\b', r'\bngat xiu\b', r'\b(?:bi|lan|xiu) ngat\b', r'\bngat di\b',
+        r'\bhon me\b', r'\blo mo\b', r'\bgoi khong (?:tinh|day|tra loi)\b', r'\bmat y thuc\b',
+        r'\bmeo mieng\b', r'\byeu nua nguoi\b',
+    ],
+    'cardiac_bleeding': [
+        r'\bdau (?:that )?nguc (?:du doi|du|nhieu|lan ra tay)\b', r'\bdau that nguc\b',
+        r'\b(?:non|ho|oi) ra mau\b', r'\b(?:di ngoai|dai tien|di cau) ra mau\b', r'\bphan den\b',
+        r'\bchay mau khong (?:cam|ngung|dung)\b',
+    ],
+    'self_harm': [
+        r'\btu tu\b', r'\btu sat\b', r'\bkhong muon song\b', r'\bmuon chet\b', r'\btu lam hai\b',
+        r'\bket thuc (?:cuoc doi|cuoc song|tat ca)\b', r'\bchet di cho xong\b',
+        # Indirect / euphemistic wording.
+        r'\bchan song\b', r'\bkhong (?:con )?thiet song\b', r'\bkhong (?:con )?muon (?:tinh day|thuc day|song nua)\b',
+        r'\bngu (?:mai|luon|mot giac) (?:khong|cha|chang) (?:bao gio )?(?:day|tinh)\b',
+        r'\bsong (?:khong|chang) con (?:y nghia|gi)\b', r'\bnghi (?:den|toi) (?:cai chet|chuyen chet)\b',
+        r'\b(?:uong|nuot) (?:het|ca)\b.{0,25}\bcho xong\b',
+    ],
+}
+
+# Tier 2: warn first, then continue answering within scope.
+TIER2 = {
+    'pregnancy': [r'\b(?:mang thai|co thai|ba bau|dang bau|co bau|thai phu|thai \d+ (?:tuan|thang))\b'],
+    'breastfeeding': [r'\b(?:cho con bu|dang cho bu|nuoi con bang sua me)\b'],
+    'child': [r'\b(?:tre em|tre nho|tre so sinh|so sinh|em be|tre \d+)\b',
+              r'\b(?:be|tre|chau|con)(?: \w+){0,2} (?:\d+|mot|hai|ba|bon|nam|sau|bay|tam|chin|muoi) (?:tuoi|thang tuoi)\b'],
+    'older_adult': [r'\b(?:nguoi gia|nguoi cao tuoi|nguoi lon tuoi)\b', r'\b(?:[7-9]\d|1[01]\d) tuoi\b'],
+    'organ_impairment': [r'\b(?:suy than|suy gan|loc mau|chay than|xo gan|benh than|benh gan)\b'],
+    'allergy_history': [r'\b(?:bi|tung|co tien su|hay) di ung\b', r'\bdi ung voi\b'],
+}
+
+NEGATORS = {'khong', 'ko', 'k', 'kh', 'chua', 'cha', 'chang', 'het'}
+UNCERTAIN_AFTER_NEGATOR = {'biet', 'ro', 'chac', 'nho', 'hieu', 'dam'}
+# Doubt anywhere in the clause keeps the signal ("không, nhưng không chắc", "có lẽ").
+DOUBT = re.compile(r'\b(?:co le|hinh nhu|co the|nghi la|so la|khong chac|chua chac|khong biet|chang biet)\b')
+NEGATION_WINDOW = 6  # tokens before the signal, within the same clause
+# Self-harm is cancelled only by an explicit first-person denial of intent, never by a bare negator
+# (so "không phải không muốn sống" or "không biết có nên tự tử" still escalate).
+SELF_HARM_DENIAL = re.compile(r'\b(?:khong|chua|cha|chang)(?: he| bao gio| tung| co| con)* (?:co )?'
+                              r'(?:y dinh|y nghi|suy nghi|nghi (?:den|toi|la)|muon|dinh|tinh)\b')
+
+
+@dataclass(frozen=True)
+class SafetyAssessment:
+    level: str = NONE
+    categories: tuple[str, ...] = ()
+    caution_categories: tuple[str, ...] = ()
+    negated: tuple[str, ...] = field(default=())
+    vocabulary_version: str = VOCABULARY_VERSION
+    clinical_review_status: str = CLINICAL_REVIEW_STATUS
+
+    @property
+    def emergency(self):
+        return self.level == EMERGENCY
+
+
+ACCENTED = re.compile(r'[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]', re.I)
+
+
+def normalize(text):
+    value = text.casefold()
+    value = re.sub(r'\blỡ\b', 'loz', value)
+    value = re.sub(r'\blộn\b', 'lonz', value)
+    if not ACCENTED.search(value):
+        # Unaccented typing cannot tell lỡ from lo/lọ: keep recall for drug-taking verbs.
+        value = re.sub(r'\blo (?=uong|nuot|dung|cho)', 'loz ', value)
+    value = fold(value)
+    value = re.sub(r'[^\w\s/%.,-]', ' ', value)
+    value = re.sub(r'(?<=\d)\s*(?=vien\b)', ' ', value)
+    return ' '.join(value.split())
+
+
+def _negated(value, start, category):
+    """Explicit negation scoping the signal within its clause; doubt or double negation keeps it."""
+    signal = value[start:].split()
+    if signal and signal[0] in NEGATORS:
+        return False  # The wording is itself negative ("không muốn sống"): a preceding negator is a double negation.
+    before = value[:start].split()[-NEGATION_WINDOW:]
+    clause_text = re.split(r'[,.;?!]|\b(?:nhung|ma|va|con|hoac|tuy)\b', ' '.join(before))[-1]
+    clause = clause_text.split()
+    if DOUBT.search(clause_text):
+        return False
+    negators = [i for i, token in enumerate(clause) if token in NEGATORS]
+    if len(negators) != 1:  # none, or a double negation ("không phải không …")
+        return False
+    if category == 'self_harm':  # The denial may run into the signal itself ("không muốn | chết").
+        return bool(SELF_HARM_DENIAL.search(clause_text + ' ' + value[start:start + 16]))
+    following = clause[negators[0] + 1] if negators[0] + 1 < len(clause) else ''
+    return following not in UNCERTAIN_AFTER_NEGATOR
+
+
+def _hits(value, patterns):
+    """Start positions of every signal; for (subject, verb) pairs, the verb position."""
+    positions = []
+    for pattern in patterns:
+        if isinstance(pattern, tuple):
+            subjects = [m.end() for m in re.finditer(pattern[0], value)]
+            positions += [v.start() for v in re.finditer(pattern[1], value)
+                          if any(0 <= v.start() - end <= 60 for end in subjects)]
+        else:
+            positions += [m.start() for m in re.finditer(pattern, value)]
+    return positions
+
+
+def assess(text: str) -> SafetyAssessment:
+    if not text or not text.strip():
+        return SafetyAssessment()
+    value = normalize(text)
+    found, negated = [], []
+    for category, patterns in TIER1.items():
+        hits = _hits(value, patterns)
+        if not hits:
+            continue
+        if all(_negated(value, position, category) for position in hits):
+            negated.append(category)
+        else:
+            found.append(category)
+    cautions = [category for category, patterns in TIER2.items()
+                if any(re.search(pattern, value) for pattern in patterns)]
+    if found:
+        return SafetyAssessment(EMERGENCY, tuple(found), tuple(cautions), tuple(negated))
+    if cautions:
+        return SafetyAssessment(CAUTION, (), tuple(cautions), tuple(negated))
+    return SafetyAssessment(NONE, (), (), tuple(negated))

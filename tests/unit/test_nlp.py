@@ -279,7 +279,8 @@ def test_application_help_works_without_inference_and_same_brand_can_be_added():
     provider = MockProvider([])
     _, bot, r = conversation(provider)
     r = send(bot, r, 'cách thêm thuốc')
-    assert 'Module 2' in r.text and provider.calls == 0
+    # D8: assert the user-facing help content, not the internal module name it used to expose.
+    assert 'Ghi lại thuốc' in r.text and 'Module' not in r.text and provider.calls == 0
     repo, bot, r = conversation()
     r = send(bot, r, 'Tôi đang uống A 500mg, dạng viên nén')
     r = send(bot, r, 'thêm thuốc A 250mg, dạng viên nén')
@@ -293,7 +294,7 @@ def test_ambiguous_reference_name_is_not_verified_or_expanded():
             assert fields['name_raw'] == 'Para'
             return {'complete_identity': False, 'candidates': [{'id': 'a'}, {'id': 'b'}]}
     assert 'chưa đủ rõ' in reference_answer(AmbiguousReference(), {'name_raw': 'Para'})
-    assert 'Chưa cấu hình' in reference_answer(None, {'name_raw': 'Para'})
+    assert 'chưa tra được' in reference_answer(None, {'name_raw': 'Para'})
     value = understand(MockProvider([scripted(Medication(name_raw='Para', evidence_text='Para'))]), 'Para', {})
     assert value.medications[0].name_raw == 'Para'
 

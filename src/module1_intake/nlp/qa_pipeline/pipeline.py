@@ -4,6 +4,7 @@ import re
 from ..models import Intent, StrictModel
 from ..understanding.providers import OllamaProvider
 from ..understanding.validation import fold
+from ..understanding.routing import application_help
 from .composition import COMPOSITION_SYSTEM, GroundedComposer, GroundedPlan
 from .contracts import Answer, EvidenceRef, RetrievalQuery, RetrievalResult, VerifiedFact
 from .rag.interface import DocumentRetriever, DisabledDocumentRetriever
@@ -22,6 +23,8 @@ def question_kind(text):
 
 def document_question(text):
     """Read-only knowledge questions; never intercept medication actions or DDI."""
+    if application_help(text):
+        return False
     value = fold(text)
     if re.search(r'\b(?:tuong tac|trung hoat chat|uong chung|dung chung|'
                  r'dang (?:uong|dung)|duoc ke|bac si ke|luu|them thuoc|xac nhan|'

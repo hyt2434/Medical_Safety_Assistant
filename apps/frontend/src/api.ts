@@ -32,8 +32,14 @@ export type CatalogProduct = {
   components?: { ingredient_text_raw: string; ingredient_name_raw?: string | null }[];
 };
 export type IntakeEntry = { entry_version_id: string; item_id?: string; confirmed: boolean; medication: MedicationFields };
+/** Optional, additive UI hints from the chat service; the assistant text stays complete without them. */
+export type DisplayBlock = {
+  type: "warning" | "chips" | "medication_card" | "sources" | string;
+  level?: "emergency" | "caution" | string; text?: string; options?: string[]; items?: string[]; [key: string]: unknown;
+};
 export type IntakeReview = {
   workflow_id: string; revision: number; state: string; assistant_message: string; entries: IntakeEntry[];
+  route?: string | null; display_blocks?: DisplayBlock[];
   missing_blockers?: { question: string }[]; error_code?: string | null;
   assessment_id?: string | null; snapshot_id?: string | null;
   qa_results?: { text: string; status: string; coverage: string; limitations: string[]; evidence_refs: unknown[]; candidates?: unknown[] }[];
@@ -44,7 +50,7 @@ export type EntrySource = { input_source: string; selected_product: {
 } | null };
 export type IntakeDetails = {
   review: IntakeReview; conversation_id: string;
-  messages: { id: string; role: string; text_content: string | null; input_source: string }[];
+  messages: { id: string; role: string; text_content: string | null; input_source: string; display_blocks?: DisplayBlock[] }[];
   entry_sources: Record<string, EntrySource>;
   assessment: { execution_status: string; check_results: Record<string, {
     execution: string; coverage: string; limitations?: string[];

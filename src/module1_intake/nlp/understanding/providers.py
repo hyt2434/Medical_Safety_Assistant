@@ -145,6 +145,10 @@ Never copy the earlier name/strength into the current source evidence.
 Extract ALL explicitly supplied raw fields, including optional fields in an
 add/save request. A stated treatment duration such as 'trong 7 ngày' belongs in
 duration_raw, independently of name, form, dose and timing; do not silently drop it.
+For compact output, omit fields whose value would be null or an empty list,
+and omit top-level fields that have their default empty/false value. The backend
+supplies those defaults. Include EVERY explicitly stated medication attribute,
+negation, uncertainty and non-empty administration; retain exact evidence spans.
 JSON schema:
 """
 
