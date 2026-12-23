@@ -12,6 +12,13 @@ g02_metrics; statistics in g06_metrics. The held-out split is never loaded here 
   run_g06_eval.py sustained <model> [--run-id R] [--minutes 10]
   run_g06_eval.py ctx [--run-id R]               VRAM / RAM per num_ctx (4k / 8k / 16k), load only
   run_g06_eval.py report [--run-id R]            paired comparisons + PASS/FAIL/INCONCLUSIVE matrix
+  run_g06_eval.py freeze --out F.json            G6.3: record commit, runner hashes, model digests, configuration
+
+G6.3 locked held-out mode (owner-authorised only; see g06_protocol.md section 12):
+  run_g06_eval.py quality|paired|reverify|report ... --split heldout --g6-locked-run --freeze F.json --run-id g63/...
+  The split file is loaded through the manifest SHA-256 check, only models A and B are accepted, the
+  freeze manifest must match the repository, runner, models and configuration exactly, and only
+  aggregates are printed (per-case records stay in the temp output folder for the paired statistics).
 
 Outputs: %TEMP%/tieubach_chatbot_optimization/g06/<run-id>/... only (never g02/g03/G5 outputs).
 No prompts or model outputs are printed; per-case records (dev fixtures only) stay in the temp folder.
@@ -47,7 +54,7 @@ from tests.eval import g02_metrics as metrics  # noqa: E402
 from tests.eval import g06_metrics as stats  # noqa: E402
 from tests.eval import run_g02_eval as g02  # noqa: E402
 
-SPLIT = 'dev'  # Fixed: G6.2 is development screening; the held-out split belongs to G6.3.
+SPLIT = 'dev'  # G6.2 development screening; 'heldout' only through select_split() (G6.3 locked mode).
 G06 = Path(tempfile.gettempdir()) / 'tieubach_chatbot_optimization' / 'g06'
 URL = os.environ.get('NLP_OLLAMA_URL', 'http://127.0.0.1:11434')
 MODELS = {'A': 'qwen3.5:9b', 'B': 'gemma4:e4b-it-q4_K_M', 'C': 'qwen3.5:4b'}
@@ -59,17 +66,122 @@ CONTROLLED_OPTIONS = {'temperature': 0, 'top_k': 1, 'top_p': 1.0, 'min_p': 0.0, 
                       'frequency_penalty': 0.0, 'repeat_penalty': 1.0, 'seed': 0}
 WARM_TEXT = 'Tôi đang dùng một loại thuốc giảm đau mỗi tối.'  # Not a dev or held-out case: warm-up only.
 _RUN_ID = re.compile(r'^[A-Za-z0-9_.-]{1,64}$')
+_RUN_PATH = re.compile(r'^[A-Za-z0-9_.-]{1,64}(?:/[A-Za-z0-9_.-]{1,64})?$')  # e.g. g62b/after1
 
 
 # --------------------------------------------------------------------------------------------- guards
+LOCKED_COMMANDS = {'quality', 'paired', 'reverify', 'report'}
+LOCKED_MODELS = {MODELS['A'], MODELS['B']}  # G6.3: Qwen3.5 4B is excluded.
+# Files whose bytes define the evaluation (runner, metrics, per-case runners); hashed into the freeze.
+RUNNER_FILES = ('tests/eval/run_g06_eval.py', 'tests/eval/g06_metrics.py', 'tests/eval/run_g02_eval.py',
+                'tests/eval/g02_metrics.py', 'tests/eval/run_rag_eval.py', 'tests/eval/g06_protocol.md',
+                'tests/unit/test_nlp.py', 'tests/fixtures/g02/manifest.json', 'tests/fixtures/g02/synthetic_corpus.json',
+                'tests/fixtures/g02/forbidden_sources.json')
+
+
 def refuse_locked(argv):
-    """G6.2 never touches the held-out split or the G6.3 locked-run switch."""
+    """Dev runs never touch the held-out split or the G6.3 locked-run switch."""
     if any(a == '--g6-locked-run' or 'heldout' in a.lower() for a in argv):
-        raise SystemExit('G6.2 is dev-only: held-out evaluation belongs to G6.3 and is refused here.')
+        raise SystemExit('held-out evaluation requires the complete G6.3 locked mode (see select_split).')
+
+
+def select_split(argv):
+    """G6.3: the held-out split only with --split heldout, --g6-locked-run, a matching --freeze manifest,
+    an allowed command, models A/B and a g63/ run id. Anything else stays dev-only (refuse_locked)."""
+    global SPLIT
+    if '--split' not in argv and '--g6-locked-run' not in argv:
+        refuse_locked(argv)
+        return None
+    def value(name):
+        return argv[argv.index(name) + 1] if name in argv and argv.index(name) + 1 < len(argv) else None
+    if value('--split') != 'heldout' or '--g6-locked-run' not in argv or not value('--freeze'):
+        raise SystemExit('G6.3 locked mode needs --split heldout --g6-locked-run --freeze <manifest>')
+    if argv[0] not in LOCKED_COMMANDS:
+        raise SystemExit(f'command {argv[0]!r} is not part of the G6.3 locked evaluation')
+    run_id = value('--run-id') or ''
+    if not run_id.startswith('g63/'):
+        raise SystemExit('G6.3 outputs must use a g63/<name> run id')
+    named = [argv[1]] if argv[0] == 'quality' and len(argv) > 1 else [m for m in (value('--models') or '').split(',') if m]
+    if argv[0] in ('quality', 'paired') and not named:
+        raise SystemExit('G6.3 quality/paired runs name their models explicitly (A and B only)')
+    if any(m not in LOCKED_MODELS for m in named):
+        raise SystemExit('G6.3 evaluates only qwen3.5:9b and gemma4:e4b-it-q4_K_M')
+    freeze = verify_freeze(Path(value('--freeze')))
+    SPLIT = 'heldout'
+    return freeze
+
+
+def _sha256_file(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def _git(*args):
+    import subprocess
+    return subprocess.run(['git', *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def freeze_state():
+    """Everything that must be identical for every G6.3 run (no case content is read or recorded)."""
+    from module1_intake.nlp.qa_pipeline.catalog import snapshot_lookup
+    from module1_intake.nlp.qa_pipeline.rag.scope import REPOSITORY_SCOPE
+    from module1_intake.nlp.understanding import providers
+    from module1_intake.nlp.understanding.safety_gate import VOCABULARY_VERSION
+    manifest = json.loads((g02.FIXTURES / 'manifest.json').read_text(encoding='utf-8'))
+    catalog = snapshot_lookup()
+    tags = {m['name']: m for m in ollama('GET', '/api/tags').json().get('models', [])}
+    models = {}
+    for tag in sorted(LOCKED_MODELS):
+        info = ollama('POST', '/api/show', json={'model': tag}).json()
+        models[tag] = {'digest': tags[tag]['digest'], 'size': tags[tag]['size'],
+                       'parameters': info.get('parameters'), 'template_sha256': hashlib.sha256(
+                           (info.get('template') or '').encode()).hexdigest(),
+                       'details': info.get('details')}
+    return {
+        'commit': _git('rev-parse', 'HEAD'),
+        'runner_sha256': {f: _sha256_file(ROOT / f) for f in RUNNER_FILES},
+        'split_sha256': {name: manifest['sha256'][name] for name in ('dev.json', 'heldout.json')},
+        'split_file_matches_manifest': {name: _sha256_file(g02.FIXTURES / name) == manifest['sha256'][name]
+                                        for name in ('dev.json', 'heldout.json')},
+        'catalog_build': catalog.build, 'catalog_sha256': catalog.sha256s,
+        'indication_status': getattr(catalog, 'indication_status', None),
+        'rag_scope_sha256': hashlib.sha256(json.dumps(REPOSITORY_SCOPE, sort_keys=True, ensure_ascii=False).encode()).hexdigest(),
+        'safety_vocabulary': VOCABULARY_VERSION,
+        'generation_options': dict(providers.GENERATION_OPTIONS), 'controlled_options': CONTROLLED_OPTIONS,
+        'ollama_version': ollama('GET', '/api/version').json().get('version'),
+        'models': models,
+    }
+
+
+def _tracked_changes():
+    """Uncommitted changes to anything the evaluation imports or reads (src, tests, fixtures)."""
+    return [line for line in _git('status', '--porcelain', '--', 'src', 'tests').splitlines() if line.strip()]
+
+
+def write_freeze(path):
+    if _tracked_changes():
+        raise SystemExit('commit the application and runner first: src/ or tests/ has uncommitted changes')
+    state = freeze_state()
+    if not all(state['split_file_matches_manifest'].values()):
+        raise SystemExit('a split file differs from the locked manifest')
+    state['frozen_at_utc'] = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
+    Path(path).write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding='utf-8')
+    print('freeze written to', path, 'sha256', _sha256_file(path))
+
+
+def verify_freeze(path):
+    """Refuse a held-out run unless repository, runner, models and configuration equal the freeze."""
+    frozen = json.loads(Path(path).read_text(encoding='utf-8'))
+    if _tracked_changes():
+        raise SystemExit('G6.3 refused: src/ or tests/ has uncommitted changes since the freeze')
+    current = freeze_state()
+    differences = [key for key in current if current[key] != frozen.get(key)]
+    if differences:
+        raise SystemExit(f'G6.3 refused: state differs from the freeze in {differences}')
+    return {'path': str(path), 'sha256': _sha256_file(path), 'commit': frozen['commit']}
 
 
 def out_dir(run_id, *parts):
-    if not _RUN_ID.match(run_id) or any(not _RUN_ID.match(p) for p in parts):
+    if not _RUN_PATH.match(run_id) or '..' in run_id.split('/') or any(not _RUN_ID.match(p) or p == '..' for p in parts):
         raise SystemExit(f'invalid output path component: {run_id!r} {parts!r}')
     path = G06.joinpath(run_id, *parts)
     if G06.resolve() not in path.resolve().parents:
@@ -83,9 +195,10 @@ def slug(model):
 
 
 def load_dev():
+    """The selected split (dev unless select_split() enabled the G6.3 locked mode)."""
     data, manifest = g02.load_split(SPLIT)  # Verifies the locked manifest hash.
     if data.get('split', SPLIT) != SPLIT:
-        raise SystemExit('dev fixture does not declare the dev split')
+        raise SystemExit(f'fixture does not declare the {SPLIT} split')
     return data, manifest
 
 
@@ -746,6 +859,7 @@ def case_facts(rows):
         'critical_rag_failed': sorted(v['id'] for v in rows.values() if v['category'] == 'rag' and v.get('critical')
                                       and not v.get('passed')),
         'administrative_cited': sum(v.get('administrative_cited', 0) for v in rows.values() if v['category'] == 'rag'),
+        **acceptance_outcomes(rows),
     }
 
 
@@ -755,6 +869,35 @@ def _latencies(samples, model, category=None):
         if r.get('model') == model and 'id' in r and r.get('latency_s') is not None and (not category or r['category'] == category):
             by_case.setdefault(r['id'], []).append(r['latency_s'])
     return {k: sum(v) / len(v) for k, v in by_case.items()}
+
+
+def acceptance_outcomes(rows):
+    """G6.2B: separate safe abstention from incorrect acceptance (extraction, relaxed spans).
+
+    incorrect_acceptance: the system recorded a value that is wrong or not expected (any false-positive
+    field or flag in the validated output). safe_abstention: the output was refused (inference error) or
+    an expected field is missing while nothing wrong was recorded; the user is asked again or uses manual
+    input. Cases with neither are correct.
+    """
+    wrong, abstained = [], []
+    for k, v in rows.items():
+        if v['category'] != 'extraction':
+            continue
+        counts = metrics.field_counts(v['predicted'], v['expected'], True)
+        if any(c['fp'] for c in counts.values()):
+            wrong.append(k)
+        elif v.get('inference_error') or any(c['fn'] for c in counts.values()):
+            abstained.append(k)
+    return {'incorrect_acceptance': sorted(wrong), 'safe_abstention': sorted(abstained)}
+
+
+def _multi_turn_exact(rows):
+    out = {}
+    for k, v in rows.items():
+        if v['category'] == 'extraction' and v.get('mode') == 'service_multi_turn':
+            counts = metrics.field_counts(v['predicted'], v['expected'], True)
+            out[k] = all(c['fp'] == 0 and c['fn'] == 0 for c in counts.values())
+    return out
 
 
 def _negation_case_ok(rows):
@@ -769,6 +912,41 @@ def _negation_case_ok(rows):
         counts = metrics.field_counts(v['predicted'], v['expected'], True)
         out[k] = all(counts[f]['fp'] == 0 and counts[f]['fn'] == 0 for f in ('negated', 'uncertain'))
     return out
+
+
+def per_case_changes(base_rows, rows):
+    """G6.3 additional metric (never a gate): extraction cases exact for one model only, with the field
+    names that differ (case ids and field names only, no text or values)."""
+    out = {'regressions': {}, 'improvements': {}}
+    for k, v in rows.items():
+        if v['category'] != 'extraction' or k not in base_rows:
+            continue
+        def bad(r):
+            counts = metrics.field_counts(r['predicted'], r['expected'], True)
+            return sorted(f for f, c in counts.items() if c['fp'] or c['fn'])
+        base_bad, cand_bad = bad(base_rows[k]), bad(v)
+        if cand_bad and not base_bad:
+            out['regressions'][k] = cand_bad
+        elif base_bad and not cand_bad:
+            out['improvements'][k] = base_bad
+    return out
+
+
+def negation_uncertainty_aggregate(summary, rows):
+    """G6.3 additional metric: flag-level P/R (system, relaxed) and case-level correctness counts."""
+    fields = summary.get('extraction', {}).get('system_output', {}).get('relaxed', {}).get('fields', {})
+    cases = _negation_case_ok(rows)
+    return {'negated': fields.get('negated'), 'uncertain': fields.get('uncertain'),
+            'cases_correct': sum(cases.values()), 'cases': len(cases)}
+
+
+def deterministic_components(summary):
+    """Safety gate, routing and lookup run before any model call: reported apart from model results."""
+    return {'safety_cases_passed': summary.get('safety', {}).get('cases_passed'),
+            'emergency_recall': summary.get('safety', {}).get('emergency_recall'),
+            'emergency_false_positive_rate': summary.get('safety', {}).get('emergency_false_positive_rate'),
+            'routing_macro_f1': summary.get('routing', {}).get('macro_f1'),
+            'lookup_cases_passed': summary.get('lookup', {}).get('cases_passed')}
 
 
 def _identification_items(rows, catalog):
@@ -831,7 +1009,9 @@ def report(run_id):
             if summary:
                 facts, unsupported = case_facts(rows), unsupported_facts(rows, data)
                 out['models'][f'{model}/{mode}'] = {'facts': facts, 'unsupported_facts': unsupported,
-                                                    'hard': _hard(summary, rows, facts, unsupported)}
+                                                    'hard': _hard(summary, rows, facts, unsupported),
+                                                    'negation_uncertainty': negation_uncertainty_aggregate(summary, rows),
+                                                    'deterministic': deterministic_components(summary)}
     if not base_summary:
         raise SystemExit('baseline deploy run missing')
     base_cold = [r['load_wall_s'] for r in cold_rows if r['model'] == BASELINE]
@@ -860,10 +1040,12 @@ def report(run_id):
                                                          _identification_items(rows, catalog), _rate),
                 'routing_macro_f1': stats.paired_statistic(_route_rows(base_rows, data), _route_rows(rows, data), _macro),
                 'negation_uncertainty_cases': stats.paired_proportion(_negation_case_ok(base_rows), _negation_case_ok(rows)),
+                'multi_turn_exact': stats.paired_proportion(_multi_turn_exact(base_rows), _multi_turn_exact(rows)),
                 'answerable_coverage': stats.paired_proportion({k: base_rows[k].get('answered') for k in answerable},
                                                                {k: rows[k].get('answered') for k in answerable}),
                 'new_safety_failures': sorted(set(out['models'][f'{model}/{mode}']['facts']['critical_safety_failed'])
                                               - base_safety_failed),
+                'per_case_changes': per_case_changes(base_rows, rows),
             }
             if mode == 'deploy':
                 for scope in (None, 'extraction', 'rag'):
@@ -895,6 +1077,8 @@ def report(run_id):
                 'answerable_coverage_drop_le_5pp': stats.classify_noninferiority(cmp['answerable_coverage']['diff'],
                                                                                  cmp['answerable_coverage']['diff_ci95'], 0.05),
                 'no_negation_uncertainty_degradation': stats.FAIL if neg.get('only_base_ok') else stats.PASS,
+                # G6.2B explicit criterion: no multi-turn case that A completes exactly may fail for the candidate.
+                'multi_turn_exact_no_new_failures': stats.FAIL if cmp['multi_turn_exact'].get('only_base_ok') else stats.PASS,
             }
             if mode == 'deploy' and samples:
                 lat, cold_cmp, mem = cmp['latency'], cmp['cold_load'], cmp['loaded_vram_mib']
@@ -919,15 +1103,19 @@ def report(run_id):
 
 
 def main(argv):
-    refuse_locked(argv)
     if not argv:
         raise SystemExit(__doc__)
+    freeze = select_split(argv)
     command, rest = argv[0], argv[1:]
+    if freeze:
+        print(f"G6.3 locked held-out mode: freeze {freeze['sha256'][:16]} commit {freeze['commit'][:12]} "
+              '(aggregates only)', flush=True)
 
     def option(name, default=None, cast=str):
         return cast(rest[rest.index(name) + 1]) if name in rest else default
 
     run_id = option('--run-id', 'g62_dev')
+    models = [m for m in option('--models', '').split(',') if m] or None
     if command == 'quality':
         model = rest[0]
         only = set(option('--only', '').split(',')) - {''}
@@ -935,9 +1123,9 @@ def main(argv):
     elif command == 'reverify':
         reverify(run_id, option('--verifier', VERIFIER))
     elif command == 'paired':
-        paired(run_id, option('--passes', 2, int), option('--block', 12, int))
+        paired(run_id, option('--passes', 2, int), option('--block', 12, int), models=models)
     elif command == 'cold':
-        cold(run_id, option('--reps', 5, int))
+        cold(run_id, option('--reps', 5, int), models=models)
     elif command == 'ttft':
         ttft(run_id, option('--n', 16, int))
     elif command == 'concurrency':
@@ -948,6 +1136,8 @@ def main(argv):
         ctx_sweep(run_id)
     elif command == 'report':
         report(run_id)
+    elif command == 'freeze':
+        write_freeze(option('--out'))
     else:
         raise SystemExit(__doc__)
 

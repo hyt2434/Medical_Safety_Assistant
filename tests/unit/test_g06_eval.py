@@ -100,8 +100,53 @@ def test_absolute_benefit_ceiling_and_overall():
 @pytest.mark.parametrize('argv', [['quality', 'qwen3.5:9b', '--g6-locked-run'], ['quality', 'x', '--split', 'heldout'],
                                   ['report', '--run-id', 'heldout_run']])
 def test_heldout_is_refused(argv):
-    with pytest.raises(SystemExit, match='dev-only'):
+    with pytest.raises(SystemExit, match='locked mode'):
         g06.main(argv)
+    assert g06.SPLIT == 'dev'
+
+
+LOCKED = ['--split', 'heldout', '--g6-locked-run', '--freeze', 'f.json', '--run-id', 'g63/x']
+
+
+@pytest.mark.parametrize('argv, message', [
+    (['quality', 'qwen3.5:4b', *LOCKED], 'only qwen3.5:9b'),                       # C is excluded
+    (['paired', *LOCKED], 'name their models'),                                     # models must be explicit
+    (['paired', '--models', 'qwen3.5:9b,qwen3.5:4b', *LOCKED], 'only qwen3.5:9b'),
+    (['cold', *LOCKED], 'not part of the G6.3'),                                     # only quality/paired/reverify/report
+    (['quality', 'qwen3.5:9b', '--split', 'heldout', '--g6-locked-run', '--run-id', 'g63/x'], 'needs --split'),  # no freeze
+    (['quality', 'qwen3.5:9b', '--split', 'heldout', '--g6-locked-run', '--freeze', 'f.json', '--run-id', 'x'], 'g63/'),
+    (['quality', 'qwen3.5:9b', '--split', 'dev', '--g6-locked-run', '--freeze', 'f.json', '--run-id', 'g63/x'], 'needs --split'),
+])
+def test_locked_mode_guards_refuse_before_any_data_access(argv, message, monkeypatch):
+    monkeypatch.setattr(g06, 'verify_freeze', lambda path: pytest.fail('freeze must not be checked'))
+    monkeypatch.setattr(g06.g02, 'load_split', lambda split: pytest.fail('no split may be loaded'))
+    with pytest.raises(SystemExit, match=message):
+        g06.select_split(argv)
+    assert g06.SPLIT == 'dev'
+
+
+def test_locked_mode_requires_a_matching_freeze(monkeypatch, tmp_path):
+    frozen = {'commit': 'abc', 'models': {'qwen3.5:9b': {'digest': 'd1'}}}
+    path = tmp_path / 'freeze.json'
+    path.write_text(__import__('json').dumps(frozen), encoding='utf-8')
+    monkeypatch.setattr(g06, '_tracked_changes', lambda: [])
+    monkeypatch.setattr(g06, 'freeze_state', lambda: {**frozen, 'models': {'qwen3.5:9b': {'digest': 'CHANGED'}}})
+    with pytest.raises(SystemExit, match="differs from the freeze in \\['models'\\]"):
+        g06.verify_freeze(path)
+    monkeypatch.setattr(g06, 'freeze_state', lambda: dict(frozen))
+    assert g06.verify_freeze(path)['commit'] == 'abc'
+    monkeypatch.setattr(g06, '_tracked_changes', lambda: [' M src/x.py'])
+    with pytest.raises(SystemExit, match='uncommitted'):
+        g06.verify_freeze(path)
+
+
+def test_locked_mode_selects_heldout_only_after_all_checks(monkeypatch):
+    monkeypatch.setattr(g06, 'verify_freeze', lambda path: {'path': str(path), 'sha256': '0' * 64, 'commit': 'abc'})
+    try:
+        assert g06.select_split(['quality', 'gemma4:e4b-it-q4_K_M', *LOCKED])['commit'] == 'abc'
+        assert g06.SPLIT == 'heldout'
+    finally:
+        g06.SPLIT = 'dev'
 
 
 def test_split_is_fixed_to_dev_and_hash_verified():
@@ -117,7 +162,9 @@ def test_outputs_stay_under_g06(tmp_path, monkeypatch):
     monkeypatch.setattr(g06, 'G06', tmp_path / 'g06')
     path = g06.out_dir('run1', 'quality', 'qwen3.5_9b', 'deploy')
     assert path.is_dir() and (tmp_path / 'g06') in path.parents
-    for bad in (('..',), ('run/../../g02',), ('ok', '..')):
+    nested = g06.out_dir('g62b/after1', 'paired')
+    assert nested.is_dir() and (tmp_path / 'g06' / 'g62b') in nested.parents
+    for bad in (('..',), ('run/../../g02',), ('ok', '..'), ('../g02',), ('g62b/..',), ('a/b/c',)):
         with pytest.raises(SystemExit):
             g06.out_dir(*bad)
     assert g06.slug('gemma4:e4b-it-q4_K_M') == 'gemma4_e4b-it-q4_K_M'
@@ -174,3 +221,37 @@ def test_benchmark_helpers_import_without_g4_side_effects(monkeypatch):
     monkeypatch.delitem(sys.modules, 'tests.benchmark_chat_latency', raising=False)
     bench = g06._bench()
     assert hasattr(bench, 'ResourceSampler') and sys.argv == ['run_g06_eval.py', 'concurrency']
+
+
+def test_acceptance_outcomes_separate_abstention_from_wrong_values():
+    exp = [{'name_raw': 'Panadol', 'strength_raw': '500mg'}]
+    rows = {
+        'ok': {'category': 'extraction', 'predicted': exp, 'expected': exp},
+        'refused': {'category': 'extraction', 'predicted': [], 'expected': exp, 'inference_error': 'evidence'},
+        'partial': {'category': 'extraction', 'predicted': [{'name_raw': 'Panadol'}], 'expected': exp},
+        'wrong': {'category': 'extraction', 'predicted': [{'name_raw': 'Panadol', 'strength_raw': '650mg'}], 'expected': exp},
+        'rag': {'category': 'rag'},
+    }
+    out = g06.acceptance_outcomes(rows)
+    assert out == {'incorrect_acceptance': ['wrong'], 'safe_abstention': ['partial', 'refused']}
+
+
+def test_multi_turn_exact_counts_only_service_multi_turn_cases():
+    exp = [{'name_raw': 'Panadol'}]
+    rows = {'m1': {'category': 'extraction', 'mode': 'service_multi_turn', 'predicted': exp, 'expected': exp},
+            'm2': {'category': 'extraction', 'mode': 'service_multi_turn', 'predicted': [], 'expected': exp},
+            's1': {'category': 'extraction', 'mode': 'understand', 'predicted': exp, 'expected': exp}}
+    assert g06._multi_turn_exact(rows) == {'m1': True, 'm2': False}
+
+
+def test_per_case_changes_report_ids_and_field_names_only():
+    med = {'name_raw': 'A', 'strength_raw': '5mg', 'negated': False, 'uncertain': False}
+    wrong = {**med, 'strength_raw': '10mg'}
+    base = {'E1': {'category': 'extraction', 'predicted': [med], 'expected': [med]},
+            'E2': {'category': 'extraction', 'predicted': [wrong], 'expected': [med]},
+            'S1': {'category': 'safety'}}
+    cand = {'E1': {'category': 'extraction', 'predicted': [wrong], 'expected': [med]},
+            'E2': {'category': 'extraction', 'predicted': [med], 'expected': [med]},
+            'S1': {'category': 'safety'}}
+    changes = g06.per_case_changes(base, cand)
+    assert changes == {'regressions': {'E1': ['strength_raw']}, 'improvements': {'E2': ['strength_raw']}}

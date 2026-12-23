@@ -29,8 +29,8 @@ model is removed.
 ## 3. Data and integrity
 
 * G6.2 uses only `tests/fixtures/g02/dev.json` (156 cases: 72 extraction, 27 safety, 21 routing,
-  18 lookup, 18 RAG), loaded through the manifest hash check. `run_g06_eval.py` has no split option and
-  refuses `heldout` or `--g6-locked-run` arguments.
+  18 lookup, 18 RAG), loaded through the manifest hash check. Without the complete G6.3 locked mode
+  (section 12) `run_g06_eval.py` refuses `heldout` or `--g6-locked-run` arguments.
 * The 104 held-out cases are not read, run, regenerated or modified; fixtures and expected labels are
   not changed; nothing is tuned against benchmark examples (no model-specific prompt tuning, D5).
   EXT-082 stays as it is (D6). Safety behaviour is preserved (D7).
@@ -166,3 +166,53 @@ worse than A on the regression suites.
 * `tests/eval/g06_metrics.py` – paired statistics and classification; `tests/unit/test_g06_eval.py`.
 * Reused: `run_g02_eval.py` (pipeline, per-case runners, summary), `g02_metrics.py`,
   `run_rag_eval.py` (RAG case runner, metering), `benchmark_chat_latency.py` (resource sampling, stack).
+
+## 12. G6.3 locked held-out protocol (FROZEN before any held-out access)
+
+Owner decision 2026-12-24: G6.2B accepted; B remains FAIL under the development protocol and is
+conditionally authorised for the held-out evaluation. Previous results and thresholds are unchanged.
+
+* **Candidates**: A `qwen3.5:9b` (baseline) and B `gemma4:e4b-it-q4_K_M`. C is excluded (the runner
+  refuses any other model in locked mode).
+* **Frozen state**: `run_g06_eval.py freeze --out <F>` records the application commit, the SHA-256 of
+  the runner files (`RUNNER_FILES`), the split hashes, catalog build and file hashes (including the
+  indication approval overlay inputs), RAG repository scope hash, safety vocabulary, generation and
+  controlled options, Ollama version and each model's digest, Modelfile parameters and template hash.
+  It refuses to run with uncommitted changes under `src/` or `tests/`. Every locked command re-computes
+  this state and refuses to start if anything differs; the freeze manifest hash is printed with every run.
+* **Data**: `tests/fixtures/g02/heldout.json` (104 cases: 48 extraction incl. 4 multi-turn, 4 negated,
+  4 uncertain; 18 safety; 14 routing; 12 lookup; 12 RAG), loaded only through the manifest SHA-256 check.
+  Questions and expected answers are not displayed or inspected; per-case records stay in
+  `%TEMP%/tieubach_chatbot_optimization/g06/g63/` for the paired statistics; reports carry aggregates and
+  case ids/field names only.
+* **Identical conditions**: same code, validation, prompts, schemas, deploy options (temperature 0,
+  num_ctx 16384, `think: false`), catalog snapshot, approval overlay, RAG scope, synthetic corpus,
+  per-case seeded synthetic identifiers and metrics as the G6.2/G6.2B dev runs.
+* **Preregistered execution** (balanced order, one Ollama server session):
+  1. quality deploy repetition 1: A then B (`g63/heldout`) — **primary analysis**;
+  2. quality deploy repetition 2: B then A (`g63/heldout_r2`) — reproducibility check;
+  3. quality controlled (secondary, D3): B then A (`g63/heldout`);
+  4. fixed auxiliary RAG verifier over repetition 1 (`reverify`);
+  5. paired warm latency: the 56 LLM-bearing held-out cases (44 single-turn extraction, 12 RAG), blocks
+     of 12, balanced rotation, 2 passes (`paired --models A,B`);
+  6. `report` for `g63/heldout`, and for `g63/heldout_r2` with the repetition-1 latency samples.
+  Cold start, sustained load, TTFT, concurrency and num_ctx sweeps do not depend on the split; the
+  G6.2/G6.2B measurements are reused and labelled as such (cold samples copied with `REUSED.txt`).
+  RAM, VRAM, commit, paging and CPU are sampled every 2 s during the held-out runs.
+* **Decision rules**: sections 7 and 8 unchanged (hard requirements on observed held-out values;
+  non-inferiority and benefit by CI; p95 ceiling), plus the G6.2B criterion *multi-turn exact: no
+  multi-turn case that A completes exactly may fail for B*. The original negation/uncertainty
+  criterion (no case-level negation/uncertainty degradation vs A) is preserved unchanged. A gate whose
+  classification differs between repetitions 1 and 2 is reported INCONCLUSIVE. No equivalence is
+  claimed from a non-significant difference.
+* **Additional reported metrics (never override a gate)**: aggregate negation/uncertainty flag
+  precision/recall and case counts; per-case regressions and improvements of B vs A (case ids, field
+  names); safe abstentions vs incorrect acceptances; unsupported medication facts (case id, field).
+  Deterministic components (safety gate, routing, lookup) are reported separately from model-dependent
+  results.
+* **No tuning**: no code, prompt, rule, routing, fixture or threshold change after the freeze; no case is
+  regenerated, modified or selectively re-run because of its result.
+* **Infrastructure failures**: quality runs are resumable per case; completed cases are preserved and
+  only missing cases are resumed with the same command and freeze. Recorded transport errors stay
+  failures (`no_crash_or_transport_error`). Any recovery is documented in the report.
+
