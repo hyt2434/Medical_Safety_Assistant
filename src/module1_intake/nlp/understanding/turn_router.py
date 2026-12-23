@@ -64,6 +64,26 @@ CLASS_QUESTION = re.compile(r'\b(?:la gi|la thuoc gi|dung de lam gi|de lam gi|ta
                             r'|co nhung (?:loai|thuoc) nao|loai nao|nhung thuoc nao|tri (?:benh )?gi|chua (?:benh )?gi)\b')
 DEICTIC = re.compile(r'\b(?:thuoc|loai|san pham) (?:nay|kia|do|ay|tren|vua roi|vua nay|o tren)\b|\bno\b|\bthuoc (?:so )?\d\b')
 MEDICAL_WORDS = re.compile(r'\b(?:thuoc|vien|uong|dung|mg|ml|toa|don|benh|sot|ho|dau|om|mang thai|tre|be|tuong tac|lieu|nhac|lich su|danh sach)\b|\d')
+# Document sources users may name; not medication products.
+SOURCE_NAMES = {'who', 'medlineplus', 'nccih', 'mothertobaby', 'otis', 'ndss', 'ukhsa', 'hcdc', 'cdc', 'radiologyinfo'}
+# One unaccented Vietnamese syllable (onset, 1-3 vowels, coda). Product names such as
+# "Wegovy" or "Zentrivox" are not syllables, while "gung", "tra", "hoa", "theo" are.
+VI_SYLLABLE = re.compile(r'^(?:ngh|ng|nh|ch|gh|gi|kh|ph|qu|th|tr|[bcdghklmnprstvx])?[aeiouy]{1,3}(?:ng|nh|ch|[cmnpt])?$')
+# "Bệnh này / cái đó / tài liệu này ...": the chatbot keeps no document topic between turns, so
+# such a knowledge question cannot be resolved; retrieval would match only its generic words.
+AMBIGUOUS_TOPIC = re.compile(r'\b(?:benh|cai|van de|chuyen|tinh trang|trieu chung|chu de|tai lieu) (?:nay|do|kia|ay)\b')
+# Diagnostic procedures and laboratory tests are not medication products (G5 review). A Latin-script
+# term counts as a procedure only when the catalog has no match or suggestion for the turn, no
+# medication wording is present, and the term is either a standard imaging / electrophysiology /
+# laboratory abbreviation or is introduced by procedure wording ("chụp", "xét nghiệm", "siêu âm" ...).
+# This is a vocabulary of a category, not of evaluation answers; unknown product names still route
+# to the deterministic catalog lookup.
+PROCEDURE_TERMS = re.compile(r'^(?:mri|ct|pet|spect|ecg|ekg|eeg|emg|xquang|x-quang|doppler|mammography|holter|hba1c|crp|cbc'
+                             r'|tsh|psa|inr|egfr|ldl|hdl|scan|test|ultrasound|endoscopy|colonoscopy|biopsy|pet-ct|ct-scan)$')
+# Procedure wording directly before the term (at most one word between: "siêu âm tim Doppler").
+PROCEDURE_CONTEXT = re.compile(r'\b(?:chup|chieu|xet nghiem|sieu am|noi soi|quet|ket qua|chi so|phim|ky thuat|phuong phap'
+                               r'|thu thuat|tam soat|chan doan hinh anh|dien tam do|dien nao do|cong huong tu|cat lop)(?: \w+)?$')
+MEDICATION_CONTEXT = re.compile(r'\b(?:thuoc|vien|uong|mg|mcg|ml|siro|ong tiem|tiem|xit|nho mat|bao che|biet duoc|hoat chat)\b')
 REPORT_CUE = re.compile(r'\b(?:dang (?:uong|dung)|duoc ke|bac si ke|them thuoc|ghi (?:thuoc|nhan|lai)|nhap thuoc|luu (?:thuoc|lai)'
                         r'|khong (?:con )?(?:uong|dung)(?: \S+){1,4} nua|da ngung)\b')
 
@@ -95,6 +115,37 @@ def question_kind(value):
         if re.search(pattern, value):
             return kind
     return 'general'
+
+
+def foreign_name(text):
+    """A Latin-script word that is neither Vietnamese nor a document source: a product-like name.
+
+    Used only with indication cues: an indication question about a product missing from
+    the approved catalog must get the deterministic catalog answer, never document RAG.
+    """
+    for word in re.findall(r'[^\W\d_]+', text):
+        if word.isascii() and len(word) >= 3 and word.lower() not in SOURCE_NAMES \
+                and not VI_SYLLABLE.match(word.lower()):
+            return True
+    return False
+
+
+def procedure_question(text):
+    """True when every product-like Latin term of the turn reads as a diagnostic procedure or test."""
+    value = normalize(text)
+    if MEDICATION_CONTEXT.search(value):
+        return False
+    terms = 0
+    for match in re.finditer(r'[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*', fold(text)):
+        word = match.group(0).lower()
+        if word in SOURCE_NAMES or (VI_SYLLABLE.match(word) and not PROCEDURE_TERMS.match(word)):
+            continue
+        if not PROCEDURE_TERMS.match(word):
+            before = ' '.join(normalize(fold(text)[:match.start()]).split()[-4:])
+            if not PROCEDURE_CONTEXT.search(before):
+                return False
+        terms += 1
+    return terms > 0
 
 
 def route(text, *, safety, mentions=(), state='COLLECTING', pending_field=None, has_entries=False,
@@ -136,7 +187,11 @@ def route(text, *, safety, mentions=(), state='COLLECTING', pending_field=None, 
     kind = question_kind(value)
     if not mentions and not report and not interaction and not limit and CLASS_TERM.search(value) and CLASS_QUESTION.search(value):
         return RouteDecision(MED_CLASS, kind=CLASS_TERM.search(value).group('name'), reason='medication_class', safety=safety)
-    if catalog_failed and not report and not interaction and NAMED_MED_QUESTION.search(value):
+    # Indication questions only: applicability questions ("… dùng được không?") keep the RAG
+    # population checks, and may quote an English document title.
+    procedure = not mentions and not suggestions and procedure_question(text)
+    unknown_product = not mentions and usage and foreign_name(text) and not procedure
+    if catalog_failed and not report and not interaction and not procedure and (NAMED_MED_QUESTION.search(value) or unknown_product):
         return RouteDecision(MED_LOOKUP, kind=kind, reason='catalog_unavailable', safety=safety)
     if mentions and catalog_available and not report:
         if limit:
@@ -153,12 +208,21 @@ def route(text, *, safety, mentions=(), state='COLLECTING', pending_field=None, 
             return RouteDecision(CLARIFY_MED, reason='follow_up_without_context', safety=safety)
     # "… dùng được không?" about a document passage keeps the RAG population/applicability checks.
     applicability_only = limit and APPLICABILITY_CUE.search(value) and not LIMIT_CUE.search(APPLICABILITY_CUE.sub(' ', value))
-    if not mentions and not report and (limit or usage) and not interaction and not (document_question and (applicability_only or not limit)):
+    if not mentions and not report and (limit or usage) and not interaction and not procedure \
+            and not (document_question and (applicability_only or not limit)):
         return RouteDecision(MED_LIMIT if limit else MED_USAGE, kind=kind, reason='unnamed_usage', safety=safety)
-    if not mentions and not report and catalog_available and (suggestions or NAMED_MED_QUESTION.search(value)) and not interaction:
+    if not mentions and not report and catalog_available and not procedure and (suggestions or NAMED_MED_QUESTION.search(value)) and not interaction:
         return RouteDecision(MED_LOOKUP, kind=kind, reason='unknown_name', safety=safety)
+    if unknown_product and not report and not interaction:
+        # Approval restrictions cannot be bypassed through documents (G5): without a catalog
+        # match this stays a deterministic lookup answer, whatever the corpus says.
+        return RouteDecision(MED_LOOKUP, kind=kind, reason='unknown_name', safety=safety)
+    if document_question and not mentions and not interaction and AMBIGUOUS_TOPIC.search(value):
+        return RouteDecision(CLARIFY, kind='topic', reason='ambiguous_reference', safety=safety)
     if document_question and not mentions and not interaction:
         return RouteDecision(DOC_RAG, reason='knowledge_question', safety=safety)
+    if procedure and (usage or asks) and not report and not interaction:
+        return RouteDecision(DOC_RAG, reason='procedure_question', safety=safety)
     if (state != 'COMPLETED' and not has_entries and not report and not interaction and not mentions and not slot_pending
             and detect(text, Understanding()) == [Intent.UNKNOWN] and not MEDICAL_WORDS.search(value)):
         return RouteDecision(CLARIFY, reason='unknown', safety=safety)

@@ -27,7 +27,7 @@ def document_question(text):
         return False
     value = fold(text)
     if re.search(r'\b(?:tuong tac|trung hoat chat|uong chung|dung chung|'
-                 r'dang (?:uong|dung)|duoc ke|bac si ke|luu|them thuoc|xac nhan|'
+                 r'dang (?:uong|dung)|duoc ke|bac si ke|luu(?! y\b)|them thuoc|xac nhan|'
                  r'sua thuoc|nhan dien|dinh danh|xac dinh thuoc|hoat chat|thanh phan|'
                  r'ham luong|dang bao che|ke don|doi lieu|ngung thuoc|chan doan)\b', value):
         return False

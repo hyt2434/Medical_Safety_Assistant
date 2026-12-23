@@ -30,7 +30,9 @@ from ..understanding.routing import detect, explicit_backend_action
 from ..qa_pipeline.structured import CoreRecords, entry_view, CoreAssessmentRetriever, CoreReferenceRetriever, EvidenceRef, RetrievalResult, VerifiedFact, identification_result
 from ..understanding.validation import fold
 from ..understanding import turn_router as router
-from ..understanding.safety_gate import CLINICAL_REVIEW_STATUS, VOCABULARY_VERSION, assess as assess_safety
+from ..understanding.safety_gate import (
+    ACUTE_CATEGORIES, CLINICAL_REVIEW_STATUS, VOCABULARY_VERSION, assess as assess_safety,
+)
 from ..presentation import messages_vi as M
 from ..presentation.renderer import chips_block, entry_summary, schedule, warning_block
 
@@ -304,8 +306,13 @@ class ApplicationService:
     def _deterministic_answer(self, decision, text, workflow):
         route = decision.route
         if route == router.EMERGENCY:
-            self_harm = 'self_harm' in decision.safety.categories
-            message = M.EMERGENCY_SELF_HARM if self_harm else M.EMERGENCY
+            categories = set(decision.safety.categories)
+            if 'self_harm' in categories:
+                message = M.EMERGENCY_SELF_HARM
+            elif categories and categories <= ACUTE_CATEGORIES:
+                message = M.EMERGENCY_ACUTE
+            else:
+                message = M.EMERGENCY
             return Answer(text=message, status='WORKING', coverage='SAFETY_ESCALATION',
                           facts=[{'kind': 'safety_escalation', 'level': 'EMERGENCY',
                                   'categories': list(decision.safety.categories),
@@ -340,8 +347,9 @@ class ApplicationService:
                           display_blocks=[chips_block(['Panadol Extra dùng để làm gì?', 'Cách nhập toa thuốc?'])])
         if route in {router.CLARIFY, router.CLARIFY_MED}:
             names = [f.get('name_raw') for f in self._entry_fields(workflow) if f.get('name_raw')]
-            message = M.CLARIFY_WHICH_MEDICATION if route == router.CLARIFY_MED else M.CLARIFY
-            options = [f'{n} dùng để làm gì?' for n in names] if route == router.CLARIFY_MED else [
+            message = (M.CLARIFY_WHICH_MEDICATION if route == router.CLARIFY_MED else
+                       M.CLARIFY_TOPIC if decision.kind == 'topic' else M.CLARIFY)
+            options = [f'{n} dùng để làm gì?' for n in names] if route == router.CLARIFY_MED else [] if decision.kind == 'topic' else [
                 'Tôi đang uống Panadol 500mg mỗi sáng', 'Panadol Extra có hoạt chất gì?', 'Cách nhập toa thuốc?']
             return Answer(text=message, status='PARTIAL', coverage='CLARIFICATION',
                           facts=[{'kind': 'clarification', 'reason': decision.reason}],

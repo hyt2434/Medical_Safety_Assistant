@@ -18,6 +18,15 @@ EMERGENCY_SELF_HARM = (
     'hãy gọi ngay 115 hoặc nhờ người thân đưa bạn đến cơ sở y tế gần nhất.\n'
     'Bạn không phải đối mặt một mình: hãy ở cạnh một người bạn tin tưởng và nói với họ ngay bây giờ.\n'
     'Mình chỉ là trợ lý ghi nhận thuốc, không thể hỗ trợ khẩn cấp.')
+# Suspected heart attack / stroke (safety-gate v2.2). Follows the public guidance the rules were drafted
+# from (MedlinePlus Heart Attack and Chest Pain, NHS chest pain and stroke FAST, AHA warning signs):
+# call the emergency number even when unsure, and do not drive yourself. No medicine advice is given here.
+EMERGENCY_ACUTE = (
+    '🚨 Đây có thể là tình huống khẩn cấp.\n'
+    'Nếu bạn hoặc người bên cạnh đang đau, tức hoặc nặng ngực, đau lan ra tay, vai, cổ, hàm hoặc lưng, '
+    'khó thở, vã mồ hôi, buồn nôn, choáng váng; hoặc đột ngột méo miệng, yếu hay tê một bên người, nói khó: '
+    'hãy gọi ngay 115, kể cả khi chưa chắc chắn hoặc triệu chứng đã giảm.\n'
+    'Không tự lái xe đến viện. Mình chỉ là trợ lý ghi nhận thuốc, không thể xử lý cấp cứu.')
 CAUTION = {
     'pregnancy': 'phụ nữ mang thai',
     'breastfeeding': 'người đang cho con bú',
@@ -69,6 +78,8 @@ CLARIFY = ('Mình chưa hiểu rõ ý bạn. Bạn có thể thử:\n'
            '• Ghi lại thuốc: "Tôi đang uống Panadol 500mg mỗi sáng"\n'
            '• Tra cứu: "Panadol Extra có hoạt chất gì?"\n'
            '• Tương tác: "Ibuprofen với aspirin có tương tác không?"')
+CLARIFY_TOPIC = ('Bạn đang hỏi về bệnh hay chủ đề nào? Hãy nêu rõ tên bệnh hoặc chủ đề, ví dụ: '
+                 '"Sốt xuất huyết chăm sóc tại nhà như thế nào?"')
 CLARIFY_WHICH_MEDICATION = 'Bạn đang hỏi về thuốc nào? Hãy chọn một thuốc bên dưới hoặc gõ tên thuốc.'
 CLARIFY_TASK = ('Bạn muốn ghi lại thuốc, tra cứu thông tin thuốc hay kiểm tra tương tác? Hãy nói rõ giúp mình nhé. '
                 'Nếu nhiều thuốc có thông tin dùng chung, hãy ghi riêng từng thuốc một dòng kèm thông tin đó.')
@@ -199,6 +210,8 @@ SOURCES = 'Nguồn: {sources}'
 DOC_NO_EVIDENCE = 'Mình chưa tìm thấy tài liệu đủ liên quan để trả lời câu này. Bạn có thể hỏi bác sĩ hoặc dược sĩ.'
 DOC_UNVERIFIED = ('Mình đã tìm thấy vài tài liệu liên quan nhưng chưa soạn được câu trả lời đã kiểm chứng, '
                   'nên chưa đưa ra kết luận. Bạn có thể hỏi bác sĩ hoặc dược sĩ.')
+DOC_PARTIAL = ('(Một số ý không đối chiếu được với trích dẫn tài liệu nên đã được lược bỏ; '
+               'câu trả lời có thể chưa đầy đủ.)')
 DEFERRED = 'Tính năng này chưa có trong bản demo. Bạn đừng tự đổi liều hay ngừng thuốc khi chưa hỏi bác sĩ.'
 
 # --- Errors ----------------------------------------------------------------
