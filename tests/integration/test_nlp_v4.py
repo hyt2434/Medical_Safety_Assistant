@@ -152,7 +152,12 @@ def test_real_negation_uncertainty_and_handoff_preflight(setup, monkeypatch):
     # This exercises only DTO preflight/negation filtering, never real identity inference.
     def forbidden(*a, **kw):
         pytest.fail('Negated exposure must not enter identification')
+    # module2_medications.core binds run_identification by name when it is first imported, and
+    # identify_confirmed imports it lazily: import it before patching and patch the bound name too, so
+    # monkeypatch restores both and no later test inherits the stub (order-independent).
+    import module2_medications.core as module2_core
     monkeypatch.setattr('shared.db.identification_adapter.run_identification', forbidden)
+    monkeypatch.setattr(module2_core, 'run_identification', forbidden)
     assert identify_confirmed(repo, r.handoff, dataset_build='0' * 64) == []
     bad = r.handoff.model_copy(update={'conversation_id': uuid4()})
     with pytest.raises(ValueError, match='conversation'):
