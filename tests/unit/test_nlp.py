@@ -41,6 +41,10 @@ class FakeCore:
         raise AssertionError(query)
 
     def _all(self, query, params=()):
+        if "metadata->>'request_key'" in query:  # ApplicationService._turn_processed
+            return [{'id': r['id']} for r in self.tables.get('conversation_messages', {}).values()
+                    if r['conversation_id'] == params[0] and r['user_id'] == params[1] and r['role'] == 'USER'
+                    and (r.get('metadata') or {}).get('request_key') == params[2]][:1]
         if 'FROM msa.conversation_messages' in query:
             rows = [r for r in self.tables.get('conversation_messages', {}).values()
                     if r['conversation_id'] == params[0] and r['user_id'] == params[1]

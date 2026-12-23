@@ -22,12 +22,12 @@ import json
 import logging
 from pathlib import Path
 import re
-import threading
 
 from ..presentation import messages_vi as M
 from ..presentation.renderer import chips_block, medication_card, render_answer, sources_block
 from ..understanding.validation import fold
 from .contracts import Answer, EvidenceRef
+from shared.resource_cache import FileStateCache
 
 ROOT = Path(__file__).resolve().parents[4]
 DATASETS = ROOT / 'data/datasets'
@@ -78,6 +78,37 @@ def key(text):
     value = re.sub(r'[-‐‑–—_]', ' ', value)
     value = re.sub(r'[^a-z0-9%./+ ]', ' ', value)
     return ' '.join(t.strip('./+') for t in value.split() if t.strip('./+'))
+
+
+_ASKED_PREFIX = re.compile(r'\bco ')
+
+
+def _word_char(ch):
+    return ch.isalnum() or ch == '_'  # Same as the re module's \w for str patterns.
+
+
+def asked_ingredient(keys, folded):
+    """First key (in ``keys`` order) matching ``\\bco (?:chua )?<key>\\b`` in the folded question.
+
+    Equivalent to ``re.search(rf'\\bco (?:chua )?{re.escape(k)}\\b', folded)`` per key, but scans the
+    text once instead of compiling one pattern per catalog ingredient on every request.
+    """
+    starts = []
+    for match in _ASKED_PREFIX.finditer(folded):
+        starts.append(match.end())
+        if folded.startswith('chua ', match.end()):
+            starts.append(match.end() + 5)
+    if not starts:
+        return None
+    for k in keys:
+        if ' ' in k or len(k) < 4:
+            continue
+        for start in starts:
+            end = start + len(k)
+            if folded.startswith(k, start) and \
+                    _word_char(k[-1]) != (end < len(folded) and _word_char(folded[end])):
+                return k
+    return None
 
 
 def aligned_fold(text):
@@ -309,24 +340,17 @@ class CatalogIndex:
 
 
 # -- process-wide cache (reference data only) --------------------------------
-_LOCK = threading.Lock()
-_CACHE = {}
+# One index per (build, snapshot files): a build's contents are hash-pinned, so an index is rebuilt
+# only when the configured build or its dataset/manifest files change. A failure is remembered for
+# the same file state (no re-reading or re-hashing per turn) and retried once the files change.
+_CACHE = FileStateCache(maxsize=2)
 
 
 def load_index(build=DEFAULT_BUILD, **paths):
+    datasets, manifests = Path(paths.get('datasets', DATASETS)), Path(paths.get('manifests', MANIFESTS))
     cache_key = (build, tuple(sorted((k, str(v)) for k, v in paths.items())))
-    with _LOCK:
-        if cache_key not in _CACHE:
-            try:
-                _CACHE[cache_key] = CatalogIndex.from_snapshot(build, **paths)
-            except (OSError, ValueError, KeyError) as error:
-                # Remember the failure: a missing/mismatched snapshot is not re-read on every turn.
-                # Restart the backend after publishing a corrected snapshot.
-                _CACHE[cache_key] = error
-        cached = _CACHE[cache_key]
-    if isinstance(cached, Exception):
-        raise cached
-    return cached
+    return _CACHE.get(cache_key, (datasets, manifests / f'{build}.json'),
+                      lambda: CatalogIndex.from_snapshot(build, **paths))
 
 
 class CatalogLookup:
@@ -410,11 +434,10 @@ class CatalogLookup:
         name = product.brand_name
         folded = key(text)
         lines = []
-        asked_ingredient = next((k for k in self.index.by_ingredient if ' ' not in k and len(k) >= 4
-                                 and re.search(rf'\bco (?:chua )?{re.escape(k)}\b', folded)), None)
-        if asked_ingredient:
-            label = self.index.ingredient_label.get(asked_ingredient, asked_ingredient)
-            lines.append((M.HAS_INGREDIENT if asked_ingredient in product.ingredient_keys else M.HAS_NOT_INGREDIENT)
+        asked = asked_ingredient(self.index.by_ingredient, folded)
+        if asked:
+            label = self.index.ingredient_label.get(asked, asked)
+            lines.append((M.HAS_INGREDIENT if asked in product.ingredient_keys else M.HAS_NOT_INGREDIENT)
                          .format(name=name, ingredient=label))
         elif kind == 'ingredients' and product.ingredients:
             lines.append(f'{name} có hoạt chất: {product.ingredients}.')

@@ -1,4 +1,5 @@
 """Coordinate the existing Core repository; no new storage or DB schema."""
+from contextvars import ContextVar
 from copy import deepcopy
 from contextlib import contextmanager
 from typing import Any, Protocol
@@ -41,10 +42,30 @@ def extraction(meds: list[Medication]) -> dict:
             "warnings": [], "document_instructions_raw": []}
 
 
+# Client request key of the chat turn being processed (set by ApplicationService.send only).
+_TURN_REQUEST_KEY: ContextVar[str | None] = ContextVar("turn_request_key", default=None)
+
+
+@contextmanager
+def turn_request_key(key):
+    """Stamp the user message of this turn with the client's request key (retry deduplication)."""
+    token = _TURN_REQUEST_KEY.set(str(key) if key is not None else None)
+    try:
+        yield
+    finally:
+        _TURN_REQUEST_KEY.reset(token)
+
+
+def current_turn_request_key():
+    return _TURN_REQUEST_KEY.get()
+
+
 def message_metadata(voice=None):
     metadata = {"schema": "message.v4", "content_refs": [], "input_source": "VOICE" if voice else "TEXT"}
     if voice:
         metadata['voice'] = deepcopy(voice)
+    if (key := _TURN_REQUEST_KEY.get()) is not None:
+        metadata['request_key'] = key  # message.v4 allows additional keys; no schema change.
     return metadata
 
 

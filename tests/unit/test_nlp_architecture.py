@@ -68,6 +68,7 @@ ADDITIVE_FIELDS = {
                             'route', 'display_blocks'),
     'Answer': ('facts', 'display_blocks'),
     'RetrievalResult': ('data', 'display_blocks'),
+    'TurnRequest': ('request_key',),  # G4: optional retry key; absent keeps the checkpoint behaviour.
 }
 
 

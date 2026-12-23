@@ -4,7 +4,8 @@ import time
 
 import pytest
 
-from apps.backend.api.routes.intake import chat_resources, _chat_resources
+from apps.backend.api import resources
+from apps.backend.api.routes.intake import chat_resources
 from module1_intake.nlp.interfaces.application import ApplicationService, TurnRequest
 from module1_intake.nlp.models import Intent
 from module1_intake.nlp.qa_pipeline.composition import GroundedComposer
@@ -66,7 +67,7 @@ def test_failed_shared_index_build_can_retry(monkeypatch):
 
 def test_http_resources_share_corpus_without_sharing_owner_state(monkeypatch):
     monkeypatch.setenv('NLP_OLLAMA_MODEL', 'qwen3.5:9b')
-    _chat_resources.cache_clear()
+    resources.clear_caches()
     try:
         provider, documents = chat_resources()
         assert chat_resources() == (provider, documents)
@@ -76,4 +77,4 @@ def test_http_resources_share_corpus_without_sharing_owner_state(monkeypatch):
         assert a.repo is not b.repo and a.repo.owner != b.repo.owner
         assert not hasattr(documents, 'question') and not hasattr(documents, 'answers')
     finally:
-        _chat_resources.cache_clear()
+        resources.clear_caches()

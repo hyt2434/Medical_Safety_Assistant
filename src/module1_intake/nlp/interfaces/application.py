@@ -22,6 +22,7 @@ from ..qa_pipeline.rag.documents import LocalDocumentRetriever
 from ..qa_pipeline.contracts import RetrievalQuery
 from ..models import EntryView, DialogueAct, Intent, Medication, Reply, StrictModel, Understanding
 from ..integration.persistence import medication, message_metadata, extraction, fields
+from ..integration.persistence import current_turn_request_key, turn_request_key
 from ..integration.persistence import manual_selection
 from ..understanding.providers import OllamaProvider
 from ..understanding.providers import InferenceError, understand
@@ -58,6 +59,9 @@ class TurnRequest(StrictModel):
     workflow_id: UUID
     revision: int = Field(ge=1)
     text: str = Field(min_length=1, max_length=12000)
+    # Optional client key for one submission. Resending it (after a cancelled or timed-out wait)
+    # never processes or stores the turn twice: the already-processed turn is returned instead.
+    request_key: UUID | None = None
 
 
 
@@ -212,6 +216,24 @@ class ApplicationService:
         return self._response(self.bot.start(conversation_id=conversation_id, task=task))
 
     def send(self, request: TurnRequest, *, _voice=None):
+        if request.request_key is None:
+            return self._send(request, _voice=_voice)
+        # The replay check and the turn run under one (re-entrant, session-level) turn lock, so a retry
+        # racing the original either sees its stored user message or is refused as "in progress".
+        with self.bot.store.turn(request.workflow_id):
+            if self._turn_processed(request):
+                return self.resume(request.workflow_id)  # No second user message, answer or LLM call.
+            with turn_request_key(request.request_key):
+                return self._send(request, _voice=_voice)
+
+    def _turn_processed(self, request):
+        workflow = self.bot.store.workflow(request.workflow_id)
+        return bool(self.repo._all(
+            """SELECT id FROM msa.conversation_messages WHERE conversation_id=%s AND user_id=%s
+               AND role='USER' AND metadata->>'request_key'=%s LIMIT 1""",
+            (workflow['conversation_id'], self.repo.owner, str(request.request_key))))
+
+    def _send(self, request: TurnRequest, *, _voice=None):
         if not request.text.strip():
             raise ValueError('Message must contain 1–12000 characters')
         workflow = self.bot._check(request.workflow_id, request.revision)
@@ -847,7 +869,8 @@ class ApplicationService:
         response = previous or self._response(Reply(text='', workflow_id=request.workflow_id,
                                                     revision=request.revision, state=workflow['state']))
         self.handoff(workflow['id'])
-        self.repo.append_message(workflow['conversation_id'], 'USER', request.text)
+        self.repo.append_message(workflow['conversation_id'], 'USER', request.text,
+                                 message_metadata() if current_turn_request_key() else None)
         if value is None or action:
             answer = self.qa.composer.compose(request.text, RetrievalResult(limitations=[
                 'Request unclear or inference unavailable; use /identify or /assess for the exact confirmed list, or revise and reconfirm medication details.']))

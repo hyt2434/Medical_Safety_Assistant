@@ -3,6 +3,8 @@ import json
 import logging
 import os
 import re
+import threading
+import time
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Protocol
@@ -153,17 +155,62 @@ JSON schema:
 """
 
 
+# Load-affecting options are identical for every call and for warm-up, so Ollama never reloads
+# the model between requests (a different num_ctx forces a reload). Unchanged by G4.
+GENERATION_OPTIONS = {"temperature": 0, "num_ctx": 16384}
+_KEEP_ALIVE = re.compile(r"^(-1|\d+(\.\d+)?(ms|s|m|h)?)$")
+_TRANSPORT_FAILURES = frozenset({InferenceCategory.TIMEOUT, InferenceCategory.CONNECTIVITY})
+
+
+def _unreachable(exc: Exception) -> bool:
+    """The server could not be reached (refused, connect timeout, connection dropped).
+
+    A read/write/pool timeout means Ollama accepted the request but this generation took too
+    long (model workload): it says nothing about other requests, so it never triggers the
+    provider-wide cooldown. Diagnostic categories are unchanged (ConnectTimeout stays TIMEOUT).
+    """
+    return isinstance(exc, (httpx.ConnectTimeout, httpx.NetworkError)) or (
+        isinstance(exc, InferenceError) and exc.category is InferenceCategory.CONNECTIVITY)
+
+
+def _keep_alive(value: str | int | float) -> str | int | float:
+    """Ollama keep_alive: a duration such as 30m/1h, seconds, 0 (unload) or -1 (keep loaded)."""
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return value
+    text = str(value).strip()
+    if not _KEEP_ALIVE.fullmatch(text):
+        raise ValueError("keep_alive must be a duration like 30m, seconds, or -1")
+    if text.lstrip("-").replace(".", "", 1).isdigit():
+        return float(text) if "." in text else int(text)
+    return text
+
+
 class OllamaProvider:
     name = "ollama"
 
     def __init__(self, model: str, *, base_url: str = "http://127.0.0.1:11434",
-                 timeout: float = 60, transport: httpx.BaseTransport | None = None):
+                 timeout: float = 60, transport: httpx.BaseTransport | None = None,
+                 keep_alive: str | int | float | None = None, connect_timeout: float | None = None,
+                 cooldown: float | None = None):
         parsed = urlparse(base_url)
         if parsed.scheme != "http" or parsed.hostname not in {"localhost", "127.0.0.1", "::1"} or parsed.username or parsed.password or parsed.query or parsed.fragment:
             raise ValueError("MVP Ollama endpoint must be loopback HTTP")
         if not model.strip() or timeout <= 0:
             raise ValueError("Model and positive timeout required")
         self.model, self.base_url, self.timeout, self.transport = model, base_url.rstrip("/"), timeout, transport
+        # 30 minutes keeps the model resident through a demo session (Ollama's default is 5 minutes).
+        self.keep_alive = _keep_alive(os.environ.get("NLP_OLLAMA_KEEP_ALIVE", "30m") if keep_alive is None else keep_alive)
+        self.connect_timeout = min(timeout, float(os.environ.get("NLP_OLLAMA_CONNECT_TIMEOUT", "3"))
+                                   if connect_timeout is None else connect_timeout)
+        # After a timeout/unreachable server, later calls fail fast for this many seconds instead of
+        # waiting again for the same failure (0 disables). Callers keep their deterministic fallback.
+        self.cooldown = float(os.environ.get("NLP_OLLAMA_COOLDOWN", "10")) if cooldown is None else cooldown
+        if self.connect_timeout <= 0 or self.cooldown < 0:
+            raise ValueError("Positive connect timeout and non-negative cooldown required")
+        self.state = "unknown"  # unknown | warming | ready | unavailable (never request data)
+        self._client: httpx.Client | None = None
+        self._client_lock = threading.Lock()
+        self._unavailable_until = 0.0
 
     @classmethod
     def from_env(cls):
@@ -171,7 +218,58 @@ class OllamaProvider:
                    base_url=os.environ.get("NLP_OLLAMA_URL", "http://127.0.0.1:11434"),
                    timeout=float(os.environ.get("NLP_OLLAMA_TIMEOUT", "60")))
 
+    def _http(self) -> httpx.Client:
+        """One pooled loopback client per provider (thread-safe), instead of a new client per call."""
+        with self._client_lock:
+            if self._client is None or self._client.is_closed:
+                self._client = httpx.Client(timeout=httpx.Timeout(self.timeout, connect=self.connect_timeout),
+                                            transport=self.transport, trust_env=False, follow_redirects=False)
+            return self._client
+
+    def close(self):
+        with self._client_lock:
+            if self._client is not None:
+                self._client.close()
+                self._client = None
+
+    def _record_failure(self, exc: Exception):
+        """Only an unreachable server marks the provider unavailable and starts the cooldown."""
+        if _unreachable(exc):
+            self.state = "unavailable"
+            if self.cooldown:
+                self._unavailable_until = time.monotonic() + self.cooldown
+
+    def _record_success(self):
+        self.state, self._unavailable_until = "ready", 0.0
+
+    def warm_up(self, timeout: float = 180) -> dict[str, Any]:
+        """Load the model with the exact request options and keep_alive (empty prompt: load only)."""
+        self.state = "warming"
+        try:
+            response = self._http().post(self.base_url + "/api/generate", json={
+                "model": self.model, "prompt": "", "keep_alive": self.keep_alive,
+                "options": dict(GENERATION_OPTIONS)},
+                timeout=httpx.Timeout(max(timeout, self.timeout), connect=self.connect_timeout))
+            response.raise_for_status()
+            body = response.json()
+            if not isinstance(body, dict) or body.get("done") is not True:
+                raise InferenceError(category=InferenceCategory.INCOMPLETE_RESPONSE)
+        except (httpx.HTTPError, InferenceError, ValueError) as exc:
+            category, status = _failure_metadata(exc) if not isinstance(exc, ValueError) else (InferenceCategory.HTTP_RESPONSE, None)
+            self._record_failure(exc)
+            if not _unreachable(exc):
+                # A load that outlives the warm-up timeout may still finish inside Ollama: availability is
+                # unknown, not unavailable. A server error response means the model could not be loaded.
+                self.state = "unknown" if category is InferenceCategory.TIMEOUT else "unavailable"
+            raise InferenceError(category=category, http_status=status) from None
+        self._record_success()
+        return {"load_s": round((body.get("load_duration") or 0) / 1e9, 3)}
+
     def infer(self, text: str, context: dict[str, Any]) -> str:
+        return self.generate_structured(SYSTEM, {"text": text, "context": context}, _extraction_schema())
+
+    @staticmethod
+    def _build_extraction_schema() -> dict[str, Any]:
         schema = Understanding.model_json_schema()
         schema['properties'].pop('dialogue_act')  # Backend semantics, never action authority from inference.
         # A source projection is computed by validation, not guessed by the LLM.
@@ -187,29 +285,33 @@ class OllamaProvider:
             'prefix and including all raw fields. A single medication retains its complete source message. '
             'Different medications need disjoint clauses, including the first item. Never copy the full '
             'multi-medication message. Shared instructions that cannot be separated require clarification.')
-        return self.generate_structured(SYSTEM, {"text": text, "context": context}, schema)
+        return schema
 
     def generate_structured(self, system: str, payload: dict[str, Any], schema: dict[str, Any]) -> str:
         """Reuse the same loopback transport and safe diagnostics for grounded Q&A."""
+        if time.monotonic() < self._unavailable_until:
+            # Same failure the caller already handles, without waiting for it again.
+            raise InferenceError(category=InferenceCategory.CONNECTIVITY)
         try:
-            with httpx.Client(timeout=self.timeout, transport=self.transport, trust_env=False,
-                              follow_redirects=False) as client:
-                response = client.post(self.base_url + "/api/chat", json={
-                    "model": self.model, "stream": False, "format": schema,
-                    # Qwen defaults to thinking; it can exhaust the context budget
-                    # before producing any structured content. Never parse thinking.
-                    "think": False,
-                    # The default 4096-token Ollama context can truncate the
-                    # question/instructions when RAG supplies bilingual quotes
-                    # plus a schema. Reserve context for the complete request.
-                    "options": {"temperature": 0, "num_ctx": 16384},
-                    "messages": [{"role": "system", "content": system + json.dumps(schema, ensure_ascii=False)},
-                                 {"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
-                })
-                response.raise_for_status()
+            response = self._http().post(self.base_url + "/api/chat", json={
+                "model": self.model, "stream": False, "format": schema,
+                # Qwen defaults to thinking; it can exhaust the context budget
+                # before producing any structured content. Never parse thinking.
+                "think": False,
+                "keep_alive": self.keep_alive,
+                # The default 4096-token Ollama context can truncate the
+                # question/instructions when RAG supplies bilingual quotes
+                # plus a schema. Reserve context for the complete request.
+                "options": dict(GENERATION_OPTIONS),
+                "messages": [{"role": "system", "content": system + json.dumps(schema, ensure_ascii=False)},
+                             {"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
+            })
+            response.raise_for_status()
         except httpx.HTTPError as exc:
             category, status = _failure_metadata(exc)
+            self._record_failure(exc)
             raise InferenceError(category=category, http_status=status) from None
+        self._record_success()  # Ollama answered this request: it is reachable and the model is serving.
         try:
             body = response.json()
         except ValueError:
@@ -225,6 +327,17 @@ class OllamaProvider:
         if not content.strip():
             raise InferenceError(category=InferenceCategory.EMPTY_RESPONSE)
         return content
+
+
+_SCHEMA_CACHE: dict[str, Any] = {}
+
+
+def _extraction_schema() -> dict[str, Any]:
+    """The extraction grammar is constant: build it once per process (never mutated after)."""
+    schema = _SCHEMA_CACHE.get("extraction")
+    if schema is None:
+        schema = _SCHEMA_CACHE.setdefault("extraction", OllamaProvider._build_extraction_schema())
+    return schema
 
 
 def understand(provider: Provider, text: str, context: dict[str, Any], *, attempts: int = 2) -> Understanding:
@@ -258,6 +371,10 @@ def understand(provider: Provider, text: str, context: dict[str, Any], *, attemp
             # exc_info: even validation locations can contain model-generated data.
             logger.warning("NLP inference rejected category=%s attempt=%d http_status=%s",
                            category.value, attempt, status)
+            if category in _TRANSPORT_FAILURES:
+                # Retrying a timeout or unreachable server doubles the wait without a better answer;
+                # retries stay for model-output failures (JSON/schema/evidence) and HTTP errors.
+                break
     last = diagnostics[-1]
     raise InferenceError(category=last.category, http_status=last.http_status,
                          diagnostics=tuple(diagnostics)) from None

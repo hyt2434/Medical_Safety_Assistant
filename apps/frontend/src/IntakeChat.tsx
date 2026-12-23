@@ -1,16 +1,42 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { ArrowRight, History, Mic, Phone, Search, Send, ShieldCheck, Volume2 } from "lucide-react";
+import { ArrowRight, History, Mic, Phone, Search, Send, ShieldCheck, Square, Volume2 } from "lucide-react";
 import { Badge, Card, CardHeading, Notice } from "./components";
 import { TieuBachAvatar } from "./TieuBach";
 import type { DisplayBlock, IntakeDetails } from "./api";
 import { MedicationCard } from "./MedicationCard";
 
+/** Natural Vietnamese progress for one pending answer; wording changes with the elapsed time only. */
+export function waitingText(seconds: number, assistantState = "unknown") {
+  if (seconds < 4) return assistantState === "warming"
+    ? "Tiểu Bạch đang khởi động. Câu trả lời đầu tiên có thể mất khoảng nửa phút…"
+    : "Tiểu Bạch đang soạn câu trả lời…";
+  if (seconds < 12) return "Tiểu Bạch đang đọc kỹ câu hỏi và đối chiếu nguồn thông tin…";
+  if (seconds < 30) return "Vẫn đang xử lý. Lần hỏi đầu tiên sau khi khởi động thường lâu hơn một chút…";
+  return "Câu này cần nhiều thời gian hơn bình thường. Bạn có thể chờ thêm hoặc bấm “Dừng chờ”.";
+}
+
+function PendingReply({ text, since, assistantState, onCancel }: { text: string; since: number; assistantState?: string; onCancel?: () => void }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, []);
+  const seconds = Math.max(0, Math.floor((now - since) / 1000));
+  return <>
+    <div className="chat-message user pending"><small>Bạn · đang gửi</small><p style={{ whiteSpace: "pre-wrap" }}>{text}</p></div>
+    <div className="chat-message assistant pending" role="status" aria-live="polite">
+      <small>Tiểu Bạch</small>
+      <p><span className="typing-dots" aria-hidden="true"><i /><i /><i /></span>{waitingText(seconds, assistantState)}</p>
+      {onCancel && <button type="button" className="text-button" onClick={onCancel}><Square size={14} /> Dừng chờ</button>}
+    </div>
+  </>;
+}
+
 /** Original chat layout, with exchanges owned by Core rather than local demo replies. */
-export function IntakeChat({ messages, blocks = [], value, onChange, onSend, disabled, voiceOpen, voicePanel, onToggleVoice, voiceToggleDisabled }: {
+export function IntakeChat({ messages, blocks = [], value, onChange, onSend, disabled, voiceOpen, voicePanel, onToggleVoice, voiceToggleDisabled,
+  pending = null, onCancel, assistantState }: {
   messages: IntakeDetails["messages"]; blocks?: DisplayBlock[]; value: string; onChange: (value: string) => void;
   onSend: (text: string) => void; disabled: boolean;
   voiceOpen: boolean; voicePanel: ReactNode; onToggleVoice: () => void; voiceToggleDisabled: boolean;
+  pending?: { text: string; since: number } | null; onCancel?: () => void; assistantState?: string;
 }) {
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState("");
@@ -24,7 +50,7 @@ export function IntakeChat({ messages, blocks = [], value, onChange, onSend, dis
   const blocksOf = (item: IntakeDetails["messages"][number]) => (item === lastAssistant ? latestBlocks : item.display_blocks) || [];
   const isEmergency = (items?: DisplayBlock[]) => (items || []).some(block => block.type === "warning" && block.level === "emergency");
   const chips = latestBlocks.flatMap(block => block.type === "chips" ? block.options || [] : []).slice(0, 6);
-  useEffect(() => { scroll.current?.scrollTo({ top: scroll.current.scrollHeight }); }, [messages]);
+  useEffect(() => { scroll.current?.scrollTo({ top: scroll.current.scrollHeight }); }, [messages, pending]);
   useEffect(() => () => { if ("speechSynthesis" in window) speechSynthesis.cancel(); }, []);
   function read(text: string) {
     if (!("speechSynthesis" in window)) { setSpeechError("Trình duyệt chưa hỗ trợ đọc văn bản."); return; }
@@ -46,7 +72,8 @@ export function IntakeChat({ messages, blocks = [], value, onChange, onSend, dis
             <a className="button" role="alert" href="tel:115"><Phone size={18} /> Gọi 115</a>}
           {item.role === "ASSISTANT" && <button className="text-button" onClick={() => read(item.text_content || "")}><Volume2 size={15} /> Nghe nội dung</button>}
         </div>)}
-        {chips.length > 0 && <div className="chat-topics" aria-label="Gợi ý câu hỏi">{chips.map(option =>
+        {pending && <PendingReply text={pending.text} since={pending.since} assistantState={assistantState} onCancel={onCancel} />}
+        {chips.length > 0 && !pending && <div className="chat-topics" aria-label="Gợi ý câu hỏi">{chips.map(option =>
           <button key={option} type="button" disabled={disabled} onClick={() => onSend(option)}>{option}<ArrowRight size={16} /></button>)}</div>}
       </div>
       <div id="chat-voice" hidden={!voiceOpen}>{voiceOpen && voicePanel}</div>

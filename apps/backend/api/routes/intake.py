@@ -1,6 +1,5 @@
 """Authenticated owner-only API over the existing Core V4 application service."""
 import os
-from functools import lru_cache
 import tempfile
 from pathlib import Path
 from uuid import UUID
@@ -21,33 +20,18 @@ from module1_intake.nlp.interfaces.application import (
     VoiceRequest, VoiceEditRequest, VoiceSubmitRequest, VoiceDraftRequest, ManualInputRequest, ManualEditRequest, EntryEditRequest,
 )
 from module1_intake.nlp.models import Intent
-from module1_intake.nlp.understanding.providers import OllamaProvider
 from module1_intake.nlp.qa_pipeline.composition import GroundedComposer
 from module1_intake.nlp.qa_pipeline.catalog import snapshot_lookup
-from module1_intake.nlp.qa_pipeline.rag.documents import LocalDocumentRetriever
+from apps.backend.api import resources
+from apps.backend.api.resources import chat_resources, reference_dataset
 from module1_intake.ocr.application import intake as ocr_intake
 from module1_intake.ocr.application.service import OcrError
 from module1_intake.ocr.imaging.input import CONTENT_TYPES
 from module1_intake.ocr.imaging.regions import ImageRegion
-from module3_interactions.official_ddinter.dataset import OfficialDataset
 
 router = APIRouter(prefix='/api/v1/intake', tags=['Core V4 intake'])
-
-
-@lru_cache(maxsize=4)
-def _chat_resources(model, url, timeout):
-    provider = OllamaProvider(model, base_url=url, timeout=timeout)
-    return provider, LocalDocumentRetriever(provider=provider)
-
-
-def chat_resources():
-    """Reuse corpus only; services, DB connections and owner state stay per request.
-
-    Restart the backend after updating corpus files. No query/answer cache.
-    """
-    return _chat_resources(os.environ.get('NLP_OLLAMA_MODEL', 'qwen3.5:9b'),
-                           os.environ.get('NLP_OLLAMA_URL', 'http://127.0.0.1:11434'),
-                           float(os.environ.get('NLP_OLLAMA_TIMEOUT', '60')))
+# chat_resources()/reference_dataset() (apps.backend.api.resources) share only patient-free reference
+# data and the model client; repositories, services and owner state stay per request.
 
 # HTTP JSON carries UUID strings; retain the application's strict Python DTOs.
 class HttpTurn(TurnRequest):
@@ -84,7 +68,9 @@ def capabilities(session=Depends(current_session)):
     except (PermissionError, ValueError, TypeError, psycopg.Error):
         pass
     return {'persistent_intake': bool(linked and dsn and
-        os.environ.get('CORE_REFERENCE_BUILD') and 'patient.workspace' in session['contextPermissions'])}
+        os.environ.get('CORE_REFERENCE_BUILD') and 'patient.workspace' in session['contextPermissions']),
+            # Additive: coarse assistant model state so the UI can say it is still starting.
+            'assistant': resources.assistant_state()}
 
 
 def _deny_missing_core_link(session):
@@ -115,10 +101,7 @@ def current_application(session=Depends(require_permission('patient.workspace'))
             repo = CoreRepository(connection, authenticated_owner=owner)
             # Reference snapshots are optional for intake persistence. Missing/corrupt
             # DDInter must disable assessment, not prevent saving an OCR/manual draft.
-            try:
-                dataset = OfficialDataset()
-            except (OSError, ValueError, KeyError):
-                dataset = None
+            dataset = reference_dataset()  # Verified once per file state, not per request.
             provider, documents = chat_resources()
             yield ApplicationService(repo, provider,
                 dataset_build=build, dataset=dataset, composer=GroundedComposer(provider), documents=documents,

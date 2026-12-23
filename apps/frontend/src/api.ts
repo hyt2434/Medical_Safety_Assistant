@@ -4,12 +4,35 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(path, {
-    ...init,
-    credentials: "include",
-    headers: { ...(init.body && !(init.body instanceof FormData) ? { "Content-Type": "application/json" } : {}), ...init.headers },
-  });
+/** The client stopped waiting: the user cancelled, or the response took longer than timeoutMs. */
+export class RequestStopped extends Error {
+  constructor(public reason: "cancelled" | "timeout") { super(reason); this.name = "RequestStopped"; }
+}
+
+export async function api<T>(path: string, { timeoutMs, ...init }: RequestInit & { timeoutMs?: number } = {}): Promise<T> {
+  // Stopping only ends the wait in this tab: a request the server already accepted may still finish,
+  // so callers reload the saved state instead of replaying anything.
+  const controller = new AbortController();
+  let timedOut = false;
+  const onAbort = () => controller.abort();
+  if (init.signal?.aborted) controller.abort();
+  init.signal?.addEventListener("abort", onAbort);
+  const timer = timeoutMs ? setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs) : undefined;
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      ...init,
+      signal: controller.signal,
+      credentials: "include",
+      headers: { ...(init.body && !(init.body instanceof FormData) ? { "Content-Type": "application/json" } : {}), ...init.headers },
+    });
+  } catch (reason) {
+    if (controller.signal.aborted) throw new RequestStopped(timedOut ? "timeout" : "cancelled");
+    throw reason;
+  } finally {
+    clearTimeout(timer);
+    init.signal?.removeEventListener("abort", onAbort);
+  }
   const body = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
     if (response.status === 401 && path !== "/api/auth/login" && path !== "/api/auth/me")
