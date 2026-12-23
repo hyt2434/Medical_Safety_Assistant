@@ -340,7 +340,10 @@ def _extraction_schema() -> dict[str, Any]:
     return schema
 
 
-def understand(provider: Provider, text: str, context: dict[str, Any], *, attempts: int = 2) -> Understanding:
+def understand(provider: Provider, text: str, context: dict[str, Any], *, attempts: int = 2,
+               report: list | None = None) -> Understanding:
+    """Structured extraction with grounding. ``report`` (optional) receives the field-level validation
+    decisions of the accepted output (see validation.validate_medication); it never holds source text."""
     if not 1 <= attempts <= 3:
         raise ValueError("Inference attempts must be between 1 and 3")
     diagnostics = []
@@ -354,7 +357,10 @@ def understand(provider: Provider, text: str, context: dict[str, Any], *, attemp
             if not raw.strip():
                 raise InferenceError(category=InferenceCategory.EMPTY_RESPONSE)
             value = align_medication_evidence(Understanding.model_validate_json(raw), text)
-            value = validate_understanding(value, text)
+            decisions = []
+            value = validate_understanding(value, text, decisions)
+            if report is not None:
+                report.extend(decisions)
             return complete_intents(text, value)
         except (ValidationError, EvidenceError, InferenceError, httpx.HTTPError, ValueError, TypeError, KeyError) as exc:
             if isinstance(exc, ValidationError):
@@ -371,9 +377,11 @@ def understand(provider: Provider, text: str, context: dict[str, Any], *, attemp
             # exc_info: even validation locations can contain model-generated data.
             logger.warning("NLP inference rejected category=%s attempt=%d http_status=%s",
                            category.value, attempt, status)
-            if category in _TRANSPORT_FAILURES:
-                # Retrying a timeout or unreachable server doubles the wait without a better answer;
-                # retries stay for model-output failures (JSON/schema/evidence) and HTTP errors.
+            if category in _TRANSPORT_FAILURES or category is InferenceCategory.EVIDENCE:
+                # Retrying a timeout or unreachable server doubles the wait without a better answer.
+                # G0.3: an EVIDENCE rejection is deterministic: the request is identical and generation is
+                # greedy (temperature 0), so the retry returned byte-identical output in 66/66 development
+                # cases and recovered 0/41 rejections. Retries stay for JSON/schema and HTTP failures.
                 break
     last = diagnostics[-1]
     raise InferenceError(category=last.category, http_status=last.http_status,

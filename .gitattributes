@@ -1,2 +1,4 @@
 # Migration ledgers hash exact bytes; Windows checkout must not change line endings.
 /db/migrations/*.sql -text
+# G0.2 fixtures are hashed byte-for-byte in tests/fixtures/g02/manifest.json; keep LF on every checkout.
+tests/fixtures/g02/*.json text eol=lf

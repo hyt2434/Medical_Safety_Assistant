@@ -142,6 +142,13 @@ class CoreStore:
                 if key == "evidence_text" or value == []:
                     continue
                 merged[key] = value
+            # G0.3: a value the user supplies in a later turn replaces the earlier one, and so does its
+            # certainty: an earlier doubt about that field no longer applies unless the new fragment repeats it.
+            # Fields the fragment does not supply keep their earlier flags; uncertainty wording
+            # (uncertainty_raw) is never removed.
+            supplied = {key for key, value in changed.items() if value not in ([], "") and key in Medication.model_fields}
+            merged["uncertain_fields"] = list(dict.fromkeys(
+                [key for key in merged.get("uncertain_fields") or [] if key not in supplied] + list(patch.uncertain_fields)))
             merged["evidence_text"] = merged["evidence_text"] + "\n" + patch.evidence_text
             old[index] = self.repo.correct_entry(prior["id"], merged, source_extraction=attempt["id"])
             remaining.remove(patch)

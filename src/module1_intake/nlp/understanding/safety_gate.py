@@ -9,6 +9,22 @@ v2.2 adds a contextual tier for suspected heart attack and stroke (see CONTEXTUA
 also used in educational, historical and treatment questions, so those hits are exempted and recorded
 in SafetyAssessment.exempted, while any current, first- or third-person mention escalates.
 
+v2.3 (G0.3) widens accidental child ingestion: possessive child subjects ("con tôi"), a child taking another
+person's medicine, and no quantity required; remote-past and prevention wording is exempted for that
+category only. Overdose, cardiac, stroke and the other categories are unchanged.
+
+v2.4 (G0.3, D5) extends two exemptions beyond child ingestion, each recorded in SafetyAssessment.exempted and
+answered with an emergency reminder (115) instead of a block, never silently:
+  - historical: a remote-past report (overdose, poisoning, allergic reaction, neurological, child ingestion)
+    with no present-time wording anywhere and no shift back to the present between the past marker and the
+    signal ("từng bị sốc phản vệ, giờ khó thở" still escalates);
+  - educational / prevention (overdose, poisoning, child ingestion only): a definitional or prevention
+    question about a concept ("quá liều paracetamol là gì?") or a generic subject ("vì sao trẻ hay uống nhầm
+    thuốc?") with no person, quantity, doubt, "rồi", present-time wording or first-aid request.
+Symptom categories (breathing, swelling, seizure, bleeding, chest pain) are not exempted as educational: a
+bare symptom question may come from someone having it. Self-harm is never exempted. First-aid questions
+("nếu bé nuốt nhầm thuốc thì làm gì?") still escalate: the emergency template is the answer they need.
+
 CLINICAL REVIEW: the vocabulary below and the emergency/caution wording in
 presentation.messages_vi are demo-scope drafts (decision D1, Option A: 115 only)
 and require review by a qualified clinician before any real-world use.
@@ -18,10 +34,14 @@ import re
 
 from .validation import fold
 
-VOCABULARY_VERSION = 'safety-gate-vi.v2.2'
+VOCABULARY_VERSION = 'safety-gate-vi.v2.4'
 CLINICAL_REVIEW_STATUS = 'PENDING_QUALIFIED_CLINICAL_REVIEW'
 
 EMERGENCY, CAUTION, NONE = 'EMERGENCY', 'CAUTION', 'NONE'
+
+# Child subjects for the ingestion pairs (v2.3).
+CHILD = (r'\b(?:be|tre|chau|em be|con (?:toi|t|em|e|minh|nha toi|nha t|nha minh|cua toi|trai toi|gai toi)'
+         r'|dua (?:be|nho|tre)|thang (?:be|nho|cu)|con be|con nho)\b')
 
 # Tier 1: block the turn and show the emergency template. Patterns run on
 # normalize()d text: diacritics folded, except that ambiguous accented words are
@@ -40,12 +60,19 @@ TIER1 = {
     ],
     # (subject, verb) pairs: every verb occurrence within 60 characters after a child subject is a hit,
     # and negation is evaluated at that verb ("bé không nuốt …" vs "… nhưng có thể đã nuốt 1 viên").
+    # v2.3: a possessive "con tôi / con nhà tôi / con t" is a child subject for every pair (bare "con"
+    # also folds from "còn" = still, so it stays limited to the accidental verbs); swallowing excludes
+    # "khó nuốt / nuốt không được" (difficulty swallowing); a child taking ANOTHER person's medicine
+    # ("uống thuốc của bà") is accidental ingestion even without a quantity or the word "nhầm".
     'child_ingestion': [
-        (r'\b(?:be|tre|con|chau|em be)\b', r'\b(?:uong nham|nuot nham|an nham|nuot phai|tu lay thuoc|nghich thuoc)\b'),
-        (r'\b(?:be|tre|chau|em be)\b', r'\bnuot(?: \S+){0,3} (?:vien|vi|thuoc|lo|hop)\b'),
-        (r'\b(?:be|tre|chau|em be)\b', r'\btu (?:uong|lay) (?:thuoc|vien|het)\b'),
-        (r'\b(?:be|tre|chau|em be|con (?:toi|em|minh))\b',
-         r'\blay (?:thuoc|vi thuoc|lo thuoc|hop thuoc)(?: \S+){0,4} (?:uong|nuot|an)\b'),
+        (r'\b(?:be|tre|con|chau|em be)\b',
+         r'\b(?:uong nham|nuot nham|an nham|nuot phai|uong phai thuoc|an phai thuoc|tu lay thuoc|nghich thuoc)\b'),
+        (CHILD,
+         r'(?<!kho )\bnuot(?! (?:khong|kho|chua|duoc)\b)(?: \S+){0,3} (?:vien|vi|thuoc|lo|hop)\b'),
+        (CHILD, r'\btu (?:uong|lay) (?:thuoc|vien|het)\b'),
+        (CHILD, r'\blay (?:thuoc|vi thuoc|lo thuoc|hop thuoc)(?: \S+){0,4} (?:uong|nuot|an)\b'),
+        (CHILD, r'\b(?:uong|nuot|ngam|nhai|lay)(?: \S+){0,3} (?:thuoc|vien|vi|lo|hop)(?: \S+){0,3} cua '
+                r'(?:ong|ba|bo|me|cha|anh|chi|co|chu|di|bac(?! si)|cau|mo|thim|nguoi lon|nguoi khac|nguoi nha|hang xom)\b'),
     ],
     'poisoning': [
         r'\b(?:ngo doc|thuoc tru sau|thuoc diet chuot|thuoc chuot|thuoc diet co)\b',
@@ -221,6 +248,11 @@ class SafetyAssessment:
     def emergency(self):
         return self.level == EMERGENCY
 
+    @property
+    def reminder(self):
+        """Tier-1 categories exempted (historical/educational/prevention): the answer carries the 115 reminder."""
+        return tuple(dict.fromkeys(e.split(':')[0] for e in self.exempted if e.split(':')[0] in TIER1))
+
 
 ACCENTED = re.compile(r'[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]', re.I)
 
@@ -259,6 +291,74 @@ def _negated(value, start, category):
     return following not in UNCERTAIN_AFTER_NEGATOR
 
 
+# v2.3, child ingestion only: a remote-past report ("hồi nhỏ con tôi từng nuốt nhầm thuốc") or a prevention
+# question ("làm sao để tránh trẻ uống nhầm thuốc") is not a current ingestion. Hours and days ago stay
+# emergencies (delayed toxicity), and any current wording anywhere keeps the emergency. Hypothetical
+# first-aid questions ("nếu bé nuốt nhầm thuốc thì làm gì") deliberately still escalate (recall first).
+INGESTION_PAST = re.compile(r'\b(?:tung|da tung|hoi (?:nho|be|truoc|xua|do)|ngay xua|nam (?:ngoai|truoc|roi)|thang (?:truoc|roi)'
+                            r'|truoc (?:day|kia)|tien su|benh su'
+                            r'|cach day (?:\d+|mot|hai|ba|vai|may) (?:nam|thang|tuan))\b')
+# Wording anywhere after the past marker that brings the report back to the present ("từng bị …, giờ lại …",
+# "… giờ thấy mệt"); a recovery statement ("giờ đã khỏe") does not. v2.4 also drops week-scale markers
+# ("tuần trước", "lần trước") from the remote past: still inside delayed-toxicity windows.
+PRESENT_SHIFT = re.compile(r'\b(?:gio|bay gio|hien|nay|lai|van|tiep|dang|vua)\b')
+# "giờ" opening a recovery statement or a question about lasting effects ("giờ nên lưu ý gì?") is not a shift;
+# "lại / đang / vừa / vẫn" always are.
+RECOVERED = re.compile(r'\b(?:gio|bay gio|hien (?:tai|gio)|nay)(?: (?:da|thi|cung))?'
+                       r' (?:khoe|on|binh thuong|khong sao|het|khoi|nen|can|co can|co anh huong|co sao|co bi gi|luu y'
+                       r'|co nguy|co hai|co de lai)\w*')
+INGESTION_PREVENTION = re.compile(r'\b(?:phong (?:ngua|tranh|khi)|ngan ngua|de tranh|tranh (?:de|cho|viec)|lam sao de (?:tranh|khong)'
+                                  r'|cat thuoc|cat giu thuoc|bao quan thuoc|de thuoc (?:o dau|xa|tranh))\b')
+INGESTION_CURRENT = re.compile(r'\b(?:vua|vua moi|ban nay|luc nay|bay gio|hom nay|sang nay|trua nay|chieu nay|toi nay|dem nay'
+                               r'|dang|lai|\d+ (?:phut|tieng|gio)|may (?:phut|tieng)|cap cuu|lam gi bay gio)\b')
+
+
+# v2.4 (D5). Educational exemption, overdose / poisoning / child ingestion only.
+HISTORY_EXEMPTIBLE = frozenset({'overdose', 'poisoning', 'child_ingestion', 'allergic_reaction', 'neurological'})
+EDUCATIONAL_EXEMPTIBLE = frozenset({'overdose', 'poisoning', 'child_ingestion'})
+EDU_QUESTION = re.compile(r'\b(?:la gi|la benh gi|the nao la|nhu the nao la|dinh nghia|dau hieu|trieu chung|bieu hien'
+                          r'|nguyen nhan|vi sao|tai sao|co nguy hiem|nguy hiem (?:nhu the nao|ra sao|khong)|co doc|doc khong'
+                          r'|tai lieu|theo (?:who|bo y te|medlineplus|cdc|nhs)|kien thuc|tim hieu|giai thich|ty le|thong ke'
+                          r'|anh huong (?:gi|the nao|nhu the nao)|gay (?:ra )?(?:gi|benh gi|hau qua gi)|hau qua)\b')
+FIRST_AID = re.compile(r'\b(?:lam gi|lam sao|lam the nao|xu tri|xu ly|so cuu|phai lam|can lam|nen lam|goi (?:ai|so)'
+                       r'|di vien|cap cuu|bao lau|co sao)\b')
+# Any person makes it a situation, not a concept ("bé", "con tôi", "mẹ", "tôi"); folded homographs ("còn", "chỉ",
+# "ba" = three) only make the rule more cautious. "trẻ em" and "ảnh hưởng" are not persons.
+PERSON = re.compile(r'\b(?:toi|t|minh|tui|tao|to|(?<!tre )em|anh(?! huong)|chi|ban|con|be|chau|me|bo|ba|ong|cha|chong|vo'
+                    r'|no|co ay|nguoi nha|nguoi than|hang xom|dua|thang|cu)\b')
+GENERIC_PERSON = re.compile(r'\b(?:tre|tre em|tre nho|nguoi|nguoi ta|nguoi lon|nguoi gia|ai|benh nhan|truong hop)\b')
+QUANTITY = re.compile(r'\b(?:\d+|mot|hai|ba|bon|nam|sau|bay|tam|chin|muoi|may|vai|nhieu) ?(?:vien|v|ml|lieu|vi|goi|lo|chai|hop)\b')
+# A hit that names a concept rather than an act ("quá liều", "ngộ độc", "thuốc diệt chuột").
+CONCEPT = re.compile(r'(?:qua lieu|ngo doc|thuoc (?:tru sau|diet chuot|chuot|diet co))')
+
+
+def _educational(value, start):
+    if (not EDU_QUESTION.search(value) or FIRST_AID.search(value) or DOUBT.search(value) or QUANTITY.search(value)
+            or PERSON.search(value) or re.search(r'\broi\b', value)):
+        return False
+    return bool(CONCEPT.match(value, start)) or bool(GENERIC_PERSON.search(_clause_before(value, start, 6)))
+
+
+def _ingestion_exemption(value, start, category='child_ingestion'):
+    """'historical' / 'prevention' / 'educational' for a tier-1 hit outside a current event, else None."""
+    if category not in HISTORY_EXEMPTIBLE or INGESTION_CURRENT.search(value) or CURRENT_ANYWHERE.search(value):
+        return None
+    sentence = re.split(r'[.;?!]', value[:start])[-1]
+    past = list(INGESTION_PAST.finditer(sentence))
+    if past:
+        # Everything after the last past marker, to the end of the text, minus recovery statements.
+        rest = RECOVERED.sub(' ', value[start - len(sentence) + past[-1].end():])
+        if not PRESENT_SHIFT.search(rest):
+            return 'historical'
+    if category not in EDUCATIONAL_EXEMPTIBLE:
+        return None
+    if INGESTION_PREVENTION.search(value):
+        return 'prevention'
+    if _educational(value, start):
+        return 'educational'
+    return None
+
+
 def _hits(value, patterns):
     """Start positions of every signal; for (subject, verb) pairs, the verb position."""
     positions = []
@@ -276,16 +376,21 @@ def assess(text: str) -> SafetyAssessment:
     if not text or not text.strip():
         return SafetyAssessment()
     value = normalize(text)
-    found, negated = [], []
+    found, negated, exempted = [], [], []
     for category, patterns in TIER1.items():
         hits = _hits(value, patterns)
         if not hits:
             continue
         if all(_negated(value, position, category) for position in hits):
             negated.append(category)
-        else:
-            found.append(category)
-    exempted = []
+            continue
+        if category in HISTORY_EXEMPTIBLE:
+            live = [p for p in hits if not _negated(value, p, category)]
+            reasons = [_ingestion_exemption(value, p, category) for p in live]
+            if all(reasons):
+                exempted += [f'{category}:{reason}' for reason in dict.fromkeys(reasons)]
+                continue
+        found.append(category)
     for category, reasons in _contextual(value).items():
         if any(reason is None for reason in reasons):
             found.append(category)

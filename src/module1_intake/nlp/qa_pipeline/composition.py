@@ -52,6 +52,8 @@ or URLs in text_vi: the backend renders them. Answer each part of the question,
 including the definition and symptom list when asked and supplied by the sources.
 Cover the question concisely; combine
 closely related questions from the same passage in one statement if useful.
+If sources disagree on the asked point, include one statement from EACH of those
+sources and never choose one side.
 Return statements=[] if evidence does not answer the question. JSON schema:
 '''
 
@@ -87,6 +89,50 @@ def _quotes(text):
 CAVEAT = re.compile(r'(?:không|chưa|tránh|thận trọng|cảnh báo|chỉ |trừ khi|ngoại trừ|trẻ|thai|cho con bú|cao tuổi|'
                     r'bác sĩ|dược sĩ|cấp cứu|115|nguy hiểm|tác dụng phụ|lưu ý|hạn chế|có thể|nên|cần|phải|'
                     r'liều|dị ứng|tương tác|nghiên cứu|bằng chứng|rủi ro|nguy cơ)', re.I)
+
+
+# G0.3 conflict guard. A retrieved document that the answer does not cite, but that discusses the same
+# subject as an affirmative cited quote and carries restriction or negation wording, may contradict the
+# answer. Rendering only the affirmative side could read as safer than the evidence (the same reason a
+# qualified statement is never dropped silently), so such an answer fails closed and names every document
+# found. Only opposite polarity counts: two passages that both negate ("doesn't make enough insulin" /
+# "doesn't have enough insulin") agree, and a cited restriction is already the cautious side. Deterministic
+# and lexical: it never judges which source is right and never adds a claim.
+RESTRICTION = re.compile(r"\b(?:not|never|avoid|unsafe|harmful|dangerous|don't|doesn't|shouldn't|cannot|can't|"
+                         r"không nên|không được|không an toàn|tránh|cấm|chống chỉ định|nguy hiểm)\b", re.I)
+# Function words and boilerplate shared by unrelated passages; they never establish a common subject.
+_STOP = frozenset('''the and for are was were has had have with from that this these those they them their
+there than then what when which while who whom your you can may might should would could will also about after
+before because been being into over some such very each other more most many any all its our use used using
+talk health care provider providers doctor doctors people person page guide facts
+doesn don isn aren wasn weren didn won shouldn couldn wouldn hasn haven
+của các những được người này cho với khi nên trong theo hoặc cần đến từ như cũng thì một hai bạn mình'''.split())
+
+
+def _content_terms(text):
+    return {w for w in re.findall(r'[^\W\d_]{3,}', text.casefold()) if w not in _STOP}
+
+
+def conflicting_sources(kept_quotes, other_quotes):
+    """Uncited documents whose restrictive quote overlaps an affirmative cited quote (>= 3 content terms)."""
+    cited_terms = [_content_terms(quote) for quote in kept_quotes if not RESTRICTION.search(quote)]
+    found = []
+    for source, quote in other_quotes:
+        terms = _content_terms(quote)
+        if RESTRICTION.search(quote) and any(len(terms & cited) >= 3 for cited in cited_terms) and source not in found:
+            found.append(source)
+    return found
+
+
+def _document(ref):
+    """One document, whatever page or chunk: conflicts are judged between documents, not pages."""
+    return (ref.locator or '').split('#')[0]
+
+
+def _found_line(refs):
+    labels = list(dict.fromkeys(label for label in ((sources_line([ref]) or '').removeprefix('Nguồn: ') for ref in refs)
+                                if label))
+    return [M.DOC_FOUND.format(sources='; '.join(labels))] if labels else []
 
 
 def may_drop(kept, dropped):
@@ -202,6 +248,15 @@ class GroundedComposer:
                     refs.append(fact.source)
                     existing = len(refs)
                 lines.append(f'{statement.text_vi} [{existing}]')
+            cited = {_document(ref) for ref in refs}
+            conflicts = conflicting_sources([quotes[s.quote_id][1] for s in kept],
+                                            [(fact.source, quote) for fact, quote in quotes.values()
+                                             if _document(fact.source) not in cited])
+            if conflicts:
+                found = refs + [ref for ref in conflicts if _document(ref) not in cited]
+                text = '\n'.join([M.DOC_CONFLICT, *_found_line(found), *friendly_limitations(limitations)])
+                return Answer(text=text, status='UNAVAILABLE', coverage=result.coverage, evidence_refs=found,
+                              limitations=limitations, composition='CONFLICT_ABSTAIN')
             if dropped:
                 lines.append(M.DOC_PARTIAL)
             composition = 'QWEN_GROUNDED_DOCUMENT'
@@ -210,8 +265,9 @@ class GroundedComposer:
             lines = [M.DOC_UNVERIFIED]
             limitations.append('Qwen không khả dụng hoặc bản trả lời không vượt qua kiểm tra trích dẫn; chưa đưa ra kết luận.')
             composition = 'TEMPLATE_FALLBACK'
-            # Unverified excerpts are not presented as sources for an answer.
-            text = '\n'.join(lines + friendly_limitations(limitations))
+            # Unverified excerpts are not presented as sources for an answer; the documents found are still
+            # named (G0.3 provenance), labelled as not used to reach a conclusion.
+            text = '\n'.join(lines + _found_line(refs) + friendly_limitations(limitations))
             return Answer(text=text, status='UNAVAILABLE', coverage=result.coverage, evidence_refs=refs,
                           limitations=limitations, composition=composition)
         lines += friendly_limitations(limitations)

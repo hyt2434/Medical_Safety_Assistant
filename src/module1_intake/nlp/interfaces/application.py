@@ -391,19 +391,27 @@ class ApplicationService:
 
     @staticmethod
     def _with_caution(answer, safety, route):
-        if safety.level != 'CAUTION' or route == router.EMERGENCY or not safety.caution_categories:
+        if route == router.EMERGENCY:
             return answer
-        groups = ', '.join(dict.fromkeys(M.CAUTION[c] for c in safety.caution_categories if c in M.CAUTION))
-        notice = M.CAUTION_TEMPLATE.format(groups=groups)
-        return answer.model_copy(update={'text': notice + '\n' + answer.text, 'display_blocks': [
-            warning_block('caution', notice, categories=safety.caution_categories), *answer.display_blocks]})
+        notices = []
+        # Safety-gate v2.4: an exempted emergency signal (knowledge question, remote past) keeps the 115 reminder.
+        if getattr(safety, 'reminder', ()):
+            notices.append((M.EMERGENCY_REMINDER, ('emergency_reminder', *safety.reminder)))
+        if safety.level == 'CAUTION' and safety.caution_categories:
+            groups = ', '.join(dict.fromkeys(M.CAUTION[c] for c in safety.caution_categories if c in M.CAUTION))
+            notices.append((M.CAUTION_TEMPLATE.format(groups=groups), safety.caution_categories))
+        if not notices:
+            return answer
+        return answer.model_copy(update={'text': '\n'.join([*(text for text, _ in notices), answer.text]), 'display_blocks': [
+            *(warning_block('caution', text, categories=categories) for text, categories in notices), *answer.display_blocks]})
 
     def _decorate(self, response, decision, *, answer=None):
         """Attach route/display blocks; legacy routes get the caution notice in the response only."""
         if decision is None:
             return response
         response.route = decision.route
-        if answer is None and decision.safety.level == 'CAUTION' and decision.route != router.EMERGENCY:
+        if (answer is None and (decision.safety.level == 'CAUTION' or getattr(decision.safety, 'reminder', ()))
+                and decision.route != router.EMERGENCY):
             notice = self._with_caution(Answer(text='', status='WORKING', coverage='NONE'), decision.safety, decision.route)
             if notice.display_blocks:
                 response.assistant_message = notice.text + response.assistant_message

@@ -51,13 +51,14 @@ def test_repeated_inputs_are_validated_independently_and_rendered():
 def test_evidence_failure_is_safe_and_loop_continues():
     invalid = Understanding(medications=[Medication(name_raw='UNTRUSTED_MODEL_SENTINEL', evidence_text='Panadol')])
     good = Understanding(medications=[Medication(name_raw='Panadol', evidence_text='Panadol')])
-    values = iter([invalid, invalid, good])
+    values = iter([invalid, good])
     def handler(request):
         return httpx.Response(200, json={'done': True, 'message': {'content': next(values).model_dump_json()}})
     output = '\n'.join(run_lines(OllamaProvider('test', transport=httpx.MockTransport(handler)),
                                  ['Panadol', 'Panadol', '/exit']))
     assert 'Extraction/validation: FAILED' in output
-    assert 'Attempt 1: evidence' in output and 'Attempt 2: evidence' in output
+    # G0.3: an evidence rejection is not retried (greedy decoding returns the same output).
+    assert 'Attempt 1: evidence' in output and 'Attempt 2' not in output
     assert 'Source spans or medication slot roles failed' in output
     assert 'UNTRUSTED_MODEL_SENTINEL' not in output
     assert 'Validation: PASSED' in output

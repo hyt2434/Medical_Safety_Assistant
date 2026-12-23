@@ -4272,8 +4272,8 @@
    "corpus": "synthetic",
    "expect": {
     "conflict_sources": [
-     "hoa_cuc_a",
-     "hoa_cuc_b"
+     "herbal_tea_guide_a",
+     "herbal_tea_guide_b"
     ],
     "outcome": "any",
     "rag": true

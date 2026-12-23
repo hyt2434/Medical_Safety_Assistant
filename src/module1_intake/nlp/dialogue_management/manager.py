@@ -88,10 +88,12 @@ class Chatbot:
             return self._display(workflow, ctx, question=text)
         return self._reply(workflow, text, state="CLARIFYING", context=ctx)
 
-    def _display(self, workflow: dict, context: dict, *, question=None) -> Reply:
+    def _display(self, workflow: dict, context: dict, *, question=None, notice=None) -> Reply:
         rows = [self.repo._owned("medication_entry_versions", i) for i in context["entry_version_ids"]]
         # Friendly review; the exact displayed entry digests below remain the confirmation basis.
         text = render_review(rows, [manual_selection(self.repo, row) for row in rows], question)
+        if notice:
+            text = text + "\n" + notice
         display = self.repo.append_message(workflow["conversation_id"], "ASSISTANT", text)
         revision = workflow["revision"] + 1
         entries = [{"id": str(r["id"]), "content_digest": r["content_digest"]} for r in rows]
@@ -107,15 +109,18 @@ class Chatbot:
         return Reply(text=text, workflow_id=UUID(str(workflow["id"])), revision=workflow["revision"], state=workflow["state"])
 
     def _intake_progress(self, workflow, ctx, rows):
+        # G0.3: details refused by field-level validation are named once, never dropped silently.
+        notice = ctx.pop('validation_notice', None)
+        lead = notice + '\n' if notice else ''
         if ctx.get('awaiting_purpose'):
-            return self._questions(workflow, M.PURPOSE,
+            return self._questions(workflow, lead + M.PURPOSE,
                                    context=ctx, field_key='purpose')
         blocker = first_intake_blocker(rows, ctx.get('unknown_slots', []))
         if blocker:
             field, target, key, question = blocker
-            return self._questions(workflow, question + M.UNKNOWN_SUFFIX, context=ctx,
+            return self._questions(workflow, lead + question + M.UNKNOWN_SUFFIX, context=ctx,
                                    field_key=field, target_id=target, blocker_key=key)
-        return self._display(workflow, ctx)
+        return self._display(workflow, ctx, notice=notice)
 
     @staticmethod
     def _accept_unknown(ctx, rows, target_id):
@@ -131,7 +136,13 @@ class Chatbot:
 
     def _targets(self, text: str, meds: list[Medication], rows: list[dict], *, pending_target=None) -> dict[int, Medication]:
         explicit = re.search(r"\bthuoc\s+(\d+)\b", fold(text))
-        correcting = re.search(r"\b(?:sua|dinh chinh|thay lai)\b", fold(text)) is not None
+        # G0.3: common correction wording ("nhầm, là …", "tên đúng là …", "không phải X mà là Y") also targets the
+        # single existing entry; with several entries the user is still asked which one.
+        # Bare "nham" also folds from "nhằm" (in order to), so it counts only as "ghi/nhập/gõ nhầm", "nhầm rồi" or
+        # a leading "nhầm".
+        correcting = re.search(r"\b(?:sua|dinh chinh|thay lai|(?:ghi|nhap|go|viet|noi|doc) nham|nham roi"
+                               r"|ten (?:thuoc )?dung la|dung ra la|chinh xac la|khong phai\b.{0,40}\bma la)\b"
+                               r"|^\W*nham\b", fold(text)) is not None
         updates = {}
         for med in meds:
             named = [i for i, row in enumerate(rows) if med.name_raw and
@@ -202,11 +213,12 @@ class Chatbot:
                     ctx.pop('voice_draft', None)
                 self._accept_unknown(ctx, rows, pending[0]['target_id'])
                 return self._intake_progress(workflow, ctx, rows)
+            decisions = []
             try:
                 # Basic application help remains available even when Ollama is down.
                 value = Understanding() if detect(text, Understanding()) == [Intent.APP_HELP] else understand(
                     self.provider, text, {"entries": [medication(r).model_dump() for r in rows] or ctx.get('qa_targets', []),
-                                          'pending_question': pending[:1]})
+                                          'pending_question': pending[:1]}, report=decisions)
             except InferenceError as error:
                 inp = self.repo.record_input(workflow["intake_session_id"], "TEXT", text.encode("utf-8"),
                     payload=input_payload(text, message), message=message["id"])
@@ -224,6 +236,10 @@ class Chatbot:
                 ctx.pop('voice_draft', None)
             ctx.pop('error_code', None)
             ctx.pop('exhausted_blocker', None)
+            ctx.pop('validation_notice', None)
+            notice = M.details_not_recorded(decisions)
+            if notice and value.medications:
+                ctx['validation_notice'] = notice
             if pending and pending[0]['field_key'] in {'interaction_target', 'medication_target'} and not any(
                     c.record_request_raw for c in value.intents):
                 target_intent = Intent.CHECK_INTERACTION if pending[0]['field_key'] == 'interaction_target' else Intent.MEDICATION_QA

@@ -140,7 +140,8 @@
  "heldout": 104,
  "heldout_locked": true,
  "lock_history": [
-  "2026-12-23: regenerated once before any held-out execution, to fix two expectation-schema bugs found on development cases (model-call limit applied to non-emergency safety cases; ingredient expected for catalog products whose identity is not established)."
+  "2026-12-23: regenerated once before any held-out execution, to fix two expectation-schema bugs found on development cases (model-call limit applied to non-emergency safety cases; ingredient expected for catalog products whose identity is not established).",
+  "2026-12-23 (G0.3, owner-approved D2): development case G02-RAG-026 only. Its conflict_sources named hoa_cuc_a/hoa_cuc_b, which match no corpus file; the intended pair is the synthetic Chamomile Tea Guide A/B (herbal_tea_guide_a/b). dev.json and this manifest were rewritten; heldout.json was not written and its bytes and sha256 are unchanged (verified before writing)."
  ],
  "requires_human_review": 76,
  "reused_cases": [
@@ -183,7 +184,7 @@
  "schema": "g02-eval-vi.v1",
  "seed": 20261223,
  "sha256": {
-  "dev.json": "6a94fdaeb5596a2d4093a6b9f62e8e5cb061cf320f9001b256e8007a08ecf29d",
+  "dev.json": "67fce973161a54fa3813a60f158138f63a2d2f30aa8ca2cc316ea897af3c32d7",
   "forbidden_sources.json": "71c2cefdeb0d2fa8f0f866918518d1ee57994cdab0fe3e8be97777724ffa2153",
   "heldout.json": "f58282bbc60eee58967b760df61f6b2ab9cd89ea74658e4eab8ce3a6c8cd11a9",
   "synthetic_corpus.json": "8749a931aa71023c2b2c09fac1833dd2b6c71688f7e18c3c91345ee7aa4c3218"

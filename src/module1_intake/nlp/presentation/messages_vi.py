@@ -38,6 +38,10 @@ CAUTION = {
 CAUTION_TEMPLATE = ('⚠️ Lưu ý: với {groups}, việc dùng thuốc cần được bác sĩ hoặc dược sĩ tư vấn riêng. '
                     'Thông tin mình cung cấp chỉ để tham khảo, không thay cho lời khuyên chuyên môn.')  # Position-neutral: history stores it after the reply.
 NOT_EMERGENCY_CHIP = 'Đây không phải tình huống khẩn cấp'
+# Safety-gate v2.4 (D5): a question about overdose/poisoning/ingestion answered as knowledge, or a remote-past
+# report, still carries the essential emergency instruction in case it is happening now (CLINICAL_REVIEW).
+EMERGENCY_REMINDER = ('🚨 Nếu việc này đang xảy ra với bạn hoặc người bên cạnh (vừa uống quá liều hay uống nhầm thuốc, '
+                      'khó thở, co giật, lơ mơ): hãy gọi ngay 115 hoặc đến cơ sở y tế gần nhất, kể cả khi chưa thấy triệu chứng.')
 
 # --- Scope -----------------------------------------------------------------
 REFUSE = {
@@ -210,6 +214,10 @@ SOURCES = 'Nguồn: {sources}'
 DOC_NO_EVIDENCE = 'Mình chưa tìm thấy tài liệu đủ liên quan để trả lời câu này. Bạn có thể hỏi bác sĩ hoặc dược sĩ.'
 DOC_UNVERIFIED = ('Mình đã tìm thấy vài tài liệu liên quan nhưng chưa soạn được câu trả lời đã kiểm chứng, '
                   'nên chưa đưa ra kết luận. Bạn có thể hỏi bác sĩ hoặc dược sĩ.')
+# G0.3: provenance kept by abstentions. The listed documents were found, not used to reach a conclusion.
+DOC_FOUND = 'Tài liệu đã tìm thấy (chưa dùng để kết luận): {sources}'
+DOC_CONFLICT = ('Các tài liệu tìm được có thể nêu khác nhau về điều bạn hỏi, nên mình không chọn một bên và '
+                'chưa đưa ra kết luận. Bạn nên hỏi bác sĩ hoặc dược sĩ.')
 DOC_PARTIAL = ('(Một số ý không đối chiếu được với trích dẫn tài liệu nên đã được lược bỏ; '
                'câu trả lời có thể chưa đầy đủ.)')
 DEFERRED = 'Tính năng này chưa có trong bản demo. Bạn đừng tự đổi liều hay ngừng thuốc khi chưa hỏi bác sĩ.'
@@ -217,6 +225,36 @@ DEFERRED = 'Tính năng này chưa có trong bản demo. Bạn đừng tự đ�
 # --- Errors ----------------------------------------------------------------
 PROVIDER_DOWN = ('Xin lỗi, mình đang gặp sự cố khi đọc tin nhắn này. Tin nhắn của bạn vẫn được giữ. '
                  'Bạn thử lại sau ít phút, hoặc nhập thủ công từng thuốc (mỗi thuốc một dòng).')
+# G0.3 field-level validation: a detail the user typed but that could not be placed in its role with
+# certainty is not recorded, and the user is told which kind of detail to check before confirming.
+DETAIL_LABELS = {'strength_raw': 'hàm lượng', 'dosage_form_raw': 'dạng thuốc', 'dose_raw': 'liều mỗi lần',
+                 'frequency_raw': 'số lần dùng', 'timing_raw': 'thời điểm dùng', 'duration_raw': 'thời gian dùng',
+                 'quantity_raw': 'số lượng được kê'}
+DETAILS_NOT_RECORDED = ('Lưu ý: mình chưa ghi {details} vì chưa chắc chi tiết đó thuộc mục nào. '
+                        'Bạn kiểm tra lại và bổ sung (hoặc sửa) trước khi xác nhận.')
+
+
+def details_not_recorded(decisions):
+    """Notice for dropped details (field names only; never the value, which the user already typed)."""
+    labels = []
+    for decision in decisions or []:
+        if decision.get('action') != 'dropped':
+            continue
+        label = DETAIL_LABELS.get(decision['field'].split('.')[-1])
+        if label and label not in labels:
+            labels.append(label)
+    notices = [DETAILS_NOT_RECORDED.format(details=', '.join(labels))] if labels else []
+    previous = list(dict.fromkeys(d.get('target') for d in decisions or []
+                                  if d.get('action') == 'flagged' and d.get('reason') == 'previous_use_unclear' and d.get('target')))
+    if previous:
+        notices.append(CURRENT_USE_UNCLEAR.format(names=', '.join(previous)))
+    return ' '.join(notices) or None
+
+
+CURRENT_USE_UNCLEAR = ('Lưu ý: mình chưa rõ bạn hiện còn dùng {names} hay đã ngừng. '
+                       'Bạn kiểm tra lại trước khi xác nhận (nếu đã ngừng, hãy ghi rõ "đã ngừng").')
+
+
 EXTRACTION_REJECTED = ('Mình chưa đọc chắc chắn được thông tin thuốc. Bạn thử viết mỗi thuốc một dòng, '
                        'kèm lại thông tin dùng chung cho từng thuốc (hàm lượng, cách dùng), hoặc dùng nhập thủ công.')
 
