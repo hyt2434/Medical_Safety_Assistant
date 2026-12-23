@@ -134,6 +134,14 @@ class Chatbot:
                 if not row['medication_fields'].get(field) and key not in waived:
                     waived.append(key)
 
+    @staticmethod
+    def _restatable(rows, pending):
+        """G6.2B: draft values a reply may restate (validation.drop_restated_values). When a question about
+        one entry is pending, only that entry; otherwise every draft entry of this intake."""
+        target = pending[0].get('target_id') if pending else None
+        chosen = [r for r in rows if str(r['id']) == str(target)] if target else rows
+        return [medication(r).model_dump() for r in chosen] or None
+
     def _targets(self, text: str, meds: list[Medication], rows: list[dict], *, pending_target=None) -> dict[int, Medication]:
         explicit = re.search(r"\bthuoc\s+(\d+)\b", fold(text))
         # G0.3: common correction wording ("nhầm, là …", "tên đúng là …", "không phải X mà là Y") also targets the
@@ -143,6 +151,15 @@ class Chatbot:
         correcting = re.search(r"\b(?:sua|dinh chinh|thay lai|(?:ghi|nhap|go|viet|noi|doc) nham|nham roi"
                                r"|ten (?:thuoc )?dung la|dung ra la|chinh xac la|khong phai\b.{0,40}\bma la)\b"
                                r"|^\W*nham\b", fold(text)) is not None
+        # G6.2B: "tên (thuốc) là X" answering a question about one entry names THAT entry when the entry only
+        # holds a description recorded before the name was known ("thuốc huyết áp", "viên trắng"). An entry
+        # that already has a medication name is never renamed this way (its strength, dose and timing would
+        # move to another medication); the explicit correction wording above still applies to it. Wording
+        # that introduces another medication ("thêm", "nữa", "khác", "còn") never takes this path.
+        naming = (re.search(r"\bten (?:thuoc )?(?:la|dung la)\b", fold(text)) is not None
+                  and re.search(r"\b(?:them|nua|khac|con)\b", fold(text)) is None)
+        described = {str(row['id']) for row in rows
+                     if re.match(r"(?:thuoc|vien|loai)\b", fold(row['medication_fields'].get('name_raw') or '').strip())}
         updates = {}
         for med in meds:
             named = [i for i, row in enumerate(rows) if med.name_raw and
@@ -151,7 +168,8 @@ class Chatbot:
                 if len(meds) != 1 or not 1 <= int(explicit.group(1)) <= len(rows):
                     raise ValueError("Ambiguous correction target")
                 index = int(explicit.group(1)) - 1
-            elif pending_target and not correcting and not med.name_raw and len(meds) == 1:
+            elif pending_target and len(meds) == 1 and ((not correcting and not med.name_raw)
+                                                     or (naming and not named and str(pending_target) in described)):
                 matches = [i for i, row in enumerate(rows) if str(row['id']) == str(pending_target)]
                 if len(matches) != 1:
                     raise ValueError('Pending question target changed')
@@ -218,7 +236,8 @@ class Chatbot:
                 # Basic application help remains available even when Ollama is down.
                 value = Understanding() if detect(text, Understanding()) == [Intent.APP_HELP] else understand(
                     self.provider, text, {"entries": [medication(r).model_dump() for r in rows] or ctx.get('qa_targets', []),
-                                          'pending_question': pending[:1]}, report=decisions)
+                                          'pending_question': pending[:1]}, report=decisions,
+                    recorded=self._restatable(rows, pending))
             except InferenceError as error:
                 inp = self.repo.record_input(workflow["intake_session_id"], "TEXT", text.encode("utf-8"),
                     payload=input_payload(text, message), message=message["id"])

@@ -15,7 +15,7 @@ from pydantic import ValidationError
 
 from ..models import Administration, Medication, Understanding
 from .routing import complete_intents
-from .validation import EvidenceError, STRENGTH, align_medication_evidence, validate_understanding
+from .validation import EvidenceError, STRENGTH, align_medication_evidence, drop_restated_values, validate_understanding
 
 
 class Provider(Protocol):
@@ -341,9 +341,11 @@ def _extraction_schema() -> dict[str, Any]:
 
 
 def understand(provider: Provider, text: str, context: dict[str, Any], *, attempts: int = 2,
-               report: list | None = None) -> Understanding:
+               report: list | None = None, recorded: list[dict] | None = None) -> Understanding:
     """Structured extraction with grounding. ``report`` (optional) receives the field-level validation
-    decisions of the accepted output (see validation.validate_medication); it never holds source text."""
+    decisions of the accepted output (see validation.validate_medication); it never holds source text.
+    ``recorded`` (optional, never sent to the provider) holds the draft entries a reply may restate;
+    see validation.drop_restated_values."""
     if not 1 <= attempts <= 3:
         raise ValueError("Inference attempts must be between 1 and 3")
     diagnostics = []
@@ -356,8 +358,9 @@ def understand(provider: Provider, text: str, context: dict[str, Any], *, attemp
                 raise InferenceError(category=InferenceCategory.RESPONSE_SIZE)
             if not raw.strip():
                 raise InferenceError(category=InferenceCategory.EMPTY_RESPONSE)
-            value = align_medication_evidence(Understanding.model_validate_json(raw), text)
             decisions = []
+            value = drop_restated_values(Understanding.model_validate_json(raw), text, recorded, decisions)
+            value = align_medication_evidence(value, text)
             value = validate_understanding(value, text, decisions)
             if report is not None:
                 report.extend(decisions)

@@ -497,11 +497,70 @@ def align_medication_evidence(value: Understanding, source: str) -> Understandin
     return value.model_copy(update={'medications': aligned})
 
 
+def drop_restated_values(value: Understanding, source: str, recorded: list[dict] | None,
+                         decisions: list | None = None) -> Understanding:
+    """G6.2B: a reply about an existing draft entry may restate that entry's recorded values.
+
+    Answering "Hàm lượng thuốc số 1 là bao nhiêu?" with "5mg", a model can repeat the recorded name
+    ("Amlodipin") and even quote the earlier message as evidence, although the current message holds
+    neither. Such a value is not new evidence about this turn: it is removed before validation, never
+    moved or kept, so only the reply's own spans are validated and then merged into the entry by the
+    dialogue manager exactly as for a reply without the restatement. Only exact (accent- and
+    case-insensitive) equality with a field of a recorded entry counts, and only for a value absent
+    from the current message; every other unsupported value still fails validation. A single
+    medication whose evidence is not in the current message after this is anchored to the complete
+    current message (the documented single-medication evidence rule); validation then checks it.
+
+    Identity: every unsupported value of one medication must equal the same field of ONE recorded entry
+    (never a name from one entry and a strength from another), and a name the current message does state
+    must be that entry's name. Otherwise nothing is removed and validation refuses the output as before,
+    so a value can never be carried from one medication to another.
+    """
+    if not recorded or not value.medications:
+        return value
+    raw_keys = [key for key in Medication.model_fields if key.endswith('_raw')]
+    meds, log = [], []
+    for index, med in enumerate(value.medications):
+        unsupported = [key for key in raw_keys
+                       if isinstance(getattr(med, key), str) and getattr(med, key).strip()
+                       and getattr(med, key) not in source and _source_span(getattr(med, key), source) is None]
+        owners = [entry for entry in recorded if unsupported
+                  and all(fold(getattr(med, key)) == fold(entry.get(key) or '') for key in unsupported)
+                  and (not med.name_raw or 'name_raw' in unsupported
+                       or fold(med.name_raw) == fold(entry.get('name_raw') or ''))]
+        updates = {}
+        if owners:
+            for key in unsupported:
+                updates[key] = None
+                log.append({'medication': index, 'field': key, 'action': 'restated', 'reason': 'recorded_value'})
+        if updates:
+            updates['uncertain_fields'] = [f for f in med.uncertain_fields if f not in updates]
+            if len(value.medications) == 1 and med.evidence_text not in source and source.strip():
+                updates['evidence_text'] = source
+                log.append({'medication': index, 'field': 'evidence_text', 'action': 'anchored',
+                            'reason': 'single_medication_current_message'})
+            med = med.model_copy(update=updates)
+        meds.append(med)
+    if decisions is not None:
+        decisions.extend(log)
+    return value.model_copy(update={'medications': meds}) if log else value
+
+
 def validate_understanding(value: Understanding, source: str, decisions: list | None = None) -> Understanding:
     """Validate an extraction; field-level role decisions are appended to ``decisions`` when given."""
+    intents = []
     for candidate in value.intents:
         _present(candidate.evidence_text, source, "intent evidence")
         _present(candidate.record_request_raw, candidate.evidence_text, "record_request_raw")
+        marker = record_request_marker(source) if candidate.record_request_raw else None
+        if (marker and marker in candidate.evidence_text and candidate.record_request_raw != marker
+                and fold(marker).startswith(fold(candidate.record_request_raw).strip())
+                and len(fold(candidate.record_request_raw).strip()) >= 3):
+            # G6.2B: a truncated copy of the source's own request marker ("Thêm" of "Thêm thuốc …") is
+            # rebound to that marker, as paraphrased negation/uncertainty qualifiers are. A span that is
+            # not the beginning of a real request marker is still refused below.
+            candidate = candidate.model_copy(update={'record_request_raw': marker})
+        intents.append(candidate)
         if candidate.record_request_raw:
             marker = record_request_marker(source)
             if (candidate.intent != Intent.ADD_MEDICATION or marker is None or
@@ -524,4 +583,4 @@ def validate_understanding(value: Understanding, source: str, decisions: list | 
         raise EvidenceError("Overlapping medication evidence; separate the medication clauses")
     if decisions is not None:
         decisions.extend(log)  # Only for an accepted extraction: a refused one records nothing.
-    return value.model_copy(update={"medications": meds})
+    return value.model_copy(update={"medications": meds, "intents": intents})
