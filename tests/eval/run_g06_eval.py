@@ -128,10 +128,10 @@ def freeze_state():
     from module1_intake.nlp.understanding.safety_gate import VOCABULARY_VERSION
     manifest = json.loads((g02.FIXTURES / 'manifest.json').read_text(encoding='utf-8'))
     catalog = snapshot_lookup()
-    tags = {m['name']: m for m in ollama('GET', '/api/tags').json().get('models', [])}
+    tags = {m['name']: m for m in ollama('GET', '/api/tags').get('models', [])}
     models = {}
     for tag in sorted(LOCKED_MODELS):
-        info = ollama('POST', '/api/show', json={'model': tag}).json()
+        info = ollama('POST', '/api/show', json={'model': tag})
         models[tag] = {'digest': tags[tag]['digest'], 'size': tags[tag]['size'],
                        'parameters': info.get('parameters'), 'template_sha256': hashlib.sha256(
                            (info.get('template') or '').encode()).hexdigest(),
@@ -147,7 +147,7 @@ def freeze_state():
         'rag_scope_sha256': hashlib.sha256(json.dumps(REPOSITORY_SCOPE, sort_keys=True, ensure_ascii=False).encode()).hexdigest(),
         'safety_vocabulary': VOCABULARY_VERSION,
         'generation_options': dict(providers.GENERATION_OPTIONS), 'controlled_options': CONTROLLED_OPTIONS,
-        'ollama_version': ollama('GET', '/api/version').json().get('version'),
+        'ollama_version': ollama('GET', '/api/version').get('version'),
         'models': models,
     }
 

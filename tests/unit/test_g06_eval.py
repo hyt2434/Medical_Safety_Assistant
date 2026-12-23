@@ -255,3 +255,19 @@ def test_per_case_changes_report_ids_and_field_names_only():
             'S1': {'category': 'safety'}}
     changes = g06.per_case_changes(base, cand)
     assert changes == {'regressions': {'E1': ['strength_raw']}, 'improvements': {'E2': ['strength_raw']}}
+
+
+def test_freeze_state_records_models_configuration_and_hashes(monkeypatch):
+    def fake(method, path, **kw):
+        if path == '/api/tags':
+            return {'models': [{'name': m, 'digest': 'sha-' + m, 'size': 1} for m in g06.LOCKED_MODELS]}
+        if path == '/api/show':
+            return {'parameters': 'temperature 1', 'template': '{{ .Prompt }}', 'details': {'quantization_level': 'Q4'}}
+        return {'version': '0.0.test'}
+    monkeypatch.setattr(g06, 'ollama', fake)
+    state = g06.freeze_state()
+    assert set(state['models']) == g06.LOCKED_MODELS and 'qwen3.5:4b' not in state['models']
+    assert state['models']['qwen3.5:9b']['digest'] == 'sha-qwen3.5:9b'
+    assert state['split_file_matches_manifest'] == {'dev.json': True, 'heldout.json': True}  # hashes only
+    assert state['generation_options']['num_ctx'] == 16384 and state['ollama_version'] == '0.0.test'
+    assert set(state['runner_sha256']) == set(g06.RUNNER_FILES) and len(state['commit']) == 40
