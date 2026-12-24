@@ -9,3 +9,5 @@ tests/fixtures/g02/*.json text eol=lf
 /data/datasets/*.csv -text
 /compose.yaml text eol=lf
 /.env.example text eol=lf
+# RAG documents are SHA-256 pinned by the retrieval allowlist (scope.py): never convert line endings.
+/data/rag/raw/* -text

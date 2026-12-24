@@ -7,6 +7,8 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
+import subprocess
 import sys
 
 import pytest
@@ -285,14 +287,88 @@ def test_startup_order_and_read_only_reference_data(compose):
     assert services['db-init']['depends_on'] == {'postgres': {'condition': 'service_healthy'}}
     assert services['backend']['depends_on']['db-init'] == {'condition': 'service_completed_successfully'}
     backend = services['backend']['volumes']
-    for mount in ('./data/datasets:/app/data/datasets:ro', './data/rag:/app/data/rag:ro', 'ddinter:/srv/ddinter:ro'):
+    for mount in ('./data/datasets:/app/data/datasets:ro', './data/rag/raw:/app/data/rag/raw:ro',
+                  './data/rag/sources.csv:/app/data/rag/sources.csv:ro', 'ddinter:/srv/ddinter:ro'):
         assert mount in backend
+    assert 'rag_index:/app/data/rag/index' in backend
     assert services['backend']['environment']['MSA_DDINTER_INDEX'] == '/srv/ddinter/current/official.sqlite'
     assert './data/datasets:/app/data/datasets:ro' in services['db-init']['volumes']
     assert any(v.endswith(':/srv/ddinter-source:ro') for v in services['db-init']['volumes'])
     assert 'ports' not in services['backend']  # D8: only the G7.4 web entry point is published.
     for name in ('db-init', 'backend'):
         assert services[name]['read_only'] is True and services[name]['cap_drop'] == ['ALL']
+
+
+# Short-syntax volume: SOURCE:TARGET[:MODE]; SOURCE may be ${VAR:-default}, which itself contains ':'.
+_MOUNT = re.compile(r'^(?P<source>\$\{[^}]*\}|[^:]+):(?P<target>/[^:]*)(?::(?P<mode>[a-z,]+))?$')
+# The only bind source a teammate supplies outside Git (deploy/README.md section 3).
+EXTERNAL_BIND_DEFAULTS = {'./data/DDInter'}
+
+
+def _mounts(service):
+    parsed = []
+    for mount in service.get('volumes', []):
+        match = _MOUNT.match(mount)
+        assert match, f'unparsed volume {mount!r}'
+        source = match['source']
+        default = re.fullmatch(r'\$\{[A-Z0-9_]+:-([^}]*)\}', source)
+        parsed.append({'source': source, 'host': default[1] if default else source,
+                       'target': match['target'], 'mode': match['mode'] or 'rw'})
+    return parsed
+
+
+def _is_bind(mount):
+    return mount['host'].startswith(('.', '/'))
+
+
+def test_volume_parser_handles_variable_sources():
+    db_init = _mounts({'volumes': ['${MSA_DDINTER_SOURCE_DIR:-./data/DDInter}:/srv/ddinter-source:ro']})[0]
+    assert db_init == {'source': '${MSA_DDINTER_SOURCE_DIR:-./data/DDInter}', 'host': './data/DDInter',
+                       'target': '/srv/ddinter-source', 'mode': 'ro'}
+    assert _mounts({'volumes': ['rag_index:/app/data/rag/index']})[0]['mode'] == 'rw'
+
+
+def test_no_mount_is_nested_under_a_read_only_bind_mount(compose):
+    # G7.5 fresh clone: a volume under a read-only bind mount needs a mountpoint that Docker cannot
+    # create when the host folder lacks it (untracked data/rag/index), so the backend never started.
+    for name, service in compose['services'].items():
+        mounts = _mounts(service)
+        for parent in (m['target'] for m in mounts if _is_bind(m) and 'ro' in m['mode'].split(',')):
+            nested = [m['target'] for m in mounts if m['target'].startswith(parent.rstrip('/') + '/')]
+            assert not nested, (name, parent, nested)
+
+
+def _tracked_files():
+    """Tracked paths of this checkout; skips only where no Git checkout can exist (image or archive run)."""
+    if shutil.which('git') is None or not (ROOT / '.git').exists():
+        pytest.skip('no git checkout here (image or source-archive run); the native checkout run covers this')
+    # safe.directory: a checkout mounted into a container belongs to another uid. Any other git error fails.
+    out = subprocess.run(['git', '-c', 'safe.directory=*', '-C', str(ROOT), 'ls-files', '-z'],
+                         capture_output=True, check=True).stdout
+    return set(out.decode('utf-8').split('\0')) - {''}
+
+
+def test_bind_mounted_host_paths_are_tracked(compose):
+    # Teammates have only tracked files plus the documented DDInter folder.
+    binds = [(name, m) for name, service in compose['services'].items() for m in _mounts(service) if _is_bind(m)]
+    relative = [(name, m['host']) for name, m in binds]
+    assert all(host.startswith('./') for _, host in relative), 'bind sources must be relative to the checkout'
+    external = {host for _, host in relative if host in EXTERNAL_BIND_DEFAULTS}
+    assert external <= EXTERNAL_BIND_DEFAULTS
+    for name, m in binds:  # External folders must stay overridable and must not be required by default.
+        if m['host'] in EXTERNAL_BIND_DEFAULTS:
+            assert m['source'].startswith('${') and m['mode'] == 'ro', (name, m)
+    for name, host in relative:  # Checks that need no Git: tracked inputs exist in this tree.
+        if host not in EXTERNAL_BIND_DEFAULTS:
+            assert (ROOT / host[2:]).exists(), (name, host)
+    tracked = _tracked_files()
+    for name, host in relative:
+        if host in EXTERNAL_BIND_DEFAULTS:
+            path = host[2:]
+            assert not any(t == path or t.startswith(path + '/') for t in tracked), f'{host} must stay untracked'
+            continue
+        path = host[2:]
+        assert path in tracked or any(t.startswith(path + '/') for t in tracked), (name, host)
 
 
 def test_every_required_compose_variable_is_documented(compose):

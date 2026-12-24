@@ -129,7 +129,10 @@ services:
       WHISPER_MODEL_SIZE: ${WHISPER_MODEL_SIZE:-small}
     volumes:
       - ./data/datasets:/app/data/datasets:ro
-      - ./data/rag:/app/data/rag:ro
+      # Only tracked RAG inputs are bind-mounted. The index volume must not sit under a read-only
+      # bind mount: Docker cannot create its mountpoint there on a fresh clone (no data/rag/index).
+      - ./data/rag/raw:/app/data/rag/raw:ro
+      - ./data/rag/sources.csv:/app/data/rag/sources.csv:ro
       - rag_index:/app/data/rag/index
       - ddinter:/srv/ddinter:ro
       - artifacts:/app/artifacts
