@@ -6,6 +6,7 @@
 
 ARG PYTHON_IMAGE=python:3.14-slim-trixie@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0
 ARG NODE_IMAGE=node:24-trixie-slim@sha256:fc3d17e5f2086c620cceb5410af6a7b1e44e6e3079865fbd991101784c896fe6
+ARG POSTGRES_IMAGE=postgres:18@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
 
 FROM ${NODE_IMAGE} AS node
 
@@ -71,5 +72,34 @@ RUN PIP_ROOT_USER_ACTION=ignore /usr/local/bin/python -m pip --python /opt/venv/
       -r /tmp/requirements-test.lock \
  && rm /tmp/requirements-test.lock
 USER msa:msa
+
+# PostgreSQL 18 pg_dump/pg_restore for db-init's pre-migration backups (Debian trixie ships only
+# client 17, which refuses an 18 server). Taken from the same pinned server image, with the shared
+# libraries they need in a private folder so the Python image's own libraries are never replaced.
+FROM ${POSTGRES_IMAGE} AS pg-client
+RUN mkdir -p /opt/pgclient/bin /opt/pgclient/lib \
+ && cp /usr/lib/postgresql/18/bin/pg_dump /usr/lib/postgresql/18/bin/pg_restore /opt/pgclient/bin/ \
+ && ldd /opt/pgclient/bin/pg_dump /opt/pgclient/bin/pg_restore | awk '$3 ~ /^\// {print $3}' | sort -u \
+    | grep -vE '/(libc|libm|libresolv|libpthread|libdl)\.so' | xargs -r cp -L -t /opt/pgclient/lib/ \
+ && for tool in pg_dump pg_restore; do \
+      printf '#!/bin/sh\nLD_LIBRARY_PATH=/opt/pgclient/lib exec /opt/pgclient/bin/%s "$@"\n' "$tool" > /opt/pgclient/$tool; \
+      chmod 0755 /opt/pgclient/$tool; done
+
+# One-shot database initializer (compose service db-init). Same code as the backend plus the
+# initializer and the PostgreSQL client; no server, datasets or credentials are included.
+FROM app AS db-init
+USER root
+COPY --from=pg-client /opt/pgclient /opt/pgclient
+COPY deploy/db_init.py /app/deploy/db_init.py
+RUN ln -s /opt/pgclient/pg_dump /usr/local/bin/pg_dump \
+ && ln -s /opt/pgclient/pg_restore /usr/local/bin/pg_restore \
+ && pg_dump --version | grep -q ' 18\.' \
+ && python -m compileall -q /app/deploy \
+ && mkdir -p /srv/ddinter /var/backups/msa \
+ && chown msa:msa /srv/ddinter /var/backups/msa
+ENV PGGSSENCMODE=disable
+USER msa:msa
+HEALTHCHECK NONE
+CMD ["python", "/app/deploy/db_init.py"]
 
 FROM app AS runtime
