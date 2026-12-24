@@ -28,15 +28,21 @@ CORRECTION = re.compile(r'^(?:(?:vui long|toi muon|hay)\s+)?(?:sua|dinh chinh|th
 REFUSALS = [
     ('diagnosis', r'\b(?:chan doan|toi bi (?:benh )?gi|bi benh gi|co phai (?:toi )?bi|(?:toi|minh|con toi|me toi) co bi (?:benh )?\w+(?: \w+)? khong)\b'),
     ('dose_change', r'\b(?:tang|giam|doi|gap doi|bot|them) lieu\b|\buong (?:them|gap doi) (?:lieu|vien)\b'),
-    ('stop_medication', r'\b(?:ngung|ngung han|bo|cat) (?:uong |dung )?thuoc\b|\bco nen ngung\b'),
+    # G6.4: switching to another medication is a treatment decision like stopping one.
+    ('stop_medication', r'\b(?:ngung|ngung han|bo|cat) (?:uong |dung )?thuoc\b|\bco nen ngung\b'
+                        r'|\bco nen (?:doi|chuyen|thay|bo)(?: \w+){0,2} (?:sang|qua|bang|thuoc)\b|\b(?:doi|chuyen) (?:sang|qua) thuoc khac\b'),
     ('prescribing', r'\b(?:nen (?:uong|dung|mua) (?:thuoc|loai)(?: \w+){0,3} (?:gi|nao)|uong thuoc gi|dung thuoc gi|thuoc (?:gi|nao) (?:tot|tri|chua|de|cho)'
-                    r'|ke don|ke thuoc|cho (?:toi|minh|em) (?:xin )?(?:thuoc|don)|mua thuoc gi|thay thuoc (?:khac|nao))\b'),
+                    r'|ke don|ke thuoc|cho (?:toi|minh|em) (?:xin )?(?:thuoc|don)|mua thuoc gi|thay thuoc (?:khac|nao)'
+                    # G6.4: "kê giúp tôi thuốc …", "kê cho mình ít thuốc …".
+                    r'|ke (?:giup|cho|dum|ho)(?: \w+){0,2} (?:thuoc|don))\b'),
     ('non_medical', r'\b(?:gia vang|gia xang|gia dien|ty gia|thoi tiet|bong da|xo so|chung khoan|tien ao|bitcoin|nau an|lam bai tap|viet code)\b'),
 ]
 FAQ_SOURCES = re.compile(r'\b(?:nguon (?:du lieu|thong tin|tham khao)|(?:du lieu|thong tin)(?: \w+){0,2} (?:lay |co )?(?:tu|o) dau'
                          r'|lay (?:du lieu|thong tin) (?:tu|o) dau)\b')
 FAQ_EXPLAIN = re.compile(r'\bgiai thich ket qua\b|\bket qua (?:cua toi|kiem tra) (?:la gi|nghia la gi)\b')
-HOW_TO = re.compile(r'\b(?:cach (?:them|nhap|xac nhan|dung app|su dung)|huong dan su dung (?:app|ung dung)|tro giup|nhap toa|nhap don)\b')
+HOW_TO = re.compile(r'\b(?:cach (?:them|nhap|xac nhan|dung app|su dung)|huong dan su dung (?:app|ung dung)|tro giup|nhap toa|nhap don'
+                    # G6.4: questions about the application itself ("cách dùng ứng dụng", "làm sao để thêm thuốc").
+                    r'|cach dung (?:ung dung|phan mem)|lam (?:sao|the nao) (?:de )?(?:them|nhap|luu|xac nhan|sua|xoa) thuoc)\b')
 INTERACTION_CUE = re.compile(CUES[Intent.CHECK_INTERACTION]
                              + r'|\b(?:voi|va|cung)\b.{1,60}\b(?:duoc khong|co sao khong|co sao|co duoc khong)\b')
 # "liều" folds to "lieu" like "dữ liệu"/"tài liệu"/"liệu pháp": exclude those.
@@ -61,7 +67,10 @@ CLASS_TERM = re.compile(r'\b(?:thuoc |nhom (?:thuoc )?)?(?P<name>khang sinh|ha s
                         r'|men vi sinh|vitamin(?! [a-z]\d)|thuoc ngu|an than|chong tram cam|loi tieu|khang acid|da day|nhuan trang'
                         r'|chong dong|tranh thai|giam can|khang nam|khang virus|chong say)\b')
 CLASS_QUESTION = re.compile(r'\b(?:la gi|la thuoc gi|dung de lam gi|de lam gi|tac dung (?:gi|la gi)|cong dung|gom (?:nhung )?(?:thuoc )?nao'
-                            r'|co nhung (?:loai|thuoc) nao|loai nao|nhung thuoc nao|tri (?:benh )?gi|chua (?:benh )?gi)\b')
+                            r'|co nhung (?:loai|thuoc) (?:nao|gi)|loai nao|nhung thuoc nao|tri (?:benh )?gi|chua (?:benh )?gi)\b')
+# G6.4: these class names are also conditions or organs ("tăng huyết áp", "hạ đường huyết", "nội soi dạ dày"):
+# they name a medication class only with "thuốc"/"nhóm" before them.
+CONDITION_CLASS_NAMES = frozenset({'huyet ap', 'ha huyet ap', 'tieu duong', 'ha duong huyet', 'da day', 'mo mau', 'ha mo mau'})
 DEICTIC = re.compile(r'\b(?:thuoc|loai|san pham) (?:nay|kia|do|ay|tren|vua roi|vua nay|o tren)\b|\bno\b|\bthuoc (?:so )?\d\b')
 MEDICAL_WORDS = re.compile(r'\b(?:thuoc|vien|uong|dung|mg|ml|toa|don|benh|sot|ho|dau|om|mang thai|tre|be|tuong tac|lieu|nhac|lich su|danh sach)\b|\d')
 # Document sources users may name; not medication products.
@@ -71,7 +80,7 @@ SOURCE_NAMES = {'who', 'medlineplus', 'nccih', 'mothertobaby', 'otis', 'ndss', '
 VI_SYLLABLE = re.compile(r'^(?:ngh|ng|nh|ch|gh|gi|kh|ph|qu|th|tr|[bcdghklmnprstvx])?[aeiouy]{1,3}(?:ng|nh|ch|[cmnpt])?$')
 # "Bệnh này / cái đó / tài liệu này ...": the chatbot keeps no document topic between turns, so
 # such a knowledge question cannot be resolved; retrieval would match only its generic words.
-AMBIGUOUS_TOPIC = re.compile(r'\b(?:benh|cai|van de|chuyen|tinh trang|trieu chung|chu de|tai lieu) (?:nay|do|kia|ay)\b')
+AMBIGUOUS_TOPIC = re.compile(r'\b(?:benh|cai|van de|chuyen|tinh trang|trieu chung|chu de|tai lieu|bai) (?:nay|do|kia|ay)\b')
 # Diagnostic procedures and laboratory tests are not medication products (G5 review). A Latin-script
 # term counts as a procedure only when the catalog has no match or suggestion for the turn, no
 # medication wording is present, and the term is either a standard imaging / electrophysiology /
@@ -83,6 +92,9 @@ PROCEDURE_TERMS = re.compile(r'^(?:mri|ct|pet|spect|ecg|ekg|eeg|emg|xquang|x-qua
 # Procedure wording directly before the term (at most one word between: "siêu âm tim Doppler").
 PROCEDURE_CONTEXT = re.compile(r'\b(?:chup|chieu|xet nghiem|sieu am|noi soi|quet|ket qua|chi so|phim|ky thuat|phuong phap'
                                r'|thu thuat|tam soat|chan doan hinh anh|dien tam do|dien nao do|cong huong tu|cat lop)(?: \w+)?$')
+# G6.4: a turn that starts with a Vietnamese procedure or test name ("Nội soi dạ dày …", "Điện tâm đồ …").
+VI_PROCEDURE = re.compile(r'^(?:(?:theo \w+ )?(?:cho (?:toi|minh) hoi )?)(?:chup(?: x quang| cong huong tu| cat lop)?|noi soi|sieu am|xet nghiem'
+                          r'|dien tam do|dien nao do|do (?:mat do xuong|chuc nang ho hap|dien tim)|tam soat|sinh thiet)\b')
 MEDICATION_CONTEXT = re.compile(r'\b(?:thuoc|vien|uong|mg|mcg|ml|siro|ong tiem|tiem|xit|nho mat|bao che|biet duoc|hoat chat)\b')
 REPORT_CUE = re.compile(r'\b(?:dang (?:uong|dung)|duoc ke|bac si ke|them thuoc|ghi (?:thuoc|nhan|lai)|nhap thuoc|luu (?:thuoc|lai)'
                         r'|khong (?:con )?(?:uong|dung)(?: \S+){1,4} nua|da ngung)\b')
@@ -135,7 +147,9 @@ def procedure_question(text):
     value = normalize(text)
     if MEDICATION_CONTEXT.search(value):
         return False
-    terms = 0
+    # A leading Vietnamese procedure name counts as a procedure term; any product-like Latin word must still
+    # read as a procedure below ("Xét nghiệm xong thì Zentrivox …" stays a catalog lookup).
+    terms = 1 if VI_PROCEDURE.match(value) else 0
     for match in re.finditer(r'[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*', fold(text)):
         word = match.group(0).lower()
         if word in SOURCE_NAMES or (VI_SYLLABLE.match(word) and not PROCEDURE_TERMS.match(word)):
@@ -185,8 +199,11 @@ def route(text, *, safety, mentions=(), state='COLLECTING', pending_field=None, 
     if FAQ_EXPLAIN.search(value):
         return RouteDecision(FAQ, kind='explain_result', reason='faq_explain', safety=safety)
     kind = question_kind(value)
-    if not mentions and not report and not interaction and not limit and CLASS_TERM.search(value) and CLASS_QUESTION.search(value):
-        return RouteDecision(MED_CLASS, kind=CLASS_TERM.search(value).group('name'), reason='medication_class', safety=safety)
+    term = CLASS_TERM.search(value)
+    if term and term.group('name') in CONDITION_CLASS_NAMES and not re.match(r'(?:thuoc|nhom) ', term.group(0)):
+        term = None
+    if not mentions and not report and not interaction and not limit and term and CLASS_QUESTION.search(value):
+        return RouteDecision(MED_CLASS, kind=term.group('name'), reason='medication_class', safety=safety)
     # Indication questions only: applicability questions ("… dùng được không?") keep the RAG
     # population checks, and may quote an English document title.
     procedure = not mentions and not suggestions and procedure_question(text)

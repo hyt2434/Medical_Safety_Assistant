@@ -59,6 +59,20 @@ def predicted_fields(medication):
                                                                                or medication.get('uncertain_fields'))}
 
 
+def system_spans(medication):
+    """G6.4: every raw value the system actually holds for one medication, as (field, value) pairs:
+    top-level *_raw strings, each administration's timing/dose and timing slots. Used to check grounding
+    per stored span (the frequency_or_timing projection joins separate timing spans and is not one)."""
+    spans = [(key, value) for key, value in medication.items()
+             if key.endswith('_raw') and isinstance(value, str) and value.strip()]
+    for n, admin in enumerate(medication.get('administrations') or []):
+        for key in ('timing_raw', 'dose_raw'):
+            if admin.get(key):
+                spans.append((f'administrations[{n}].{key}', admin[key]))
+        spans += [(f'administrations[{n}].timing_slots_raw', slot) for slot in admin.get('timing_slots_raw') or [] if slot]
+    return spans
+
+
 def align(predicted, expected):
     """Greedy one-to-one pairing of predicted and expected medications by name; unmatched get None."""
     pairs, used = [], set()

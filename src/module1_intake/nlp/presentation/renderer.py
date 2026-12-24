@@ -118,6 +118,8 @@ def entry_line(number, fields, *, missing=(), selection=None):
     notes = []
     if _value(fields.get('negation_raw')):
         notes.append(f'{M.REVIEW_NEGATED} ("{_value(fields["negation_raw"])}")')
+    if 'negation_raw' in (fields.get('uncertain_fields') or []) and not _value(fields.get('negation_raw')):
+        notes.append(M.REVIEW_STATUS_UNCLEAR)
     if _value(fields.get('uncertainty_raw')):
         notes.append(f'chưa chắc chắn ("{_value(fields["uncertainty_raw"])}")')
     if missing:

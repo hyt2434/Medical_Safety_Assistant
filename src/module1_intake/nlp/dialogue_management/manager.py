@@ -9,8 +9,8 @@ from ..models import DialogueAct, Intent, Medication, Reply, Understanding
 from ..integration.persistence import CoreStore, Repository, medication, input_payload, message_metadata, manual_selection
 from ..understanding.providers import InferenceError, Provider, understand
 from ..qa_pipeline.structured import APP_HELP, DEFERRED, SAFETY, Reference, reference_answer
-from ..understanding.routing import clarification_required, detect, requested_workflows
-from ..understanding.validation import fold
+from ..understanding.routing import clarification_required, complete_intents, detect, requested_workflows
+from ..understanding.validation import fold, slot_reply
 from .policy import CONTRACTS, dialogue_act, first_intake_blocker
 from ..qa_pipeline.pipeline import HybridQA, question_kind
 from ..presentation import messages_vi as M
@@ -22,6 +22,29 @@ from ..qa_pipeline.structured import CoreReferenceRetriever, RetrievalQuery
 TERMINAL = {"COMPLETED", "CANCELLED", "FAILED"}
 CONFIRM = {"xac nhan", "toi xac nhan"}
 UNKNOWN_FIELDS = {"khong ro", "khong biet", "khong nho"}
+
+
+class IdentityConflict(ValueError):
+    """G6.4: a named medication matches a draft entry but states a different strength or form."""
+    def __init__(self, question: str):
+        super().__init__(question)
+        self.question = question
+
+
+def name_key(value: str | None) -> str:
+    """Spelling key for one medication name: case, accents, spaces, hyphens/dots and the English final "e"
+    ("Amlodipine" / "Amlodipin") are ignored. Used only to find the SAME draft entry, never to identify a product."""
+    key = re.sub(r'[\W_]+', '', fold(value or ''))
+    return key[:-1] if len(key) > 4 and key.endswith('e') else key
+
+
+def _same_value(key: str, new: str, old: str) -> bool:
+    """The same strength (case/spacing aside: "5 mg" = "5mg", never "5mg" = "25mg"), or the same form, one
+    possibly refining the other by whole words ("viên" / "viên nén")."""
+    new, old = ' '.join(fold(new).split()), ' '.join(fold(old).split())
+    if key == 'strength_raw':
+        return new.replace(' ', '') == old.replace(' ', '')
+    return bool(re.search(rf'(?<!\w){re.escape(new)}(?!\w)', old) or re.search(rf'(?<!\w){re.escape(old)}(?!\w)', new))
 
 
 class Chatbot:
@@ -135,6 +158,13 @@ class Chatbot:
                     waived.append(key)
 
     @staticmethod
+    def _notice(ctx, decisions):
+        """G6.4: the review notice also names usage-status changes made while merging into a draft entry."""
+        notice = M.details_not_recorded(decisions)
+        if notice:
+            ctx['validation_notice'] = notice
+
+    @staticmethod
     def _restatable(rows, pending):
         """G6.2B: draft values a reply may restate (validation.drop_restated_values). When a question about
         one entry is pending, only that entry; otherwise every draft entry of this intake."""
@@ -164,6 +194,10 @@ class Chatbot:
         for med in meds:
             named = [i for i, row in enumerate(rows) if med.name_raw and
                      fold(med.name_raw) == fold(row["medication_fields"].get("name_raw") or "")]
+            if not named and med.name_raw:
+                # G6.4: a spelling variant of a draft name is that entry, not a duplicate entry.
+                named = [i for i, row in enumerate(rows) if name_key(row["medication_fields"].get("name_raw"))
+                         and name_key(med.name_raw) == name_key(row["medication_fields"].get("name_raw"))]
             if explicit:
                 if len(meds) != 1 or not 1 <= int(explicit.group(1)) <= len(rows):
                     raise ValueError("Ambiguous correction target")
@@ -178,6 +212,15 @@ class Chatbot:
                 continue  # Explicitly adding another strength/form is not a correction.
             elif len(named) == 1:
                 index = named[0]
+                if not correcting:
+                    # G6.4: the same name with another strength or form may be another product or a correction;
+                    # neither is assumed (values of one medication are never moved onto another): ask.
+                    recorded = rows[index]["medication_fields"]
+                    for key in ('strength_raw', 'dosage_form_raw'):
+                        new, old = getattr(med, key), recorded.get(key)
+                        if new and old and not _same_value(key, new, old):
+                            raise IdentityConflict(M.SAME_OR_ANOTHER.format(
+                                name=med.name_raw, number=index + 1, field=M.FIELD_LABELS.get(key, key), old=old, new=new))
             elif len(named) > 1 and not re.search(r"\bthem thuoc\b", fold(text)):
                 raise ValueError("Repeated name requires an explicit medication number")
             elif rows and (not med.name_raw or correcting):
@@ -232,9 +275,13 @@ class Chatbot:
                 self._accept_unknown(ctx, rows, pending[0]['target_id'])
                 return self._intake_progress(workflow, ctx, rows)
             decisions = []
+            # G6.4: a reply that is exactly the strength/form asked about needs no inference call (validation.slot_reply).
+            fast = (slot_reply(text, pending[0]['field_key']) if rows and pending and pending[0].get('target_id')
+                    and pending[0]['field_key'] in {'strength_raw', 'dosage_form_raw'} else None)
             try:
                 # Basic application help remains available even when Ollama is down.
-                value = Understanding() if detect(text, Understanding()) == [Intent.APP_HELP] else understand(
+                value = complete_intents(text, fast) if fast is not None else \
+                    Understanding() if detect(text, Understanding()) == [Intent.APP_HELP] else understand(
                     self.provider, text, {"entries": [medication(r).model_dump() for r in rows] or ctx.get('qa_targets', []),
                                           'pending_question': pending[:1]}, report=decisions,
                     recorded=self._restatable(rows, pending))
@@ -297,9 +344,12 @@ class Chatbot:
                 if Intent.ADD_MEDICATION in intents and value.medications:
                     try:
                         updates = self._targets(text, value.medications, rows)
-                    except ValueError:
-                        return self._questions(workflow, M.WHICH_ENTRY_TO_EDIT, context=ctx, field_key='target_entry')
-                    saved = self.store.save(workflow, text, message, value.medications, updates, self.provider.name)
+                    except ValueError as error:
+                        return self._questions(workflow, getattr(error, 'question', M.WHICH_ENTRY_TO_EDIT),
+                                               context=ctx, field_key='target_entry')
+                    saved = self.store.save(workflow, text, message, value.medications, updates, self.provider.name,
+                                            decisions=decisions)
+                    self._notice(ctx, decisions)
                     ctx['entry_version_ids'] = [str(row['id']) for row in saved]
                     ctx['resume_intake_after_qa'] = True
                 ctx['qa_targets'] = targets
@@ -354,9 +404,12 @@ class Chatbot:
                 pending_target = (pending[0].get('target_id') if pending and pending[0]['field_key'] in
                                   {'name_raw','strength_raw','dosage_form_raw'} else None)
                 updates = self._targets(text, value.medications, rows, pending_target=pending_target)
-            except ValueError:
-                return self._questions(workflow, M.WHICH_ENTRY_TO_EDIT, context=ctx, field_key='target_entry')
-            saved = self.store.save(workflow, text, message, value.medications, updates, self.provider.name)
+            except ValueError as error:
+                return self._questions(workflow, getattr(error, 'question', M.WHICH_ENTRY_TO_EDIT),
+                                       context=ctx, field_key='target_entry')
+            saved = self.store.save(workflow, text, message, value.medications, updates, self.provider.name,
+                                    decisions=decisions)
+            self._notice(ctx, decisions)
             ctx["entry_version_ids"] = [str(r["id"]) for r in saved]
             ctx["pending_confirmation"] = None
             return self._intake_progress(workflow, ctx, saved)

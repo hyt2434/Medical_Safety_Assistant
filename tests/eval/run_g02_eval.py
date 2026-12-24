@@ -118,6 +118,7 @@ def run_extraction(case, ctx):
     result['latency_s'] = round(time.perf_counter() - started, 3)
     result['calls'] = list(transport.calls)
     result['predicted'] = [metrics.predicted_fields(m) for m in predicted]
+    result['system_spans'] = [metrics.system_spans(m) for m in predicted]  # G6.4: per stored span grounding
     result['raw_model'] = None if raw is None else [metrics.predicted_fields(m) for m in raw]
     result['expected'] = case['expect']['medications']
     return result

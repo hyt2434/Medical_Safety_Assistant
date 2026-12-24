@@ -1,5 +1,7 @@
 """Coordinate the existing Core repository; no new storage or DB schema."""
 from contextvars import ContextVar
+import re
+import unicodedata
 from copy import deepcopy
 from contextlib import contextmanager
 from typing import Any, Protocol
@@ -8,6 +10,7 @@ from uuid import UUID
 from shared.db.intake_adapter import medication_fields, persist_module1, entry_medication, assert_latest_entry
 
 from ..models import Medication
+from ..understanding.validation import DAYPART, fold, states_current_use
 
 
 class Repository(Protocol):
@@ -90,6 +93,19 @@ def manual_selection(repo, row):
     return None
 
 
+def additional_timing(recorded: list, patch: Medication) -> bool:
+    """An explicit addition ("thêm", "nữa"; never unaccented "nua", which is also "nửa") of times of day that
+    the entry does not have yet. Anything else supplied for administrations replaces them, as before."""
+    text = unicodedata.normalize("NFC", patch.evidence_text or "").lower()
+    if not recorded or not patch.administrations or not re.search(r"(?<!\w)(?:thêm|them|nữa)(?!\w)", text):
+        return False
+    def parts(admins):
+        return [set(DAYPART.findall(fold((a.get("timing_raw") if isinstance(a, dict) else a.timing_raw) or "")))
+                for a in admins]
+    old, new = parts(recorded), parts(patch.administrations)
+    return all(new) and all(old) and not set().union(*old) & set().union(*new)
+
+
 class CoreStore:
     def __init__(self, repo: Repository):
         self.repo = repo
@@ -118,7 +134,7 @@ class CoreStore:
         assert_latest_entry(self.repo, row)
 
     def save(self, workflow: dict, text: str, message: dict, meds: list[Medication],
-             updates: dict[int, Medication], provider: str) -> list[dict]:
+             updates: dict[int, Medication], provider: str, decisions: list | None = None) -> list[dict]:
         old = self.entries(workflow)
         payload = input_payload(text, message)
         if not updates:
@@ -142,6 +158,9 @@ class CoreStore:
                 if key == "evidence_text" or value == []:
                     continue
                 merged[key] = value
+            if additional_timing(prior["medication_fields"].get("administrations") or [], patch):
+                # G6.4: "tối uống thêm 1 viên" adds a time of day to the recorded ones instead of replacing them.
+                merged["administrations"] = list(prior["medication_fields"]["administrations"]) + changed["administrations"]
             # G0.3: a value the user supplies in a later turn replaces the earlier one, and so does its
             # certainty: an earlier doubt about that field no longer applies unless the new fragment repeats it.
             # Fields the fragment does not supply keep their earlier flags; uncertainty wording
@@ -150,6 +169,20 @@ class CoreStore:
             merged["uncertain_fields"] = list(dict.fromkeys(
                 [key for key in merged.get("uncertain_fields") or [] if key not in supplied] + list(patch.uncertain_fields)))
             merged["evidence_text"] = merged["evidence_text"] + "\n" + patch.evidence_text
+            # G6.4: a usage status changes only by an explicit statement, and visibly. A fragment that states
+            # current use ("vẫn uống") ends an earlier negation or doubt; an explicit negation replaces the earlier
+            # status (above). A fragment saying neither keeps the recorded status, and an unclear one is flagged.
+            name = merged.get("name_raw")
+            was_stopped = bool(prior["medication_fields"].get("negation_raw"))
+            if states_current_use(patch) and (was_stopped or "negation_raw" in merged["uncertain_fields"]):
+                merged["negation_raw"] = None
+                merged["uncertain_fields"] = [key for key in merged["uncertain_fields"] if key != "negation_raw"]
+                if was_stopped and decisions is not None:
+                    decisions.append({"medication": index, "field": "negation_raw", "action": "status_changed",
+                                      "reason": "resumed", "target": name})
+            elif patch.negation_raw and not was_stopped and decisions is not None:
+                decisions.append({"medication": index, "field": "negation_raw", "action": "status_changed",
+                                  "reason": "stopped", "target": name})
             old[index] = self.repo.correct_entry(prior["id"], merged, source_extraction=attempt["id"])
             remaining.remove(patch)
         old.extend(self.repo.create_item(attempt["id"], n, fields(m)) for n, m in enumerate(remaining, 1))

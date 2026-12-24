@@ -186,11 +186,15 @@ def test_wrong_role_slots_are_refused_field_by_field(patch, refused, moved):
 
 
 def test_explicit_negation_uncertainty_cannot_be_dropped():
+    # G6.4: an uncertain negation is not dropped silently, and it is not recorded as stopped either (that
+    # would hide a medication possibly still taken from interaction checks): the status is flagged and asked.
     text = 'Có lẽ không dùng Panadol 500mg'
-    value = validate_medication(Medication(name_raw='Panadol', strength_raw='500mg', evidence_text=text), text)
-    assert value.negation_raw == 'không dùng'
+    decisions = []
+    value = validate_medication(Medication(name_raw='Panadol', strength_raw='500mg', evidence_text=text), text, decisions)
+    assert value.negation_raw is None and 'negation_raw' in value.uncertain_fields
     assert value.uncertainty_raw == 'Có lẽ'
     assert 'name_raw' in value.uncertain_fields
+    assert {'field': 'negation_raw', 'action': 'flagged', 'reason': 'uncertain_status'}.items() <= decisions[-1].items()
 
 
 def test_cross_drug_field_must_belong_to_own_evidence():

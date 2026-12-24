@@ -15,6 +15,13 @@ from tests.unit.test_nlp import FakeCore
 FIXTURE = json.loads((Path(__file__).resolve().parents[1] / 'fixtures/g062b/regression_cases.json').read_text(encoding='utf-8'))
 
 
+@pytest.fixture(autouse=True)
+def _inference_path(monkeypatch):
+    """These cases test validation of MODEL output for replies; G6.4 answers a bare strength/form reply without
+    inference (manager.slot_reply, tested in test_g064_status_identity), so it is disabled here."""
+    monkeypatch.setattr('module1_intake.nlp.dialogue_management.manager.slot_reply', lambda *args: None)
+
+
 def _med(spec):
     spec = dict(spec)
     admins = [Administration(**a) for a in spec.pop('administrations', [])]

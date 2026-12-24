@@ -825,11 +825,22 @@ def _quality(run_id, model, mode):
 
 
 def unsupported_facts(rows, data):
-    """System-output field values that do not occur (normalized) in the case's own text: ungrounded facts."""
+    """System-output values that do not occur (normalized) in the case's own text: ungrounded facts.
+
+    G6.4: records with ``system_spans`` are checked per stored span (each administration timing/dose,
+    negation/uncertainty wording); the flattened ``frequency_or_timing`` projection joins separate
+    timing spans ("sáng" + "tối") and reported grounded output as unsupported (G6.3 EXT-076). Older
+    records without ``system_spans`` keep the original projection check unchanged."""
     texts = {c['id']: metrics.norm(' '.join(c.get('turns') or [c.get('text', '')])) for c in data['cases']}
     bad = []
     for case_id, r in rows.items():
         if r['category'] != 'extraction':
+            continue
+        if 'system_spans' in r:
+            for spans in r['system_spans']:
+                for field, value in spans:
+                    if metrics.norm(value) not in texts[case_id]:
+                        bad.append({'id': case_id, 'field': field})
             continue
         for med in r.get('predicted', []):
             for field, value in med.items():

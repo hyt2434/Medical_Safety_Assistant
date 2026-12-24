@@ -216,3 +216,34 @@ conditionally authorised for the held-out evaluation. Previous results and thres
   only missing cases are resumed with the same command and freeze. Recorded transport errors stay
   failures (`no_crash_or_transport_error`). Any recovery is documented in the report.
 
+## 13. Final model decision and held-out status (G6.4)
+
+* **Decision**: `qwen3.5:9b` (A) stays the default extraction and RAG model. `gemma4:e4b-it-q4_K_M` (B)
+  and `qwen3.5:4b` (C) are not selected. No model, quantization, context size or generation option changes.
+* **Basis** (frozen G6.3 results, section 12; dev screening, sections 5 to 8):
+  * B failed hard G6.3 criteria on the locked held-out split: incorrect acceptances 3 vs 1 for A
+    (EXT-076 shared, EXT-087, EXT-088), a case-level negation degradation (EXT-088; negated-flag precision
+    0.50 vs 1.0), a multi-turn exact regression (EXT-118: 3/4 vs 4/4), the fixed-verifier support rate
+    15/20 = 0.75, and cold start. F1 non-inferiority was INCONCLUSIVE (relaxed F1 B − A +2.37 pp,
+    CI [−3.57; +8.78]); no equivalence is claimed from it.
+  * Trade-off accepted: B was markedly faster (paired warm median −76.6 %, CI [73.4; 80.0]; p95 −73.7 %)
+    and used 1870 MiB less VRAM. The latency benefit does not override a failed safety or negation criterion
+    (section 8).
+  * C failed G6.2 dev screening (system relaxed F1 0.894 deploy; negation/uncertainty recall; 8 evidence
+    rejections) and was not carried into G6.3.
+* **Held-out status: CONSUMED.** The G0.2 held-out split (`tests/fixtures/g02/heldout.json`, sha256
+  `f58282bbc60eee58967b760df61f6b2ab9cd89ea74658e4eab8ce3a6c8cd11a9`) was evaluated once under the
+  G6.3 freeze (`g63/freeze.json`, sha256 `e2eeb4be4040d5ca3b0310b74d417e344d296d2ec325cb606b6fe2eca1d2536e`,
+  commit `763ae9b`, frozen 2026-12-23T20:50:50Z; model digests A `56671c2ab938…`, B `dc35e8d9c606…`;
+  Ollama 0.40.22). Its results, hashes and metrics are historical and stay unchanged: the dataset files,
+  the manifest and the G6.3 records under `%TEMP%/tieubach_chatbot_optimization/g06/g63/` are not rewritten,
+  and the locked commands are not re-run, for model selection or for any other decision.
+* **After the held-out evaluation**: only EXT-076 was inspected (owner-authorised diagnosis). Its
+  "unsupported fact" was an evaluation artefact: the system stored the two grounded timing spans "sáng"
+  and "tối" in separate administrations, and the flattened `frequency_or_timing` projection joined them into
+  a string that is not a source span. Records written from G6.4 on carry `system_spans` and are checked per
+  stored span (`unsupported_facts`); frozen G6.3 records have no `system_spans` and keep the original check,
+  so their historical metric is unchanged. Every other held-out case stays uninspected; G6.4 fixes come from
+  development and independent synthetic cases (`tests/fixtures/g064/`) only and are never reported as
+  held-out improvements.
+* **Future model or pipeline decisions** need a fresh, never-inspected held-out split (not created in G6.4).

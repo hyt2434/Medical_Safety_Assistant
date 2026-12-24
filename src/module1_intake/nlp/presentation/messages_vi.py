@@ -89,6 +89,8 @@ CLARIFY_TASK = ('Bạn muốn ghi lại thuốc, tra cứu thông tin thuốc ha
                 'Nếu nhiều thuốc có thông tin dùng chung, hãy ghi riêng từng thuốc một dòng kèm thông tin đó.')
 PROVIDE_MEDICATION = 'Bạn hãy cho mình biết tên thuốc và thông tin trên nhãn hoặc đơn (hàm lượng, dạng thuốc, cách dùng).'
 WHICH_ENTRY_TO_EDIT = 'Bạn muốn sửa thuốc số mấy? Hãy gõ ví dụ: "sửa thuốc 1 thành 250mg".'
+SAME_OR_ANOTHER = ('Thuốc số {number} ({name}) đang ghi {field} là {old}, còn tin nhắn mới ghi {new}. '
+                   'Nếu là sửa, gõ "sửa thuốc {number} thành {new}". Nếu là một thuốc khác, gõ "thêm thuốc {name} {new}".')
 INTERACTION_TARGET_MORE = 'Bạn muốn kiểm tra tương tác với thuốc nào khác?'
 INTERACTION_TARGET_ANY = 'Bạn muốn kiểm tra tương tác giữa những thuốc nào?'
 MEDICATION_TARGET = 'Bạn muốn hỏi thông tin về thuốc nào?'
@@ -244,11 +246,22 @@ def details_not_recorded(decisions):
         if label and label not in labels:
             labels.append(label)
     notices = [DETAILS_NOT_RECORDED.format(details=', '.join(labels))] if labels else []
-    previous = list(dict.fromkeys(d.get('target') for d in decisions or []
-                                  if d.get('action') == 'flagged' and d.get('reason') == 'previous_use_unclear' and d.get('target')))
+    # G6.4: every unclear usage status is named (validation.usage_status_issue); an unnamed draft is "thuốc này".
+    previous = list(dict.fromkeys(d.get('target') or 'thuốc này' for d in decisions or []
+                                  if d.get('action') == 'flagged' and d.get('field') == 'negation_raw'))
     if previous:
         notices.append(CURRENT_USE_UNCLEAR.format(names=', '.join(previous)))
+    for reason, template in (('stopped', STATUS_STOPPED), ('resumed', STATUS_RESUMED)):
+        names = list(dict.fromkeys(d.get('target') or 'thuốc này' for d in decisions or []
+                                   if d.get('action') == 'status_changed' and d.get('reason') == reason))
+        if names:
+            notices.append(template.format(names=', '.join(names)))
     return ' '.join(notices) or None
+
+
+STATUS_STOPPED = 'Lưu ý: theo tin nhắn mới, mình đã ghi {names} là không còn dùng. Bạn kiểm tra lại trước khi xác nhận.'
+STATUS_RESUMED = 'Lưu ý: theo tin nhắn mới, mình đã ghi {names} là vẫn đang dùng. Bạn kiểm tra lại trước khi xác nhận.'
+REVIEW_STATUS_UNCLEAR = 'chưa rõ còn dùng hay đã ngừng (ghi rõ "vẫn đang dùng" hoặc "đã ngừng")'
 
 
 CURRENT_USE_UNCLEAR = ('Lưu ý: mình chưa rõ bạn hiện còn dùng {names} hay đã ngừng. '

@@ -118,6 +118,8 @@ FREQUENCY_PROJECTION = re.compile(rf'\b(?:(?:moi|hang)\s+(?:ngay|tuan)(?:\s+{_CO
 # The clause of a later medication starts its own predicate ("..., giờ chỉ dùng B", "..., đang uống B").
 OWN_PREDICATE = re.compile(r'^\W*(?:(?:gio|hien|hien tai|bay gio|nhung|con|ma|va|toi|minh)\s+)*(?:(?:chi|van|dang|thi|co)\s+)*'
                            r'(?:dung|uong|su dung|duoc ke)\b')
+# G6.4: a contrastive topic ("…, còn B thì …", "…, riêng B …", "…, nhưng B …") also opens the clause's own scope.
+CONTRAST_TOPIC = re.compile(r'^\W*(?:con|rieng|nhung)\s+(?:(?:thuoc|vien)\s+)?\w+')
 DOSE_UNIT_WORDS = frozenset({'vien', 'v', 'ml', 'goi', 'ong', 'giot'})
 _NUMBER_BEFORE = re.compile(r'(?:\d|\bmot|\bhai|\bba|\bnua)\s*$')
 
@@ -160,7 +162,10 @@ def _prefix(evidence: str, value: str) -> str:
 PREVIOUS_USE = re.compile(r'\b(?:truoc (?:day|kia)|hoi (?:truoc|xua)|da tung|tung (?:dung|uong|su dung)|dot truoc|lan truoc)\b')
 SWITCHED_AFTER = re.compile(r'^[\s,;.]*(?:(?:nhung|roi|gio|bay gio|nay|sau do|hien (?:tai|gio))\s+)*(?:da\s+)?'
                             r'(?:chuyen|doi|thay)\s+(?:sang|qua|bang)\b')
-CURRENT_USE = re.compile(r'\b(?:van|dang|hien (?:tai|gio|dang)|con (?:dung|uong)|tiep tuc)\b')
+# G6.4: "dạng" (dosage form: "dạng viên nén") folds to "dang" like "đang" (currently); before a form word it is
+# not current-use wording (accented "dạng" is also mapped away in status_fold).
+CURRENT_USE = re.compile(r'\b(?:van|dang(?! (?:vien|nen|nang|siro|bot|goi|kem|gel|ong|xit|tiem|bao che|thuoc nuoc|nao|gi)\b)'
+                         r'|hien (?:tai|gio|dang)|con (?:dung|uong)|tiep tuc)\b')
 
 
 def _previous_use_unclear(med, source):
@@ -171,6 +176,125 @@ def _previous_use_unclear(med, source):
         return True
     at = folded.find(evidence)
     return at >= 0 and bool(SWITCHED_AFTER.match(folded[at + len(evidence):at + len(evidence) + 40]))
+
+
+# G6.4 usage status. Accented "dừng" (stop) folds to "dung" exactly like "dùng" (use), and "đúng" (correct) does
+# too, so status checks read a status fold: accented "dừng" reads as "ngưng", "đúng" as "chuẩn" and "dạng" (form,
+# not "đang") as "kiểu" before folding.
+# Unaccented "dung" stays the use verb, as before; a status is never inferred from a guess about missing accents.
+_ACCENTED_STOP = re.compile(r'(?<!\w)dừng(?!\w)')
+_ACCENTED_RIGHT = re.compile(r'(?<!\w)đúng(?!\w)')
+_ACCENTED_FORM = re.compile(r'(?<!\w)dạng(?!\w)')
+STOP_MARKER = re.compile(r'(?<!\w)(?:đã\s+)?dừng(?:\s+(?:uống|dùng|sử\s+dụng))?(?!\w)')
+# "không ngưng", "chưa ngừng", "đừng ngưng": a negated stop verb is continued use, never a negation.
+_NEGATED_STOP = re.compile(r'\b(?:khong|chua|chang|dung)\s+(?:(?:he|bao gio|tung|co)\s+)?(?:da\s+)?$')
+# A negation scoped to one time, occasion or regularity ("không uống buổi trưa", "chưa uống hôm nay",
+# "không uống đều") says nothing about whether the medication is still taken.
+_SCOPED_NEGATION = re.compile(
+    r'^\s*(?:(?:vao|luc|khi|buoi|ban|trong|cu|lieu)\s+)*(?:sang|trua|chieu|toi|dem|khuya|hom (?:nay|qua)|sang nay'
+    r'|bua|lieu|luc|khi|truoc (?:khi|bua|an|ngu)|sau (?:khi|bua|an)|deu|du|dung gio|thuong xuyen|moi ngay|hang ngay'
+    r'|ngay (?:nay|hom qua|mai|chu nhat|le))\b')
+# The same scope stated just before the negation ("hôm nay tôi chưa uống", "tối qua quên, không uống").
+_SCOPE_BEFORE = re.compile(r'\b(?:hom (?:nay|qua)|(?:sang|trua|chieu|toi|dem) (?:nay|qua)|bua (?:nay|truoc)|lieu (?:nay|truoc))\b')
+AFFIRMED_USE = re.compile(r'\b(?:uong|dung|su dung|xai)\b')
+STATUS_QUESTION = re.compile(r'\bkhong (?:biet|nho|chac|ro)\s+(?:(?:la|minh|toi|co)\s+)*(?:con|da|dang|van)\s+(?:uong|dung)'
+                             r'|\b(?:uong|dung)\b.{0,30}\b(?:hay|hoac)\s+(?:la\s+)?(?:da\s+)?(?:ngung|thoi|khong|chua)\b'
+                             r'|\b(?:con|dang|van)\s+(?:uong|dung)\b.{0,30}\b(?:hay )?(?:khong|chua)\s*(?:[?.!,;]|$)')
+
+
+def status_fold(text: str) -> str:
+    lowered = unicodedata.normalize('NFC', text).lower()
+    return fold(_ACCENTED_FORM.sub('kiểu', _ACCENTED_RIGHT.sub('chuẩn', _ACCENTED_STOP.sub('ngưng', lowered))))
+
+
+def _negations(folded: str) -> list[tuple[int, int, bool]]:
+    """(start, end, stop-verb negated) for every usage negation in a status fold."""
+    return [(m.start(), m.end(), bool(re.match(r'(?:da )?(?:ngung|thoi)', m.group()))
+             and _NEGATED_STOP.search(folded[:m.start()]) is not None) for m in NEGATION.finditer(folded)]
+
+
+def qualifier_marker(text: str, key: str) -> str | None:
+    return negation_marker(text) if key == 'negation_raw' else raw_marker(text, UNCERTAINTY)
+
+
+def has_negation(text: str) -> bool:
+    return any(not negated for _, _, negated in _negations(status_fold(text)))
+
+
+def negation_marker(text: str) -> str | None:
+    """The source span of a usage negation: the folded pattern, or accented "dừng" (never unaccented "dung")."""
+    marker = raw_marker(text, NEGATION)
+    if marker and has_negation(marker):
+        return marker
+    nfc = unicodedata.normalize('NFC', text)
+    match = STOP_MARKER.search(nfc.lower()) if len(nfc.lower()) == len(nfc) else None
+    span = nfc[match.start():match.end()] if match else None
+    return span if span and span in text and not _NEGATED_STOP.search(fold(nfc[:match.start()])) else None
+
+
+def _clause_tail(med, source: str, others) -> str:
+    """The rest of this medication's own clause after its evidence: up to a clause break or the evidence of
+    another medication of the same extraction."""
+    start = source.find(med.evidence_text)
+    if start < 0:
+        return ''
+    end = start + len(med.evidence_text)
+    stop = min([m.start() for m in re.finditer(r'[;\n.!?]', source) if m.start() >= end] + [len(source)])
+    for other in others:
+        at = source.find(other.evidence_text)
+        if other.evidence_text and at >= end:
+            stop = min(stop, at)
+    return source[end:stop]
+
+
+def usage_status_issue(med, source: str, others=()) -> str | None:
+    """G6.4: why this medication's CURRENT USE cannot be read from the message, or None.
+
+    The evidence states a status only if exactly one reading is supported. Previous use, a negation scoped to
+    a time or occasion, a negated stop verb, a negation next to uncertainty or a status question, a negation
+    together with an affirmed use or a correction, and a negation left outside the evidence in the
+    medication's own clause leave it unclear. Such a medication is never recorded as stopped (hiding a
+    medication still taken from interaction checks is the harmful error): negation_raw stays empty, is flagged
+    in uncertain_fields, and the user is asked to state the status before confirming.
+    """
+    if _previous_use_unclear(med, source):
+        return 'previous_use_unclear'
+    folded = status_fold(med.evidence_text)
+    if STATUS_QUESTION.search(folded):
+        return 'uncertain_status'
+    spans = _negations(folded)
+    if not spans:
+        tail = _clause_tail(med, source, others)
+        return 'negation_outside_evidence' if med.name_raw and tail and has_negation(tail) else None
+    if any(negated for _, _, negated in spans):
+        return 'negated_stop'
+    name = re.escape(fold(med.name_raw)) if med.name_raw else None
+    blanked = list(folded)
+    for start, end, _ in spans:
+        tail = folded[end:]
+        if name:
+            tail = re.sub(rf'^\s*(?:thuoc\s+)?{name}(?:\s+[\d.,]+\s*\w+)?', '', tail)
+        if _SCOPED_NEGATION.match(tail) or _SCOPE_BEFORE.search(folded[max(0, start - 30):start]):
+            return 'scoped_negation'
+        if any(m.end() >= start - 15 for m in UNCERTAINTY.finditer(folded[:start])) or \
+                UNCERTAINTY.match(folded[end:].lstrip(' ,')):
+            return 'uncertain_status'
+        blanked[start:end] = ' ' * (end - start)
+    rest = ''.join(blanked)
+    starts = {start for start, _, _ in spans}
+    for match in (*AFFIRMED_USE.finditer(rest), *CURRENT_USE.finditer(rest)):
+        # "vẫn chưa uống", "đang không dùng": a current-use word right before the negation intensifies it.
+        if not any(rest[match.end():s].strip() == '' for s in starts if s >= match.end()):
+            return 'contradictory_status'
+    return None
+
+
+def states_current_use(med) -> bool:
+    """An explicit, unqualified statement that the medication is still taken ("vẫn uống", "đang dùng")."""
+    folded = status_fold(med.evidence_text or '')
+    return (not med.negation_raw and 'negation_raw' not in med.uncertain_fields and not med.uncertainty_raw
+            and not _negations(folded) and not STATUS_QUESTION.search(folded)
+            and not PREVIOUS_USE.search(folded) and CURRENT_USE.search(folded) is not None)
 
 
 def validate_medication(med: Medication, source: str, decisions: list | None = None, index: int = 0,
@@ -207,16 +331,16 @@ def validate_medication(med: Medication, source: str, decisions: list | None = N
             med = med.model_copy(update={'name_raw': label})
     start = source.find(med.evidence_text)
     preceding = re.split(r"[;\n]", source[:start])[-1]
-    if OWN_PREDICATE.match(fold(med.evidence_text)):
+    if OWN_PREDICATE.match(fold(med.evidence_text)) or CONTRAST_TOPIC.match(fold(med.evidence_text)):
         # A qualifier inside an EARLIER medication's own evidence, which carries that qualifier itself,
         # belongs to that medication when this clause starts its own predicate ("Tôi chưa bao giờ dùng A,
         # giờ chỉ dùng B"). "Không dùng A, B 500mg" (no own predicate) still refuses B.
         for other in others:
             end = source.find(other.evidence_text) + len(other.evidence_text)
             if other.evidence_text in source and start - len(preceding) <= end <= start and \
-                    (NEGATION.search(fold(other.evidence_text)) or UNCERTAINTY.search(fold(other.evidence_text))):
+                    (has_negation(other.evidence_text) or UNCERTAINTY.search(fold(other.evidence_text))):
                 preceding = source[end:start]
-    if (NEGATION.search(fold(preceding)) or UNCERTAINTY.search(fold(preceding))):
+    if (has_negation(preceding) or UNCERTAINTY.search(fold(preceding))):
         raise EvidenceError("Evidence omitted preceding negation/uncertainty; include the full clause")
     evidence = med.evidence_text
     med = med.model_copy(deep=True)
@@ -233,7 +357,7 @@ def validate_medication(med: Medication, source: str, decisions: list | None = N
         span = _source_span(value, evidence) if value.strip() else None
         reason = 'source_spelling'
         if span is None and key in qualifiers:
-            span, reason = raw_marker(evidence, qualifiers[key]), 'source_qualifier'
+            span, reason = qualifier_marker(evidence, key), 'source_qualifier'
         if span is None:
             raise EvidenceError(f"Unsupported source span: {key}")
         setattr(med, key, span)
@@ -398,24 +522,28 @@ def validate_medication(med: Medication, source: str, decisions: list | None = N
         note('frequency_raw', 'projected', 'single_source_frequency')
     for admin in result.administrations:
         admin.timing_slots_raw = timing_slots(admin.timing_raw)
-    for key, pattern in qualifiers.items():
-        marker = raw_marker(evidence, pattern)
+    for key in qualifiers:
+        marker = qualifier_marker(evidence, key)
         if marker and getattr(result, key) is None:
             setattr(result, key, marker)
-        if getattr(result, key) and not pattern.search(fold(getattr(result, key))):
+        if getattr(result, key) and not qualifier_marker(getattr(result, key), key):
             if not marker:
                 raise EvidenceError(f"Unsupported {key}")
             setattr(result, key, marker)  # The qualifier is kept, as the source states it.
             note(key, 'rebound', 'source_qualifier')
-    if _previous_use_unclear(result, source) and 'negation_raw' not in result.uncertain_fields:
-        result.uncertain_fields = [*result.uncertain_fields, 'negation_raw']
-        note('negation_raw', 'flagged', 'previous_use_unclear', target=result.name_raw)
+    status_issue = usage_status_issue(result, source, others)
+    if status_issue:
+        # G6.4: never record an unclear status as stopped; flag it and ask (see usage_status_issue).
+        result.negation_raw = None
+        if 'negation_raw' not in result.uncertain_fields:
+            result.uncertain_fields = [*result.uncertain_fields, 'negation_raw']
+        note('negation_raw', 'flagged', status_issue, target=result.name_raw)
     if not result.uncertainty_raw:
         # G0.3: uncertainty qualifies a stated value. With no uncertainty wording in the source, a field the
         # model marks uncertain while leaving it empty carries nothing to doubt (it is MISSING and still asked);
         # a stated value marked uncertain is kept, so the model can still add caution, never remove it.
         empty = [key for key in result.uncertain_fields if getattr(result, key) in (None, [], '')
-                 and not (key == 'negation_raw' and _previous_use_unclear(result, source))]
+                 and not (key == 'negation_raw' and status_issue)]
         if empty:
             result.uncertain_fields = [key for key in result.uncertain_fields if key not in empty]
             note('uncertain_fields', 'cleared', 'uncertain_without_value')
@@ -544,6 +672,39 @@ def drop_restated_values(value: Understanding, source: str, recorded: list[dict]
     if decisions is not None:
         decisions.extend(log)
     return value.model_copy(update={'medications': meds}) if log else value
+
+
+# G6.4: dosage-form words a bare reply may consist of (the label's own wording; never normalized or mapped).
+_FORM_WORDS = _vietnamese_forms((
+    'viên nén', 'viên nang', 'viên nang cứng', 'viên nang mềm', 'viên sủi', 'viên nhai', 'viên ngậm',
+    'viên bao phim', 'viên nén bao phim', 'viên bao đường', 'viên đặt', 'siro', 'si rô', 'hỗn dịch',
+    'dung dịch', 'thuốc nước', 'thuốc bột', 'gói bột', 'thuốc cốm', 'cốm', 'kem', 'thuốc mỡ', 'gel',
+    'thuốc nhỏ mắt', 'thuốc tiêm', 'ống tiêm', 'bút tiêm', 'miếng dán', 'thuốc xịt', 'bình xịt'))
+_FORM_REPLY = re.compile(rf'^(?:(?:{_vietnamese_forms(("dạng", "dạng thuốc", "là"))})\s+)?({_FORM_WORDS})$', re.I)
+
+
+def slot_reply(text: str, field: str) -> Understanding | None:
+    """G6.4: a reply that is exactly the value asked for ("5mg" to the strength question, "dạng viên nén" to the
+    form question) is that one span; no inference call is needed. Anything else (a second value, a name, a
+    qualifier, a question, other words) returns None and goes to inference as before. The span is validated by
+    validate_understanding exactly like an inferred one."""
+    reply = text.strip().rstrip('.!')
+    if not reply or len(reply) > 40 or has_negation(reply) or UNCERTAINTY.search(fold(reply)):
+        return None
+    span = None
+    if field == 'strength_raw':
+        matches = list(STRENGTH.finditer(reply))
+        if len(matches) == 1 and matches[0].group() == reply and re.match(r'\d', reply):
+            span = reply
+    elif field == 'dosage_form_raw':
+        match = _FORM_REPLY.match(reply)
+        span = match.group(1) if match else None
+    if span is None:
+        return None
+    try:
+        return validate_understanding(Understanding(medications=[Medication(**{field: span}, evidence_text=reply)]), text)
+    except EvidenceError:
+        return None
 
 
 def validate_understanding(value: Understanding, source: str, decisions: list | None = None) -> Understanding:
