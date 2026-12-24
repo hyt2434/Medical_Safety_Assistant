@@ -49,7 +49,18 @@ INTERACTION_CUE = re.compile(CUES[Intent.CHECK_INTERACTION]
 LIMIT_CUE = re.compile(r'\b(?:(?<!du )(?<!tai )lieu(?! phap)(?: dung| luong)?|uong may|uong bao nhieu|dung bao nhieu|may vien|bao nhieu vien|tac dung phu'
                        r'|tac dung khong mong muon|chong chi dinh|than trong|uong (?:luc|khi) nao|uong truoc|uong sau|uong (?:the nao|sao|ra sao)'
                        r'|cach (?:dung|uong)|dung (?:the nao|sao|ra sao)|(?:uong|dung)(?: \w+){0,4} (?:duoc khong|co duoc khong|co sao khong)'
-                       r'|co nen (?:uong|dung|cho)|qua han|het han)\b')
+                       r'|co nen (?:uong|dung|cho)|qua han|het han'
+                       # G7.5: amount, maximum and interval questions ("uống tối đa bao nhiêu một ngày",
+                       # "dùng tối đa mấy viên", "bao nhiêu mg mỗi ngày", "cách nhau bao lâu"). Units are
+                       # required with a per-day amount so "bao nhiêu mg?" stays a strength (identity) question.
+                       r'|(?:uong|dung)(?: \w+){1,3} (?:bao nhieu|may vien|may lan|may lieu)'
+                       r'|toi da(?: \w+){0,3} (?:bao nhieu|may)'
+                       # "tối đa 4 viên một ngày đúng không?": confirming an amount is a dose question too.
+                       r'|toi da(?: \w+){0,2} \d+(?:[.,]\d+)? ?(?:vien|lan|lieu|mg|mcg|g|gam|gram|ml|goi|ong|giot)\b(?: \w+){0,4}'
+                       r' (?:dung khong|phai khong|duoc khong|co duoc khong|co dung khong)'
+                       r'|(?:bao nhieu|may) (?:vien|lan|lieu|mg|mcg|g|gam|gram|ml|goi|ong|giot)(?: \w+){0,2} (?:mot|moi|1|trong|hang) ngay'
+                       r'|cach (?:nhau )?(?:bao lau|may (?:tieng|gio))|bao lau (?:thi )?(?:uong|dung) (?:lai|lan|tiep)'
+                       r'|may (?:tieng|gio)(?: \w+){0,2} (?:mot|1) lan)\b')
 APPLICABILITY_CUE = re.compile(r'\b(?:uong|dung)(?: \w+){0,4} (?:duoc khong|co duoc khong|co sao khong)\b')
 USAGE_CUE = re.compile(r'\b(?:dung de (?:lam gi|tri|chua)|de lam gi|tri (?:benh )?gi|chua (?:benh )?gi|cong dung|tac dung (?:gi|la gi|cua)'
                        r'|chi dinh|dieu tri (?:benh )?gi|dung cho (?:benh )?gi|danh cho ai)\b')

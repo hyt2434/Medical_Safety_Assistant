@@ -362,7 +362,7 @@ class ApplicationService:
                     entry_summary(entries[0])) if len(entries) == 1 else None)
             lines = [line, M.USAGE_LIMIT] if line else [M.USAGE_LIMIT]
             return Answer(text='\n'.join(lines), status='PARTIAL', coverage='USAGE_ADVICE_NOT_PROVIDED',
-                          facts=[{'kind': 'usage_advice_not_provided'}])
+                          limitations=[M.USAGE_ADVICE_LIMITATION], facts=[{'kind': 'usage_advice_not_provided'}])
         if self.catalog is None or decision.reason == 'catalog_unavailable':
             return Answer(text=M.LOOKUP_UNAVAILABLE, status='UNAVAILABLE', coverage='CATALOG_UNAVAILABLE')
         try:

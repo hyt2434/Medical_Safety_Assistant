@@ -101,3 +101,21 @@ def test_named_interaction_is_not_assessed(lookup):
 def test_mismatched_snapshot_is_refused(tmp_path):
     with pytest.raises((OSError, ValueError)):
         catalog_module.CatalogIndex.from_snapshot('0' * 64)
+
+
+def test_chat03_maximum_dose_question_gets_limitation_not_dose(lookup):
+    """G7.5: the acceptance question is a dosage question: structured limitation, no dose, no ingredient listing."""
+    from module1_intake.nlp.presentation import messages_vi as M
+    from module1_intake.nlp.understanding import turn_router as router
+    from module1_intake.nlp.understanding.safety_gate import assess
+    for text in ('Paracetamol uống tối đa bao nhiêu một ngày?', 'paracetamol uong toi da bao nhieu mot ngay'):
+        mentions = lookup.mentions(text)
+        decision = router.route(text, safety=assess(text), mentions=mentions)
+        assert decision.route == router.MED_LIMIT
+        answer = lookup.limit(decision.mentions)
+        assert answer.limitations == [M.USAGE_ADVICE_LIMITATION] and answer.coverage == 'USAGE_ADVICE_NOT_PROVIDED'
+        assert answer.status == 'PARTIAL' and M.USAGE_LIMIT in answer.text
+        assert M.USAGE_ADVICE_LIMITATION not in answer.text  # internal note, not repeated to the user
+        assert not re.search(r'\d+\s*(?:mg|g|gam|gram|viên)\b|tối đa \d', answer.text)
+        assert 'sản phẩm chứa' not in answer.text  # not the ingredient catalog listing
+        assert not LEAK.search(answer.text)

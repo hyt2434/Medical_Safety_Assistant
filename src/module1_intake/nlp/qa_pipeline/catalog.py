@@ -390,6 +390,7 @@ class CatalogLookup:
         refs = list(refs) or [self._ref(p) for p in products]
         blocks = [*blocks, *[b for b in [chips_block(chips), sources_block(refs)] if b]]
         return Answer(text=render_answer(lines, list(limitations), refs), status=status, coverage=coverage,
+                      limitations=list(limitations),
                       evidence_refs=refs, facts=list(facts) or [self._fact(p) for p in products],
                       display_blocks=blocks, candidates=[{'brand_name': p.brand_name, 'source_medication_id': p.id,
                                                           'dosage_form': p.dosage_form} for p in products][:5])
@@ -555,6 +556,7 @@ class CatalogLookup:
             else:
                 products = []
         return self._answer(lines, products=products, status='PARTIAL', coverage='USAGE_ADVICE_NOT_PROVIDED',
+                            limitations=[M.USAGE_ADVICE_LIMITATION],
                             facts=[{'kind': 'usage_advice_not_provided'}, *[self._fact(p) for p in products]])
 
     def interaction(self, mentions):

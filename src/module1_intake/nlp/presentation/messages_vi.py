@@ -169,6 +169,10 @@ INDICATION_INGREDIENT = ('{name} là hoạt chất có trong nhiều sản phẩ
 USAGE_LIMIT = ('Mình không cung cấp liều dùng, tác dụng phụ hay chống chỉ định, vì cần đúng sản phẩm, tờ hướng dẫn và tình trạng của bạn. '
                'Hãy làm theo đơn của bác sĩ, đọc tờ hướng dẫn sử dụng hoặc hỏi dược sĩ.')
 USAGE_ENTRY = 'Theo thông tin bạn đã nhập cho {name}: {schedule}.'
+# G7.5: structured limitation of every usage-limit answer (dose, maximum, interval, adverse effects,
+# contraindications). Internal only: USAGE_LIMIT above already says it to the user.
+USAGE_ADVICE_LIMITATION = ('Usage advice (dose, maximum daily amount, dosing interval, adverse effects, contraindications) '
+                           'is not provided; follow the prescription, the product leaflet or a pharmacist.')
 
 # --- Interactions ----------------------------------------------------------
 INTERACTION_NAMED = ('Mình nhận ra {count} thuốc: {names}. Mình chỉ kiểm tra tương tác trên danh sách thuốc bạn đã xác nhận, '
@@ -273,6 +277,7 @@ EXTRACTION_REJECTED = ('Mình chưa đọc chắc chắn được thông tin thu
 
 # English internal limitation sentences -> Vietnamese for display (None: internal only).
 LIMITATIONS = {
+    USAGE_ADVICE_LIMITATION: None,
     'Missing findings or incomplete coverage never establish safety. Do not change treatment without qualified review.':
         'Không phát hiện tương tác hoặc kiểm tra chưa đầy đủ không có nghĩa là an toàn. Đừng tự thay đổi thuốc khi chưa hỏi bác sĩ.',
     'Reference identity and DDInter mapping availability do not establish patient safety or loaded interaction coverage.':

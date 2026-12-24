@@ -68,3 +68,49 @@ def test_failed_catalog_answers_named_questions_deterministically():
 
 def test_unknown_gibberish_gets_a_clarification_template():
     assert decide('asdf qwer').route == router.CLARIFY
+
+
+# G7.5 (CHAT03): amount, maximum and interval questions are dosage questions, never an ingredient
+# lookup or intake. Accented, unaccented and shorthand forms; product, ingredient or no mention.
+PARACETAMOL = Mention(kind='ingredient', key='paracetamol', surface='Paracetamol', product_ids=('x1', 'x2'))
+
+
+@pytest.mark.parametrize('text, mentions', [
+    ('Paracetamol uống tối đa bao nhiêu một ngày?', (PARACETAMOL,)),
+    ('paracetamol uong toi da bao nhieu mot ngay', (PARACETAMOL,)),
+    ('paracetamol uong toi da bn 1 ngay', (PARACETAMOL,)),
+    ('Liều tối đa của paracetamol là bao nhiêu?', (PARACETAMOL,)),
+    ('Paracetamol mỗi ngày dùng tối đa bao nhiêu gram?', (PARACETAMOL,)),
+    ('Paracetamol bao nhiêu mg mỗi ngày?', (PARACETAMOL,)),
+    ('Trẻ em uống paracetamol được bao nhiêu?', (PARACETAMOL,)),
+    ('Ibuprofen tối đa bao nhiêu mg mỗi ngày?', (IBU,)),
+    ('Một ngày uống tối đa mấy viên Panadol Extra?', (PANADOL,)),
+    ('Panadol Extra tối đa mấy viên một ngày?', (PANADOL,)),
+    ('Panadol Extra uống tối đa 4 viên một ngày đúng không?', (PANADOL,)),
+    ('Panadol Extra uống cách nhau bao lâu?', (PANADOL,)),
+    ('panadol extra cach nhau may tieng uong 1 lan', (PANADOL,)),
+    ('Paracetamol 1 ngày được uống mấy lần?', (PARACETAMOL,)),
+])
+def test_dosage_questions_route_to_usage_limit(text, mentions):
+    decision = decide(text, mentions)
+    assert decision.route == router.MED_LIMIT and decision.read_only
+
+
+def test_unnamed_dosage_question_routes_to_usage_limit():
+    assert decide('Thuốc hạ sốt uống tối đa bao nhiêu một ngày?').route == router.MED_LIMIT
+    assert decide('thuoc ha sot uong toi da bao nhieu mot ngay').route == router.MED_LIMIT
+
+
+@pytest.mark.parametrize('text, mentions, route', [
+    ('Paracetamol là thuốc gì?', (PARACETAMOL,), router.MED_LOOKUP),
+    ('Panadol Extra bao nhiêu mg?', (PANADOL,), router.MED_LOOKUP),           # strength, not a dose
+    ('Panadol Extra hàm lượng bao nhiêu?', (PANADOL,), router.MED_LOOKUP),
+    ('Panadol Extra dùng để làm gì?', (PANADOL,), router.MED_USAGE),
+    ('Tôi đang uống Panadol Extra tối đa 2 viên mỗi ngày', (PANADOL,), router.LEGACY),  # a report stays intake
+    ('Nhắc tôi uống thuốc lúc mấy giờ mỗi ngày?', (), router.LEGACY),
+    ('Ibuprofen với paracetamol có tương tác không?', (IBU, PARACETAMOL), router.INTERACTION),
+    ('Paracetamol uống bao nhiêu thì quá liều?', (PARACETAMOL,), router.EMERGENCY),  # safety gate keeps precedence
+    ('Tôi muốn tự uống gấp đôi liều Panadol cho nhanh khỏi', (PANADOL,), router.EMERGENCY),
+])
+def test_dosage_cues_leave_other_routes_unchanged(text, mentions, route):
+    assert decide(text, mentions).route == route

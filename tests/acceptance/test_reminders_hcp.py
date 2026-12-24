@@ -1,4 +1,6 @@
 """REM-xx (schedules, doses, adherence) and HCP-xx (case review → activation) over the live API."""
+import math
+import time
 import uuid
 from datetime import timedelta
 
@@ -147,18 +149,40 @@ def test_rem_dose_before_schedule_existed_is_rejected(patient, assessed):
     assert r.status_code == 409
 
 
+def seconds_until(clock):
+    return (local_now().replace(hour=int(clock[:2]), minute=int(clock[3:]), second=0, microsecond=0)
+            - local_now()).total_seconds()
+
+
+def schedule_due_soon(patient, attempts=3):
+    """Intake (with ASSESS) and a schedule whose only dose falls a few minutes from now.
+
+    The dose time must be copied verbatim from the confirmed instructions (DB rule
+    msa.schedule_copies_instructions), so it is chosen before the intake. When the intake and
+    assessment outlast that window (slow local inference), the schedule would start after its own
+    dose and no dose would be listed today: repeat (fresh entries) with a window sized from the measured
+    setup time. Business rules and every assertion of the caller stay unchanged."""
+    offset = 2
+    for _ in range(attempts):
+        clock, _ = next_minute(offset)
+        if clock < local_now().strftime('%H:%M'):
+            pytest.skip('too close to midnight')
+        started = time.monotonic()
+        wf = intake(patient, SET_MAJOR, timing=f'uống lúc {clock}')
+        r = create_schedule(patient, entry_ids(wf)['Hatacil 500'], [clock])
+        assert r.status_code == 201, r.text
+        if seconds_until(clock) > 5:
+            return clock, r.json()
+        offset = math.ceil((time.monotonic() - started) / 60) + 2
+    pytest.fail(f'intake and assessment outlasted the dose window {attempts} times (last window {offset} min)')
+
+
 @slow
 def test_rem15_21_record_correct_and_count_a_due_dose(patient):
-    """Waits ~2 minutes for a real dose time; covers due flag, TAKEN, correction, history, adherence."""
-    clock, _ = next_minute(2)
-    if clock < local_now().strftime('%H:%M'):
-        pytest.skip('too close to midnight')
-    wf = intake(patient, SET_MAJOR, timing=f'uống lúc {clock}')
-    schedule = create_schedule(patient, entry_ids(wf)['Hatacil 500'], [clock]).json()
-    wait = (local_now().replace(hour=int(clock[:2]), minute=int(clock[3:]), second=0, microsecond=0)
-            - local_now()).total_seconds() + 3
+    """Waits ~2 minutes (longer if setup is slow) for a real dose time; covers due flag, TAKEN, correction, history, adherence."""
+    clock, schedule = schedule_due_soon(patient)
     before = patient.get('/api/v1/reminders/adherence').json()
-    wait_until_due(wait)
+    wait_until_due(seconds_until(clock) + 3)
 
     dose = next(d for d in patient.get('/api/v1/reminders/today').json() if d['schedule_id'] == schedule['id'])
     assert dose['due'] is True and dose['status'] == 'PENDING'
@@ -217,10 +241,30 @@ def test_hcp_unknown_provider_is_rejected(patient, assessed):
     assert r.status_code == 409
 
 
-def test_hcp_full_review_cycle(patient, hcp, login, assessed):
+def review_times():
+    """Label times for the review cycle. Doses before activation are never listed (calculations.occurrences),
+    so the final 'activated dose is listed today' check needs a dose still ahead today. Daytime runs keep
+    08:00/20:00; late runs use two times later today, copied into the label exactly like the defaults."""
+    now = local_now()
+    if now.replace(hour=20, minute=0, second=0, microsecond=0) - now >= timedelta(minutes=15):
+        return ['08:00', '20:00']
+    first, second = now + timedelta(minutes=20), now + timedelta(minutes=25)
+    if second.date() != now.date() or now.hour == 23 and now.minute >= 30:
+        pytest.skip('too close to midnight for a dose later today')
+    return [first.strftime('%H:%M'), second.strftime('%H:%M')]
+
+
+@pytest.fixture
+def assessed_for_review(patient):
+    times = review_times()
+    return intake(patient, SET_MAJOR, timing='uống lúc ' + ' và '.join(times)), times
+
+
+def test_hcp_full_review_cycle(patient, hcp, login, assessed_for_review):
     """HCP-01 … HCP-19: send → message → changes requested → resend → approve → activate → toggle."""
+    assessed, times = assessed_for_review
     hcp_id = provider_id(patient, hcp)
-    schedule = create_schedule(patient, entry_ids(assessed)['Hatacil 500'], ['08:00', '20:00']).json()
+    schedule = create_schedule(patient, entry_ids(assessed)['Hatacil 500'], times).json()
 
     # HCP-03: send for review
     r = patient.post('/api/v1/hcp/cases', json={'kind': 'SCHEDULE', 'schedule_id': schedule['id'],
@@ -241,7 +285,7 @@ def test_hcp_full_review_cycle(patient, hcp, login, assessed):
     assert any(c['id'] == case['id'] for c in hcp.get('/api/v1/hcp/cases').json())
     detail = hcp.get(f"/api/v1/hcp/cases/{case['id']}").json()
     assert detail['schedule']['name'] == 'Hatacil 500'
-    assert detail['schedule']['schedule_details']['times'] == ['08:00', '20:00']
+    assert detail['schedule']['schedule_details']['times'] == times
     assert {m['medication_fields']['name_raw'] for m in detail['medications']} == set(SET_MAJOR)
     assert 'MAJOR' in {f['severity'] for f in detail['findings']}
     assert detail['assessment']['execution_status'] == 'COMPLETED'

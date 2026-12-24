@@ -20,8 +20,16 @@ def statuses(wf):
 
 # ---------- catalog ----------
 
+# Capabilities contract (apps/backend/api/routes/intake.py): persistent intake plus the coarse,
+# additive assistant model state (resources.assistant_state) the UI shows while Qwen starts.
+ASSISTANT_STATES = {'ready', 'warming', 'unavailable', 'unknown'}
+
+
 def test_man01_persistent_intake_available(patient):
-    assert patient.get('/api/v1/intake/capabilities').json() == {'persistent_intake': True}
+    capabilities = patient.get('/api/v1/intake/capabilities').json()
+    assert set(capabilities) == {'persistent_intake', 'assistant'}
+    assert capabilities['persistent_intake'] is True
+    assert capabilities['assistant'] in ASSISTANT_STATES
 
 
 def test_man02_catalog_search_returns_full_product_identity(patient):
