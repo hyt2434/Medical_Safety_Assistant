@@ -1,0 +1,317 @@
+{
+  "description": "G6.2B synthetic regression cases (not drawn from the G0.2 dev or held-out splits). Each multi-turn case scripts the model output a model may return for a clarification reply that restates the recorded entry; 'expect' is the merged draft.",
+  "restated_replies": [
+    {
+      "id": "G062B-R01",
+      "first": "Tôi uống Lisinopril",
+      "first_output": {
+        "name_raw": "Lisinopril",
+        "evidence_text": "Tôi uống Lisinopril"
+      },
+      "reply": "10mg",
+      "reply_output": {
+        "name_raw": "Lisinopril",
+        "strength_raw": "10mg",
+        "evidence_text": "Tôi uống Lisinopril 10mg"
+      },
+      "expect": {
+        "name_raw": "Lisinopril",
+        "strength_raw": "10mg"
+      }
+    },
+    {
+      "id": "G062B-R02",
+      "first": "Tôi dùng Pantoprazole",
+      "first_output": {
+        "name_raw": "Pantoprazole",
+        "evidence_text": "Tôi dùng Pantoprazole"
+      },
+      "reply": "40 mg, trước ăn tối",
+      "reply_output": {
+        "name_raw": "Pantoprazole",
+        "strength_raw": "40 mg",
+        "evidence_text": "40 mg, trước ăn tối",
+        "administrations": [
+          {
+            "timing_raw": "trước ăn tối"
+          }
+        ]
+      },
+      "expect": {
+        "name_raw": "Pantoprazole",
+        "strength_raw": "40 mg"
+      }
+    },
+    {
+      "id": "G062B-R03",
+      "first": "Tôi uống Bisoprolol 2.5mg",
+      "first_output": {
+        "name_raw": "Bisoprolol",
+        "strength_raw": "2.5mg",
+        "evidence_text": "Tôi uống Bisoprolol 2.5mg"
+      },
+      "reply": "viên nén",
+      "reply_output": {
+        "name_raw": "Bisoprolol",
+        "strength_raw": "2.5mg",
+        "dosage_form_raw": "viên nén",
+        "evidence_text": "viên nén"
+      },
+      "expect": {
+        "name_raw": "Bisoprolol",
+        "strength_raw": "2.5mg",
+        "dosage_form_raw": "viên nén"
+      }
+    }
+  ],
+  "refused_replies": [
+    {
+      "id": "G062B-X01",
+      "first": "Tôi uống Lisinopril",
+      "first_output": {
+        "name_raw": "Lisinopril",
+        "evidence_text": "Tôi uống Lisinopril"
+      },
+      "reply": "10mg",
+      "reply_output": {
+        "name_raw": "Losartan",
+        "strength_raw": "10mg",
+        "evidence_text": "10mg"
+      },
+      "why": "an unrecorded name absent from the reply is still unsupported"
+    },
+    {
+      "id": "G062B-X02",
+      "first": "Tôi uống Lisinopril 5mg",
+      "first_output": {
+        "name_raw": "Lisinopril",
+        "strength_raw": "5mg",
+        "evidence_text": "Tôi uống Lisinopril 5mg"
+      },
+      "reply": "viên nén",
+      "reply_output": {
+        "name_raw": "Lisinopril",
+        "strength_raw": "20mg",
+        "dosage_form_raw": "viên nén",
+        "evidence_text": "viên nén"
+      },
+      "why": "a value that differs from the recorded one is not a restatement"
+    }
+  ],
+  "record_requests": [
+    {
+      "id": "G062B-Q01",
+      "text": "Thêm thuốc Furosemide 40mg",
+      "record_request_raw": "Thêm",
+      "accepted": true,
+      "rebound": "Thêm thuốc"
+    },
+    {
+      "id": "G062B-Q02",
+      "text": "Lưu lại thuốc Furosemide 40mg",
+      "record_request_raw": "Lưu",
+      "accepted": true,
+      "rebound": "Lưu lại"
+    },
+    {
+      "id": "G062B-Q03",
+      "text": "Tôi uống Furosemide 40mg",
+      "record_request_raw": "Tôi uống",
+      "accepted": false
+    },
+    {
+      "id": "G062B-Q04",
+      "text": "Thêm thuốc Furosemide 40mg",
+      "record_request_raw": "Th",
+      "accepted": false
+    },
+    {
+      "id": "G062B-Q05",
+      "text": "Thêm thuốc Furosemide 40mg",
+      "record_request_raw": "thuốc",
+      "accepted": false
+    }
+  ],
+  "naming_replies": [
+    {
+      "id": "G062B-N01",
+      "first": "Tôi uống thuốc tiểu đường",
+      "first_output": {
+        "name_raw": "thuốc tiểu đường",
+        "evidence_text": "Tôi uống thuốc tiểu đường"
+      },
+      "reply": "tên là Gliclazide 30mg",
+      "reply_output": {
+        "name_raw": "Gliclazide",
+        "strength_raw": "30mg",
+        "evidence_text": "tên là Gliclazide 30mg"
+      },
+      "expect_entries": [
+        {
+          "name_raw": "Gliclazide",
+          "strength_raw": "30mg"
+        }
+      ]
+    },
+    {
+      "id": "G062B-N02",
+      "first": "Tôi uống thuốc tiểu đường",
+      "first_output": {
+        "name_raw": "thuốc tiểu đường",
+        "evidence_text": "Tôi uống thuốc tiểu đường"
+      },
+      "reply": "còn một thuốc khác tên là Gliclazide 30mg",
+      "reply_output": {
+        "name_raw": "Gliclazide",
+        "strength_raw": "30mg",
+        "evidence_text": "còn một thuốc khác tên là Gliclazide 30mg"
+      },
+      "expect_entries": [
+        {
+          "name_raw": "thuốc tiểu đường"
+        },
+        {
+          "name_raw": "Gliclazide",
+          "strength_raw": "30mg"
+        }
+      ]
+    },
+    {
+      "id": "G062B-N03",
+      "first": "Tôi uống Lisinopril",
+      "first_output": {
+        "name_raw": "Lisinopril",
+        "evidence_text": "Tôi uống Lisinopril"
+      },
+      "reply": "tên là Losartan 50mg",
+      "reply_output": {
+        "name_raw": "Losartan",
+        "strength_raw": "50mg",
+        "evidence_text": "tên là Losartan 50mg"
+      },
+      "expect_entries": [
+        {
+          "name_raw": "Lisinopril",
+          "strength_raw": null
+        },
+        {
+          "name_raw": "Losartan",
+          "strength_raw": "50mg"
+        }
+      ],
+      "why": "an entry that already has a medication name is never renamed by a naming reply"
+    }
+  ],
+  "identity_replies": [
+    {
+      "id": "G062B-I01",
+      "first": "Tôi uống Lisinopril và Metformin 500mg viên nén",
+      "first_outputs": [
+        {
+          "name_raw": "Lisinopril",
+          "evidence_text": "Lisinopril"
+        },
+        {
+          "name_raw": "Metformin",
+          "strength_raw": "500mg",
+          "dosage_form_raw": "viên nén",
+          "evidence_text": "Metformin 500mg viên nén"
+        }
+      ],
+      "reply": "10mg",
+      "reply_output": {
+        "name_raw": "Lisinopril",
+        "strength_raw": "10mg",
+        "evidence_text": "Tôi uống Lisinopril 10mg"
+      },
+      "accepted": true,
+      "expect_entries": [
+        {
+          "name_raw": "Lisinopril",
+          "strength_raw": "10mg"
+        },
+        {
+          "name_raw": "Metformin",
+          "strength_raw": "500mg",
+          "dosage_form_raw": "viên nén"
+        }
+      ],
+      "why": "the restated name is the asked entry's own: the reply's strength goes to that entry only"
+    },
+    {
+      "id": "G062B-I02",
+      "first": "Tôi uống Lisinopril và Metformin 500mg viên nén",
+      "first_outputs": [
+        {
+          "name_raw": "Lisinopril",
+          "evidence_text": "Lisinopril"
+        },
+        {
+          "name_raw": "Metformin",
+          "strength_raw": "500mg",
+          "dosage_form_raw": "viên nén",
+          "evidence_text": "Metformin 500mg viên nén"
+        }
+      ],
+      "reply": "10mg",
+      "reply_output": {
+        "name_raw": "Metformin",
+        "strength_raw": "10mg",
+        "evidence_text": "Metformin 10mg"
+      },
+      "accepted": false,
+      "why": "a name of another (not asked) entry is not a restatement: refused, nothing moves between entries"
+    },
+    {
+      "id": "G062B-I03",
+      "first": "Tôi uống Lisinopril và Metformin 500mg viên nén",
+      "first_outputs": [
+        {
+          "name_raw": "Lisinopril",
+          "evidence_text": "Lisinopril"
+        },
+        {
+          "name_raw": "Metformin",
+          "strength_raw": "500mg",
+          "dosage_form_raw": "viên nén",
+          "evidence_text": "Metformin 500mg viên nén"
+        }
+      ],
+      "reply": "10mg",
+      "reply_output": {
+        "name_raw": "Lisinopril",
+        "strength_raw": "500mg",
+        "evidence_text": "Lisinopril 500mg"
+      },
+      "accepted": false,
+      "why": "the other entry's strength under the asked entry's name is not a restatement: refused"
+    },
+    {
+      "id": "G062B-I04",
+      "first": "Tôi đã ngưng Lisinopril",
+      "first_outputs": [
+        {
+          "name_raw": "Lisinopril",
+          "negation_raw": "đã ngưng",
+          "evidence_text": "Tôi đã ngưng Lisinopril"
+        }
+      ],
+      "reply": "10mg",
+      "reply_output": {
+        "name_raw": "Lisinopril",
+        "negation_raw": "đã ngưng",
+        "strength_raw": "10mg",
+        "evidence_text": "Tôi đã ngưng Lisinopril 10mg"
+      },
+      "accepted": true,
+      "expect_entries": [
+        {
+          "name_raw": "Lisinopril",
+          "negation_raw": "đã ngưng",
+          "strength_raw": "10mg"
+        }
+      ],
+      "why": "a restated negation is removed from the patch only; the recorded negation is kept"
+    }
+  ]
+}

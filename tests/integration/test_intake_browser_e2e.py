@@ -103,11 +103,13 @@ def test_four_browser_sources_with_real_models_and_test_database(case, monkeypat
             with tempfile.TemporaryDirectory(prefix='.ui-real-',dir=ROOT/'apps/frontend') as temporary:
                 assert Path(temporary).resolve().is_relative_to((ROOT/'apps/frontend').resolve())
                 env=os.environ.copy();env.update(INTAKE_REAL_E2E='1',E2E_PYTHON=sys.executable,E2E_CORE_DSN=os.environ['MODULE2_TEST_DSN'],
-                    E2E_AUTH_URL=url,E2E_REFERENCE_BUILD=build,E2E_OUTPUT_DIR=str(Path(temporary)/'results'),
+                    E2E_AUTH_URL=url,E2E_REFERENCE_BUILD=build,E2E_OUTPUT_DIR=os.environ.get('INTAKE_E2E_OUTPUT_DIR') or str(Path(temporary)/'results'),
                     UI_ACCOUNT_ID=ids[0],UI_EMAIL=emails[0],UI_OTHER_ID=ids[1],UI_OTHER_EMAIL=emails[1],UI_UNLINKED_EMAIL=emails[2],UI_PASSWORD=password,
                     HF_HOME=str(ROOT/'artifacts/voice_manual_input/huggingface'),HF_HUB_OFFLINE='1',WHISPER_MODEL_SIZE='small',
                     UI_OCR_IMAGE=str(ROOT/'data/local/module1/runs/ee43ee07-717a-4e9f-81f9-dce85389b23d/original.png'),
-                    MSA_DDINTER_INDEX=str(ROOT/'data/DDInter/official.sqlite'))
+                    MSA_DDINTER_INDEX=str(ROOT/'data/DDInter/official.sqlite'),
+                    # The spec's oracle runs `python -m tests.integration...`; pytest.ini pythonpath is in-process only.
+                    PYTHONPATH=os.pathsep.join([str(ROOT/'src'),str(ROOT)]+([os.environ['PYTHONPATH']] if os.environ.get('PYTHONPATH') else [])))
                 result=subprocess.run([shutil.which('node'),'node_modules/@playwright/test/cli.js','test','tests/intake-real.spec.ts'],cwd=ROOT/'apps/frontend',env=env)
                 assert result.returncode==0,'See browser assertions above; no inference retry is performed'
         finally:
@@ -131,4 +133,6 @@ def test_four_browser_sources_with_real_models_and_test_database(case, monkeypat
 
 
 if __name__=='__main__':
+    # The spec reads this pipe as UTF-8; a Windows pipe otherwise defaults to the ANSI code page.
+    sys.stdout.reconfigure(encoding='utf-8')
     print(json.dumps(oracle(json.loads(sys.stdin.read())),ensure_ascii=False,default=str))

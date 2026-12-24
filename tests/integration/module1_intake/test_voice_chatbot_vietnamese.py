@@ -44,6 +44,7 @@ class ObservedOllama(OllamaProvider):
 def service():
     return ApplicationService(VoiceCore(), ObservedOllama(
         os.environ.get('NLP_OLLAMA_MODEL', 'qwen3.5:9b'),
+        base_url=os.environ.get('NLP_OLLAMA_URL', 'http://127.0.0.1:11434'),
         timeout=float(os.environ.get('NLP_OLLAMA_TIMEOUT', '60'))))
 
 

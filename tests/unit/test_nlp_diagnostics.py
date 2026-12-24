@@ -132,10 +132,24 @@ def test_vietnamese_dose_timing_and_prescribed_quantity_transport():
     assert value == expected
 
 
-@pytest.mark.parametrize('patch', [
-    {'dose_raw': '2 hộp'}, {'dose_raw': '500mg'}, {'strength_raw': '250mg'},
-    {'name_raw': 'paracetamol'}, {'quantity_raw': '1 viên'},
+@pytest.mark.parametrize('patch, refused', [
+    ({'dose_raw': '2 hộp'}, 'dose_raw'), ({'dose_raw': '500mg'}, 'dose_raw'), ({'quantity_raw': '1 viên'}, 'quantity_raw'),
 ])
+def test_wrong_role_amounts_are_never_stored_in_that_role(patch, refused):
+    """G0.3: a packaging/strength amount as dose, or an administered amount as quantity, is refused field
+    by field; the independently valid fields remain and nothing is moved into an identity field."""
+    text = 'Panadol 500mg, uống 1 viên, bác sĩ kê 2 hộp'
+    values = dict(name_raw='Panadol', strength_raw='500mg', dose_raw='1 viên', quantity_raw='2 hộp', evidence_text=text)
+    values.update(patch)
+    report = []
+    value = understand(MockProvider([Understanding(medications=[Medication(**values)]).model_dump_json()]), text, {},
+                       attempts=1, report=report)
+    med = value.medications[0]
+    assert getattr(med, refused) is None and (med.name_raw, med.strength_raw) == ('Panadol', '500mg')
+    assert [(d['field'], d['action']) for d in report] == [(refused, 'dropped')]
+
+
+@pytest.mark.parametrize('patch', [{'strength_raw': '250mg'}, {'name_raw': 'paracetamol'}])
 def test_fix_preserves_strict_medication_safety(patch):
     text = 'Panadol 500mg, uống 1 viên, bác sĩ kê 2 hộp'
     values = dict(name_raw='Panadol', strength_raw='500mg', dose_raw='1 viên', quantity_raw='2 hộp', evidence_text=text)

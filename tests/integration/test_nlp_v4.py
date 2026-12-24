@@ -142,21 +142,43 @@ def test_real_failed_inference_retains_input_only(setup):
 def test_real_negation_uncertainty_and_handoff_preflight(setup, monkeypatch):
     from module1_intake.nlp.integration.handoff import identify_confirmed
     db, repo, _, r = setup
-    text = 'Có lẽ không dùng A 500mg, dạng viên nén'
+    # G6.4: an explicit negation is kept and filtered; an UNCERTAIN negation ("Có lẽ không dùng …") is flagged
+    # as an unclear status instead (test_real_uncertain_negation_is_flagged_not_filtered).
+    text = 'Không dùng A 500mg, dạng viên nén'
     med = Medication(name_raw='A', strength_raw='500mg', dosage_form_raw='viên nén', evidence_text=text)
     bot = Chatbot(repo, MockProvider([Understanding(medications=[med]).model_dump_json()]))
     r = send(bot, r, text)
     r = send(bot, r, 'xác nhận')
-    assert r.handoff.entries[0].medication.negation_raw == 'không dùng'
-    assert r.handoff.entries[0].medication.uncertainty_raw == 'Có lẽ'
+    assert r.handoff.entries[0].medication.negation_raw == 'Không dùng'
+    assert 'negation_raw' not in r.handoff.entries[0].medication.uncertain_fields
     # This exercises only DTO preflight/negation filtering, never real identity inference.
     def forbidden(*a, **kw):
         pytest.fail('Negated exposure must not enter identification')
+    # module2_medications.core binds run_identification by name when it is first imported, and
+    # identify_confirmed imports it lazily: import it before patching and patch the bound name too, so
+    # monkeypatch restores both and no later test inherits the stub (order-independent).
+    import module2_medications.core as module2_core
     monkeypatch.setattr('shared.db.identification_adapter.run_identification', forbidden)
+    monkeypatch.setattr(module2_core, 'run_identification', forbidden)
     assert identify_confirmed(repo, r.handoff, dataset_build='0' * 64) == []
     bad = r.handoff.model_copy(update={'conversation_id': uuid4()})
     with pytest.raises(ValueError, match='conversation'):
         identify_confirmed(repo, bad, dataset_build='0' * 64)
+
+
+def test_real_uncertain_negation_is_flagged_not_filtered(setup):
+    """G6.4: 'Có lẽ không dùng …' leaves current use unclear. It is never recorded as stopped (which would hide
+    a medication possibly still taken from interaction checks): the status is flagged, shown and asked about."""
+    db, repo, _, r = setup
+    text = 'Có lẽ không dùng A 500mg, dạng viên nén'
+    med = Medication(name_raw='A', strength_raw='500mg', dosage_form_raw='viên nén', evidence_text=text)
+    bot = Chatbot(repo, MockProvider([Understanding(medications=[med]).model_dump_json()]))
+    r = send(bot, r, text)
+    assert 'chưa rõ' in r.text
+    r = send(bot, r, 'xác nhận')
+    confirmed = r.handoff.entries[0].medication
+    assert confirmed.negation_raw is None and 'negation_raw' in confirmed.uncertain_fields
+    assert confirmed.uncertainty_raw == 'Có lẽ'
 
 
 def test_real_revising_one_drug_preserves_other_confirmations(setup):

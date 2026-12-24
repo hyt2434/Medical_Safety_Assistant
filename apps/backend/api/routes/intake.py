@@ -20,14 +20,18 @@ from module1_intake.nlp.interfaces.application import (
     VoiceRequest, VoiceEditRequest, VoiceSubmitRequest, VoiceDraftRequest, ManualInputRequest, ManualEditRequest, EntryEditRequest,
 )
 from module1_intake.nlp.models import Intent
-from module1_intake.nlp.understanding.providers import OllamaProvider
+from module1_intake.nlp.qa_pipeline.composition import GroundedComposer
+from module1_intake.nlp.qa_pipeline.catalog import snapshot_lookup
+from apps.backend.api import resources
+from apps.backend.api.resources import chat_resources, reference_dataset
 from module1_intake.ocr.application import intake as ocr_intake
 from module1_intake.ocr.application.service import OcrError
 from module1_intake.ocr.imaging.input import CONTENT_TYPES
 from module1_intake.ocr.imaging.regions import ImageRegion
-from module3_interactions.official_ddinter.dataset import OfficialDataset
 
 router = APIRouter(prefix='/api/v1/intake', tags=['Core V4 intake'])
+# chat_resources()/reference_dataset() (apps.backend.api.resources) share only patient-free reference
+# data and the model client; repositories, services and owner state stay per request.
 
 # HTTP JSON carries UUID strings; retain the application's strict Python DTOs.
 class HttpTurn(TurnRequest):
@@ -64,7 +68,9 @@ def capabilities(session=Depends(current_session)):
     except (PermissionError, ValueError, TypeError, psycopg.Error):
         pass
     return {'persistent_intake': bool(linked and dsn and
-        os.environ.get('CORE_REFERENCE_BUILD') and 'patient.workspace' in session['contextPermissions'])}
+        os.environ.get('CORE_REFERENCE_BUILD') and 'patient.workspace' in session['contextPermissions']),
+            # Additive: coarse assistant model state so the UI can say it is still starting.
+            'assistant': resources.assistant_state()}
 
 
 def _deny_missing_core_link(session):
@@ -95,13 +101,14 @@ def current_application(session=Depends(require_permission('patient.workspace'))
             repo = CoreRepository(connection, authenticated_owner=owner)
             # Reference snapshots are optional for intake persistence. Missing/corrupt
             # DDInter must disable assessment, not prevent saving an OCR/manual draft.
-            try:
-                dataset = OfficialDataset()
-            except (OSError, ValueError, KeyError):
-                dataset = None
-            yield ApplicationService(repo, OllamaProvider(os.environ.get('NLP_OLLAMA_MODEL', 'qwen3.5:9b')),
-                dataset_build=build, dataset=dataset,
-                data_context=os.environ.get('CORE_DATA_CONTEXT', 'PATIENT'))
+            dataset = reference_dataset()  # Verified once per file state, not per request.
+            provider, documents = chat_resources()
+            yield ApplicationService(repo, provider,
+                dataset_build=build, dataset=dataset, composer=GroundedComposer(provider), documents=documents,
+                data_context=os.environ.get('CORE_DATA_CONTEXT', 'PATIENT'),
+                # Read-only catalog over the build's hash-verified CSV snapshot (D14); the index is
+                # loaded once per process. A mismatched/missing snapshot yields "lookup unavailable".
+                catalog=snapshot_lookup(build))
     except PermissionError:
         raise HTTPException(404, 'Không tìm thấy tài nguyên của tài khoản') from None
     except (ValueError, OcrError) as error:

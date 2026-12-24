@@ -40,7 +40,8 @@ function Status({ code }: { code?: string | null }) {
 }
 type QaResult = NonNullable<IntakeReview["qa_results"]>[number];
 // Limitations written for developers ("UNAVAILABLE: …", English) go to the technical details.
-const isTechnical = (text: string) => /^[A-Z_]{4,}:/.test(text.trim()) || !/[à-ỹÀ-Ỹđ]/.test(text);
+// Internal codes ("Thuốc 1: MULTIPLE_OR_…") also count: the server text already shows them in plain Vietnamese.
+const isTechnical = (text: string) => /^[A-Z_]{4,}:/.test(text.trim()) || /\b[A-Z]+_[A-Z_]{3,}\b/.test(text) || !/[à-ỹÀ-Ỹđ]/.test(text);
 function QaAnswer({ answer, stage }: { answer: QaResult; stage: string }) {
   const technical = answer.limitations.filter(isTechnical);
   const readable = answer.limitations.filter(text => !isTechnical(text));

@@ -669,13 +669,15 @@ button,input,select,textarea {font-family:var(--font-body);font-synthesis:none}
     flex-direction: column;
     max-height: calc(100dvh - 116px);
     min-height: 0;
-  }
-  .intake-manual-sticky .source-card > .card-heading { flex-shrink: 0; }
-  .intake-manual-sticky .intake-fieldset {
-    min-height: 0;
+    /* The card is the scroll container: Chromium/Edge never scroll an overflowing
+       <fieldset> flex item (scrollTop stays 0), which left the save button below
+       the viewport on short desktop screens. */
     overflow-y: auto;
+    overscroll-behavior: contain;
     scrollbar-gutter: stable;
   }
+  .intake-manual-sticky .source-card > .card-heading { flex-shrink: 0; }
+  .intake-manual-sticky .intake-fieldset { overflow: visible; }
   .intake-source-sticky .source-card {
     display: flex;
     flex-direction: column;

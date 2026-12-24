@@ -36,12 +36,11 @@ class OfficialTests(unittest.TestCase):
     def setUpClass(cls):
         cls.network = patch.object(socket, 'socket', side_effect=AssertionError('Offline tests forbid network'))
         cls.network.start()
+        # Class cleanups also run when setUpClass fails (e.g. DDInter not provisioned), so the
+        # socket patch can never leak into later test modules.
+        cls.addClassCleanup(cls.network.stop)
         cls.dataset = load_ddinter(ROOT, 'official-all')
         cls.mapper = DirectDDInter(cls.dataset)
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.network.stop()
 
     def test_actual_collection_counts_and_partial(self):
         c = self.dataset.coverage

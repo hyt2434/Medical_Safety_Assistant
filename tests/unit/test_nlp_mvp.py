@@ -1,4 +1,5 @@
 """Phase A policy/service tests: synthetic data and mocked HTTP, no database."""
+import re
 from copy import deepcopy
 import json
 from uuid import uuid4
@@ -16,6 +17,7 @@ from module1_intake.nlp.understanding.providers import MockProvider, OllamaProvi
 from module1_intake.nlp.qa_pipeline.contracts import EvidenceRef, RetrievalQuery, RetrievalResult, VerifiedFact
 from module1_intake.nlp.qa_pipeline.structured import CoreReferenceRetriever, Module2FactRetriever
 from module1_intake.nlp.qa_pipeline.rag.interface import DisabledDocumentRetriever
+from module1_intake.nlp.presentation import messages_vi as M
 from tests.unit.test_nlp import FakeCore, conversation, send
 
 
@@ -105,7 +107,9 @@ def test_interaction_missing_second_target_survives_followup_without_confirming(
     r = send(bot, r, first)
     assert bot.store.workflow(r.workflow_id)['context']['pending_questions'][0]['field_key'] == 'interaction_target'
     r = send(bot, r, second)
-    assert 'UNASSESSED' in r.text and 'safe_to_take' not in r.text
+    # D8: the unassessed state must still be stated to the user, in Vietnamese.
+    assert 'chưa' in r.text and 'UNASSESSED' not in r.text and 'safe_to_take' not in r.text
+    assert not re.search(r'an toàn khi dùng chung|không có tương tác', r.text)
     assert 'medication_entry_versions' not in repo.tables
 
 
@@ -115,7 +119,7 @@ def test_reference_question_does_not_trigger_intake_slot_questions():
     r = send(bot, r, text)
     assert not bot.store.workflow(r.workflow_id)['context']['pending_questions']
     assert 'medication_entry_versions' not in repo.tables
-    assert 'chưa khả dụng' in r.text
+    assert 'chưa tra được' in r.text
 
 
 def test_two_unspecified_medications_need_targets_without_intake_or_assessment():
@@ -141,7 +145,8 @@ def test_grounded_composer_rejects_invented_answers_and_falls_back(model_output)
     assert answer.composition == 'TEMPLATE_FALLBACK'
     assert 'Synthetic verified source statement.' in answer.text
     assert 'UNSAFE_INVENTED_FACT' not in answer.text and 'invented' not in answer.text
-    assert 'Fixture scope only.' in answer.text and len(answer.evidence_refs) == 1
+    assert answer.limitations == ['Fixture scope only.'] and M.LIMITATION_GENERIC in answer.text
+    assert len(answer.evidence_refs) == 1
 
 
 def test_qwen_only_selects_authoritative_fact_ids():
@@ -160,7 +165,8 @@ def test_model_selection_cannot_hide_required_coverage_or_limitations():
     provider = OllamaProvider('test', transport=httpx.MockTransport(lambda r: httpx.Response(200,
         json={'done': True, 'message': {'content': '{"fact_ids":["fact1"]}'}})))
     answer = GroundedComposer(provider).compose('question', result)
-    assert 'Coverage is PARTIAL.' in answer.text and 'Fixture scope only.' in answer.text
+    assert 'Coverage is PARTIAL.' in answer.text and answer.limitations == ['Fixture scope only.']
+    assert M.LIMITATION_GENERIC in answer.text
 
 
 def verified_module2_result():

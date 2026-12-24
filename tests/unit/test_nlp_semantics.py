@@ -220,8 +220,11 @@ def test_spoken_strength_preserves_decomposed_accents_and_rejects_invented_norma
     assert validate_medication(Medication(strength_raw=strength, evidence_text=text), text).strength_raw == strength
     with pytest.raises(EvidenceError):
         validate_medication(Medication(strength_raw='500 mg', evidence_text=text), text)
-    with pytest.raises(EvidenceError):
-        validate_medication(Medication(strength_raw='một viên', evidence_text='mỗi sáng một viên'), 'mỗi sáng một viên')
+    # G0.3: a tablet count is never a strength; the field is refused (not the whole extraction).
+    decisions = []
+    value = validate_medication(Medication(strength_raw='một viên', evidence_text='mỗi sáng một viên'),
+                                'mỗi sáng một viên', decisions)
+    assert value.strength_raw is None and decisions[0]['field'] == 'strength_raw' and decisions[0]['action'] == 'dropped'
 
 
 @pytest.mark.parametrize('clauses,fields', [

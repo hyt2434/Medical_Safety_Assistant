@@ -1,0 +1,185 @@
+# Medication Safety Assistant: Docker deployment (database, initializer, backend, web frontend).
+#
+#   1. Create ./.env once:   python deploy/make_env.py        (never overwrites an existing .env)
+#   2. Start:                docker compose up -d --build
+#   3. Open:                 http://127.0.0.1:8080
+#   Stop (data kept):        docker compose down
+#
+# Only the frontend (nginx) is published, on 127.0.0.1:8080. It serves the web app and proxies
+# /api to the backend over the internal "web" network. PostgreSQL is reachable only on the
+# internal "db" network. The backend reaches host Ollama through the "egress" network only.
+# db-init runs to completion before the backend starts (migrations, reference data, DDInter copy).
+# Data lives in named volumes (tieubach_*): `docker compose down` keeps them; never use -v
+# unless you intend to delete every patient record and backup.
+name: tieubach
+
+# Container logs are capped (Docker keeps them forever by default).
+x-logging: &logging
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+x-hardening: &hardening
+  <<: *logging
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs:
+    - /tmp:rw,mode=1777,size=256m
+
+x-build: &build
+  context: .
+  dockerfile: deploy/backend.Dockerfile
+
+services:
+  postgres:
+    image: postgres:18@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+    # Detect clients that vanished without closing TCP (killed containers) within about a minute,
+    # so their sessions and locks do not linger.
+    command: ["postgres", "-c", "tcp_keepalives_idle=30", "-c", "tcp_keepalives_interval=10",
+              "-c", "tcp_keepalives_count=3", "-c", "client_connection_check_interval=10s"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_SUPERUSER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?Set POSTGRES_SUPERUSER_PASSWORD in .env (python deploy/make_env.py)}
+      POSTGRES_DB: ${MSA_DB_NAME:-msa}
+    volumes:
+      # PostgreSQL 18 images keep PGDATA at /var/lib/postgresql/18/docker: mount the parent.
+      - pgdata:/var/lib/postgresql
+    networks: [db]
+    <<: *logging
+    shm_size: 256m
+    stop_grace_period: 60s
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+
+  db-init:
+    <<: *hardening
+    build:
+      <<: *build
+      target: db-init
+    image: tieubach-db-init:${TIEUBACH_IMAGE_TAG:-local}
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${MSA_DB_NAME:-msa}
+      POSTGRES_USER: ${POSTGRES_SUPERUSER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?Set POSTGRES_SUPERUSER_PASSWORD in .env}
+      MSA_DB_OWNER: ${MSA_DB_OWNER:-msa_owner}
+      MSA_DB_OWNER_PASSWORD: ${MSA_DB_OWNER_PASSWORD:?Set MSA_DB_OWNER_PASSWORD in .env}
+      MSA_DB_APP_USER: ${MSA_DB_APP_USER:-msa_app}
+      MSA_DB_APP_PASSWORD: ${MSA_DB_APP_PASSWORD:?Set MSA_DB_APP_PASSWORD in .env}
+      CORE_REFERENCE_BUILD: ${CORE_REFERENCE_BUILD:?Set CORE_REFERENCE_BUILD in .env}
+      MSA_DDINTER_REQUIRED: ${MSA_DDINTER_REQUIRED:-0}
+      AUTH_SEED_DEMO: ${AUTH_SEED_DEMO:-0}
+      AUTH_ENV: ${AUTH_ENV:-development}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-0}
+    volumes:
+      - ./data/datasets:/app/data/datasets:ro
+      - ${MSA_DDINTER_SOURCE_DIR:-./data/DDInter}:/srv/ddinter-source:ro
+      - ddinter:/srv/ddinter
+      - artifacts:/app/artifacts
+      - db_backups:/var/backups/msa
+    networks: [db]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  backend:
+    <<: *hardening
+    build:
+      <<: *build
+      target: runtime
+    image: tieubach-backend:${TIEUBACH_IMAGE_TAG:-local}
+    # nginx logs every request without its query string; uvicorn's access log would record the
+    # query strings (medication searches), so only its error log is kept.
+    command: ["uvicorn", "apps.backend.api.app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log"]
+    environment:
+      # Runtime role: no superuser, no BYPASSRLS, owns nothing (created and checked by db-init).
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${MSA_DB_NAME:-msa}
+      DB_USER: ${MSA_DB_APP_USER:-msa_app}
+      DB_PASSWORD: ${MSA_DB_APP_PASSWORD:?Set MSA_DB_APP_PASSWORD in .env}
+      DATABASE_MODE: unified
+      CORE_REFERENCE_BUILD: ${CORE_REFERENCE_BUILD:?Set CORE_REFERENCE_BUILD in .env}
+      MSA_DDINTER_INDEX: /srv/ddinter/current/official.sqlite
+      # Demo accounts are created by db-init (as the owner role), never by the runtime role.
+      AUTH_SEED_DEMO: "0"
+      AUTH_ENV: ${AUTH_ENV:-development}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-0}
+      AUTH_ALLOWED_ORIGINS: ${AUTH_ALLOWED_ORIGINS:-http://127.0.0.1:8080,http://localhost:8080}
+      # Uvicorn takes the client address from X-Forwarded-For. Safe here: the backend is not
+      # published and only nginx (which overwrites the header) reaches it over HTTP.
+      FORWARDED_ALLOW_IPS: "*"
+      NLP_OLLAMA_URL: ${NLP_OLLAMA_URL:-http://host.docker.internal:11434}
+      NLP_OLLAMA_ALLOWED_HOSTS: ${NLP_OLLAMA_ALLOWED_HOSTS:-host.docker.internal}
+      NLP_OLLAMA_MODEL: ${NLP_OLLAMA_MODEL:-qwen3.5:9b}
+      NLP_OLLAMA_TIMEOUT: ${NLP_OLLAMA_TIMEOUT:-60}
+      NLP_WARMUP: ${NLP_WARMUP:-1}
+      WHISPER_MODEL_SIZE: ${WHISPER_MODEL_SIZE:-small}
+    volumes:
+      - ./data/datasets:/app/data/datasets:ro
+      # Only tracked RAG inputs are bind-mounted. The index volume must not sit under a read-only
+      # bind mount: Docker cannot create its mountpoint there on a fresh clone (no data/rag/index).
+      - ./data/rag/raw:/app/data/rag/raw:ro
+      - ./data/rag/sources.csv:/app/data/rag/sources.csv:ro
+      - rag_index:/app/data/rag/index
+      - ddinter:/srv/ddinter:ro
+      - artifacts:/app/artifacts
+      - user_files:/app/data/local
+      - cache:/var/cache/msa
+    networks: [db, web, egress]
+    extra_hosts:
+      # Host Ollama stays bound to 127.0.0.1; Docker Desktop forwards host.docker.internal to it.
+      - host.docker.internal:host-gateway
+    depends_on:
+      postgres:
+        condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+  frontend:
+    <<: *hardening
+    build:
+      context: .
+      dockerfile: deploy/frontend.Dockerfile
+    image: tieubach-frontend:${TIEUBACH_IMAGE_TAG:-local}
+    ports:
+      # Loopback only: the app is not reachable from other machines on the network.
+      - 127.0.0.1:${TIEUBACH_HTTP_PORT:-8080}:8080
+    networks: [web, edge]
+    depends_on:
+      backend:
+        condition: service_healthy
+    stop_grace_period: 10s
+    restart: unless-stopped
+
+networks:
+  db:
+    internal: true
+  web:
+    internal: true
+  egress: {}
+  # Port publishing needs a non-internal network; only the frontend is attached to it.
+  edge: {}
+
+volumes:
+  pgdata: {}
+  ddinter: {}
+  artifacts: {}
+  db_backups: {}
+  rag_index: {}
+  user_files: {}
+  cache: {}
