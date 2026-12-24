@@ -77,6 +77,7 @@ def app_for(case):
     repo, build, _, dataset = case
     return ApplicationService(repo, OllamaProvider(
         os.environ.get('NLP_OLLAMA_MODEL', 'qwen3.5:9b'),
+        base_url=os.environ.get('NLP_OLLAMA_URL', 'http://127.0.0.1:11434'),
         timeout=float(os.environ.get('NLP_OLLAMA_TIMEOUT', '120'))),
         dataset_build=build, dataset=dataset, data_context='SYNTHETIC_TEST',
         composer=GroundedComposer())

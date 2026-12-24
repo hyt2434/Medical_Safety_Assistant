@@ -185,6 +185,25 @@ def _keep_alive(value: str | int | float) -> str | int | float:
     return text
 
 
+LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+_HOST_LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+_HOSTNAME = re.compile(rf"{_HOST_LABEL}(?:\.{_HOST_LABEL})*")
+
+
+def allowed_ollama_hosts(value: str | None = None) -> frozenset[str]:
+    """Loopback plus the hostnames named in NLP_OLLAMA_ALLOWED_HOSTS (comma-separated).
+
+    Opt-in for a host-side Ollama reached from a container (``host.docker.internal``). Each entry
+    is one exact hostname, compared with the URL's hostname: no wildcard, scheme, port, path or
+    credentials. A malformed entry rejects the whole setting instead of being skipped.
+    """
+    raw = os.environ.get("NLP_OLLAMA_ALLOWED_HOSTS", "") if value is None else value
+    extra = {entry.strip().lower() for entry in raw.split(",") if entry.strip()}
+    if any(len(host) > 253 or not _HOSTNAME.fullmatch(host) for host in extra):
+        raise ValueError("NLP_OLLAMA_ALLOWED_HOSTS must list exact hostnames separated by commas")
+    return LOOPBACK_HOSTS | extra
+
+
 class OllamaProvider:
     name = "ollama"
 
@@ -193,7 +212,7 @@ class OllamaProvider:
                  keep_alive: str | int | float | None = None, connect_timeout: float | None = None,
                  cooldown: float | None = None):
         parsed = urlparse(base_url)
-        if parsed.scheme != "http" or parsed.hostname not in {"localhost", "127.0.0.1", "::1"} or parsed.username or parsed.password or parsed.query or parsed.fragment:
+        if parsed.scheme != "http" or parsed.hostname not in allowed_ollama_hosts() or parsed.username or parsed.password or parsed.query or parsed.fragment:
             raise ValueError("MVP Ollama endpoint must be loopback HTTP")
         if not model.strip() or timeout <= 0:
             raise ValueError("Model and positive timeout required")

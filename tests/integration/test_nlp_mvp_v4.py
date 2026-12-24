@@ -232,6 +232,7 @@ def test_real_core_explicit_module2_and_module3_adapters_with_existing_synthetic
 def qwen():
     if os.environ.get('NLP_RUN_REAL_OLLAMA') != '1': pytest.skip('Real Qwen opt-in required')
     return OllamaProvider(os.environ.get('NLP_OLLAMA_MODEL', 'qwen3.5:9b'),
+        base_url=os.environ.get('NLP_OLLAMA_URL', 'http://127.0.0.1:11434'),
         timeout=float(os.environ.get('NLP_OLLAMA_TIMEOUT', '120')))
 
 

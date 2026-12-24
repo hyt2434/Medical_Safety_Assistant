@@ -1,0 +1,23 @@
+# Restrictive build context: deny everything, then admit only what images need.
+# Data, models, tests, documentation, local configuration and runtime output never
+# enter an image; datasets and RAG documents are mounted read-only at run time.
+*
+
+# Backend image (deploy/backend.Dockerfile)
+!deploy/
+!apps/backend/api/
+!src/
+!db/
+
+# Excluded again inside the admitted folders (later rules win).
+**/.env
+**/.env.*
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/node_modules/
+**/*.md
+**/*.log
+src/module1_intake/ocr/node/ocr/tessdata/
+db/tests/
+db/scripts/*.ps1
