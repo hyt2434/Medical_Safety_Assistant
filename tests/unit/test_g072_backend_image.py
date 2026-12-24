@@ -155,7 +155,7 @@ def test_build_context_is_restrictive():
     rules = _requirement_lines(ROOT / '.dockerignore')
     assert rules[0] == '*'
     admitted = [rule for rule in rules if rule.startswith('!')]
-    assert admitted == ['!deploy/', '!apps/backend/api/', '!src/', '!db/']
+    assert admitted == ['!deploy/', '!apps/backend/api/', '!src/', '!db/', '!apps/frontend/']  # frontend: G7.4
     for rule in ('**/.env', '**/.env.*', '**/node_modules/', 'src/module1_intake/ocr/node/ocr/tessdata/', 'db/tests/'):
         assert rule in rules
 

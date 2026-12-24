@@ -1,4 +1,4 @@
-# Docker deployment: database, initializer, backend
+# Docker deployment: database, initializer, backend, web front end
 
 Native Windows development is unchanged (`apps/backend/.env`, `db/setup_system.py`). This folder
 and the root `compose.yaml` are a separate deployment with its own PostgreSQL 18.
@@ -11,6 +11,26 @@ python deploy/make_env.py          # creates ./.env with random passwords; never
 docker compose up -d --build
 docker compose logs db-init        # "db-init: ready: ..." on success
 ```
+
+Open <http://127.0.0.1:8080>. Stop with `docker compose down` (volumes are kept).
+
+## Services
+
+| Service | Image | Published | Role |
+|---|---|---|---|
+| `frontend` | `tieubach-frontend` (`deploy/frontend.Dockerfile`) | `127.0.0.1:8080` only | nginx (uid 101, read-only): compiled Vite bundle, SPA fallback, `/api` proxy |
+| `backend` | `tieubach-backend` | no | FastAPI on `backend:8000`, reachable only from nginx |
+| `db-init` | `tieubach-db-init` | no | one-shot initializer (below) |
+| `postgres` | `postgres:18` | no | internal `db` network only |
+
+Ollama stays on the host (`127.0.0.1:11434`); the backend reaches it through `host.docker.internal`.
+When Ollama is stopped the stack keeps running and the assistant reports `unavailable`.
+
+nginx (`deploy/nginx/nginx.conf`) forwards `/api/` paths, cookies and headers unchanged, overwrites
+`X-Forwarded-For` with the real peer, allows 22 MB uploads (voice 21 MB, images 11 MB at the backend),
+waits up to 300 s for slow local inference, marks every API response `no-store`, caches hashed
+`/assets/*` for a year and serves `index.html` (`no-cache`) for any other path. Its access log omits
+query strings. To use another port set `TIEUBACH_HTTP_PORT` and the matching `AUTH_ALLOWED_ORIGINS`.
 
 `db-init` runs on every `up` and exits; the backend starts only after it succeeded. An up-to-date
 database takes about 2–3 s (hash checks only); a fresh one about 12 s.
