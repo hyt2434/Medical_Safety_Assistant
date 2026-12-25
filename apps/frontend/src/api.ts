@@ -85,8 +85,11 @@ export type IntakeDetails = {
     pair_results?: { entry_version_ids: string[]; status: string }[];
   }>; findings: SafetyFinding[] } | null;
 };
+/** A part of the transcript to check; options are registered names that sound similar and are never applied by themselves. */
+export type VoiceHint = { kind: "NAME" | "COMMAND"; heard: string; in_catalog: boolean; options: string[] };
 export type VoicePreview = { workflow_id: string; revision: number; error_code: string | null; retry_allowed: boolean;
-  draft: { draft_id: string; raw_transcript: string; text: string; confidence_score: number | null; language: string } | null };
+  hints?: VoiceHint[]; emergency_text?: string | null;
+  draft: { draft_id: string; raw_transcript: string; text: string; confidence_score: number | null; language: string; unsure_numbers?: string[] } | null };
 
 
 export type HcpProvider = { id: string; full_name: string };

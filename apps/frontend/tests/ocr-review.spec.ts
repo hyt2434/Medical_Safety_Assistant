@@ -146,7 +146,7 @@ test('Voice retains editable transcript after invalid audio and submits the revi
   await page.getByLabel('Bản chép lời để gửi',{exact:true}).fill('Panadol 500 mg, hai viên');
   await page.getByLabel('Tải âm thanh',{exact:true}).setInputFiles({name:'empty.wav',mimeType:'audio/wav',buffer:Buffer.alloc(0)});
   await page.getByRole('button',{name:'Chuyển thành văn bản',exact:true}).click();
-  await expect(page.getByRole('alert')).toContainText('INVALID_AUDIO');
+  await expect(page.getByRole('alert')).toContainText('Không đọc được tệp âm thanh này');
   await expect(page.getByLabel('Bản chép lời để gửi',{exact:true})).toHaveValue('Panadol 500 mg, hai viên');
   await page.getByRole('button',{name:'Xác nhận và gửi',exact:true}).dblclick();
   await expect(page.getByLabel('Bản chép lời để gửi',{exact:true})).toHaveCount(0);

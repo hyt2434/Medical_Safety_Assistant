@@ -27,6 +27,14 @@ CONFIRM = {"xac nhan", "toi xac nhan"}
 UNKNOWN_FIELDS = {"khong ro", "khong biet", "khong nho"}
 
 
+def _control(text):
+    return fold(text.strip().rstrip(".! "))  # Transcripts end with a full stop ("Hủy yêu cầu.").
+
+
+def _is_unknown(text):
+    return _control(text) in UNKNOWN_FIELDS
+
+
 class IdentityConflict(ValueError):
     """G6.4: a named medication matches a draft entry but states a different strength or form."""
     def __init__(self, question: str):
@@ -167,6 +175,15 @@ class Chatbot:
             "payload_digest": self.repo.digest(entries), "entry_version_ids": [r["id"] for r in entries]}
         workflow = self._transition(workflow, "AWAITING_CONFIRMATION", ctx)
         return Reply(text=text, workflow_id=UUID(str(workflow["id"])), revision=workflow["revision"], state=workflow["state"])
+
+    def keep_review(self, workflow, context):
+        """Save context while the review already on screen stays valid.
+
+        Nothing shown changes (same entries, digest and display message), so only the revision moves and the
+        conversation does not repeat the review."""
+        ctx, revision = deepcopy(context), workflow['revision'] + 1
+        ctx['draft']['draft_revision'] = ctx['pending_confirmation']['draft_revision'] = revision
+        return self._transition(workflow, 'AWAITING_CONFIRMATION', ctx)
 
     def _intake_progress(self, workflow, ctx, rows):
         # G0.3: details refused by field-level validation are named once, never dropped silently.
@@ -405,10 +422,10 @@ class Chatbot:
     def send(self, identity, text: str, *, expected_revision: int, _voice=None) -> Reply:
         if not text.strip() or len(text) > 12000:
             raise ValueError("Message must contain 1–12000 characters")
-        if fold(text.strip().rstrip(".!")) in CONFIRM:
+        if _control(text) in CONFIRM:
             return self.confirm(identity, expected_revision=expected_revision,
                                 request_key=uuid5(UUID(str(identity)), f"confirm:{expected_revision}"),
-                                explicit_confirmation=True)
+                                explicit_confirmation=True, _voice=_voice)
         with self.store.turn(identity):
             workflow = self._check(identity, expected_revision)
             if workflow["state"] in TERMINAL:
@@ -416,7 +433,7 @@ class Chatbot:
             if workflow['context'].get('voice_draft') and _voice is None:
                 raise ValueError('Review, edit, submit or discard the pending voice draft first')
             message = self.repo.append_message(workflow["conversation_id"], "USER", text, message_metadata(_voice))
-            if fold(text.strip()) in {"huy", "huy yeu cau"}:
+            if _control(text) in {"huy", "huy yeu cau"}:
                 cancel_ctx = deepcopy(workflow['context'])
                 if _voice:
                     cancel_ctx.pop('voice_draft', None)
@@ -430,21 +447,21 @@ class Chatbot:
                     self._accept_unknown(ctx, rows, row['id'])
             ctx['qa_results'] = []
             pending = ctx.get('pending_questions', [])
-            if fold(text.strip()) in UNKNOWN_FIELDS and pending and pending[0]['field_key'] in {'purpose','interaction_target','medication_target'}:
+            if _is_unknown(text) and pending and pending[0]['field_key'] in {'purpose','interaction_target','medication_target'}:
                 if _voice:
                     ctx.pop('voice_draft', None)
                 suspended = ctx.pop('suspended_intake_question', None)
                 ctx['pending_questions'] = [suspended] if suspended else []
                 ctx['next_action'] = 'UNAVAILABLE'
                 return self._reply(workflow, M.UNKNOWN_KEPT, context=ctx)
-            if rows and fold(text.strip()) in UNKNOWN_FIELDS and pending and pending[0].get('target_id'):
+            if rows and _is_unknown(text) and pending and pending[0].get('target_id'):
                 if _voice:
                     ctx.pop('voice_draft', None)
                 if pending[0]['field_key'] == 'usage_status':  # Stays flagged as unclear; no other field is waived.
                     return self._intake_progress(workflow, ctx, rows)
                 self._accept_unknown(ctx, rows, pending[0]['target_id'])
                 return self._intake_progress(workflow, ctx, rows)
-            if rows and fold(text.strip()) in UNKNOWN_FIELDS and pending and pending[0]['field_key'] == 'correction_target':
+            if rows and _is_unknown(text) and pending and pending[0]['field_key'] == 'correction_target':
                 if _voice:
                     ctx.pop('voice_draft', None)
                 return self._intake_progress(workflow, ctx, rows)  # Nothing to correct after all: back to the review.
@@ -598,7 +615,7 @@ class Chatbot:
             return self._intake_progress(workflow, ctx, saved)
 
     def confirm(self, identity, *, expected_revision: int, request_key: UUID,
-                explicit_confirmation: bool) -> Reply:
+                explicit_confirmation: bool, _voice=None) -> Reply:
         if explicit_confirmation is not True:
             raise ValueError("Explicit authenticated-owner confirmation required")
         with self.store.turn(identity):
@@ -608,7 +625,9 @@ class Chatbot:
                     revision=workflow["revision"], state=workflow["state"], handoff=build_handoff(self.store, workflow))
             workflow = self._check(identity, expected_revision)
             ctx = deepcopy(workflow["context"])
-            if ctx.get('voice_draft'):
+            if _voice:
+                ctx.pop('voice_draft', None)  # The reviewed transcript is this confirmation.
+            elif ctx.get('voice_draft'):
                 raise ValueError('Review, submit or discard the pending voice draft before medication confirmation')
             pending, draft = ctx.get("pending_confirmation"), ctx.get("draft")
             if workflow["state"] != "AWAITING_CONFIRMATION" or not pending or not draft:
@@ -621,7 +640,8 @@ class Chatbot:
             for row in rows:
                 self.store.assert_latest(row)
             self.repo.append_message(workflow["conversation_id"], "USER", "xác nhận",
-                {"schema": "message.v4", "content_refs": [], "confirmation_request_key": str(request_key)})
+                {**(message_metadata(_voice) if _voice else {"schema": "message.v4", "content_refs": []}),
+                 "confirmation_request_key": str(request_key)})
             for row in rows:
                 if row["confirmed_at"] is not None:
                     # An unchanged item in a revised multi-drug workflow keeps its

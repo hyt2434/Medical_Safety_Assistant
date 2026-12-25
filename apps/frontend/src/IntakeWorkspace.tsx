@@ -7,6 +7,7 @@ import { useDemo } from "./state";
 import { Card, CardHeading, EmptyState, Notice, PageHeading, Stepper } from "./components";
 import { IntakeChat } from "./IntakeChat";
 import { VoiceActivity } from "./VoiceActivity";
+import { VoiceReview, voiceErrors } from "./VoiceReview";
 import { SafetyResults } from "./SafetyResults";
 import { CoreOcrReview, ProductPicker, missingFields } from "./CoreOcrReview";
 import { RegionPicker } from "./OcrReview";
@@ -18,13 +19,15 @@ type Mode = "manual" | "chat" | "voice" | "image";
 const post = (body: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(body) });
 // Longest wait for one chat answer before the tab stops waiting (the first answer after a cold start can take ~30 s).
 const CHAT_TIMEOUT_MS = Number(import.meta.env.VITE_CHAT_TIMEOUT_MS) || 120_000;
+// The first voice message also loads (or downloads) the speech model.
+const VOICE_TIMEOUT_MS = 240_000;
 
 async function audioPayload(file: Blob, keepWav: boolean) {
   let bytes = await file.arrayBuffer();
   if (!keepWav) {
     const context = new AudioContext();
     try {
-      const decoded = await context.decodeAudioData(bytes);
+      const decoded = await context.decodeAudioData(bytes).catch(() => { throw new Error("Không đọc được âm thanh này; có thể đoạn thu quá ngắn. Hãy thu lại và nói trọn câu."); });
       if (decoded.duration > 30) throw new Error("Âm thanh không được dài quá 30 giây.");
       const render = new OfflineAudioContext(1, Math.max(1, Math.ceil(decoded.duration * 16000)), 16000);
       const source = render.createBufferSource(); source.buffer = decoded; source.connect(render.destination); source.start();
@@ -66,6 +69,8 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
   const [details, setDetails] = useState<IntakeDetails | null>(null);
   const [voice, setVoice] = useState<VoicePreview | null>(null);
   const [voiceText, setVoiceText] = useState("");
+  // What the user had in the box when another recording replaced it, and the draft that text belongs to.
+  const [previousVoice, setPreviousVoice] = useState(""), voiceDraftId = useRef<string | null>(null);
   const [capable, setCapable] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
   const [dirty, setDirty] = useState(new Set<string>());
@@ -81,7 +86,7 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
   const [evidence, setEvidence] = useState<EvidenceMap>({}), evidenceUrls = useRef<string[]>([]);
   const [confirmNewPrescription, setConfirmNewPrescription] = useState(false);
   const lock = useRef(false), alive = useRef(true), current = useRef<IntakeReview | null>(null);
-  const capturePending = useRef(false), requestKeys = useRef(new Map<string, string>());
+  const capturePending = useRef(false), discardRecording = useRef(false), requestKeys = useRef(new Map<string, string>());
   const recorder = useRef<MediaRecorder | null>(null), stream = useRef<MediaStream | null>(null), timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const pointer = "msa-intake-workflow:" + account;
   const terminal = ["COMPLETED", "CANCELLED", "FAILED"].includes(details?.review.state || "");
@@ -116,6 +121,10 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
             ? "Câu hỏi trước vẫn đang được xử lý. Câu trả lời sẽ tự hiện khi xong; câu hỏi của bạn vẫn còn trong ô nhập."
             : reason instanceof ApiError && reason.status === 409 && /stale workflow revision/i.test(reason.message)
               ? "Hội thoại vừa được cập nhật. Nội dung mới nhất đã được tải lại; hãy xem lại trước khi gửi tiếp."
+            : reason instanceof ApiError && reason.status === 409 && /pending voice draft/i.test(reason.message)
+              ? "Bạn còn bản chép lời chưa gửi. Hãy gửi hoặc bỏ bản chép lời đó trước; câu vừa gõ vẫn còn trong ô nhập."
+            : reason instanceof ApiError && reason.status === 409 && /display a review before confirming/i.test(reason.message)
+              ? "Chưa có danh sách thuốc nào để xác nhận. Hãy cho biết thuốc bạn đang dùng trước."
               : reason instanceof Error ? reason.message : "Yêu cầu chưa hoàn tất. Hãy thử lại.";
   const showAssistant = (value?: string) => { assistantRef.current = value || "unknown"; setAssistantState(assistantRef.current); };
   const setDirtyEntry = useCallback((id: string, value: boolean) => setDirty(previous => {
@@ -134,7 +143,11 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
     if (!alive.current || seq !== syncSeq.current) return;
     remember(loaded.review); setDetails(loaded); lastDetails.current = loaded;
     const preview = await api<VoicePreview>(`/api/v1/intake/workflows/${id}/voice`);
-    if (alive.current && seq === syncSeq.current) { setVoice(preview); setVoiceText(previous => preserveVoiceText && previous ? previous : preview.draft?.text || ""); }
+    if (alive.current && seq === syncSeq.current) {
+      const sameDraft = !!preview.draft && preview.draft.draft_id === voiceDraftId.current;
+      voiceDraftId.current = preview.draft?.draft_id || null;
+      setVoice(preview); setVoiceText(previous => (preserveVoiceText || sameDraft) && previous ? previous : preview.draft?.text || "");
+    }
   }
   /** After the tab stopped waiting, the server may still finish the turn: reload quietly until it appears. */
   function reconcileStopped(id: string) {
@@ -216,7 +229,7 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
     const fresh = await api<IntakeDetails>(`/api/v1/intake/workflows/${review.workflow_id}/details`);
     if (!alive.current) return;
     remember(fresh.review); setDetails(fresh); setDirty(new Set());
-    setVoice(null); setVoiceText(""); setAudio(null); setRecordedAudio(false);
+    setVoice(null); setVoiceText(""); setPreviousVoice(""); voiceDraftId.current = null; setAudio(null); setRecordedAudio(false);
     setImage(null); setImageUrl(""); setRegion(null); setOcrFeedback(""); clearEvidence();
     setSelected(null); setStrength(""); setForm(""); setDose(""); setTiming(""); setMessage("");
     if (fileInput.current) fileInput.current.value = "";
@@ -232,7 +245,7 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
     setError(""); setOcrFeedback(""); setImage(file); setImageUrl(URL.createObjectURL(file)); setRegion(null);
   }
   function sendMessage(text: string) {
-    if (!text.trim() || busy || capable !== true || chatClosed || dirty.size || voice?.draft) return;
+    if (!text.trim() || busy || capable !== true || chatClosed || dirty.size) return;
     const trimmed = text.trim();
     let stoppedIn: string | null = null;
     clearTimeout(reconcile.current);
@@ -285,10 +298,15 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
       stream.current = device;
       const capture = new MediaRecorder(device); recorder.current = capture; const chunks: Blob[] = [];
       capture.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
-      capture.onerror = () => { if (alive.current) setError("Không thu được âm thanh. Bản nháp hiện tại được giữ nguyên; hãy thử lại hoặc tải WAV lên."); };
+      discardRecording.current = false;
+      capture.onerror = () => { device.getTracks().forEach(track => track.stop()); if (alive.current) { setRecording(false); setError("Không thu được âm thanh. Bản nháp hiện tại được giữ nguyên; hãy thử lại hoặc tải WAV lên."); } };
       capture.onstop = () => {
         clearTimeout(timer.current); device.getTracks().forEach(track => track.stop());
-        if (alive.current) { setRecording(false); setAudio(new File(chunks, "thu-am.webm", { type: capture.mimeType })); setRecordedAudio(true); }
+        if (!alive.current) return;
+        setRecording(false);
+        if (discardRecording.current) return;
+        if (!chunks.length) setError("Chưa thu được âm thanh. Hãy kiểm tra micro rồi thu lại.");
+        else { setAudio(new File(chunks, "thu-am.webm", { type: capture.mimeType })); setRecordedAudio(true); }
       };
       capture.start(); setRecording(true); setError(""); timer.current = setTimeout(() => capture.state !== "inactive" && capture.stop(), 29000);
     } catch {
@@ -296,36 +314,41 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
       if (alive.current) setError("Microphone chưa được cấp quyền hoặc không khả dụng. Bản nháp được giữ nguyên; hãy tải WAV hoặc thử thu lại.");
     } finally { capturePending.current = false; }
   }
+  const submitVoice = () => void run(async () => {
+    if (!voice?.draft || !current.current) return;
+    const draftId = voice.draft.draft_id;
+    if (voiceText !== voice.draft.text) {
+      const edited = await api<VoicePreview>("/api/v1/intake/voice/edit", post({ workflow_id: current.current.workflow_id, revision: current.current.revision, draft_id: draftId, text: voiceText }));
+      current.current = { ...current.current, revision: edited.revision };
+    }
+    const result = await api<IntakeReview>("/api/v1/intake/voice/submit", { ...post({ workflow_id: current.current.workflow_id, revision: current.current.revision, draft_id: draftId, explicit_confirmation: true }), timeoutMs: CHAT_TIMEOUT_MS });
+    if (alive.current) { setChatBlocks(result.display_blocks || []); setPreviousVoice(""); }
+    await accept(result);
+  });
+  const discardVoice = () => void run(async () => {
+    if (!voice?.draft || !current.current) return;
+    await api<VoicePreview>("/api/v1/intake/voice/discard", post({ workflow_id: current.current.workflow_id, revision: current.current.revision, draft_id: voice.draft.draft_id }));
+    if (alive.current) setPreviousVoice("");
+    await sync(current.current.workflow_id);
+  });
   const voicePanel = <div className="chat-voice-panel"><div className="voice-heading"><div><h2>Nói với Tiểu Bạch</h2><p role="status">{recording ? "Đang thu âm… Bấm dừng khi nói xong." : "Thu tối đa 30 giây · Xem lại trước khi gửi"}</p></div><button className="icon-button" aria-label="Đóng thu âm" disabled={recording || Boolean(voice?.draft)} onClick={() => setShowVoice(false)}><X size={18} /></button></div><div className="voice-toolbar">
           <button className={`button secondary${recording ? " voice-recording" : ""}`} type="button" disabled={busy || capable !== true || terminal} onClick={() => recording ? recorder.current?.stop() : void startRecording()}>{recording ? <Square size={16} /> : <Mic size={18} />}{recording ? "Dừng thu âm" : "Thu âm"}</button>
-          <label className="button secondary voice-upload"><Upload size={17} /><span>Tải âm thanh</span><input aria-label="Tải âm thanh" type="file" accept="audio/*,.wav" disabled={busy || recording || capable !== true || terminal} onChange={event => { setAudio(event.target.files?.[0] || null); setRecordedAudio(false); }} /></label>
+          {recording && <button className="button secondary" type="button" onClick={() => { discardRecording.current = true; recorder.current?.stop(); }}><X size={16} />Hủy thu âm</button>}
+          <label className="button secondary voice-upload"><Upload size={17} /><span>Tải âm thanh</span><input aria-label="Tải âm thanh" type="file" accept="audio/*,.wav" disabled={busy || recording || capable !== true || terminal} onChange={event => { setAudio(event.target.files?.[0] || null); setRecordedAudio(false); event.target.value = ""; }} /></label>
           <button className="button" disabled={capable !== true || terminal || busy || !audio || recording || dirty.size > 0} onClick={() => void run(async () => {
             if (!audio) return;
             if (audio.size > 15 * 1024 * 1024) throw new Error("Âm thanh không được lớn hơn 15 MB.");
             const value = await ensureWorkflow();
             const payload = await audioPayload(audio, /\.wav$/i.test(audio.name));
-            const preview = await api<VoicePreview>("/api/v1/intake/voice", post({ workflow_id: value.workflow_id, revision: value.revision, audio_payload: payload, language: "vi-VN" }));
-            if (preview.error_code) throw new Error(`Chưa nhận dạng được (${preview.error_code}). Hãy thử lại; bản nháp hiện tại được giữ nguyên.`);
+            const preview = await api<VoicePreview>("/api/v1/intake/voice", { ...post({ workflow_id: value.workflow_id, revision: value.revision, audio_payload: payload, language: "vi-VN" }), timeoutMs: VOICE_TIMEOUT_MS });
+            if (preview.error_code) throw new Error(`${voiceErrors[preview.error_code] || "Chưa nhận dạng được giọng nói. Hãy thử lại."}${voice?.draft ? " Bản chép lời hiện tại được giữ nguyên." : ""}`);
+            // A new recording replaces the transcript, so what the user had written stays one click away.
+            setPreviousVoice(voice?.draft ? voiceText : "");
             await sync(value.workflow_id);
+            if (alive.current) { setAudio(null); setRecordedAudio(false); }
           })}>Chuyển thành văn bản</button>
-        </div>{recording && <VoiceActivity stream={stream.current} />}{audio && !recording && <p className="voice-filename" role="status">{recordedAudio ? "Đã thu âm · Sẵn sàng chuyển thành văn bản" : `Đã chọn âm thanh: ${audio.name}`}</p>}{voice?.draft && <section aria-label="Xem và sửa transcript" className="voice-review">
-      <h2>Xem lại lời nói</h2><details><summary>Nội dung nghe được</summary><p data-testid="raw-transcript">{voice.draft.raw_transcript}</p></details>
-      <label className="field">Bản chép lời để gửi<textarea aria-label="Bản chép lời để gửi" value={voiceText} disabled={busy} onChange={event => setVoiceText(event.target.value)} maxLength={12000} /></label>
-      <div className="voice-review-actions"><button className="button" disabled={busy || !voiceText.trim()} onClick={() => void run(async () => {
-        if (!voice?.draft || !current.current) return;
-        const draftId = voice.draft.draft_id;
-        if (voiceText !== voice.draft.text) {
-          const edited = await api<VoicePreview>("/api/v1/intake/voice/edit", post({ workflow_id: current.current.workflow_id, revision: current.current.revision, draft_id: draftId, text: voiceText }));
-          current.current = { ...current.current, revision: edited.revision };
-        }
-        await accept(await api<IntakeReview>("/api/v1/intake/voice/submit", post({ workflow_id: current.current.workflow_id, revision: current.current.revision, draft_id: draftId, explicit_confirmation: true })));
-      })}>Xác nhận và gửi</button>
-      <button className="button secondary" disabled={busy} onClick={() => void run(async () => {
-        if (!voice?.draft || !current.current) return;
-        await api<VoicePreview>("/api/v1/intake/voice/discard", post({ workflow_id: current.current.workflow_id, revision: current.current.revision, draft_id: voice.draft.draft_id }));
-        await sync(current.current.workflow_id);
-      })}>Bỏ bản chép lời này</button></div>
-    </section>}</div>;
+        </div>{recording && <VoiceActivity stream={stream.current} />}{audio && !recording && <p className="voice-filename" role="status">{recordedAudio ? "Đã thu âm · Sẵn sàng chuyển thành văn bản" : `Đã chọn âm thanh: ${audio.name}`}</p>}{voice?.draft && <VoiceReview key={voice.draft.draft_id} preview={{ ...voice, draft: voice.draft }} text={voiceText} onText={setVoiceText} busy={busy}
+      previous={previousVoice} onRestore={() => { setVoiceText(previousVoice); setPreviousVoice(""); }} onSubmit={submitVoice} onDiscard={discardVoice} />}</div>;
   // All mutations are sent with the latest server revision; source adapters do not route text locally.
   return <div className="intake-workspace" aria-busy={busy}>
     <PageHeading title={chatPage ? "Trò chuyện cùng Tiểu Bạch" : stage === "verify" ? "Xác nhận thông tin thuốc" : stage === "results" ? "Kết quả kiểm tra" : "Nhập toa thuốc"}
@@ -344,7 +367,7 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
       pending={pending} onCancel={() => chatAbort.current?.abort()} assistantState={assistantState}
       voiceOpen={showVoice || Boolean(voice?.draft)} voicePanel={voicePanel}
       onToggleVoice={() => setShowVoice(!showVoice)} voiceToggleDisabled={recording || Boolean(voice?.draft)}
-      disabled={recording || busy || capable !== true || chatClosed || dirty.size > 0 || Boolean(voice?.draft)} />}
+      disabled={recording || busy || capable !== true || chatClosed || dirty.size > 0} />}
     {!chatPage && stage === "intake" && <nav className="input-mode-tabs" aria-label="Cách nhập thuốc">{([["image", FileImage, "Ảnh toa thuốc"], ["manual", PencilLine, "Nhập bằng tay"]] as const).map(([value, Icon, text]) =>
       <button type="button" className={mode === value ? "active" : ""} aria-pressed={mode === value} key={value} disabled={busy || recording} onClick={() => setMode(value)}><Icon size={20} />{text}</button>)}</nav>}
     <div className={!chatPage && stage === "intake" ? "intake-grid" : "stack"}>

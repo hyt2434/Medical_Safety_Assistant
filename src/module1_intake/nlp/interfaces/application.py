@@ -6,6 +6,7 @@ accepts an owner/user ID. CLI identity selection is development-only.
 from copy import deepcopy
 import hashlib
 import json
+import logging
 import re
 from typing import Literal
 from uuid import UUID, uuid4
@@ -126,12 +127,23 @@ class VoiceDraft(StrictModel):
     text: str = Field(min_length=1, max_length=12000)
     confidence_score: float | None = Field(default=None, ge=0, le=1)
     language: str
+    unsure_numbers: list[str] = Field(default_factory=list)  # Heard differently in two readings of the audio (G8.4).
+
+
+class VoiceHint(StrictModel):
+    """A place in the transcript the user should check. Options are offered only; nothing is replaced for the user."""
+    kind: Literal['NAME', 'COMMAND']
+    heard: str
+    in_catalog: bool = False
+    options: list[str] = Field(default_factory=list)
 
 
 class VoicePreview(StrictModel):
     workflow_id: UUID
     revision: int
     draft: VoiceDraft | None
+    hints: list[VoiceHint] = Field(default_factory=list)  # Additive (G8.4); recomputed, never stored.
+    emergency_text: str | None = None  # Shown at once: help must not wait for the transcript to be sent.
     error_code: str | None = None
     retry_allowed: bool = True
     next_action: str = 'REVIEW_VOICE_DRAFT'
@@ -241,10 +253,11 @@ class ApplicationService:
         if not request.text.strip():
             raise ValueError('Message must contain 1–12000 characters')
         workflow = self.bot._check(request.workflow_id, request.revision)
-        if workflow['context'].get('voice_draft') and _voice is None:
-            raise ValueError('Review, edit, submit or discard the pending voice draft first')
         # G1: safety gate first, then a pure route decision; read-only routes never extract or save.
-        safety = assess_safety(request.text)
+        safety = self._assess_spoken(request.text) if _voice else assess_safety(request.text)
+        # An unsent transcript never holds back emergency guidance; the transcript itself stays for review.
+        if workflow['context'].get('voice_draft') and _voice is None and not safety.emergency:
+            raise ValueError('Review, edit, submit or discard the pending voice draft first')
         decision = self._route(request.text, workflow, safety)
         if decision.read_only and not (decision.route == router.INTERACTION and workflow['state'] == 'COMPLETED'):
             return self._deterministic_turn(request, decision, _voice=_voice)
@@ -305,16 +318,27 @@ class ApplicationService:
         ids = workflow['context'].get('entry_version_ids') or []
         return [self.repo._owned('medication_entry_versions', i)['medication_fields'] for i in ids]
 
+    @staticmethod
+    def _assess_spoken(text):
+        """A misheard sign ("co dật" for "co giật") still counts; the ordinary reading is never lowered."""
+        safety = assess_safety(text)
+        if safety.emergency:
+            return safety
+        from ...voice.name_hints import emergency_spelling
+        spoken = assess_safety(emergency_spelling(text))
+        return spoken if spoken.emergency else safety
+
+    @staticmethod
+    def _emergency_message(safety):
+        categories = set(safety.categories)
+        if 'self_harm' in categories:
+            return M.EMERGENCY_SELF_HARM
+        return M.EMERGENCY_ACUTE if categories and categories <= ACUTE_CATEGORIES else M.EMERGENCY
+
     def _deterministic_answer(self, decision, text, workflow):
         route = decision.route
         if route == router.EMERGENCY:
-            categories = set(decision.safety.categories)
-            if 'self_harm' in categories:
-                message = M.EMERGENCY_SELF_HARM
-            elif categories and categories <= ACUTE_CATEGORIES:
-                message = M.EMERGENCY_ACUTE
-            else:
-                message = M.EMERGENCY
+            message = self._emergency_message(decision.safety)
             return Answer(text=message, status='WORKING', coverage='SAFETY_ESCALATION',
                           facts=[{'kind': 'safety_escalation', 'level': 'EMERGENCY',
                                   'categories': list(decision.safety.categories),
@@ -433,6 +457,9 @@ class ApplicationService:
             intent = ROUTE_INTENT[decision.route]
             next_action = ('SEEK_EMERGENCY_CARE' if decision.route == router.EMERGENCY else 'ASK_CLARIFICATION'
                            if answer.coverage == 'CLARIFICATION' else 'SHOW_ANSWER')
+            if _voice and workflow['state'] == 'AWAITING_CONFIRMATION':
+                self._save_voice_draft(workflow, None)  # Sent: a transcript left behind would lock the conversation.
+                workflow = self.bot.store.workflow(request.workflow_id)
             self.repo.append_message(workflow['conversation_id'], 'USER', request.text, message_metadata(_voice))
             if workflow['state'] == 'COMPLETED':
                 saved = self._saved_action(workflow)
@@ -452,7 +479,7 @@ class ApplicationService:
                 elif pending:
                     text += '\n\n' + M.PENDING_REMINDER.format(question=pending)
             if workflow['state'] == 'AWAITING_CONFIRMATION':
-                # No transition: the displayed review, its digest and the revision stay exactly as confirmed-able.
+                # The displayed review and its digest stay exactly as confirmed-able.
                 self.repo.append_message(workflow['conversation_id'], 'ASSISTANT', text,
                                          self._message_metadata(answer.display_blocks))
                 response = self._response(Reply(text=text, workflow_id=workflow['id'], revision=workflow['revision'],
@@ -480,10 +507,28 @@ class ApplicationService:
     def resume_voice(self, workflow_id):
         workflow = self.bot.store.workflow(workflow_id)
         raw = workflow['context'].get('voice_draft')
+        safety = self._assess_spoken(raw['text']) if raw else None
         return VoicePreview(workflow_id=workflow['id'], revision=workflow['revision'],
             draft=VoiceDraft.model_validate_json(json.dumps(raw)) if raw else None,
+            hints=self._voice_hints(raw['text']) if raw and not safety.emergency else [],
+            emergency_text=self._emergency_message(safety) if raw and safety.emergency else None,
             retry_allowed=workflow['state'] not in {'COMPLETED', 'CANCELLED', 'FAILED'},
             next_action='REVIEW_VOICE_DRAFT' if raw else 'TYPE_OR_RECORD')
+
+    def _voice_hints(self, text):
+        """Registered names that sound like the ones heard. Help only: any failure leaves the transcript as it is."""
+        try:
+            from ...voice.name_hints import catalog_names, name_hints, spoken_command
+            command = spoken_command(text)
+            if command:
+                return [VoiceHint(kind='COMMAND', heard=text, options=[command])]
+            if self.catalog is None:
+                return []
+            return [VoiceHint(kind='NAME', heard=h.heard, in_catalog=h.in_catalog, options=list(h.options))
+                    for h in name_hints(text, catalog_names(self.catalog.index))]
+        except Exception as error:
+            logging.getLogger(__name__).warning('Voice name hints unavailable: %s', type(error).__name__)
+            return []
 
     def _save_voice_draft(self, workflow, draft):
         ctx = deepcopy(workflow['context'])
@@ -492,9 +537,7 @@ class ApplicationService:
         else:
             ctx['voice_draft'] = draft.model_dump(mode='json')
         if workflow['state'] == 'AWAITING_CONFIRMATION':
-            # Refresh the existing medication review/digest at the new revision.
-            question = (ctx.get('pending_questions') or [{}])[0].get('question')
-            self.bot._display(workflow, ctx, question=question)
+            self.bot.keep_review(workflow, ctx)  # The medication review on screen stays valid at the new revision.
         else:
             self.bot._transition(workflow, workflow['state'], ctx)
         return self.resume_voice(workflow['id'])
@@ -502,6 +545,7 @@ class ApplicationService:
     def preview_voice(self, request: VoiceRequest):
         from ... import api as intake_api
         from ...voice.asr import VoiceInputError, _to_bytes
+        from ...voice.name_hints import separate_repeated_number
 
         with self.bot.store.turn(request.workflow_id):
             workflow = self.bot._check(request.workflow_id, request.revision)
@@ -524,8 +568,9 @@ class ApplicationService:
                          'audio_retained': False, 'audio_sha256': hashlib.sha256(audio).hexdigest(),
                          'language': request.language, 'confidence_score': result['confidence_score']})
             draft = VoiceDraft(draft_id=uuid4(), audio_input_id=inp['id'],
-                raw_transcript=result['raw_transcript'], text=result['raw_transcript'],
-                confidence_score=result['confidence_score'], language=request.language)
+                raw_transcript=result['raw_transcript'], text=separate_repeated_number(result['raw_transcript']),
+                confidence_score=result['confidence_score'], language=request.language,
+                unsure_numbers=result.get('unsure_numbers', []))
             return self._save_voice_draft(workflow, draft)
 
     def _voice_draft(self, request):

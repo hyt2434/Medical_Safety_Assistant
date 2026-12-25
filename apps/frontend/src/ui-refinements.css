@@ -617,6 +617,10 @@ button,input,select,textarea {font-family:var(--font-body);font-synthesis:none}
 .app .chat-panel { height: max(480px, calc(100dvh - 240px)); display: flex; flex-direction: column; }
 .app .chat-messages { flex: 1; min-height: 100px; height: auto; overflow-y: auto; overscroll-behavior: contain; }
 #chat-voice { flex: 0 1 auto; min-height: 0; max-height: 52%; overflow-y: auto; overscroll-behavior: contain; }
+/* A transcript waiting for review is shown whole: a suggested name below the fold of a scrolling box would be missed. */
+.app .chat-panel:has(.voice-review) { height: auto; }
+.app .chat-panel:has(.voice-review) .chat-messages { flex: none; max-height: 240px; }
+.chat-panel:has(.voice-review) #chat-voice { flex: none; max-height: none; overflow: visible; }
 .chat-voice-panel { padding: 12px 16px; border-top: 1px solid var(--color-border); background: #f5faf9; }
 .chat-voice-panel h2 { font-size: 16px; margin: 0; }
 .chat-voice-panel p { margin: 4px 0 0; font-size: 13px; }
@@ -638,6 +642,13 @@ button,input,select,textarea {font-family:var(--font-body);font-synthesis:none}
 .voice-review details { font-size: 13px; }
 .voice-review summary { cursor: pointer; }
 .voice-review textarea { min-height: 72px; max-height: 160px; }
+.voice-emergency { white-space: pre-wrap; }
+.voice-review .voice-low { color: var(--color-danger); font-weight: 600; }
+.voice-hints { padding: 10px 12px; border: 1px solid var(--color-border); border-left: 4px solid var(--color-primary); border-radius: 8px; background: #fff; }
+.voice-hints ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; font-size: 14px; overflow-wrap: anywhere; }
+.voice-hints li svg { vertical-align: text-bottom; }
+.voice-options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.voice-options .button { min-height: 40px; padding: 8px 14px; font-size: 14px; }
 .app .chat-compose { padding: 12px 16px; gap: 8px; align-items: center; flex-shrink: 0; }
 .app .chat-compose textarea { resize: none; min-width: 0; }
 .chat-compose .icon-button[aria-expanded="true"] { background: #dff5ef; color: var(--color-primary); border-color: currentColor; }

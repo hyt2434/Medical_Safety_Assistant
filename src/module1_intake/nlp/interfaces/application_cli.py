@@ -65,6 +65,13 @@ def run_application(service, initial, *, dataset_build=None, dataset=None, read=
                     if preview.draft:
                         write(f'ASR gốc: {preview.draft.raw_transcript}')
                         write(f'Bản nháp để gửi: {preview.draft.text}')
+                        if preview.emergency_text:
+                            write(preview.emergency_text)
+                        if preview.draft.unsure_numbers:
+                            write('Con số nghe chưa chắc: ' + ', '.join(preview.draft.unsure_numbers) + '. Hãy so với hộp thuốc.')
+                        for hint in preview.hints:
+                            if hint.options:
+                                write(f'“{hint.heard}” có thể là: ' + ', '.join(hint.options) + '. Dùng /voice-edit nếu đúng.')
                         write('/voice-edit TEXT để sửa; /voice-send để đồng ý gửi; /voice-cancel để bỏ bản nháp.')
                     current = service.resume(current.workflow_id)
                     continue

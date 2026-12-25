@@ -7,8 +7,12 @@ import binascii
 import io
 import logging
 import math
+import re
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Protocol
+
+from ..manual_input.text_utils import normalize
 
 logger = logging.getLogger(__name__)
 
@@ -16,6 +20,13 @@ MAX_DURATION_S = 30.0
 MAX_AUDIO_BYTES = 15 * 1024 * 1024
 SAMPLE_RATE = 16000
 _SILENCE_RMS = 1e-4
+# G8.4: context for Vietnamese speech, so that "năm trăm, năm trăm miligam" is written "500, 500mg" and short
+# answers are heard as words. It deliberately contains no medicine name: a name in the prompt gets written even
+# when another medicine was said.
+PROMPT_VI = ('Bác sĩ kê cho tôi thuốc 500, 500mg, viên nén. Tôi đang uống thuốc 20, 20mg, viên nang, mỗi sáng 1 viên. '
+             'Sửa thuốc 1 thành 10mg. Xác nhận. Không rõ. Hủy yêu cầu.')
+_MAX_NO_SPEECH = 0.6     # Real speech stayed below 0.55 in the G8.4 measurements, hums and noise above 0.7.
+_MIN_AGREEMENT = 0.5     # Below this, two readings of one recording are different sentences.
 
 
 class VoiceInputError(Exception):
@@ -31,6 +42,7 @@ class VoiceInputError(Exception):
 class ASRResult:
     text: str
     confidence: float | None  # 0.0 - 1.0; None nếu engine không cung cấp
+    unsure_numbers: tuple[str, ...] = ()  # số mà hai lần nghe không khớp; người dùng phải kiểm tra
 
 
 class ASREngine(Protocol):
@@ -59,6 +71,60 @@ def _is_gpu_runtime_error(error: Exception) -> bool:
     return any(key in text for key in ("cublas", "cudnn", "cuda"))
 
 
+_DIGIT = {'một': 1, 'mốt': 1, 'hai': 2, 'ba': 3, 'bốn': 4, 'tư': 4, 'năm': 5, 'lăm': 5, 'sáu': 6, 'bảy': 7, 'tám': 8, 'chín': 9}
+_D = '(?:' + '|'.join(_DIGIT) + ')'
+_SPELLED = re.compile(rf'(?<!\w)(?:(?P<h>{_D}) trăm(?: (?:lẻ|linh) (?P<o>{_D}))?(?: (?P<ht>{_D}) mươi(?: (?P<hu>{_D}))?)?'
+                      rf'|(?P<t>{_D}) mươi(?: (?P<u>{_D}))?|(?P<ten>mười)(?: (?P<tu>{_D}))?|(?P<d>{_D}))(?!\w)')
+
+
+def _value(m: re.Match) -> str:
+    v = {k: _DIGIT.get(x, 0) for k, x in m.groupdict(default='').items()}
+    return str(100 * v['h'] + v['o'] + 10 * (v['ht'] + v['t']) + v['hu'] + v['u'] + (10 + v['tu'] if m['ten'] else 0) + v['d'])
+
+
+_UNIT_WORDS = re.compile(r'\b(?:milligrams?|mi ?ligrams?|m[iy]\s?l[iy]\s?g[ao]r?a?m)\b')
+
+
+def _words(text: str) -> list[str]:
+    # Number words are read before accents are dropped: "bốn" is a number, "bôn" may be half a medicine name.
+    text = _SPELLED.sub(_value, ' '.join(text.lower().split()))
+    return re.findall(r'\d+|[^\W\d_]+', _UNIT_WORDS.sub('mg', normalize(text)))
+
+
+_PROMPT_WORDS = frozenset(w for w in _words(PROMPT_VI) if not w.isdigit()) | {'trua', 'chieu', 'phim', 'bao', 'buoi', 'ngay'}
+
+
+def repeats_prompt(text: str) -> bool:
+    """True when every word also stands in the prompt: said by the user, or invented by Whisper from noise."""
+    return all(w.isdigit() or w in _PROMPT_WORDS for w in _words(text))
+
+
+def same_sentence(text: str, unprompted: str) -> bool:
+    """Whether a reading made without the prompt supports the prompted one and lost nothing."""
+    from rapidfuzz.distance import Levenshtein
+    a, b = ''.join(_words(text)), ''.join(_words(unprompted))
+    return Levenshtein.normalized_similarity(a, b) >= _MIN_AGREEMENT and len(b) <= 1.3 * len(a) + 2
+
+
+def loses_words(text: str, unprompted: str) -> bool:
+    """The prompted reading dropped words, usually the medicine name ("... Ader's Fadin 5, 5 mg" -> "... 5, 5mg")."""
+    own, other = (sum(len(w) for w in _words(t) if not w.isdigit() and w not in _PROMPT_WORDS) for t in (text, unprompted))
+    short = len(_words(text)) <= 3 and same_sentence(text, unprompted)  # "Viên nang" heard as "Việt Nam"
+    return other >= 5 and own < 0.4 * other and not short
+
+
+def _numbers(text: str) -> tuple[set[str], set[str]]:
+    """(written in digits, spelled in words), as digit strings."""
+    digits = {n.replace(',', '.') for n in re.findall(r'\d+(?:[.,]\d+)?', text)}
+    return digits, {_value(m) for m in _SPELLED.finditer(' '.join(text.lower().split()))}
+
+
+def differing_numbers(text: str, unprompted: str) -> tuple[str, ...]:
+    """Numbers one reading has and the other lacks. A wrong strength looks as ordinary as a right one, so it is reported."""
+    (a, a_words), (b, b_words) = _numbers(text), _numbers(unprompted)
+    return tuple(sorted((a - b - b_words) | (b - a - a_words), key=float))
+
+
 class WhisperASR:
     """faster-whisper chạy local. Import và nạp model lười (lần gọi đầu tiên)."""
 
@@ -76,7 +142,8 @@ class WhisperASR:
             except ImportError as e:
                 raise VoiceInputError("ASR_UNAVAILABLE", "chưa cài faster-whisper (pip install faster-whisper)") from e
             try:
-                self._model = WhisperModel(self.model_size, device=self.device, compute_type=self.compute_type)
+                self._model = WhisperModel(self.model_size, device=self.device, compute_type=self.compute_type,
+                                           num_workers=2)  # hai lần nghe chạy song song, dùng chung trọng số
             except Exception as e:  # lần đầu cần mạng để tải model; lỗi thiếu RAM/GPU, v.v.
                 logger.exception("Không nạp được model Whisper")
                 raise VoiceInputError("ASR_UNAVAILABLE", f"không nạp được model '{self.model_size}' ({type(e).__name__})") from e
@@ -90,12 +157,29 @@ class WhisperASR:
             raise VoiceInputError("ASR_UNAVAILABLE", "chưa cài faster-whisper (pip install faster-whisper)") from e
         return decode_audio(io.BytesIO(audio), sampling_rate=SAMPLE_RATE)
 
-    def _run(self, samples, language: str) -> list:
+    def _decode_speech(self, samples, language: str, prompt: str | None) -> list:
         segments, _ = self._get_model().transcribe(
-            samples, language=whisper_language(language), vad_filter=True,
-            beam_size=5, condition_on_previous_text=False,
+            samples, language=language, vad_filter=True,
+            beam_size=5, condition_on_previous_text=False, initial_prompt=prompt,
         )
-        return [s for s in segments if s.text.strip()]  # generator lười: lỗi GPU nổ ở đây
+        # generator lười: lỗi GPU nổ ở đây. Đoạn có vẻ không phải tiếng nói bị bỏ, không ghi thành chữ.
+        return [s for s in segments if s.text.strip() and getattr(s, 'no_speech_prob', 0.0) <= _MAX_NO_SPEECH]
+
+    def _run(self, samples, language: str) -> tuple[list, tuple[str, ...]]:
+        """(segments, numbers the two readings disagree on)."""
+        language = whisper_language(language)
+        if language != 'vi':
+            return self._decode_speech(samples, language, None), ()
+        self._get_model()
+        # The prompt makes strengths and short answers much more reliable, but Whisper can also copy it: from noise
+        # ("Thuốc 20mg, viên nang, mỗi sáng 1 viên") or over a name it did not catch. Both look like a real dose,
+        # so a second reading without the prompt has to support the first.
+        with ThreadPoolExecutor(2) as pool:
+            prompted, plain = pool.map(lambda prompt: self._decode_speech(samples, language, prompt), (PROMPT_VI, None))
+        text, other = (' '.join(s.text.strip() for s in segments) for segments in (prompted, plain))
+        if not text or loses_words(text, other) or (repeats_prompt(text) and not same_sentence(text, other)):
+            prompted = plain
+        return prompted, differing_numbers(text, other) if text and other else ()
 
     def transcribe(self, audio: bytes, language: str) -> ASRResult:
         try:
@@ -117,7 +201,7 @@ class WhisperASR:
 
         try:
             try:
-                segs = self._run(samples, language)
+                segs, unsure = self._run(samples, language)
             except RuntimeError as error:
                 # device="auto" chọn CUDA khi có GPU NVIDIA, nhưng Windows thường thiếu
                 # cuBLAS/cuDNN; lỗi chỉ lộ ra khi encoder chạy. Chuyển hẳn sang CPU.
@@ -125,7 +209,7 @@ class WhisperASR:
                     raise
                 logger.warning("Whisper GPU không dùng được (%s); chuyển sang CPU", str(error)[:120])
                 self.device, self.compute_type, self._model = "cpu", "int8", None
-                segs = self._run(samples, language)
+                segs, unsure = self._run(samples, language)
         except VoiceInputError:
             raise
         except Exception as error:
@@ -134,7 +218,7 @@ class WhisperASR:
         text = " ".join(s.text.strip() for s in segs)
         if not text:
             raise VoiceInputError("NO_SPEECH_DETECTED", "không nhận diện được lời nói")
-        return ASRResult(text=text, confidence=confidence_from_segments(segs))
+        return ASRResult(text=text, confidence=confidence_from_segments(segs), unsure_numbers=unsure)
 
 
 def _to_bytes(audio_payload: bytes | str) -> bytes:
@@ -160,7 +244,9 @@ def _to_bytes(audio_payload: bytes | str) -> bytes:
 # core function
 def transcribe_voice(audio_payload: bytes | str, language: str = "vi-VN",
                      engine: ASREngine | None = None) -> dict:
-    """audio (bytes hoặc base64, <= 30s) -> {"raw_transcript": str, "confidence_score": float | None}."""
+    """audio (bytes hoặc base64, <= 30s) -> {"raw_transcript": str, "confidence_score": float | None}.
+
+    "unsure_numbers" is added only when two readings of the audio disagree on a number."""
     if not isinstance(language, str) or not language.strip():
         raise VoiceInputError("INVALID_AUDIO", "language không hợp lệ")
     audio = _to_bytes(audio_payload)
@@ -168,4 +254,5 @@ def transcribe_voice(audio_payload: bytes | str, language: str = "vi-VN",
     text = result.text.strip()
     if not text:
         raise VoiceInputError("NO_SPEECH_DETECTED", "không nhận diện được lời nói")
-    return {"raw_transcript": text, "confidence_score": result.confidence}
+    return {"raw_transcript": text, "confidence_score": result.confidence,
+            **({"unsure_numbers": list(result.unsure_numbers)} if result.unsure_numbers else {})}
