@@ -106,6 +106,13 @@ def additional_timing(recorded: list, patch: Medication) -> bool:
     return all(new) and all(old) and not set().union(*old) & set().union(*new)
 
 
+def shortens_numbered_name(new, recorded):
+    """The new name is the recorded one without its strength number ("Domesim" for "DOMESIM 20 mg")."""
+    from module2_medications.text import brand_key, split_name_strength
+    base, numbers = split_name_strength(brand_key(recorded or ""))
+    return bool(numbers) and split_name_strength(brand_key(new)) == (base, frozenset())
+
+
 class CoreStore:
     def __init__(self, repo: Repository):
         self.repo = repo
@@ -157,6 +164,8 @@ class CoreStore:
             for key, value in changed.items():
                 if key == "evidence_text" or value == []:
                     continue
+                if key == "name_raw" and shortens_numbered_name(value, merged.get("name_raw")):
+                    continue  # G8.2: "Domesim" refers to the recorded "DOMESIM 20 mg"; its number is kept.
                 merged[key] = value
             if additional_timing(prior["medication_fields"].get("administrations") or [], patch):
                 # G6.4: "tối uống thêm 1 viên" adds a time of day to the recorded ones instead of replacing them.
@@ -183,6 +192,9 @@ class CoreStore:
             elif patch.negation_raw and not was_stopped and decisions is not None:
                 decisions.append({"medication": index, "field": "negation_raw", "action": "status_changed",
                                   "reason": "stopped", "target": name})
+            elif "negation_raw" in patch.uncertain_fields and decisions is not None:
+                decisions.append({"medication": index, "field": "negation_raw", "action": "status_unclear",
+                                  "reason": "recorded_entry", "target": name})
             old[index] = self.repo.correct_entry(prior["id"], merged, source_extraction=attempt["id"])
             remaining.remove(patch)
         old.extend(self.repo.create_item(attempt["id"], n, fields(m)) for n, m in enumerate(remaining, 1))

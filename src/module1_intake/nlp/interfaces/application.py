@@ -28,6 +28,7 @@ from ..understanding.providers import OllamaProvider
 from ..understanding.providers import InferenceError, understand
 from ..understanding.routing import detect, explicit_backend_action
 from ..qa_pipeline.structured import CoreRecords, entry_view, CoreAssessmentRetriever, CoreReferenceRetriever, EvidenceRef, RetrievalResult, VerifiedFact, identification_result
+from ..understanding.corrections import EDIT, parse_correction
 from ..understanding.validation import fold
 from ..understanding import turn_router as router
 from ..understanding.safety_gate import (
@@ -188,7 +189,7 @@ class ApplicationService:
         self.qa = HybridQA(medication=medication_retriever or (CoreReferenceRetriever(reference) if reference else None),
             safety=CoreAssessmentRetriever(repo), records=self.records,
             composer=composer, documents=documents if documents is not None else LocalDocumentRetriever(provider=composer.provider))
-        self.bot = Chatbot(repo, provider, reference=reference, qa=self.qa)
+        self.bot = Chatbot(repo, provider, reference=reference, qa=self.qa, catalog=catalog)
 
     def capabilities(self):
         return {'extraction': 'WORKING', 'dialogue': 'WORKING', 'application_help': 'WORKING',
@@ -860,6 +861,8 @@ class ApplicationService:
         previous = ApplicationResponse.model_validate_json(json.dumps(retained['application_response'])) if retained else None
         blockers = previous.missing_blockers if previous else []
         correction = re.match(r'(?:(?:vui long|toi muon|hay)\s+)?(?:sua|dinh chinh|thay lai)\b', normalized)
+        direct = parse_correction(request.text)  # G8.2: "đổi hàm lượng thuốc 2 thành …" is a correction too.
+        correction = correction or (direct is not None and direct.kind == EDIT)
         read_intents = detect(request.text, Understanding())
         if correction or (blockers and not action and read_intents == [Intent.UNKNOWN]):
             reply = self.bot.revise(workflow['id'])

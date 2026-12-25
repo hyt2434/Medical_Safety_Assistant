@@ -201,6 +201,46 @@ def complete_strength_signature(signature, component_count):
     return signature[0] != 'named' or len(signature[1]) == component_count
 
 
+# G8.2: an amount standing alone in a brand name: "500", "20 mg", or a combination "50mg/850mg", "10/160/12.5".
+_NAME_UNIT = r'(?:mg|mcg|µg|μg|g|ml|iu|ui|%)'
+_NAME_AMOUNT = rf'\d+(?:[.,]\d+)?(?:\s*{_NAME_UNIT})?'
+_NAME_NUMBER = re.compile(rf'(?<![\w.,/+]){_NAME_AMOUNT}(?:\s*[/+]\s*{_NAME_AMOUNT})*(?!\w)')
+
+
+def strength_numbers(strength):
+    """Every amount stated in a strength or name ("875mg; 125mg") as comparable keys; grams are read as mg."""
+    keys = set()
+    for number, unit in re.findall(rf'(\d+(?:[.,]\d+)?)\s*({_NAME_UNIT}(?!\w))?', key(strength)):
+        if re.fullmatch(r'\d{1,3}[.,]\d{3}', number):
+            keys.add(number)  # "1.000" may be a thousand or one: compared as written, never interpreted.
+        else:
+            keys.add(Fraction(number.replace(',', '.')) * (1000 if unit == 'g' else 1))
+    return keys
+
+
+def split_name_strength(name, strength=None):
+    """(name without its strength numbers, those numbers), from a brand_key.
+
+    With ``strength`` (catalog rows) only numbers that ARE that product's registered strength are removed, so
+    "Vitamin B 12" or a pack/series number stays part of the name; when no strength is registered, only amounts
+    written with a unit count. Without it (user text) every standalone number is reported and must be matched by
+    the candidate. Words are never removed: release and variant words ("XR", "Plus", "Extra") keep products
+    apart. Candidate retrieval only, never an identity.
+    """
+    registered = None if strength is None else strength_numbers(strength)
+    found = set()
+
+    def remove(match):
+        numbers = strength_numbers(match.group())
+        if registered and not numbers <= registered:
+            return match.group()
+        if registered == set() and not re.search(rf'\d\s*{_NAME_UNIT}(?!\w)', match.group()):
+            return match.group()
+        found.update(numbers)
+        return ' '
+    return ' '.join(_NAME_NUMBER.sub(remove, name).split()), frozenset(found)
+
+
 def ocr_name_key(value):
     """Candidate-retrieval key only; never an exact identity or ingredient key."""
     return value.translate(str.maketrans('015', 'ols')).replace('rn', 'm').replace('vv', 'w')

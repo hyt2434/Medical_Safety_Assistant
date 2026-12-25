@@ -91,6 +91,27 @@ PROVIDE_MEDICATION = 'Bạn hãy cho mình biết tên thuốc và thông tin tr
 WHICH_ENTRY_TO_EDIT = 'Bạn muốn sửa thuốc số mấy? Hãy gõ ví dụ: "sửa thuốc 1 thành 250mg".'
 SAME_OR_ANOTHER = ('Thuốc số {number} ({name}) đang ghi {field} là {old}, còn tin nhắn mới ghi {new}. '
                    'Nếu là sửa, gõ "sửa thuốc {number} thành {new}". Nếu là một thuốc khác, gõ "thêm thuốc {name} {new}".')
+# G8.2: deterministic corrections. Every message says that the recorded information stays unchanged.
+NOTHING_TO_EDIT = 'Danh sách chưa có thuốc nào để sửa. ' + PROVIDE_MEDICATION
+EDIT_NO_SUCH_ENTRY = 'Danh sách hiện có {count} thuốc, không có thuốc số {number}. ' + WHICH_ENTRY_TO_EDIT
+EDIT_NAME_NOT_FOUND = 'Mình không tìm thấy đúng một thuốc có tên đó trong danh sách, nên chưa sửa gì. ' + WHICH_ENTRY_TO_EDIT
+EDIT_ONE_AT_A_TIME = 'Mỗi tin nhắn mình chỉ sửa một thuốc, nên chưa sửa gì. ' + WHICH_ENTRY_TO_EDIT
+EDIT_PROBLEMS = {
+    'NO_UNIT': 'Hàm lượng cần có đơn vị (mg, g, ml…), nên mình chưa sửa gì.',
+    'NOT_A_VALUE': 'Mình chưa đọc được hàm lượng hoặc dạng thuốc mới, nên chưa sửa gì.',
+    'SEVERAL_VALUES': 'Bạn đang ghi nhiều hàm lượng, nên mình chưa sửa gì.',
+    'UNSURE': 'Bạn chưa chắc về thông tin mới, nên mình chưa sửa gì. Hãy đối chiếu với nhãn thuốc.',
+}
+EDIT_ASK_VALUE = '{problem} {field} đúng của thuốc số {number} ({name}) trên nhãn hoặc đơn là gì?'
+EDIT_PREVIOUS_DIFFERS = ('Thuốc số {number} ({name}) đang ghi hàm lượng là {old}, không phải {given}, nên mình chưa sửa gì. '
+                         'Nếu đúng là thuốc này, gõ "sửa thuốc {number} thành {new}".')
+EDIT_OR_ADVICE = ('Bạn muốn sửa thông tin đã ghi hay muốn thay đổi thuốc đang dùng? Mình chưa sửa gì. '
+                  'Nếu thông tin đã ghi bị sai so với nhãn hoặc đơn, gõ "{example}". ' + REFUSE['dose_change'])
+NAME_HAS_OTHER_STRENGTH = ('Lưu ý: tên thuốc số {number} vẫn ghi "{name}", có thể không khớp hàm lượng mới {strength}. '
+                           'Bạn kiểm tra lại tên trên nhãn.')
+# G8.2: usage status questions (which entry, or an unclear status of a recorded entry).
+WHICH_ENTRY_STATUS = 'Bạn đang nói về thuốc nào? {options}. Hãy gõ ví dụ: "đã ngừng thuốc 1" hoặc "vẫn đang dùng thuốc 1".'
+STATUS_CLARIFY = 'Hiện bạn còn dùng thuốc số {number} ({name}) không? Hãy gõ "vẫn đang dùng" hoặc "đã ngừng".'
 INTERACTION_TARGET_MORE = 'Bạn muốn kiểm tra tương tác với thuốc nào khác?'
 INTERACTION_TARGET_ANY = 'Bạn muốn kiểm tra tương tác giữa những thuốc nào?'
 MEDICATION_TARGET = 'Bạn muốn hỏi thông tin về thuốc nào?'

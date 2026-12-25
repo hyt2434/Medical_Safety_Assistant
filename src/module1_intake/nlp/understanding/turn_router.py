@@ -11,6 +11,7 @@ import re
 from ..models import Intent, Understanding
 from .routing import CUES, application_help, detect, explicit_backend_action
 from .safety_gate import SafetyAssessment
+from .corrections import EDIT, parse_correction, parse_status
 from .validation import fold, record_request_marker
 
 EMERGENCY, WORKFLOW, LEGACY = 'EMERGENCY', 'WORKFLOW', 'LEGACY'
@@ -186,12 +187,21 @@ def route(text, *, safety, mentions=(), state='COLLECTING', pending_field=None, 
         return RouteDecision(EMERGENCY, reason='safety_gate', safety=safety)
     if stripped in CONTROL or CORRECTION.match(stripped) or explicit_backend_action(text):
         return RouteDecision(LEGACY, reason='workflow_control', safety=safety)
+    direct = parse_correction(text)
+    if direct is not None and (has_entries or direct.kind == EDIT):
+        # G8.2: a complete correction of recorded information, or one that must be told apart from a wish to
+        # change treatment. After confirmation that wish has no draft to correct, so it is refused as advice.
+        if direct.kind != EDIT and state == 'COMPLETED':
+            return RouteDecision(REFUSE_SCOPE, reason='dose_change', refusal='dose_change', safety=safety)
+        return RouteDecision(LEGACY, reason='workflow_control', safety=safety)
+    if has_entries and state != 'COMPLETED' and parse_status(text) is not None:
+        return RouteDecision(LEGACY, reason='pending_answer', safety=safety)
     report = bool(REPORT_CUE.search(value) or record_request_marker(text))
     interaction = bool(INTERACTION_CUE.search(value))
     limit, usage = bool(LIMIT_CUE.search(value)), bool(USAGE_CUE.search(value))
     asks = bool(MED_QUESTION.search(value) or usage or limit or interaction)
     slot_pending = pending_field in {'name_raw', 'strength_raw', 'dosage_form_raw', 'purpose', 'target_entry',
-                                     'interaction_target', 'medication_target', 'inference'}
+                                     'interaction_target', 'medication_target', 'inference', 'usage_status'}
     if slot_pending and not (asks and (mentions or not report)) and not application_help(text):
         return RouteDecision(LEGACY, reason='pending_answer', safety=safety)
     if mentions and catalog_available and interaction and not report:

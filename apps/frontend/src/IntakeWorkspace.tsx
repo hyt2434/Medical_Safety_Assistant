@@ -433,6 +433,19 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
         onRevise={() => void run(async () => { const value = current.current!;
           await accept(await api<IntakeReview>(`/api/v1/intake/workflows/${value.workflow_id}/revise`, post({ revision: value.revision })));
           if (alive.current) navigate("/intake");
+        })}
+        onChoose={choices => void run(async () => {
+          // An explicit choice reopens the confirmed list, saves each chosen product, then asks to confirm again.
+          let value = current.current!;
+          value = await api<IntakeReview>(`/api/v1/intake/workflows/${value.workflow_id}/revise`, post({ revision: value.revision }));
+          remember(value);
+          for (const { entry, medication, product } of choices) {
+            value = await api<IntakeReview>("/api/v1/intake/entries/edit", post({ workflow_id: value.workflow_id, revision: value.revision,
+              entry_version_id: entry.entry_version_id, medication, ...product }));
+            remember(value);
+          }
+          await accept(value);
+          if (alive.current) navigate("/verify");
         })} />
       <div className="button-row">
         {!terminal && <button className="text-button cancel-request" disabled={busy || Boolean(voice?.draft)} onClick={() => void run(async () => {

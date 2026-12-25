@@ -10,7 +10,10 @@ from ..integration.persistence import CoreStore, Repository, medication, input_p
 from ..understanding.providers import InferenceError, Provider, understand
 from ..qa_pipeline.structured import APP_HELP, DEFERRED, SAFETY, Reference, reference_answer
 from ..understanding.routing import clarification_required, complete_intents, detect, requested_workflows
-from ..understanding.validation import fold, slot_reply
+from ..understanding.brand_names import restore_brand_names
+from ..understanding.corrections import ADVICE, SEVERAL_ENTRIES, parse_correction, parse_status
+from ..understanding.validation import (EvidenceError, fold, negation_marker, slot_reply, states_current_use,
+                                        validate_understanding)
 from .policy import CONTRACTS, dialogue_act, first_intake_blocker
 from ..qa_pipeline.pipeline import HybridQA, question_kind
 from ..presentation import messages_vi as M
@@ -38,6 +41,25 @@ def name_key(value: str | None) -> str:
     return key[:-1] if len(key) > 4 and key.endswith('e') else key
 
 
+def _numbered(value: str | None, strength: str | None = None):
+    """(name without strength numbers, those numbers): "Domesim" and "DOMESIM 20 mg" share a base (G8.2)."""
+    from module2_medications.text import brand_key, split_name_strength
+    base, numbers = split_name_strength(brand_key(value or ''), strength)
+    return name_key(base), numbers
+
+
+def _same_numbered_entry(med: Medication, recorded: dict) -> bool:
+    """G8.2: the entry's name differs from the stated one only by the entry's own strength number.
+
+    A number or strength stated now must agree with the recorded one; otherwise it is another product."""
+    new, numbers = _numbered(med.name_raw)
+    old, own = _numbered(recorded.get('name_raw'))
+    if not new or new != old or (numbers and own and numbers != own):
+        return False
+    return not med.strength_raw or not recorded.get('strength_raw') or \
+        _same_value('strength_raw', med.strength_raw, recorded['strength_raw'])
+
+
 def _same_value(key: str, new: str, old: str) -> bool:
     """The same strength (case/spacing aside: "5 mg" = "5mg", never "5mg" = "25mg"), or the same form, one
     possibly refining the other by whole words ("viên" / "viên nén")."""
@@ -49,9 +71,23 @@ def _same_value(key: str, new: str, old: str) -> bool:
 
 class Chatbot:
     """Use a trusted server-owned repository/connection per request, never an LLM owner."""
-    def __init__(self, repo: Repository, provider: Provider, *, reference: Reference | None = None, qa: HybridQA | None = None):
+    def __init__(self, repo: Repository, provider: Provider, *, reference: Reference | None = None, qa: HybridQA | None = None,
+                 catalog=None):
         self.store, self.repo, self.provider, self.reference = CoreStore(repo), repo, provider, reference
         self.qa = qa or HybridQA(medication=CoreReferenceRetriever(reference) if reference else None)
+        self.catalog = catalog  # Optional read-only name index (G8.2 brand spans only; never selects a product).
+
+    def _known_brand(self, text: str) -> bool:
+        from ..qa_pipeline.catalog import key
+        return bool(self.catalog.index.by_name.get(key(text)))
+
+    def _as_written(self, value, text, decisions):
+        if self.catalog is None or not value.medications:
+            return value
+        try:
+            return restore_brand_names(value, text, self._known_brand, decisions)
+        except (OSError, ValueError, KeyError):  # Catalog snapshot unavailable: keep the extracted names.
+            return value
 
     def start(self, *, conversation_id=None, task=Intent.ADD_MEDICATION) -> Reply:
         if task not in (None, Intent.ADD_MEDICATION):
@@ -107,7 +143,8 @@ class Chatbot:
         ctx["pending_questions"] = [question]
         ctx["pending_confirmation"] = None
         ctx['next_action'] = 'ASK_CLARIFICATION'
-        if workflow['state'] == 'AWAITING_CONFIRMATION' and field_key in {'interaction_target', 'medication_target'}:
+        if workflow['state'] == 'AWAITING_CONFIRMATION' and field_key in {
+                'interaction_target', 'medication_target', 'correction_target', 'usage_status'}:
             return self._display(workflow, ctx, question=text)
         return self._reply(workflow, text, state="CLARIFYING", context=ctx)
 
@@ -198,6 +235,12 @@ class Chatbot:
                 # G6.4: a spelling variant of a draft name is that entry, not a duplicate entry.
                 named = [i for i, row in enumerate(rows) if name_key(row["medication_fields"].get("name_raw"))
                          and name_key(med.name_raw) == name_key(row["medication_fields"].get("name_raw"))]
+            if not named and med.name_raw and not re.search(r"\bthem\b", fold(text)):
+                # G8.2: "Domesim" is the recorded "DOMESIM 20 mg"; two such entries are asked, never guessed.
+                named = [i for i, row in enumerate(rows) if _same_numbered_entry(med, row["medication_fields"])]
+                if len(named) > 1:
+                    raise IdentityConflict(self._which_status(rows, named) if med.negation_raw or states_current_use(med)
+                                           else M.WHICH_ENTRY_TO_EDIT)
             if explicit:
                 if len(meds) != 1 or not 1 <= int(explicit.group(1)) <= len(rows):
                     raise ValueError("Ambiguous correction target")
@@ -233,6 +276,131 @@ class Chatbot:
                 raise ValueError("Multiple corrections target one medication")
             updates[index] = med
         return updates
+
+    @staticmethod
+    def _name_notice(ctx, index, rows, saved):
+        """G8.2: after a strength change, say when the recorded name still carries the old number."""
+        from module2_medications.text import strength_numbers
+        old, new = (r[index]['medication_fields'] for r in (rows, saved))
+        if not old.get('strength_raw') or old['strength_raw'] == new.get('strength_raw'):
+            return
+        numbers = _numbered(new.get('name_raw'), old['strength_raw'])[1]
+        if numbers and not numbers & strength_numbers(new['strength_raw']):
+            note = M.NAME_HAS_OTHER_STRENGTH.format(number=index + 1, name=new['name_raw'], strength=new['strength_raw'])
+            ctx['validation_notice'] = ' '.join(filter(None, (ctx.get('validation_notice'), note)))
+
+    @staticmethod
+    def _which_status(rows, indexes=None):
+        return M.WHICH_ENTRY_STATUS.format(options='; '.join(
+            f'{i + 1}. {row["medication_fields"].get("name_raw") or M.REVIEW_UNKNOWN}' for i, row in enumerate(rows)
+            if indexes is None or i in indexes))
+
+    def _status_question(self, workflow, ctx, rows, decisions):
+        """G8.2: a later message that leaves a RECORDED medication's status unclear is asked once, before review.
+
+        In particular a medication recorded as stopped stays excluded from interaction checks until the user
+        states the status; the review alone would still show the earlier status."""
+        flagged = [d['medication'] for d in decisions if d.get('action') == 'status_unclear']
+        if not flagged or ctx.get('awaiting_purpose'):
+            return None
+        row = rows[flagged[0]]
+        notice = ctx.pop('validation_notice', None)
+        question = M.STATUS_CLARIFY.format(number=flagged[0] + 1, name=row['medication_fields'].get('name_raw') or M.REVIEW_UNKNOWN)
+        return self._questions(workflow, (notice + '\n' if notice else '') + question, context=ctx, field_key='usage_status',
+                               target_id=row['id'], blocker_key=f"usage_status:{row['id']}")
+
+    def _unchanged(self, workflow, ctx, rows, question):
+        """G8.2: a correction or status that was not applied never blocks the intake. A complete list is shown again and can
+        be confirmed as it is; otherwise the detail that was still missing is asked again."""
+        if ctx.get('awaiting_purpose') or first_intake_blocker(rows, ctx.get('unknown_slots', [])):
+            ctx['validation_notice'] = question
+            return self._intake_progress(workflow, ctx, rows)
+        ctx['entry_version_ids'] = [str(r['id']) for r in rows]
+        ctx['pending_questions'] = [{'field_key': 'correction_target', 'question': question, 'attempt': 1,
+                                     'blocker_key': 'correction_target'}]
+        return self._display(workflow, ctx, question=question)
+
+    def _stated_directly(self, workflow, ctx, rows, text, message, pending):
+        """G8.2: a complete correction or bare usage status is applied without an inference call.
+
+        Returns None when the message is anything else. Nothing is edited unless exactly one entry and one valid
+        value (or status) are stated; the result is always shown again for explicit confirmation."""
+        waiting = pending[0]['field_key'] if pending else None
+        correction = parse_correction(text)
+        status = None if correction or not rows or waiting in {'purpose', 'interaction_target', 'medication_target'} \
+            else parse_status(text)
+        if correction is None and status is None:
+            return None
+        index, question, field, target = None, None, 'correction_target', None
+        stated = correction or status
+        if correction and not rows:
+            question, field = M.NOTHING_TO_EDIT, 'clarification'
+        elif stated.entry is not None:
+            index = len(rows) - 1 if stated.entry == -1 else stated.entry - 1
+            if not 0 <= index < len(rows):
+                index, question = None, M.EDIT_NO_SUCH_ENTRY.format(count=len(rows), number=stated.entry)
+        elif correction and correction.name:
+            wanted = Medication(name_raw=correction.name, evidence_text=correction.name)
+            named = [i for i, row in enumerate(rows)
+                     if name_key(correction.name) == name_key(row['medication_fields'].get('name_raw'))] or \
+                    [i for i, row in enumerate(rows) if _same_numbered_entry(wanted, row['medication_fields'])]
+            index, question = (named[0], None) if len(named) == 1 else (None, M.EDIT_NAME_NOT_FOUND)
+        elif status and waiting == 'usage_status':
+            index = next((i for i, row in enumerate(rows) if str(row['id']) == str(pending[0].get('target_id'))), None)
+        elif len(rows) == 1:
+            index = 0
+        if index is None and question is None:
+            question = M.WHICH_ENTRY_TO_EDIT if correction else self._which_status(rows)
+        if correction and index is not None:
+            recorded = rows[index]['medication_fields']
+            name, old = recorded.get('name_raw') or M.REVIEW_UNKNOWN, recorded.get('strength_raw')
+            if correction.problem == SEVERAL_ENTRIES:
+                question = M.EDIT_ONE_AT_A_TIME
+            elif correction.kind == ADVICE:
+                value = correction.strength or correction.form
+                question = M.EDIT_OR_ADVICE.format(
+                    example=f'sửa thuốc {index + 1} thành {value}' if value else 'sửa thuốc 1 thành 250mg')
+            elif correction.problem:
+                key = 'dosage_form_raw' if re.search(r'\bdang\b', fold(text)) else 'strength_raw'
+                label = M.FIELD_LABELS[key]
+                question = M.EDIT_ASK_VALUE.format(problem=M.EDIT_PROBLEMS[correction.problem], number=index + 1, name=name,
+                                                   field=label[0].upper() + label[1:])
+                field, target = key, rows[index]['id']  # The next bare value ("10mg") goes to this entry.
+            elif correction.previous and old and correction.strength and \
+                    not _same_value('strength_raw', correction.previous, fold(old)):
+                question = M.EDIT_PREVIOUS_DIFFERS.format(number=index + 1, name=name, old=old, given=correction.previous,
+                                                          new=correction.strength)
+        elif correction and correction.problem == SEVERAL_ENTRIES:
+            question = M.EDIT_ONE_AT_A_TIME
+        med = decisions = None
+        if question is None:
+            med = Medication(strength_raw=correction.strength, dosage_form_raw=correction.form, evidence_text=text) \
+                if correction else Medication(negation_raw=negation_marker(text) if status.stopped else None, evidence_text=text)
+            decisions = []
+            try:
+                value = validate_understanding(Understanding(medications=[med]), text, decisions)
+            except EvidenceError:
+                return None  # Not readable by the shared rules: inference and its checks decide, as before.
+            if not value.medications and status:
+                value = Understanding(medications=[med])  # Current use has no field of its own; save() reads it.
+            [med] = value.medications or [None]
+            if med is None or (correction and (med.strength_raw, med.dosage_form_raw) != (correction.strength, correction.form)):
+                return None
+        ctx.pop('voice_draft', None)
+        for key in ('error_code', 'exhausted_blocker', 'validation_notice'):
+            ctx.pop(key, None)
+        ctx['dialogue_act'], ctx['active_intents'] = DialogueAct.CORRECT.value, [Intent.ADD_MEDICATION.value]
+        if question is not None and rows and field == 'correction_target':
+            return self._unchanged(workflow, ctx, rows, question)
+        if question is not None:
+            return self._questions(workflow, question, context=ctx, field_key=field, target_id=target,
+                                   blocker_key=f'{field}:{target}' if target else None)
+        saved = self.store.save(workflow, text, message, [med], {index: med}, 'deterministic-turn', decisions=decisions)
+        self._notice(ctx, decisions)
+        self._name_notice(ctx, index, rows, saved)
+        ctx.get('question_attempts', {}).pop(f"usage_status:{rows[index]['id']}", None)
+        ctx.update(entry_version_ids=[str(r['id']) for r in saved], pending_confirmation=None, pending_questions=[])
+        return self._intake_progress(workflow, ctx, saved)
 
     def send(self, identity, text: str, *, expected_revision: int, _voice=None) -> Reply:
         if not text.strip() or len(text) > 12000:
@@ -272,8 +440,17 @@ class Chatbot:
             if rows and fold(text.strip()) in UNKNOWN_FIELDS and pending and pending[0].get('target_id'):
                 if _voice:
                     ctx.pop('voice_draft', None)
+                if pending[0]['field_key'] == 'usage_status':  # Stays flagged as unclear; no other field is waived.
+                    return self._intake_progress(workflow, ctx, rows)
                 self._accept_unknown(ctx, rows, pending[0]['target_id'])
                 return self._intake_progress(workflow, ctx, rows)
+            if rows and fold(text.strip()) in UNKNOWN_FIELDS and pending and pending[0]['field_key'] == 'correction_target':
+                if _voice:
+                    ctx.pop('voice_draft', None)
+                return self._intake_progress(workflow, ctx, rows)  # Nothing to correct after all: back to the review.
+            stated = self._stated_directly(workflow, ctx, rows, text, message, pending)
+            if stated is not None:
+                return stated
             decisions = []
             # G6.4: a reply that is exactly the strength/form asked about needs no inference call (validation.slot_reply).
             fast = (slot_reply(text, pending[0]['field_key']) if rows and pending and pending[0].get('target_id')
@@ -297,6 +474,7 @@ class Chatbot:
                                                  InferenceCategory.HTTP_STATUS, InferenceCategory.PROVIDER}
                 return self._questions(workflow, M.PROVIDER_DOWN if unreachable else M.EXTRACTION_REJECTED,
                                        context=ctx, field_key='inference')
+            value = self._as_written(value, text, decisions)
             intents = detect(text, value)
             if _voice:
                 ctx.pop('voice_draft', None)
@@ -412,6 +590,11 @@ class Chatbot:
             self._notice(ctx, decisions)
             ctx["entry_version_ids"] = [str(r["id"]) for r in saved]
             ctx["pending_confirmation"] = None
+            for index in updates:
+                self._name_notice(ctx, index, rows, saved)
+            asked = self._status_question(workflow, ctx, saved, decisions)
+            if asked is not None:
+                return asked
             return self._intake_progress(workflow, ctx, saved)
 
     def confirm(self, identity, *, expected_revision: int, request_key: UUID,

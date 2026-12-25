@@ -246,9 +246,16 @@ or frontend was created or modified for this work.
   withheld with a count and a request for a name. A unique attribute-only result
   still requires review. Known strength/form conflicts eliminate candidates;
   unsupported strength semantics retain anchored candidates for review.
+- Products whose names differ only by their own registered strength (`Hatacil 500`
+  for `Hatacil` + `500mg`) are offered as `STRENGTH_VARIANT_REVIEW_ONLY`. Only the
+  registered strength is ignored in the comparison: other numbers, release labels
+  and combination amounts still distinguish products, and a conflicting strength
+  or form offers nothing. If such variants exist beside an exact name, neither is
+  selected; the user chooses. An explicit product choice or registration number
+  skips this step.
 
-Candidate `match_kind` distinguishes `EXACT`, `SIMILAR_NAME_REVIEW_ONLY` and
-`ATTRIBUTES_REVIEW_ONLY`; `unresolved_qualifiers` records unsupported constraints.
+Candidate `match_kind` distinguishes `EXACT`, `SIMILAR_NAME_REVIEW_ONLY`,
+`STRENGTH_VARIANT_REVIEW_ONLY` and `ATTRIBUTES_REVIEW_ONLY`; `unresolved_qualifiers` records unsupported constraints.
 `establishes_identity` is false for every review proposal. Ingredient/DDInter
 evidence for a unique proposal describes that candidate, not a confirmed patient
 identity. Core persists it as `AMBIGUOUS`, without selecting a product. Correct

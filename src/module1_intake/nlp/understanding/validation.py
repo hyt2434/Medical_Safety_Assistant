@@ -168,6 +168,29 @@ CURRENT_USE = re.compile(r'\b(?:van|dang(?! (?:vien|nen|nang|siro|bot|goi|kem|ge
                          r'|hien (?:tai|gio|dang)|con (?:dung|uong)|tiep tuc)\b')
 
 
+# G8.2: explicit resumption ("bác sĩ cho dùng lại", "tôi uống lại"). Only the accented "dùng" counts: unaccented
+# "dung lai" may equally be "dừng lại" (stop), so it is asked. Words saying the change has not happened yet
+# ("sẽ", "tuần sau", "muốn") leave the status unclear, for stopping as well as for resuming.
+_RESUMED = re.compile(r'(?<!\w)(?:dùng|uống|uong|xài|xai|sử dụng|su dung)\s+(?:(?:trở|tro)\s+)?(?:lại|lai)(?!\w)')
+_MAYBE_RESUMED = re.compile(r'(?<!\w)dung\s+(?:tro\s+)?lai(?!\w)')
+_NOT_YET = (r'(?:se|sap|dinh|du dinh|muon|tinh|co nen|co the|neu|khi nao|bao gio|cho den khi'
+            r'|(?:ngay|tuan|thang) (?:mai|sau|toi)|mai)')
+_NOT_YET_BEFORE = re.compile(rf'\b{_NOT_YET}(?:\s+(?:toi|minh|bac si|cho|se|tam|lai|thi))*\s*$')
+_NOT_YET_AFTER = re.compile(r'^\s*(?:\S+\s+){0,3}?(?:(?:vao|tu)\s+)?(?:(?:ngay|tuan|thang) (?:mai|sau|toi))\b')
+
+
+def states_resumption(text: str) -> bool:
+    return _RESUMED.search(unicodedata.normalize('NFC', text or '').lower()) is not None
+
+
+def _future_change(folded: str) -> bool:
+    """A stop or resumption stated as a plan, a wish or a condition, never as the present state."""
+    changes = [(m.start(), m.end()) for m in NEGATION.finditer(folded)
+               if re.match(r'(?:ngung|thoi)', m.group())]  # "đã ngừng" is never a plan.
+    changes += [m.span() for m in re.finditer(r'\b(?:uong|dung|xai|su dung) (?:tro )?lai\b', folded)]
+    return any(_NOT_YET_BEFORE.search(folded[:start]) or _NOT_YET_AFTER.match(folded[end:]) for start, end in changes)
+
+
 def _previous_use_unclear(med, source):
     if med.negation_raw or not med.name_raw:
         return False
@@ -260,7 +283,8 @@ def usage_status_issue(med, source: str, others=()) -> str | None:
     if _previous_use_unclear(med, source):
         return 'previous_use_unclear'
     folded = status_fold(med.evidence_text)
-    if STATUS_QUESTION.search(folded):
+    if STATUS_QUESTION.search(folded) or _future_change(folded) or _MAYBE_RESUMED.search(
+            unicodedata.normalize('NFC', med.evidence_text).lower()):
         return 'uncertain_status'
     spans = _negations(folded)
     if not spans:
@@ -294,7 +318,76 @@ def states_current_use(med) -> bool:
     folded = status_fold(med.evidence_text or '')
     return (not med.negation_raw and 'negation_raw' not in med.uncertain_fields and not med.uncertainty_raw
             and not _negations(folded) and not STATUS_QUESTION.search(folded)
-            and not PREVIOUS_USE.search(folded) and CURRENT_USE.search(folded) is not None)
+            and not PREVIOUS_USE.search(folded)
+            and (CURRENT_USE.search(folded) is not None or states_resumption(med.evidence_text)))
+
+
+# G8.2: words that may stand between a stop phrase and the medication it governs ("đã ngừng uống thuốc X").
+_GOVERNS = re.compile(r'^\s*(?:(?:uong|dung|su dung|xai|thuoc|loai|vien|han|luon|viec|cai)\s+)*$')
+_SENTENCE_END = re.compile(r'[;\n!?]|\.(?!\d)')
+
+
+# G8.2: every word a pure status sentence may hold beside the medication name. Anything else (another name, a
+# replacement, a value) leaves the model's nameless output as it is.
+_STATUS_WORDS = frozenset(
+    'toi minh em con chau thi a da vang bac si duoc cho bao nhac dan hien tai gio bay nay nua roi luon han van dang '
+    'tiep tuc uong dung su xai ngung thoi khong lai tro thuoc loai tu hom qua sang trua chieu toi tuan thang truoc'.split())
+
+
+def _name_from_status(med: Medication, entries: list[dict] | None) -> Medication:
+    """The one recorded medication a pure status sentence names, when the model quoted the sentence but no name."""
+    if med.name_raw or any(getattr(med, key) for key in ('strength_raw', 'dosage_form_raw', 'dose_raw')):
+        return med
+    folded = status_fold(med.evidence_text)
+    if not (_negations(folded) or CURRENT_USE.search(folded) or states_resumption(med.evidence_text)):
+        return med
+    named = {span for e in entries or [] if fold(e.get('name_raw') or '').strip()
+             and (span := _source_span(e['name_raw'], med.evidence_text))}
+    if len(named) != 1:
+        return med
+    [name] = named
+    rest = re.findall(r'\w+', status_fold(med.evidence_text.replace(name, ' ', 1)))
+    return med.model_copy(update={'name_raw': name}) if set(rest) <= _STATUS_WORDS else med
+
+
+def widen_status_evidence(value: Understanding, source: str, entries: list[dict] | None = None) -> Understanding:
+    """G8.2: read a usage status from the medication's whole sentence when the model quoted only its name.
+
+    "Tôi đã ngừng uống X rồi" or "… hiện tôi vẫn đang uống X" with evidence "X" loses the status: the first was
+    refused, the second left X recorded as stopped. The evidence becomes the complete sentence (the user's own
+    text, never a rewrite) only if that sentence is about this one medication, and either a stop phrase directly
+    governs the name, or X is recorded as stopped/unclear and the sentence states current or resumed use. The
+    conservative status rules (usage_status_issue) then read the whole sentence, so mixed or doubtful wording is
+    still flagged and asked, never decided here.
+    """
+    if len(value.medications) != 1:
+        return value
+    [med] = value.medications
+    if not med.name_raw:
+        med = _name_from_status(med, entries)
+        value = value.model_copy(update={'medications': [med]})
+    start = source.find(med.evidence_text)
+    if not med.name_raw or start < 0:
+        return value
+    end = start + len(med.evidence_text)
+    left = max([m.end() for m in _SENTENCE_END.finditer(source) if m.end() <= start] + [0])
+    right = min([m.start() for m in _SENTENCE_END.finditer(source) if m.start() >= end] + [len(source)])
+    sentence = source[left:right].strip()
+    if sentence == med.evidence_text or med.evidence_text not in sentence:
+        return value
+    before = status_fold(source[left:start])
+    stops = [s for s in _negations(before) if not s[2]]
+    governed = bool(stops) and _GOVERNS.match(before[stops[-1][1]:] + ' ') is not None
+    recorded = [e for e in entries or [] if fold(e.get('name_raw') or '')]
+    own = [e for e in recorded if fold(e['name_raw']).startswith(fold(med.name_raw).strip())
+           or fold(med.name_raw).strip().startswith(fold(e['name_raw']))]
+    halted = any(e.get('negation_raw') or 'negation_raw' in (e.get('uncertain_fields') or []) for e in own)
+    others = any(e not in own and fold(e['name_raw']) in fold(sentence) for e in recorded)
+    folded = status_fold(sentence)
+    states_use = CURRENT_USE.search(folded) is not None or re.search(r'\b(?:uong|dung|xai) (?:tro )?lai\b', folded)
+    if governed or (halted and not others and states_use):
+        return value.model_copy(update={'medications': [med.model_copy(update={'evidence_text': sentence})]})
+    return value
 
 
 def validate_medication(med: Medication, source: str, decisions: list | None = None, index: int = 0,
@@ -582,6 +675,54 @@ def _narrow_contained(meds: list[Medication]) -> list[Medication]:
     return result
 
 
+# G8.2: the only words that may stand between one medicine's own details and the next medicine's name, or be left
+# over among them. Anything else ("hoặc", "thay bằng", an unread amount) leaves the message to the refusal below.
+_DETAIL_FILLER = re.compile(r'(?<!\w)(?:va|voi|cung|kem|them|con|moi|ngay|uong|dung|thuoc|loai|dang|ham luong|lan|vao|luc|buoi)(?!\w)')
+
+
+def _split_shared_sentence(meds: list[Medication], source: str) -> list[Medication]:
+    """G8.2, narrowing only: 'Hatacil 500, 500mg, sáng 1 viên và DOMESIM 20 mg, 20mg, tối 1 viên' quoted whole as the
+    evidence of BOTH medicines. Each medicine keeps the part from its own name to the next name.
+
+    Applied only when the attribution is explicit: every name occurs once, every raw field lies in its own part,
+    either all medicines or none carry a dose/time (a single one may be shared), nothing but linking words is left
+    unread before the next name, and the sentence holds no stop, previous-use, doubtful or alternative wording.
+    Otherwise the output is returned as it is and refused as before."""
+    shared = {m.evidence_text for m in meds}
+    if len(shared) != 1 or any(not m.name_raw for m in meds):
+        return meds
+    [evidence] = shared
+    folded = status_fold(evidence)
+    if evidence not in source or _negations(folded) or any(
+            p.search(folded) for p in (UNCERTAINTY, STATUS_QUESTION, PREVIOUS_USE)):
+        return meds
+    found = [[m.span() for m in re.finditer(rf'(?<!\w){re.escape(med.name_raw)}(?!\w)', evidence)] for med in meds]
+    if any(len(spans) != 1 for spans in found) or len({bool(m.administrations or m.dose_raw or m.frequency_raw
+                                                           or m.instructions_raw) for m in meds}) != 1:
+        return meds
+    order = sorted(range(len(meds)), key=lambda i: found[i][0])
+    result = list(meds)
+    for position, index in enumerate(order):
+        med, (start, name_end) = meds[index], found[index][0]
+        last = position + 1 == len(order)
+        end = len(evidence) if last else found[order[position + 1]][0][0]
+        if end < name_end:
+            return meds  # One name inside the other.
+        part = evidence[0 if position == 0 else start:end]
+        part = part if last else _TRAILING_LINK.sub('', part)
+        if any(value not in part for value in _raw_values(med)):
+            return meds
+        if not last:
+            rest = evidence[name_end:end]
+            for value in sorted(_raw_values(med), key=len, reverse=True):
+                rest = rest.replace(value, ' ', 1)
+            rest = re.sub(r'^\s*\d+(?:[.,]\d+)?(?![\w.,]*\w)', ' ', rest)  # The name's own number: "Hatacil 500,".
+            if re.search(r'\w', _DETAIL_FILLER.sub(' ', fold(rest))):
+                return meds
+        result[index] = med.model_copy(update={'evidence_text': part})
+    return result
+
+
 def align_medication_evidence(value: Understanding, source: str) -> Understanding:
     """Narrow broad model evidence only to independently attributable clauses.
 
@@ -598,7 +739,7 @@ def align_medication_evidence(value: Understanding, source: str) -> Understandin
         return value.model_copy(update={'ambiguous': True, 'medications': []})
     clauses = [part.strip() for part in re.split(r'[;\n]+', source) if part.strip()]
     if len(clauses) < 2:
-        return value.model_copy(update={'medications': _narrow_contained(value.medications)})
+        return value.model_copy(update={'medications': _split_shared_sentence(_narrow_contained(value.medications), source)})
     aligned, assigned = [], set()
     for med in value.medications:
         if not med.name_raw or med.evidence_text not in source:
@@ -680,6 +821,7 @@ _FORM_WORDS = _vietnamese_forms((
     'viên bao phim', 'viên nén bao phim', 'viên bao đường', 'viên đặt', 'siro', 'si rô', 'hỗn dịch',
     'dung dịch', 'thuốc nước', 'thuốc bột', 'gói bột', 'thuốc cốm', 'cốm', 'kem', 'thuốc mỡ', 'gel',
     'thuốc nhỏ mắt', 'thuốc tiêm', 'ống tiêm', 'bút tiêm', 'miếng dán', 'thuốc xịt', 'bình xịt'))
+DOSAGE_FORM_WORDS = _FORM_WORDS  # Shared with brand_names and corrections (G8.2).
 _FORM_REPLY = re.compile(rf'^(?:(?:{_vietnamese_forms(("dạng", "dạng thuốc", "là"))})\s+)?({_FORM_WORDS})$', re.I)
 
 
