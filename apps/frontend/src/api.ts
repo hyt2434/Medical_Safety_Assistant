@@ -71,13 +71,19 @@ export type IntakeReview = {
 export type EntrySource = { input_source: string; selected_product: {
   medication_id: string; dataset_build: string; source_medication_id: string; brand_name: string; dosage_form?: string | null; registration_token?: string | null;
 } | null };
+/** A stored Module 3 finding. "medicines" is display data added by the API; severity and evidence are unchanged. */
+export type SafetyFinding = {
+  id?: string; finding_type: string; severity: string; source_severity?: string | null; explanation: string; evidence: unknown;
+  medicines?: { entry_version_id: string; name?: string | null; ingredient?: string | null; source_name?: string | null }[];
+};
 export type IntakeDetails = {
   review: IntakeReview; conversation_id: string;
   messages: { id: string; role: string; text_content: string | null; input_source: string; display_blocks?: DisplayBlock[] }[];
   entry_sources: Record<string, EntrySource>;
   assessment: { execution_status: string; check_results: Record<string, {
     execution: string; coverage: string; limitations?: string[];
-  }>; findings: { finding_type: string; severity: string; source_severity?: string | null; explanation: string; evidence: unknown }[] } | null;
+    pair_results?: { entry_version_ids: string[]; status: string }[];
+  }>; findings: SafetyFinding[] } | null;
 };
 export type VoicePreview = { workflow_id: string; revision: number; error_code: string | null; retry_allowed: boolean;
   draft: { draft_id: string; raw_transcript: string; text: string; confidence_score: number | null; language: string } | null };

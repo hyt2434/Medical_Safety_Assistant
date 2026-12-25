@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from "react";
 import { api } from "./api";
-import type { CatalogProduct, EntrySource, IntakeDetails, IntakeEntry, IntakeReview, MedicationFields } from "./api";
+import type { CatalogProduct, EntrySource, IntakeEntry, IntakeReview, MedicationFields } from "./api";
 import { Badge, Card, CardHeading, Notice } from "./components";
 import { PencilLine } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -19,7 +19,7 @@ const inputSourceLabels: Record<string, string> = {
   TEXT: "Từ tin nhắn",
 };
 
-// Patient-facing wording for server status codes; the code stays visible in small print.
+// Patient-facing wording for server status codes. The codes themselves are never shown.
 const statusLabels: Record<string, string> = {
   SELECTED: "Đã nhận diện", NO_MATCH: "Không tìm thấy", MATCHED: "Đã nhận diện", EXACT: "Đã nhận diện", AMBIGUOUS: "Chưa chắc chắn", NOT_FOUND: "Không tìm thấy", UNMATCHED: "Không tìm thấy",
   COMPLETED: "Đã kiểm tra", EXECUTED: "Đã kiểm tra", PARTIAL: "Chưa kiểm tra đủ", FULL: "Đầy đủ", NONE: "Chưa có dữ liệu",
@@ -30,14 +30,7 @@ const statusLabels: Record<string, string> = {
   HISTORICAL_PRODUCT_IDENTITY: "Theo thuốc đã lưu trước đây", OWNER_SCOPED_HISTORY: "Theo lịch sử của bạn",
   POPULATION_MISMATCH: "Không khớp đối tượng", APPLICATION_FUNCTIONALITY: "Hướng dẫn dùng ứng dụng", SKIPPED: "Bỏ qua", FAILED: "Lỗi khi kiểm tra", UNASSESSED: "Chưa đánh giá",
 };
-const checkLabels: Record<string, string> = {
-  ddi: "Tương tác thuốc–thuốc", interaction: "Tương tác thuốc–thuốc", INTERACTION: "Tương tác thuốc–thuốc",
-  duplicate: "Trùng hoạt chất", duplicate_ingredient: "Trùng hoạt chất", DUPLICATE_INGREDIENT: "Trùng hoạt chất",
-};
-function Status({ code }: { code?: string | null }) {
-  if (!code) return null;
-  return <>{statusLabels[code] || code}{statusLabels[code] && <small className="status-code"> ({code})</small>}</>;
-}
+const statusText = (code?: string | null) => statusLabels[code || ""] || "Chưa rõ";
 type QaResult = NonNullable<IntakeReview["qa_results"]>[number];
 // Limitations written for developers ("UNAVAILABLE: …", English) go to the technical details.
 // Internal codes ("Thuốc 1: MULTIPLE_OR_…") also count: the server text already shows them in plain Vietnamese.
@@ -47,20 +40,14 @@ function QaAnswer({ answer, stage }: { answer: QaResult; stage: string }) {
   const readable = answer.limitations.filter(text => !isTechnical(text));
   // The server text already repeats the status line and the limitations; show each once.
   const body = answer.text.split("\n").filter(line => !line.startsWith("Status: ") && !answer.limitations.includes(line)).join("\n").trim();
-  const unavailable = answer.status === "UNAVAILABLE";
-  const missingData = technical.some(text => /dataset|Core build/i.test(text));
   return <section className="stack qa-answer" aria-label="Câu trả lời có nguồn">
-    {unavailable && stage === "results" ? <Notice tone="warning" title="Chưa thể kiểm tra tương tác">
-      <p>{missingData ? "Hệ thống chưa có dữ liệu tương tác thuốc nên chưa đánh giá được." : "Hiện chưa đánh giá được danh sách thuốc này."}{" "}
-        Danh sách thuốc của bạn vẫn được lưu. Điều này <strong>không</strong> có nghĩa là thuốc an toàn; nếu lo lắng, hãy hỏi bác sĩ hoặc dược sĩ.</p>
-    </Notice> : body && <p style={{ whiteSpace: "pre-wrap" }}>{body}</p>}
+    {body && <p style={{ whiteSpace: "pre-wrap" }}>{body}</p>}
     {readable.map((value, i) => <p key={i} className="qa-limitation">{value}</p>)}
-    <p className="qa-meta">Trạng thái: <Status code={answer.status} /> · Phạm vi dữ liệu: <Status code={answer.coverage} /></p>
-    {(technical.length > 0 || answer.evidence_refs.length > 0 || (unavailable && stage === "results" && body)) && <details><summary>Chi tiết kỹ thuật</summary>
-      {unavailable && stage === "results" && body && <p style={{ whiteSpace: "pre-wrap" }}>{body}</p>}
-      {technical.map((value, i) => <p key={i}>{value}</p>)}
-      {answer.evidence_refs.length > 0 && <pre>{JSON.stringify(answer.evidence_refs, null, 2)}</pre>}
-    </details>}
+    {stage !== "results" && <><p className="qa-meta">Trạng thái: {statusText(answer.status)} · Phạm vi dữ liệu: {statusText(answer.coverage)}</p>
+      {(technical.length > 0 || answer.evidence_refs.length > 0) && <details><summary>Chi tiết kỹ thuật</summary>
+        {technical.map((value, i) => <p key={i}>{value}</p>)}
+        {answer.evidence_refs.length > 0 && <pre>{JSON.stringify(answer.evidence_refs, null, 2)}</pre>}
+      </details>}</>}
   </section>;
 }
 
@@ -91,6 +78,20 @@ function UsageStatus({ medication, brief = false }: { medication: MedicationFiel
   if (Array.isArray(medication.uncertain_fields) && medication.uncertain_fields.includes("negation_raw"))
     return <Badge tone="warning">Chưa rõ còn dùng hay đã ngừng</Badge>;
   return null;
+}
+
+type Ingredient = { normalized_ingredient?: string | null; strength_raw?: string | null; mapping_status?: string | null };
+/** What the catalog says about the identified product: readable, with the record codes that let anyone trace it. */
+function IdentityDetails({ product, ingredients }: { product?: Candidate; ingredients: Ingredient[] }) {
+  if (!product?.product && !ingredients.length) return null;
+  const label = ({ normalized_ingredient: name, strength_raw: strength }: Ingredient) => !strength ? name || "Chưa rõ"
+    : !name || strength.toLowerCase().startsWith(name.toLowerCase()) ? strength : `${name} ${strength}`;
+  return <details className="safety-evidence"><summary>Thông tin đối chiếu trong danh mục</summary><dl>
+    {product?.product && <><div><dt>Sản phẩm</dt><dd>{product.product.brand_name || "Chưa rõ tên"} · {product.product.strength || "chưa có hàm lượng"} · {product.product.dosage_form || "chưa có dạng thuốc"}</dd></div>
+      <div><dt>Số đăng ký</dt><dd>{product.product.registration_number || "Chưa rõ"}</dd></div>
+      <div><dt>Mã trong danh mục</dt><dd><code>{product.source_medication_id}</code> (phiên bản <code>{product.dataset_build.slice(0, 12)}</code>)</dd></div></>}
+    {ingredients.length > 0 && <div><dt>Hoạt chất</dt><dd>{ingredients.map((item, index) => <span key={index} className="identity-ingredient">{label(item)}{item.mapping_status === "VERIFIED" ? "" : " (chưa đủ dữ liệu tương tác)"}</span>)}</dd></div>}
+  </dl></details>;
 }
 
 type Candidate = { source_medication_id: string; dataset_build: string;
@@ -145,13 +146,13 @@ function IdentificationResults({ review, busy, onChoose }: { review: IntakeRevie
   return <>
     {stopped.length > 0 && <Notice title="Thuốc không kiểm tra">Bạn đã ghi không còn dùng: {stopped.join("; ")}. Thuốc này không được đưa vào kiểm tra tương tác.</Notice>}
     {results.map(({ result, id, entry, ordinal, candidates }) => <section key={id || ordinal} aria-label={`Nhận diện thuốc ${ordinal}`}>
-      <h3>Nhận diện thuốc {ordinal}: <Status code={result.core_match_status} /></h3>
+      <h3>Nhận diện thuốc {ordinal}: {statusText(result.core_match_status)}</h3>
       {result.core_match_status === "AMBIGUOUS" && <><Notice tone="warning">Chưa xác định được đúng thuốc. {entry && candidates.length
         ? "Đối chiếu nhãn rồi chọn sản phẩm bên dưới." : "Chọn “Sửa danh sách đã xác nhận” để chọn lại từ danh mục."}</Notice>
         {entry && candidates.length > 0 && <CandidateChoice ordinal={ordinal} name={String(entry.medication.name_raw || "chưa rõ tên")} candidates={candidates}
           value={chosen[id] || ""} disabled={busy} onChange={value => setChosen(previous => ({ ...previous, [id]: value }))} />}</>}
       {result.core_match_status === "NO_MATCH" && <Notice tone="warning">Không tìm thấy thuốc khớp tên, hàm lượng và dạng đã ghi, nên thuốc này chưa được kiểm tra tương tác. Đối chiếu nhãn rồi chọn “Sửa danh sách đã xác nhận”.</Notice>}
-      <details><summary>Chi tiết kỹ thuật</summary><pre>{JSON.stringify(result, null, 2)}</pre></details>
+      {result.core_match_status === "SELECTED" && <IdentityDetails product={candidates.length === 1 ? candidates[0] : undefined} ingredients={(result.ingredients || []) as Ingredient[]} />}
     </section>)}
     {choosable && <div className="stack"><p className="next-step" role="status"><strong>Bước tiếp theo:</strong> {choices.length
       ? "Lưu sản phẩm đã chọn, xác nhận lại danh sách rồi kiểm tra tương tác." : "Chọn sản phẩm đúng với nhãn cho thuốc chưa xác định."}</p>
@@ -291,9 +292,9 @@ function EntryEditor({ entry, source, ordinal, editable, busy, onSave, onDirty, 
   </form>;
 }
 
-export function CoreOcrReview({ review, sources, assessment, busy, hasDirty, onDirty, onSave, onConfirm, onAssess, onRevise, onChoose, stage = "intake", ocrNote = "", evidence = {} }: {
+export function CoreOcrReview({ review, sources, busy, hasDirty, onDirty, onSave, onConfirm, onAssess, onRevise, onChoose, stage = "intake", ocrNote = "", evidence = {} }: {
   stage?: "intake" | "verify" | "results" | "chat"; ocrNote?: string; evidence?: EvidenceMap;
-  review: IntakeReview; sources: Record<string, EntrySource>; assessment: IntakeDetails["assessment"]; busy: boolean; hasDirty: boolean;
+  review: IntakeReview; sources: Record<string, EntrySource>; busy: boolean; hasDirty: boolean;
   onDirty: (id: string, value: boolean) => void;
   onSave: (entry: IntakeEntry, medication: MedicationFields, selected: CatalogProduct | null) => Promise<void>;
   onConfirm: () => void; onAssess: () => void; onRevise: () => void;
@@ -308,7 +309,7 @@ export function CoreOcrReview({ review, sources, assessment, busy, hasDirty, onD
   const editable = !["COMPLETED", "CANCELLED", "FAILED"].includes(review.state);
   const missingCount = review.entries.filter(entry => missingRequired(entry.medication)).length;
   const lowConfidence = review.entries.some(entry => Array.isArray(entry.medication.uncertain_fields) && entry.medication.uncertain_fields.includes('ocr_low_confidence'));
-  const blockers = (review.missing_blockers || []).map(blocker => blocker.question).filter(Boolean);
+  const blockers = [...new Set((review.missing_blockers || []).map(blocker => blocker.question).filter(Boolean))];
   // The server message often repeats the first blocker question; show each sentence once.
   const message = (review.assistant_message || "").trim();
   const messageRepeatsBlocker = blockers.some(question => question.trim() === message);
@@ -321,10 +322,10 @@ export function CoreOcrReview({ review, sources, assessment, busy, hasDirty, onD
   const openIndex = chosen ?? (firstMissing >= 0 ? firstMissing : 0);
   return <Card className="intake-form"><section aria-label="Bản nháp đã lưu trên máy chủ" className="stack">
     <CardHeading icon={<PencilLine />} title={stage === "results" ? "Thông tin đã xác nhận" : "Thông tin thuốc"} detail={`${review.entries.length} thuốc · ${completed ? "Đã xác nhận" : "Chưa xác nhận"}`} action={<Badge tone={completed ? "success" : "neutral"}>{completed ? "Đã xác nhận" : "Bản nháp"}</Badge>} />
-    {stage !== "chat" && (review.state === "AWAITING_CONFIRMATION" || completed || messageRepeatsBlocker) ?
+    {stage !== "chat" && stage !== "results" && (review.state === "AWAITING_CONFIRMATION" || completed || messageRepeatsBlocker) ?
       message && !messageRepeatsBlocker && <div><button type="button" className="text-button" aria-expanded={showMessage} aria-controls={messageId} onClick={() => setShowMessage(!showMessage)}>Thông tin xử lý chi tiết</button>
         <div id={messageId} hidden={!showMessage}><p style={{ whiteSpace: "pre-wrap" }}>{review.assistant_message}</p></div></div> :
-      stage !== "chat" && message && <p role="status" style={{ whiteSpace: "pre-wrap" }}>{review.assistant_message}</p>}
+      stage !== "chat" && stage !== "results" && message && <p role="status" style={{ whiteSpace: "pre-wrap" }}>{review.assistant_message}</p>}
     {stage === "intake" && (ocrNote || lowConfidence) && review.entries.length > 0 &&
       <Notice tone={missingCount ? "warning" : "info"} title="Kiểm tra kết quả đọc ảnh">
         <p>{review.entries.length} thuốc trong bản nháp{missingCount ? ` · ${missingCount} thuốc cần bổ sung` : " · đã đủ thông tin bắt buộc"}. Đối chiếu từng thuốc với toa gốc.</p>
@@ -336,15 +337,15 @@ export function CoreOcrReview({ review, sources, assessment, busy, hasDirty, onD
     {(stage === "verify" || stage === "results") && <section className="medicine-confirmation" aria-label="Đối chiếu thuốc">
       <div className="confirmation-summary"><h2>Danh sách thuốc</h2><span>{review.entries.length} thuốc · {completed ? "Đã xác nhận" : "Cần đối chiếu"}</span></div>
       {review.entries.some(entry => missingRequired(entry.medication)) && <p className="confirmation-help">Ô “Chưa có” hoặc “Chưa rõ” ở cột có dấu<RequiredMark /> cần bổ sung trong “Sửa thông tin thuốc”. Nếu không rõ, hãy hỏi Tiểu Bạch.</p>}
-      <div className="confirmation-scroll" tabIndex={0} role="region" aria-label="Bảng xác nhận thuốc, cuộn ngang để xem đầy đủ">
+      <div className={`confirmation-scroll${stage === "results" ? " confirmation-scroll--stack" : ""}`} tabIndex={0} role="region" aria-label={stage === "results" ? "Bảng thuốc đã xác nhận" : "Bảng xác nhận thuốc, cuộn ngang để xem đầy đủ"}>
         <table className="confirmation-table"><caption className="sr-only">Thông tin thuốc cần đối chiếu với toa gốc</caption>
           <thead><tr><th scope="col">Thuốc<RequiredMark /></th><th scope="col">Hàm lượng<RequiredMark /></th><th scope="col">Cách dùng</th><th scope="col">Xác nhận</th></tr></thead>
           <tbody>{review.entries.map((entry, index) => <tr key={entry.entry_version_id} className={entry.confirmed ? "is-confirmed" : undefined}>
             <th scope="row"><strong>{index + 1}. {entry.medication.name_raw || "Chưa rõ tên"}</strong><UnclearNote fields={unclearFields(entry.medication, evidence[evidenceKey(entry)])} field="name_raw" />
               <small>Dạng thuốc<RequiredMark />: {entry.medication.dosage_form_raw || "Chưa rõ"}</small><UsageStatus medication={entry.medication} /></th>
-            <td>{entry.medication.strength_raw || "Chưa có"}<UnclearNote fields={unclearFields(entry.medication, evidence[evidenceKey(entry)])} field="strength_raw" /></td>
-            <td className="confirmation-instruction">{[entry.medication.dose_raw, entry.medication.instructions_raw, ...(entry.medication.administrations || []).map(item => item.timing_raw)].filter(Boolean).join(" · ") || "Chưa có"}</td>
-            <td><Badge tone={entry.confirmed ? "success" : missingRequired(entry.medication) ? "warning" : "neutral"}>{entry.confirmed ? "Đã xác nhận" : missingRequired(entry.medication) ? "Cần bổ sung" : "Chờ xác nhận"}</Badge></td>
+            <td data-label="Hàm lượng">{entry.medication.strength_raw || "Chưa có"}<UnclearNote fields={unclearFields(entry.medication, evidence[evidenceKey(entry)])} field="strength_raw" /></td>
+            <td data-label="Cách dùng" className="confirmation-instruction">{[entry.medication.dose_raw, entry.medication.instructions_raw, ...(entry.medication.administrations || []).map(item => item.timing_raw)].filter(Boolean).join(" · ") || "Chưa có"}</td>
+            <td data-label="Xác nhận"><Badge tone={entry.confirmed ? "success" : missingRequired(entry.medication) ? "warning" : "neutral"}>{entry.confirmed ? "Đã xác nhận" : missingRequired(entry.medication) ? "Cần bổ sung" : "Chờ xác nhận"}</Badge></td>
           </tr>)}</tbody>
         </table>
       </div>
@@ -382,15 +383,8 @@ export function CoreOcrReview({ review, sources, assessment, busy, hasDirty, onD
         <button className="button secondary" disabled={busy} onClick={onRevise}>Sửa danh sách đã xác nhận</button></div>
     </>}
     {stage === "results" && <IdentificationResults key={revision} review={review} busy={busy} onChoose={onChoose} />}
-    {review.qa_results?.map((answer, index) => <QaAnswer key={index} answer={answer} stage={stage} />)}
-    {stage === "results" && assessment && <section aria-label="Kết quả tương tác thực tế" className="stack">
-      <h2>Kết quả tương tác</h2><p>Trạng thái: <Status code={assessment.execution_status} /></p>
-      {Object.entries(assessment.check_results).map(([kind, check]) => <div key={kind}><strong>{checkLabels[kind] || kind}: <Status code={check.execution} /> · Phạm vi dữ liệu: <Status code={check.coverage} /></strong>
-        {check.limitations?.map((value, index) => <p key={index}>{value}</p>)}</div>)}
-      <Notice tone="warning">Chưa thấy cảnh báo không có nghĩa là an toàn. Không tự đổi liều hoặc ngừng thuốc.</Notice>
-      {assessment.findings.map((finding, index) => <article key={index}><Badge tone={["MAJOR", "CONTRAINDICATED"].includes(finding.severity) ? "danger" : "warning"}>
-        {finding.source_severity || finding.severity}</Badge><p>{finding.explanation}</p>
-        <details><summary>Bằng chứng cảnh báo</summary><pre>{JSON.stringify(finding.evidence, null, 2)}</pre></details></article>)}
-    </section>}
+    {stage === "results" && review.identification_results?.length && review.qa_results?.length
+      ? <details><summary>Xem lại câu trả lời của Tiểu Bạch</summary>{review.qa_results.map((answer, index) => <QaAnswer key={index} answer={answer} stage={stage} />)}</details>
+      : review.qa_results?.map((answer, index) => <QaAnswer key={index} answer={answer} stage={stage} />)}
   </section></Card>;
 }

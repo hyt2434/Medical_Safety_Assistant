@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { FileImage, PencilLine, Upload, ImagePlus, Camera, ArrowRight, FileCheck2, ShieldAlert, X, Mic, Square } from "lucide-react";
+import { FileImage, PencilLine, Upload, ImagePlus, Camera, ArrowRight, FileCheck2, X, Mic, Square } from "lucide-react";
 import { api, ApiError, RequestStopped } from "./api";
 import type { CatalogProduct, DisplayBlock, IntakeDetails, IntakeEntry, IntakeReview, MedicationFields, VoicePreview } from "./api";
 import { useDemo } from "./state";
-import { Badge, Card, CardHeading, EmptyState, Notice, PageHeading, Stepper } from "./components";
+import { Card, CardHeading, EmptyState, Notice, PageHeading, Stepper } from "./components";
 import { IntakeChat } from "./IntakeChat";
 import { VoiceActivity } from "./VoiceActivity";
+import { SafetyResults } from "./SafetyResults";
 import { CoreOcrReview, ProductPicker, missingFields } from "./CoreOcrReview";
 import { RegionPicker } from "./OcrReview";
 import type { ImageRegion } from "./OcrReview";
@@ -338,11 +339,7 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
     {error && <Notice tone="warning"><p role="alert">{error}</p><button className="button secondary" disabled={busy || !current.current} onClick={() => void run(async () => { if (current.current) await sync(current.current.workflow_id); })}>Tải lại bản đã lưu</button></Notice>}
     {busy && !pending && <p role="status">Đang xử lý…</p>}
     {!chatPage && voice?.draft && <Notice>Bạn có bản chép lời chưa gửi. <Link to="/chat?mode=voice">Mở trong Tiểu Bạch</Link></Notice>}
-    {stage === "results" && details && <section className="result-banner">
-      <span className="result-icon"><ShieldAlert size={35} /></span><div><Badge tone={details.assessment && !error ? "warning" : "info"}>{details.assessment && !error ? "KẾT QUẢ ĐỐI CHIẾU" : "CHƯA CÓ ĐÁNH GIÁ"}</Badge>
-        <h2>{details.assessment && !error ? "Kết quả kiểm tra thuốc" : "Thuốc chưa được đánh giá"}</h2>
-        <p>{details.assessment && !error ? "Xem chi tiết từng cảnh báo bên dưới." : details.review.state === "COMPLETED" ? "Bấm “Nhận diện và đánh giá tương tác” để bắt đầu kiểm tra." : "Bạn cần xác nhận danh sách thuốc trước khi kiểm tra."}</p></div>
-    </section>}
+    {!chatPage && stage === "results" && details && <SafetyResults review={details.review} assessment={details.assessment} stale={Boolean(error)} />}
     {chatPage && <IntakeChat messages={details?.messages || []} blocks={chatBlocks} value={message} onChange={setMessage} onSend={sendMessage}
       pending={pending} onCancel={() => chatAbort.current?.abort()} assistantState={assistantState}
       voiceOpen={showVoice || Boolean(voice?.draft)} voicePanel={voicePanel}
@@ -414,7 +411,7 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
     <div className="stack">
     {ocrFeedback && !details?.review.entries.length && <Notice tone="warning" title="Kiểm tra kết quả đọc ảnh"><p role="status">{ocrFeedback}</p></Notice>}
     {details && <>
-      <CoreOcrReview review={details.review} ocrNote={ocrFeedback} evidence={evidence} sources={details.entry_sources} assessment={error ? null : details.assessment} busy={busy}
+      <CoreOcrReview review={details.review} ocrNote={ocrFeedback} evidence={evidence} sources={details.entry_sources} busy={busy}
         stage={chatPage ? "chat" : stage}
         hasDirty={dirty.size > 0} onDirty={setDirtyEntry}
         onSave={(entry: IntakeEntry, medication: MedicationFields, product: CatalogProduct | null) => run(async () => {

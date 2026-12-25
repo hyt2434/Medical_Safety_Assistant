@@ -14,7 +14,8 @@ export function ProfileReminder() {
     if (authStatus !== "ready") setDismissed(null);
   }, [authStatus]);
   useEffect(() => {
-    if (authStatus !== "ready" || state.activeContext !== "patient" || !id || pathname === "/profile" || dismissed === id || state.profile.completedFor === id) {
+    // Never on /results: the dialog would cover safety warnings.
+    if (authStatus !== "ready" || state.activeContext !== "patient" || !id || ["/profile", "/results"].includes(pathname) || dismissed === id || state.profile.completedFor === id) {
       setOpen(false);
       return;
     }

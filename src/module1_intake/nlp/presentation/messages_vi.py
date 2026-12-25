@@ -210,9 +210,17 @@ ASSESSMENT_STATUS = {
     'ASSESSED': 'đã kiểm tra đầy đủ', 'PARTIAL': 'mới kiểm tra được một phần', 'UNASSESSED': 'chưa kiểm tra được',
     'NOT_APPLICABLE': 'không áp dụng', 'NOT_STARTED': 'chưa thực hiện',
 }
-FINDING = '⚠️ {kind} (mức độ: {severity}): {explanation}'
+# G8.3: a finding names its medicines. Severity words follow the level stored by Module 3 (DDInter).
+FINDING = '⚠️ Tương tác thuốc giữa {medicines}. Mức độ theo DDInter: {severity}.'
+FINDING_DUPLICATE = '⚠️ Trùng hoạt chất giữa {medicines}. Hệ thống chưa tính tổng lượng hoạt chất bạn dùng.'
+FINDING_CONFLICT = '⚠️ Nguồn dữ liệu mâu thuẫn về mức độ tương tác giữa {medicines}. Hệ thống không tự chọn một mức.'
+FINDING_UNRESOLVED = 'Chưa kiểm tra đủ thuốc {medicines}: thiếu thông tin nhận diện hoặc dữ liệu tương tác.'
+FINDING_OTHER = '⚠️ Phát hiện cần xem lại: {medicines}. Mức độ: {severity}.'
+FINDING_JOIN = ' và '
+ASSESSMENT_NOT_COVERED = 'Kết quả này chưa xét dị ứng, việc mang thai hoặc cho con bú, và bệnh nền của bạn.'
+FINDING_MEDICINE_UNKNOWN = 'thuốc chưa rõ tên'
 FINDING_KINDS = {'DDI': 'Tương tác thuốc', 'DUPLICATE_INGREDIENT': 'Trùng hoạt chất', 'SOURCE_CONFLICT': 'Nguồn dữ liệu mâu thuẫn'}
-SEVERITY = {'MAJOR': 'nghiêm trọng (MAJOR)', 'MODERATE': 'trung bình (MODERATE)', 'MINOR': 'nhẹ (MINOR)',
+SEVERITY = {'CONTRAINDICATED': 'chống chỉ định', 'MAJOR': 'nghiêm trọng', 'MODERATE': 'trung bình', 'MINOR': 'nhẹ',
             'UNKNOWN': 'chưa rõ', 'INFO': 'thông tin'}
 
 # --- Identification (Module 2) ---------------------------------------------
@@ -222,7 +230,7 @@ MAPPING_STATUS = {'VERIFIED': 'đã có dữ liệu để kiểm tra tương tá
                   'UNRESOLVED': 'chưa có dữ liệu tương tác', 'NOT_ATTEMPTED': 'chưa đối chiếu dữ liệu tương tác'}
 IDENTITY_LINE = 'Thuốc {number} ({name}): {identity}; {mapping}.'
 CANDIDATE_LINE = '• Có thể là: {name}{detail}'
-INGREDIENT_RESULT_LINE = '• Thành phần: {name}{strength}'
+INGREDIENT_RESULT_LINE = '• Thành phần: {name}'
 IDENTIFY_BLOCKER = ('Hãy đối chiếu tên đầy đủ, hàm lượng và dạng thuốc trên nhãn hoặc đơn; '
                     'bổ sung hoặc sửa cho đúng thuốc, rồi xác nhận lại.')
 ACTION_UNAVAILABLE = 'Hiện chưa thể thực hiện việc này vì dữ liệu tham chiếu chưa sẵn sàng. Bạn thử lại sau nhé.'
@@ -308,6 +316,12 @@ LIMITATIONS = {
     'UNAVAILABLE: a published Core build and, for assessment, an existing Module 3 dataset are required.': ACTION_UNAVAILABLE,
     'Request unclear or inference unavailable; use /identify or /assess for the exact confirmed list, or revise and reconfirm medication details.': COMPLETED_UNCLEAR,
     'Use the exact confirmed list for retained safety results; different targets require revision and fresh confirmation.': INTERACTION_CONFIRMED_ONLY,
+    'Loaded interaction coverage is not exhaustive': 'Dữ liệu DDInter đang dùng chưa bao gồm mọi tương tác thuốc.',
+    'NO_MAPPING_RECORD_FOR_COMPONENT': 'Có hoạt chất chưa có dữ liệu tương tác để kiểm tra.',
+    'MULTIPLE_APPROVED_TARGETS_APPLICABILITY_NOT_DISAMBIGUATED': 'Có hoạt chất ứng với nhiều mục trong DDInter nên chưa kiểm tra chắc chắn được.',
+    'MAPPING_TARGET_MISSING_OR_OUTSIDE_LOADED_IDENTITY_SCOPE': 'Có hoạt chất nằm ngoài dữ liệu DDInter đang dùng.',
+    'A processing error interrupted this attempt; committed findings remain available':
+        'Lần kiểm tra này bị gián đoạn nên có thể còn thiếu cảnh báo. Các cảnh báo đã tìm được vẫn được giữ.',
     'No applicable Module 3 assessment is available.': 'Chưa có kết quả kiểm tra tương tác cho các thuốc này.',
     'Assessment targets differ from the current request.': 'Kết quả đã lưu không áp dụng cho các thuốc trong câu hỏi này.',
     'Confirmation verifies transcription only.': 'Xác nhận chỉ là xác nhận nội dung bạn nhập.',

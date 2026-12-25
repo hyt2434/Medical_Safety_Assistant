@@ -35,6 +35,7 @@ from ..understanding.safety_gate import (
     ACUTE_CATEGORIES, CLINICAL_REVIEW_STATUS, VOCABULARY_VERSION, assess as assess_safety,
 )
 from ..presentation import messages_vi as M
+from ..presentation.findings import with_medicines
 from ..presentation.renderer import chips_block, entry_summary, schedule, warning_block
 
 
@@ -736,9 +737,10 @@ class ApplicationService:
         assessment = None
         if review.assessment_id:
             row = self.repo._owned('safety_assessments', review.assessment_id)
-            findings = self.repo._all('SELECT finding_type,severity,source_severity,explanation,evidence FROM msa.safety_findings WHERE assessment_id=%s AND user_id=%s ORDER BY recorded_at,id',
+            findings = self.repo._all('SELECT id,finding_type,severity,source_severity,explanation,evidence FROM msa.safety_findings WHERE assessment_id=%s AND user_id=%s ORDER BY recorded_at,id',
                                      (row['id'], self.repo.owner))
-            assessment = {'execution_status': row['execution_status'], 'check_results': row['check_results'], 'findings': findings}
+            assessment = {'execution_status': row['execution_status'], 'check_results': row['check_results'],
+                          'findings': with_medicines(self.repo, findings)}
         return {'review': review.model_dump(mode='json'), 'conversation_id': workflow['conversation_id'],
                 'messages': messages, 'entry_sources': sources, 'assessment': assessment}
 

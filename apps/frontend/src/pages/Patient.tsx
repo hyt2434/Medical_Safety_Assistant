@@ -595,6 +595,7 @@ export function Profile() {
                 title="Thông tin cần lưu ý"
 
               />
+              <p className="field-hint">Hệ thống chưa dùng thông tin này khi kiểm tra tương tác thuốc. Hãy nói trực tiếp với bác sĩ hoặc dược sĩ về dị ứng, bệnh nền và việc mang thai.</p>
               <Field label="Dị ứng hoặc phản ứng từng gặp *">
                 <textarea
                   required

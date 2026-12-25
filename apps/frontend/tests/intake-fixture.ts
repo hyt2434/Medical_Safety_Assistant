@@ -69,7 +69,7 @@ export async function fixture(page: Page, medication: Partial<MedicationFields> 
       expect(review.state).toBe('COMPLETED'); expect(body.explicit_request).toBe(true);
       assessment={execution_status:'COMPLETED',check_results:{ddi:{execution:'COMPLETED',coverage:'PARTIAL',limitations:['Chỉ kiểm tra phạm vi có dữ liệu']}},
         findings:[{finding_type:'DDI',severity:'MODERATE',source_severity:'Moderate',explanation:'Cảnh báo có bằng chứng',evidence:{source:'DDInter fixture'}}]};
-      review={...review,assessment_id:'assessment-fixture',assistant_message:'Moderate · PARTIAL'};
+      review={...review,assessment_id:'assessment-fixture',assistant_message:'Đã kiểm tra'};
     } else if(path.endsWith('/revise')) {
       review={...review,workflow_id:'33333333-3333-4333-8333-333333333333',revision:1,state:'CLARIFYING',assessment_id:null,
         assistant_message:'Hãy sửa và xác nhận lại'};assessment=null;
