@@ -1,4 +1,4 @@
-﻿import { test, expect } from "@playwright/test";
+﻿import { test, expect } from "./coverage";
 
 test("assigned HCP records review and leaves closure to patient activation", async ({
   page,

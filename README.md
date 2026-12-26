@@ -160,13 +160,23 @@ All accounts use synthetic data only. The API creates them at start-up while `AU
 
 ### Run the tests
 
-| Tests | Command | Notes |
-| --- | --- | --- |
-| Backend and unit tests | `.\.venv\Scripts\python.exe -m pytest tests/backend tests/unit -q` | Module 2/3 tests need the reference data (PA4 defect B001, issue #95). |
-| UI tests (Playwright) | `cd apps\frontend; $env:E2E_PYTHON = (Resolve-Path ..\..\.venv\Scripts\python.exe).Path; npm.cmd run build; npm.cmd run test:e2e` | Starts its own API (port 8014) and web client (port 5184) with a separate SQLite database. `E2E_PYTHON` makes the test API use the project's Python. `intake-real.spec.ts` is skipped unless dedicated test databases are set up. |
-| Live acceptance (API + UI) | `.\scripts\run-acceptance.ps1 -Fast` | Needs the full system from step 6 running. Reports go to `artifacts\acceptance\`. |
+Before the first run: steps 3 and 4 are done (the Python environment `.venv` or `venv` has `requirements.txt` installed, and `npm.cmd install` has run in `apps\frontend`), and Chrome or Edge is installed. No database, AI model or running app is needed. Run the commands from the repository folder.
 
-Single-command test runners with code coverage are planned for PA5 (issues #96, #97).
+| Tests | Command | What runs | Results and coverage |
+| --- | --- | --- | --- |
+| Unit tests | `.\scripts\test-unit.ps1` | pytest `tests/unit` + `tests/backend`, then vitest (`apps/frontend/src/**/*.test.ts(x)`), all with coverage | `artifacts\test-results\backend-unit.html`, `artifacts\coverage\backend\html\index.html`, `artifacts\coverage\frontend-unit\index.html` |
+| System (UI) tests | `.\scripts\test-system.ps1` | Playwright starts its own API (port 8014, separate SQLite auth database) and web client (port 5184); coverage of the API and of the browser code | `artifacts\test-results\playwright-report\index.html`, `artifacts\coverage\backend-system\html\index.html`, `artifacts\coverage\frontend-system\index.html` |
+| Live acceptance (API + UI) | `.\scripts\run-acceptance.ps1 -Fast` | Against the full system from step 6, already running | `artifacts\acceptance\` |
+
+- Both test commands end with a table of statement, function and branch coverage, also saved in `artifacts\coverage\summary.md`. How each number is computed: [docs/pa/pa5/vv/02-coverage-baseline.md](docs/pa/pa5/vv/02-coverage-baseline.md).
+- `test-unit.ps1 -BackendOnly` or `-FrontendOnly` runs one side; `test-system.ps1 -Grep "OCR"` runs only the UI tests whose title matches.
+- Tests that read the research datasets (`data\DDInter`, `data\reference`; not in git, PA4 defect B001) are reported as skipped with the missing path. With the data installed, `test-unit.ps1 -ResearchData` runs them and fails if a dataset is missing.
+- Frontend unit coverage is currently 0% because no frontend unit tests exist yet. A successful empty Vitest run does not mean the frontend has unit-test coverage.
+- The existing `test_latency_and_hit_rate` checks a 20 ms p95 limit and can fail under coverage or machine load. The runner preserves this failure and returns a nonzero exit code; inspect `backend-unit.html` for the measured timings.
+- Seven older backend OCR tests read saved OCR output under `data/local/` (gitignored, never shared) and are skipped when those files are absent.
+- `intake-real.spec.ts` is skipped unless dedicated test databases are set up.
+- A system test run takes about 7 minutes; the unit tests about 6.
+- If PowerShell refuses to run scripts, use `powershell -ExecutionPolicy Bypass -File .\scripts\test-unit.ps1` (same for the other scripts).
 
 ### Troubleshooting
 

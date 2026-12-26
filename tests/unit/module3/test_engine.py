@@ -5,11 +5,13 @@ from shared.paths import ProjectPath as Path, PROJECT_ROOT
 import unittest
 from module3_interactions.engine import BoundedDataset,assess,load_existing_dataset,module2_input
 from tests.unit.module3.scenarios import fixture,build_scenarios
+from tests.research_data import DDINTER_SAMPLE, require
 
 ROOT = PROJECT_ROOT
 class EngineTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        require(DDINTER_SAMPLE)
         cls.dataset=load_existing_dataset(ROOT)
         cls.scenarios=build_scenarios(cls.dataset,ROOT)
     def run_scenario(self,name):return assess(deepcopy(self.scenarios[name]),self.dataset)

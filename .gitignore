@@ -57,6 +57,7 @@ node_modules/
 /apps/frontend/playwright-report/
 /apps/frontend/artifacts/
 /apps/frontend/coverage/
+/apps/frontend/.nyc_output/
 
 # Test output
 /tests/artifacts/

@@ -1,4 +1,5 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "./coverage";
+import type { Page } from "@playwright/test";
 
 async function login(page: Page, email: string, password: string) {
   const response = await page.request.post("/api/auth/login", {

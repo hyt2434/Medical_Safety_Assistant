@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverage";
 import { reviewInstruction, reviewStrength } from "../src/instructionFormatting";
 
 test("spelling preserves quantities, negation and timing boundaries", () => {

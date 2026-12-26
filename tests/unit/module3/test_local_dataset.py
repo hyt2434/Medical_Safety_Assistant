@@ -8,8 +8,10 @@ from module2_medications.terminology import load_ddinter
 from module3_interactions.official_ddinter.dataset import OfficialDataset
 from module3_interactions.engine import assess
 from tests.unit.module3.test_official import med
+from tests.research_data import DDINTER, needs
 
 
+@needs(DDINTER)
 def test_official_loader_pins_all_sources_and_index(monkeypatch):
     monkeypatch.setattr('module2_medications.terminology.load_existing_dataset',
                         lambda *a: pytest.fail('Full collection must never invoke bounded loader'))
@@ -31,12 +33,14 @@ def test_missing_configured_index_never_uses_sample(monkeypatch, tmp_path):
         load_ddinter(PROJECT_ROOT, 'official-all')
 
 
+@needs(DDINTER)
 def test_explicit_index_configuration(monkeypatch):
     path = PROJECT_ROOT / 'data/DDInter/official.sqlite'
     monkeypatch.setenv('MSA_DDINTER_INDEX', str(path))
     assert OfficialDataset().path == path
 
 
+@needs(DDINTER)
 def test_severe_hold_and_single_applicability_are_information_only():
     dataset = OfficialDataset()
     inputs = [med(dataset, i, n) for n, i in enumerate(('DDInter582', 'DDInter725'), 1)]
@@ -48,6 +52,7 @@ def test_severe_hold_and_single_applicability_are_information_only():
     assert assess(inputs[:1], dataset)['inter_medication_check_applicability'] == 'NOT_APPLICABLE'
 
 
+@needs(DDINTER)
 def test_verified_ddinter_duplicate_is_separate_from_self_interaction():
     dataset = OfficialDataset()
     result = assess([med(dataset, 'DDInter14', n) for n in (1, 2)], dataset)
@@ -56,6 +61,7 @@ def test_verified_ddinter_duplicate_is_separate_from_self_interaction():
     assert not result['checked_ingredient_pairs'] and not result['matched_interactions']
 
 
+@needs(DDINTER)
 def test_mixed_reference_builds_fail_before_lookup():
     dataset = OfficialDataset()
     inputs = [med(dataset, i, n) for n, i in enumerate(('DDInter582', 'DDInter725'), 1)]

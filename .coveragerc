@@ -1,0 +1,37 @@
+# Backend coverage (PA5 c.3): statement + branch; function coverage comes from the
+# JSON report (see scripts/coverage_summary.py). Reports go to the gitignored artifacts/.
+[run]
+branch = True
+relative_files = True
+source =
+    apps/backend/api
+    src
+data_file = artifacts/coverage/backend/.coverage
+# Excluded: developer tools that are not part of the running application and are
+# never reached by the API or the web app. Each one is run by hand from a terminal.
+omit =
+    # `python -m ...` entry points; they only parse arguments and call tested code
+    */__main__.py
+    # interactive console demos for manual trials
+    src/try_manual_realtime.py
+    src/module1_intake/voice/try_voice.py
+    src/module1_intake/nlp/interfaces/cli.py
+    # developer command line for data preparation
+    src/shared/cli.py
+    # offline evaluation scripts that need the research datasets
+    src/module2_medications/evaluate.py
+    src/module3_interactions/official_ddinter/evaluate.py
+
+[report]
+show_missing = True
+skip_empty = True
+precision = 1
+exclude_also =
+    if __name__ == .__main__.:
+
+[html]
+directory = artifacts/coverage/backend/html
+title = Medical Safety Assistant - backend coverage
+
+[json]
+output = artifacts/coverage/backend/coverage.json
