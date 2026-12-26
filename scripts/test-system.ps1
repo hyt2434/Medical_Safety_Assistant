@@ -20,6 +20,8 @@ param([string]$Python, [string]$Grep)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'local-env.ps1')
 $python = (Resolve-Path (Initialize-SourceEnvironment -Python $Python)).Path   # .venv or venv
+$npm = Get-NodeTool 'npm'
+$npx = Get-NodeTool 'npx'
 # From here on, failures are checked explicitly: test tools print progress on stderr.
 $ErrorActionPreference = 'Continue'
 $root = Split-Path $PSScriptRoot -Parent
@@ -27,7 +29,7 @@ $frontend = Join-Path $root 'apps/frontend'
 & $python -c "import coverage" 2>$null
 if ($LASTEXITCODE) { throw "Missing test packages. Run: & '$python' -m pip install -r requirements.txt" }
 if (-not (Test-Path (Join-Path $frontend 'node_modules/@playwright/test'))) {
-    throw 'Missing frontend packages. Run: cd apps/frontend; npm.cmd install'
+    throw "Missing frontend packages. Run: cd apps/frontend; $npm install"
 }
 
 $backendCoverage = Join-Path $root 'artifacts/coverage/backend-system'
@@ -58,10 +60,10 @@ try {
         Write-Output '== System tests (Playwright, API and browser coverage)'
         $arguments = @('playwright', 'test', '--reporter=list,html,junit')
         if ($Grep) { $arguments += @('--grep', $Grep) }
-        npx.cmd @arguments
+        & $npx @arguments
         if ($LASTEXITCODE) { $failed += 'system tests' }
         Write-Output '== Browser coverage report'
-        npm.cmd run coverage:system:report
+        & $npm run coverage:system:report
         if ($LASTEXITCODE) { $failed += 'browser coverage report' }
     } finally { Pop-Location }
 
