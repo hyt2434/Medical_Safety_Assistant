@@ -1,5 +1,5 @@
 # Backend image runtime dependencies: ../requirements.txt without its test-only
-# packages (pytest, pytest-html, httpx2). tests/unit/test_g072_backend_image.py keeps
+# packages (coverage, pytest, pytest-cov, pytest-html, httpx2). tests/unit/test_g072_backend_image.py keeps
 # the two lists in step. Regenerate both locks with deploy/lock_requirements.py.
 fastapi>=0.115,<1
 Pillow>=13,<14
