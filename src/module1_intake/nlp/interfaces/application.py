@@ -767,11 +767,14 @@ class ApplicationService:
             inp = self.repo.record_input(workflow['intake_session_id'], 'MANUAL', text.encode('utf-8'),
                 payload=payload, content_type='application/json; charset=utf-8', message=message['id'])
             attempt = self.repo.record_extraction(inp['id'], 'manual-form', 'manual-form-v1', extraction([med]))
+            ctx = deepcopy(workflow['context'])
             if index is None:
                 rows.append(self.repo.create_item(attempt['id'], 1, fields(med)))
+                # G8.6 B1: a medicine added by hand settles the one that could not be read from the chat.
+                if ctx.get('unread_medications'):
+                    ctx['unread_medications'] = ctx['unread_medications'][1:]
             else:
                 rows[index] = self.repo.correct_entry(rows[index]['id'], fields(med), source_extraction=attempt['id'])
-            ctx = deepcopy(workflow['context'])
             ctx.update(entry_version_ids=[str(row['id']) for row in rows], pending_confirmation=None,
                 awaiting_purpose=False, active_intents=[Intent.ADD_MEDICATION.value],
                 dialogue_act='CORRECT' if index is not None else 'PROVIDE_INFO', qa_results=[])

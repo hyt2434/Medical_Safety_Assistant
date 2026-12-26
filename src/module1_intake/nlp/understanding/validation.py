@@ -64,6 +64,11 @@ def _present(value: str | None, evidence: str, key: str) -> None:
         raise EvidenceError(f"Unsupported source span: {key}")
 
 
+def inside_a_number(value: str, evidence: str) -> bool:
+    """True when the value only occurs as the end of a longer number: "5mg" in "25mg" or "2,5mg" was not written."""
+    return value[:1].isdigit() and value in evidence and not re.search(r'(?<!\d)(?<!\d[.,])' + re.escape(value), evidence)
+
+
 def _dose_role(value: str, evidence: str) -> bool:
     normalized = fold(value)
     if re.search(r"\b(?:hop|vi|chai|lo|tui)\b", normalized):
@@ -143,6 +148,49 @@ def _source_span(value: str, evidence: str) -> str | None:
     if start not in offsets or not ends:
         return None
     return evidence[offsets.index(start):max(ends)]
+
+
+def folded_span(text: str, start: int, end: int) -> str:
+    """The user's own text at the folded offsets [start, end)."""
+    offsets = [len(fold(text[:i])) for i in range(len(text) + 1)]
+    return text[offsets.index(start):max(i for i, size in enumerate(offsets) if size == end)]
+
+
+_DAYPART_LIST = re.compile(r'\b(?:sang|trua|chieu|toi|dem|va|moi|buoi|vao|luc)\b|[\s,]+')
+_DAYPART_DOSE = re.compile(r'\s*[:,]?\s*(' + DOSE.pattern + ')')
+_DAYPART_LEAD = re.compile(r'(?:\b(?:moi|buoi|vao)\s+)+$')
+
+
+def _dayparts(evidence: str) -> list[re.Match]:
+    """Times of day in the text. "Tôi" (I) folds to "toi" like "tối" (evening) and is not one."""
+    found = DAYPART.finditer(fold(evidence))
+    return [m for m in found if unicodedata.normalize('NFC', folded_span(evidence, *m.span())).lower() != 'tôi']
+
+
+def _timing_as_written(admin: Administration, evidence: str) -> list[Administration] | None:
+    """"sáng 1 viên tối 1 viên" where the model summed it up as "sáng và tối": the user's own words, time by time.
+
+    Only for a plain list of different times of day, each written exactly once in this medicine's words, either all
+    with an amount or all without. Alternatives, ranges and anything else return None and the value is refused."""
+    summary = fold(admin.timing_raw)
+    wanted = DAYPART.findall(summary)
+    if len(wanted) < 2 or len(set(wanted)) != len(wanted) or _DAYPART_LIST.sub('', summary):
+        return None
+    folded, found = fold(evidence), _dayparts(evidence)
+    if sorted(m.group() for m in found) != sorted(wanted) or GROUPED_DAYPARTS.search(folded):
+        return None
+    doses = [_DAYPART_DOSE.match(folded, m.end()) for m in found]
+    if any(doses) and not all(doses):
+        return None
+    ends = [dose.end() if dose else match.end() for match, dose in zip(found, doses)]
+    if any(_DAYPART_LIST.sub('', folded[end:after.start()]) for end, after in zip(ends, found[1:])):
+        return None  # "hoặc", "đến", "nếu đau": more than a plain list.
+    result = []
+    for match, dose in zip(found, doses):
+        lead = _DAYPART_LEAD.search(folded[:match.start()])
+        timing = folded_span(evidence, lead.start() if lead else match.start(), match.end())
+        result.append(Administration(timing_raw=timing, dose_raw=folded_span(evidence, *dose.span(1)) if dose else None))
+    return result
 
 
 def _adjacent(current: str, extra: str, evidence: str) -> str | None:
@@ -450,6 +498,8 @@ def validate_medication(med: Medication, source: str, decisions: list | None = N
     #    the exact source span; a qualifier the model paraphrased is rebound to the source qualifier.
     for key in [k for k in Medication.model_fields if k.endswith("_raw")]:
         value = getattr(med, key)
+        if key == 'strength_raw' and value and inside_a_number(value, evidence):
+            raise EvidenceError("Unsupported source span: strength_raw")
         if value is None or (value in evidence and value.strip()):
             continue
         span = _source_span(value, evidence) if value.strip() else None
@@ -465,6 +515,17 @@ def validate_medication(med: Medication, source: str, decisions: list | None = N
             raise EvidenceError(f"Unsupported source span: {key}")
         setattr(med, key, span)
         note(key, 'rebound', reason)
+    for n, admin in enumerate(med.administrations):
+        if admin.timing_raw and admin.timing_raw not in evidence and _source_span(admin.timing_raw, evidence) is None \
+                and len(med.administrations) == 1 and (written := _timing_as_written(admin, evidence)):
+            amounts = {fold(a.dose_raw) for a in written if a.dose_raw}
+            if len(amounts) > 1 or (amounts and med.dose_raw and fold(med.dose_raw) not in amounts):
+                med.dose_raw = None  # Each time has its own amount; one amount for all would be wrong.
+            elif not amounts and admin.dose_raw and med.dose_raw is None:
+                med.dose_raw = admin.dose_raw  # Checked below like any other amount.
+            med.administrations = written
+            note(f'administrations[{n}].timing_raw', 'rebound', 'timing_as_written')
+            break
     retimed = set()  # Administrations that lost their timing group.
     for n, admin in enumerate(med.administrations):
         for key in ("timing_raw", "dose_raw"):

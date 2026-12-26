@@ -1,5 +1,6 @@
 """Deterministic dialogue with immutable Core versions and exact displayed review."""
 from copy import deepcopy
+from functools import partial
 import re
 from uuid import UUID, uuid5
 
@@ -11,6 +12,7 @@ from ..understanding.providers import InferenceError, Provider, understand
 from ..qa_pipeline.structured import APP_HELP, DEFERRED, SAFETY, Reference, reference_answer
 from ..understanding.routing import clarification_required, complete_intents, detect, requested_workflows
 from ..understanding.brand_names import restore_brand_names
+from ..understanding.per_medication import unread_names, validate_each
 from ..understanding.corrections import ADVICE, SEVERAL_ENTRIES, parse_correction, parse_status
 from ..understanding.validation import (EvidenceError, fold, negation_marker, slot_reply, states_current_use,
                                         validate_understanding)
@@ -25,6 +27,9 @@ from ..qa_pipeline.structured import CoreReferenceRetriever, RetrievalQuery
 TERMINAL = {"COMPLETED", "CANCELLED", "FAILED"}
 CONFIRM = {"xac nhan", "toi xac nhan"}
 UNKNOWN_FIELDS = {"khong ro", "khong biet", "khong nho"}
+# G8.6 B1: "bỏ qua" settles an unread medicine only while that is what is being asked (or its retry was not read).
+SKIP_UNREAD = {fold(M.SKIP_UNREAD), "bo qua", "bo qua phan nay", "khong can ghi"}
+ASKING_UNREAD = {"unread_medication", "inference", "clarification", "target_entry"}
 
 
 def _control(text):
@@ -88,6 +93,12 @@ class Chatbot:
     def _known_brand(self, text: str) -> bool:
         from ..qa_pipeline.catalog import key
         return bool(self.catalog.index.by_name.get(key(text)))
+
+    def _known_name(self, text: str) -> bool:
+        try:
+            return self._known_brand(text)
+        except (OSError, ValueError, KeyError):
+            return False
 
     def _as_written(self, value, text, decisions):
         if self.catalog is None or not value.medications:
@@ -192,6 +203,12 @@ class Chatbot:
         if ctx.get('awaiting_purpose'):
             return self._questions(workflow, lead + M.PURPOSE,
                                    context=ctx, field_key='purpose')
+        if ctx.get('unread_medications'):
+            # G8.6 B1: never confirmable while a medicine of the user's message is missing; asked until settled.
+            text = ctx['unread_medications'][0]
+            ctx.get('question_attempts', {}).pop('unread_medication', None)
+            return self._questions(workflow, lead + (M.UNREAD_MEDICATION.format(text=text) if text else M.UNREAD_UNKNOWN),
+                                   context=ctx, field_key='unread_medication')
         blocker = first_intake_blocker(rows, ctx.get('unknown_slots', []))
         if blocker:
             field, target, key, question = blocker
@@ -217,6 +234,23 @@ class Chatbot:
         notice = M.details_not_recorded(decisions)
         if notice:
             ctx['validation_notice'] = notice
+
+    def _unread(self, ctx, decisions, pending, text, meds, rows, added):
+        """G8.6 B1: medicines of this message that could not be read join the list to settle before confirmation.
+
+        A newly added medicine answers the one just asked about; a change to a recorded one does not."""
+        waiting = list(ctx.get('unread_medications') or [])
+        if waiting and added and pending and pending[0]['field_key'] in ASKING_UNREAD:
+            waiting.pop(0)
+        waiting += [d['target'] for d in decisions if d.get('action') == 'unread']
+        if self.catalog is not None:
+            try:
+                waiting += unread_names(text, meds, [r['medication_fields'] for r in rows], self._known_brand)
+            except (OSError, ValueError, KeyError):
+                pass  # Catalog snapshot unavailable: only the model's own output can be checked.
+        ctx.pop('unread_medications', None)
+        if waiting:
+            ctx['unread_medications'] = list(dict.fromkeys(waiting))
 
     @staticmethod
     def _restatable(rows, pending):
@@ -329,7 +363,8 @@ class Chatbot:
     def _unchanged(self, workflow, ctx, rows, question):
         """G8.2: a correction or status that was not applied never blocks the intake. A complete list is shown again and can
         be confirmed as it is; otherwise the detail that was still missing is asked again."""
-        if ctx.get('awaiting_purpose') or first_intake_blocker(rows, ctx.get('unknown_slots', [])):
+        if ctx.get('awaiting_purpose') or ctx.get('unread_medications') or \
+                first_intake_blocker(rows, ctx.get('unknown_slots', [])):
             ctx['validation_notice'] = question
             return self._intake_progress(workflow, ctx, rows)
         ctx['entry_version_ids'] = [str(r['id']) for r in rows]
@@ -454,6 +489,13 @@ class Chatbot:
                 ctx['pending_questions'] = [suspended] if suspended else []
                 ctx['next_action'] = 'UNAVAILABLE'
                 return self._reply(workflow, M.UNKNOWN_KEPT, context=ctx)
+            if rows and ctx.get('unread_medications') and pending and pending[0]['field_key'] in ASKING_UNREAD and (
+                    _control(text) in SKIP_UNREAD or _is_unknown(text)):
+                if _voice:
+                    ctx.pop('voice_draft', None)
+                if not _is_unknown(text):  # "Không rõ" is no permission to leave a medicine out: asked again.
+                    ctx['unread_medications'] = ctx['unread_medications'][1:]
+                return self._intake_progress(workflow, ctx, rows)
             if rows and _is_unknown(text) and pending and pending[0].get('target_id'):
                 if _voice:
                     ctx.pop('voice_draft', None)
@@ -478,7 +520,11 @@ class Chatbot:
                     Understanding() if detect(text, Understanding()) == [Intent.APP_HELP] else understand(
                     self.provider, text, {"entries": [medication(r).model_dump() for r in rows] or ctx.get('qa_targets', []),
                                           'pending_question': pending[:1]}, report=decisions,
-                    recorded=self._restatable(rows, pending))
+                    recorded=self._restatable(rows, pending),
+                    each=partial(validate_each, known=self._known_name if self.catalog is not None else None))
+                if any(d.get('action') == 'unread' for d in decisions) and Intent.ADD_MEDICATION not in detect(text, value):
+                    # A question about medicines needs all of them: one left out would change the answer.
+                    raise InferenceError(category=InferenceCategory.EVIDENCE)
             except InferenceError as error:
                 inp = self.repo.record_input(workflow["intake_session_id"], "TEXT", text.encode("utf-8"),
                     payload=input_payload(text, message), message=message["id"])
@@ -545,6 +591,7 @@ class Chatbot:
                     saved = self.store.save(workflow, text, message, value.medications, updates, self.provider.name,
                                             decisions=decisions)
                     self._notice(ctx, decisions)
+                    self._unread(ctx, decisions, pending, text, value.medications, rows, len(saved) > len(rows))
                     ctx['entry_version_ids'] = [str(row['id']) for row in saved]
                     ctx['resume_intake_after_qa'] = True
                 ctx['qa_targets'] = targets
@@ -592,7 +639,7 @@ class Chatbot:
             if clarification_required(intents, value):
                 return self._questions(workflow, M.CLARIFY_TASK, context=ctx, field_key='task_intent')
             if not value.medications:
-                if rows and any(candidate.record_request_raw for candidate in value.intents):
+                if rows and (ctx.get('unread_medications') or any(candidate.record_request_raw for candidate in value.intents)):
                     return self._intake_progress(workflow, ctx, rows)
                 return self._questions(workflow, M.PROVIDE_MEDICATION, context=ctx)
             try:
@@ -605,6 +652,7 @@ class Chatbot:
             saved = self.store.save(workflow, text, message, value.medications, updates, self.provider.name,
                                     decisions=decisions)
             self._notice(ctx, decisions)
+            self._unread(ctx, decisions, pending, text, value.medications, rows, len(saved) > len(rows))
             ctx["entry_version_ids"] = [str(r["id"]) for r in saved]
             ctx["pending_confirmation"] = None
             for index in updates:

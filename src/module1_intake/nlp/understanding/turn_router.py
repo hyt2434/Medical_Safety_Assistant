@@ -203,7 +203,7 @@ def route(text, *, safety, mentions=(), state='COLLECTING', pending_field=None, 
     limit, usage = bool(LIMIT_CUE.search(value)), bool(USAGE_CUE.search(value))
     asks = bool(MED_QUESTION.search(value) or usage or limit or interaction)
     slot_pending = pending_field in {'name_raw', 'strength_raw', 'dosage_form_raw', 'purpose', 'target_entry',
-                                     'interaction_target', 'medication_target', 'inference', 'usage_status'}
+                                     'interaction_target', 'medication_target', 'inference', 'usage_status', 'unread_medication'}
     if slot_pending and not (asks and (mentions or not report)) and not application_help(text):
         return RouteDecision(LEGACY, reason='pending_answer', safety=safety)
     if mentions and catalog_available and interaction and not report:

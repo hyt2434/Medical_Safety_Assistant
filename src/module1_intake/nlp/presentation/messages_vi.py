@@ -87,6 +87,12 @@ CLARIFY_TOPIC = ('Bạn đang hỏi về bệnh hay chủ đề nào? Hãy nêu 
 CLARIFY_WHICH_MEDICATION = 'Bạn đang hỏi về thuốc nào? Hãy chọn một thuốc bên dưới hoặc gõ tên thuốc.'
 CLARIFY_TASK = ('Bạn muốn ghi lại thuốc, tra cứu thông tin thuốc hay kiểm tra tương tác? Hãy nói rõ giúp mình nhé. '
                 'Nếu nhiều thuốc có thông tin dùng chung, hãy ghi riêng từng thuốc một dòng kèm thông tin đó.')
+# G8.6 B1: one medicine of a message could not be read. The list cannot be confirmed before this is settled.
+SKIP_UNREAD = 'bỏ qua thuốc này'
+UNREAD_MEDICATION = ('Mình đã ghi các thuốc đọc được, nhưng chưa ghi được phần này: "{text}". '
+                     'Bạn viết lại riêng thuốc đó (tên, hàm lượng, dạng thuốc). Nếu không cần ghi, gõ "' + SKIP_UNREAD + '".')
+UNREAD_UNKNOWN = ('Mình đã ghi các thuốc đọc được, nhưng tin nhắn có thể còn một thuốc mình chưa đọc được. '
+                  'Bạn đối chiếu danh sách rồi viết lại thuốc còn thiếu. Nếu đã đủ, gõ "' + SKIP_UNREAD + '".')
 PROVIDE_MEDICATION = 'Bạn hãy cho mình biết tên thuốc và thông tin trên nhãn hoặc đơn (hàm lượng, dạng thuốc, cách dùng).'
 WHICH_ENTRY_TO_EDIT = 'Bạn muốn sửa thuốc số mấy? Hãy gõ ví dụ: "sửa thuốc 1 thành 250mg".'
 SAME_OR_ANOTHER = ('Thuốc số {number} ({name}) đang ghi {field} là {old}, còn tin nhắn mới ghi {new}. '
@@ -262,7 +268,7 @@ PROVIDER_DOWN = ('Xin lỗi, mình đang gặp sự cố khi đọc tin nhắn n
                  'Bạn thử lại sau ít phút, hoặc nhập thủ công từng thuốc (mỗi thuốc một dòng).')
 # G0.3 field-level validation: a detail the user typed but that could not be placed in its role with
 # certainty is not recorded, and the user is told which kind of detail to check before confirming.
-DETAIL_LABELS = {'strength_raw': 'hàm lượng', 'dosage_form_raw': 'dạng thuốc', 'dose_raw': 'liều mỗi lần',
+DETAIL_LABELS = {'strength_raw': 'hàm lượng', 'dosage_form_raw': 'dạng thuốc', 'route_raw': 'đường dùng', 'dose_raw': 'liều mỗi lần',
                  'frequency_raw': 'số lần dùng', 'timing_raw': 'thời điểm dùng', 'duration_raw': 'thời gian dùng',
                  'quantity_raw': 'số lượng được kê', 'instructions_raw': 'hướng dẫn dùng'}
 DETAILS_NOT_RECORDED = ('Lưu ý: mình chưa ghi {details} vì chưa chắc chi tiết đó thuộc mục nào. '
