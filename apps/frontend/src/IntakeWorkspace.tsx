@@ -147,6 +147,7 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
     try { sessionStorage.setItem(pointer, value.workflow_id); } catch { /* Backend still owns all data. */ }
   }
   async function sync(id: string, preserveVoiceText = false) {
+    const asked = id;
     // Only the most recently started load is applied: a slower, older response never overwrites newer state.
     const seq = ++syncSeq.current;
     const sent = draft.pending;
@@ -159,13 +160,17 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
       id = receipt.workflow_id;
       if (loaded.review.workflow_id !== id) throw new Error("Cần kiểm tra lại toa đã sửa.");
     }
-    const preview = await api<VoicePreview>(`/api/v1/intake/workflows/${id}/voice`, { timeoutMs: 10000 }).catch(reason => {
+    const preview = await api<VoicePreview>(`/api/v1/intake/workflows/${id}/voice`, { timeoutMs: 10000 }).then(value => {
+      if (alive.current && seq === syncSeq.current && value?.workflow_id !== id) throw new TypeError("Invalid voice response");
+      return value;
+    }).catch(reason => {
+      // Saved medicines and warnings that did load stay visible. The turn stays unverified and the error is still reported.
+      if (alive.current && seq === syncSeq.current && loaded.review.workflow_id === asked) { remember(loaded.review); setDetails(loaded); }
       // A missing preview cannot invalidate a workflow whose details were just loaded.
       if (reason instanceof ApiError && reason.status === 404) throw new Error("Chưa tải được bản chép lời. Hãy thử lại.");
       throw reason;
     });
     if (alive.current && seq === syncSeq.current) {
-      if (!preview || preview.workflow_id !== id) throw new TypeError("Invalid voice response");
       remember(loaded.review); setDetails(loaded);
       if (sent && receipt?.key === sent.key && receipt.status === "unknown" && !loaded.pending_turn && !sent.accepted) {
         // No durable input at this snapshot. A different, explicit submission can

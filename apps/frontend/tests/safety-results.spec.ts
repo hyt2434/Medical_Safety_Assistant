@@ -26,7 +26,7 @@ const unresolved = (n: number, limitations: string[] = []): SafetyFinding => ({ 
   evidence: { rule_id: 'identity-coverage', component_refs: [], sources: [], limitations } });
 
 type Setup = { findings?: SafetyFinding[]; ddiStatus?: string; duplicateStatus?: string; execution?: string; entries?: ReturnType<typeof entry>[];
-  matches?: string[]; assessed?: boolean; limitations?: string[] };
+  matches?: string[]; assessed?: boolean; limitations?: string[]; voiceFails?: boolean };
 function details({ findings = [], ddiStatus = 'INTERACTION_DETECTED', duplicateStatus = 'NO_DUPLICATE_IN_ASSESSED_SCOPE', execution = 'COMPLETED',
   entries = [entry(0), entry(1)], matches = entries.map(() => 'SELECTED'), assessed = true, limitations = [] }: Setup): IntakeDetails {
   const pair = (status: string) => [{ entry_version_ids: ids.slice(0, 2), status }];
@@ -45,6 +45,8 @@ async function open(page: Page, setup: Setup, width = 1366) {
   await fixture(page);
   const state = { details: details(setup) };
   await page.route(`**/api/v1/intake/workflows/${WORKFLOW}/details`, route => route.fulfill({ json: state.details }));
+  await page.route(`**/api/v1/intake/workflows/${WORKFLOW}/voice`, route => route.fulfill(setup.voiceFails ? { status: 503, json: { error: { message: 'Máy chủ đang bận' } } }
+    : { json: { workflow_id: WORKFLOW, revision: 5, error_code: null, retry_allowed: true, draft: null } }));
   await login(page);
   await page.evaluate(async workflow => { const me = await (await fetch('/api/auth/me')).json();
     sessionStorage.setItem('msa-intake-workflow:' + me.account.id, workflow); }, WORKFLOW);
@@ -158,6 +160,12 @@ test('allergy and pregnancy are disclosed as not assessed on results and profile
   await expect(scope).toContainText('đúng cả khi bạn đã ghi các thông tin đó trong hồ sơ');
   await page.goto('/profile');
   await expect(page.getByText('Hệ thống chưa dùng thông tin này khi kiểm tra tương tác thuốc.')).toBeVisible();
+});
+
+test('saved warnings stay visible when only the voice transcript cannot be loaded', async ({ page }) => {
+  await open(page, { findings: [ddi('MAJOR', 'Major')], voiceFails: true });
+  await expect(results(page).getByRole('article')).toHaveCount(1);
+  await expect(page.getByRole('alert')).toContainText('Máy chủ đang bận');
 });
 
 test('a new result is brought into view, and a later error does not hide saved warnings', async ({ page }) => {
