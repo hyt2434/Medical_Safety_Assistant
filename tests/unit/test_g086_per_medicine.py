@@ -265,6 +265,57 @@ def test_a_medicine_the_model_did_not_mention_is_asked_too():
     assert context(bot, reply)['unread_medications'] == ['Betamin 5mg']
 
 
+# The live model once returned a single empty medicine for a message with three (G3-10).
+THREE = ('Mình dùng Alphaxon 10mg viên nén mỗi tối 1 viên, Betamin 600mg viên nén mỗi tối 1 viên và '
+         'Gammaril 100mg viên nén mỗi tối 1 viên')
+NOTHING = scripted(Medication(evidence_text=THREE))
+LEFT = ['Alphaxon 10mg', 'Betamin 600mg', 'Gammaril 100mg']
+
+
+def single(name, strength):
+    text = f'{name} {strength} viên nén'
+    return text, scripted(med(name, strength, evidence=text))
+
+
+def test_a_message_from_which_nothing_was_read_names_every_medicine():
+    (a, first), (b, second) = single('Alphaxon', '10mg'), single('Betamin', '600mg')
+    _, bot, start = dialogue(NOTHING, first, second)
+    reply = send(bot, start, THREE)
+    assert reply.state == 'CLARIFYING' and all(name in reply.text for name in LEFT) and names(bot, reply) == []
+    assert 'đã ghi' not in reply.text
+    reply = send(bot, send(bot, reply, a), b)
+    assert reply.state == 'CLARIFYING' and context(bot, reply)['unread_medications'] == ['Gammaril 100mg']
+    reply = send(bot, reply, 'bỏ qua thuốc này')
+    assert reply.state == 'AWAITING_CONFIRMATION' and names(bot, reply) == ['Alphaxon', 'Betamin']
+
+
+def test_nothing_read_beside_an_existing_list_still_blocks_confirmation():
+    text, first = single('Milurit', '200mg')
+    repo, bot, start = dialogue(first, NOTHING)
+    reply = send(bot, send(bot, start, text), THREE)
+    assert reply.state == 'CLARIFYING' and context(bot, reply)['unread_medications'] == LEFT
+    with pytest.raises(ValueError):
+        send(bot, reply, 'xác nhận')
+    assert all(r['confirmed_at'] is None for r in repo.tables['medication_entry_versions'].values())
+
+
+def test_writing_the_whole_message_again_settles_what_was_read():
+    parts = [p.strip() for p in THREE.replace(' và ', ', ').split(', ')]
+    again = scripted(*(med(n, s, dose='1 viên', timing='mỗi tối', evidence=p) for (n, s), p in
+                       zip([t.split() for t in LEFT], parts)))
+    _, bot, start = dialogue(NOTHING, again)
+    reply = send(bot, send(bot, start, THREE), THREE)
+    assert reply.state == 'AWAITING_CONFIRMATION' and names(bot, reply) == ['Alphaxon', 'Betamin', 'Gammaril']
+
+
+def test_leaving_every_medicine_out_asks_for_one_instead_of_an_empty_review():
+    _, bot, start = dialogue(NOTHING)
+    reply = send(bot, start, THREE)
+    for _ in LEFT:
+        reply = send(bot, reply, 'bỏ qua thuốc này')
+    assert reply.state == 'CLARIFYING' and M.PROVIDE_MEDICATION in reply.text
+
+
 def test_a_dropped_strength_is_asked_before_confirmation():
     text = 'Alphaxon 500mg viên nén và Betamin 20mg viên nén'
     _, bot, start = dialogue(scripted(med('Alphaxon', '20mg', evidence=text), med('Betamin', '500mg', evidence=text)))

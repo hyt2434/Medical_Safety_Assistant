@@ -49,6 +49,8 @@ message is checked again one medicine at a time (`understanding/per_medication.p
   workflow context (`unread_medications`) and the user is asked about it. The list
   cannot be confirmed until they write it again, add it by hand, or answer
   `bỏ qua thuốc này`.
+- If the model reads no medicine at all, registered names that stand before a strength in the
+  message are named and asked for one by one, in the same way.
 
 Nothing is filled in from the model alone. Sentences with stopped, former, doubtful or
 alternative medicines are not divided, and a question whose medicines cannot all be read

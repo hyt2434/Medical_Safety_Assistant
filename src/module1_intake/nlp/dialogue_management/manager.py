@@ -207,8 +207,11 @@ class Chatbot:
             # G8.6 B1: never confirmable while a medicine of the user's message is missing; asked until settled.
             text = ctx['unread_medications'][0]
             ctx.get('question_attempts', {}).pop('unread_medication', None)
-            return self._questions(workflow, lead + (M.UNREAD_MEDICATION.format(text=text) if text else M.UNREAD_UNKNOWN),
-                                   context=ctx, field_key='unread_medication')
+            question = (M.UNREAD_UNKNOWN if not text else M.UNREAD_MEDICATION.format(text=text) if rows else
+                        M.UNREAD_NOTHING.format(texts=', '.join(f'"{t}"' for t in ctx['unread_medications'] if t), text=text))
+            return self._questions(workflow, lead + question, context=ctx, field_key='unread_medication')
+        if not rows:  # Every medicine of the first message was left out by the user.
+            return self._questions(workflow, lead + M.PROVIDE_MEDICATION, context=ctx)
         blocker = first_intake_blocker(rows, ctx.get('unknown_slots', []))
         if blocker:
             field, target, key, question = blocker
@@ -242,6 +245,9 @@ class Chatbot:
         waiting = list(ctx.get('unread_medications') or [])
         if waiting and added and pending and pending[0]['field_key'] in ASKING_UNREAD:
             waiting.pop(0)
+        # The user wrote the whole message again: what was read this time is not asked a second time.
+        read = [(fold(m.name_raw), fold(m.strength_raw or '').replace(' ', '')) for m in meds if m.name_raw] if added else []
+        waiting = [w for w in waiting if not any(name in fold(w) and strength in fold(w).replace(' ', '') for name, strength in read)]
         waiting += [d['target'] for d in decisions if d.get('action') == 'unread']
         if self.catalog is not None:
             try:
@@ -489,7 +495,7 @@ class Chatbot:
                 ctx['pending_questions'] = [suspended] if suspended else []
                 ctx['next_action'] = 'UNAVAILABLE'
                 return self._reply(workflow, M.UNKNOWN_KEPT, context=ctx)
-            if rows and ctx.get('unread_medications') and pending and pending[0]['field_key'] in ASKING_UNREAD and (
+            if ctx.get('unread_medications') and pending and pending[0]['field_key'] in ASKING_UNREAD and (
                     _control(text) in SKIP_UNREAD or _is_unknown(text)):
                 if _voice:
                     ctx.pop('voice_draft', None)
@@ -636,6 +642,12 @@ class Chatbot:
                         return self._display(workflow, ctx)
                     return self._reply(workflow, "\n".join(side), context=ctx)
                 self.repo.append_message(workflow["conversation_id"], "ASSISTANT", "\n".join(side))
+            if not value.medications and not qa_intents and '?' not in text:
+                # The model read no medicine at all: registered names with a strength in the user's words are still named.
+                before = list(ctx.get('unread_medications') or [])
+                self._unread(ctx, decisions, pending, text, [], rows, False)
+                if ctx.get('unread_medications', []) != before:
+                    return self._intake_progress(workflow, ctx, rows)
             if clarification_required(intents, value):
                 return self._questions(workflow, M.CLARIFY_TASK, context=ctx, field_key='task_intent')
             if not value.medications:
