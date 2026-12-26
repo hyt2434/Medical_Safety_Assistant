@@ -291,47 +291,7 @@ function DemoDoseHistory() {
     </>
   );
 }
-export function MedicationHistory() {
-  const { state } = useDemo();
-  return (
-    <>
-      <PageHeading
-        title="Lịch sử thuốc và kết quả"
-      />
-      <div className="flow-split">
-        <Card>
-          <CardHeading title="Thuốc đã lưu" />
-          {state.medicines.map((m) => (
-            <ChoiceLink
-              key={m.id}
-              to={`/medications/${m.id}`}
-              title={`${m.name} ${m.strength}`}
-            >
-              {m.verified ? "Đã xác nhận mẫu" : "Cần đối chiếu thông tin"}
-            </ChoiceLink>
-          ))}
-        </Card>
-        <Card>
-          <CardHeading title="Kết quả gần nhất" />
-          {state.assessment ? (
-            <>
-              <Badge tone="warning">
-                {state.assessment.state === "review"
-                  ? "Cần chuyên gia xem lại"
-                  : "Chưa được đánh giá đầy đủ"}
-              </Badge>
-              <p>{formatDate(state.assessment.createdAt)}</p>
-              <TextLink to="/results">Mở kết quả</TextLink>
-            </>
-          ) : (
-            <p>Chưa xác nhận toa thuốc trong phiên này.</p>
-          )}
-          <TextLink to="/review-tracking">Theo dõi yêu cầu chuyên gia</TextLink>
-        </Card>
-      </div>
-    </>
-  );
-}
+export { MedicationHistory } from "./History";
 export function HealthSummary() {
   const { state } = useDemo();
   return (
