@@ -186,6 +186,35 @@ docker builder prune              # frees the build cache only
 volumes `tieubach_pgdata`, `tieubach_db_backups`, `tieubach_ddinter`, `tieubach_user_files`,
 `tieubach_artifacts`, `tieubach_rag_index` and `tieubach_cache` (`docker volume ls`).
 
+## 10. A separate demo beside an existing installation
+
+Use this to try a new version or new reference data without touching the database you already use. The demo has
+its own project name, passwords, port and volumes. Nothing below reads or changes the normal stack, its `.env`
+or a native database in `apps/backend/.env`. Put DDInter in place first (section 3).
+
+```powershell
+python deploy\make_env.py --demo --output .env.demo     # random passwords, demo accounts; Git ignores the file
+(Get-Content .env.demo) -replace '^TIEUBACH_HTTP_PORT=.*','TIEUBACH_HTTP_PORT=18090' `
+  -replace '^AUTH_ALLOWED_ORIGINS=.*','AUTH_ALLOWED_ORIGINS=http://127.0.0.1:18090' `
+  -replace '^MSA_DDINTER_REQUIRED=.*','MSA_DDINTER_REQUIRED=1' `
+  -replace '^TIEUBACH_IMAGE_TAG=.*','TIEUBACH_IMAGE_TAG=demo' | Set-Content .env.demo -Encoding ascii
+
+docker compose -p tieubach_demo --env-file .env.demo up -d --build --wait
+docker compose -p tieubach_demo --env-file .env.demo logs db-init     # "ready: build 7152caa91a77 ... DDInter READY"
+```
+
+Check the imported data and two known interactions, then open <http://127.0.0.1:18090>:
+
+```powershell
+docker compose -p tieubach_demo --env-file .env.demo exec postgres psql -U postgres -d msa -Atc "select (select count(*) from msa_ref.medications), (select count(*) from msa_ref.medication_ingredients), (select count(*) from msa_ref.ingredients), (select count(*) from msa_ref.ddinter_mappings)"
+# 10670|12899|1940|9029
+python deploy\check_demo.py http://127.0.0.1:18090       # three lines starting with OK
+```
+
+Stop it with `docker compose -p tieubach_demo --env-file .env.demo stop`. To delete the demo **and its data**, run
+`docker compose -p tieubach_demo --env-file .env.demo down -v`. Always include `-p tieubach_demo`: without it the
+command deletes the data of the normal stack.
+
 ## Reference: what runs
 
 | Service | Image | Published | Role |
