@@ -24,6 +24,7 @@ from module1_intake.ocr.imaging.regions import ImageRegion, crop_region
 from module1_intake.ocr.application.evidence import attach_field_evidence
 import numpy as np
 
+from module1_intake.ocr.application import retention
 from module1_intake.ocr.application.selection import choose_variant, extraction_quality, item_count
 from module1_intake.ocr.application.tesseract import TesseractSession
 
@@ -40,7 +41,8 @@ class LocalOcrService:
         self.script = Path(__file__).parent.parent / "node" / "local_ocr.cjs"
         self.artifact_root = Path(__file__).resolve().parents[4] / 'data/local/module1/runs'
 
-    def extract(self, image_path: str | Path, *, region: ImageRegion | None = None) -> OcrResponse:
+    def extract(self, image_path: str | Path, *, region: ImageRegion | None = None,
+                owner: str | None = None) -> OcrResponse:
         started_at = datetime.now(timezone.utc)
         deadline = time.monotonic() + self.timeout_seconds
         run_id = uuid.uuid4()
@@ -70,7 +72,7 @@ class LocalOcrService:
             processed = Path(temporary_directory) / 'preprocessed.png'
             cv_metadata = preprocess_document(normalized, processed)
             artifact_dir = self.artifact_root / str(run_id)
-            artifact_dir.mkdir(parents=True, exist_ok=False)
+            retention.create_run(artifact_dir, owner=owner)
             shutil.copyfile(image, artifact_dir / ('original' + image.suffix.lower()))
             shutil.copyfile(normalized, artifact_dir / 'normalized.png')
             shutil.copyfile(processed, artifact_dir / 'preprocessed.png')
