@@ -12,7 +12,7 @@ from ..understanding.providers import InferenceError, Provider, understand
 from ..qa_pipeline.structured import APP_HELP, DEFERRED, SAFETY, Reference, reference_answer
 from ..understanding.routing import clarification_required, complete_intents, detect, requested_workflows
 from ..understanding.brand_names import restore_brand_names
-from ..understanding.per_medication import unread_names, validate_each
+from ..understanding.per_medication import is_written_again, merge_waiting, unread_names, validate_each
 from ..understanding.corrections import ADVICE, SEVERAL_ENTRIES, parse_correction, parse_status
 from ..understanding.validation import (EvidenceError, fold, negation_marker, slot_reply, states_current_use,
                                         validate_understanding)
@@ -28,6 +28,7 @@ TERMINAL = {"COMPLETED", "CANCELLED", "FAILED"}
 CONFIRM = {"xac nhan", "toi xac nhan"}
 UNKNOWN_FIELDS = {"khong ro", "khong biet", "khong nho"}
 # G8.6 B1: "bỏ qua" settles an unread medicine only while that is what is being asked (or its retry was not read).
+# G8.8: with several waiting, only after the question that names the one to leave out.
 SKIP_UNREAD = {fold(M.SKIP_UNREAD), "bo qua", "bo qua phan nay", "khong can ghi"}
 ASKING_UNREAD = {"unread_medication", "inference", "clarification", "target_entry"}
 
@@ -42,7 +43,8 @@ def _is_unknown(text):
 
 class IdentityConflict(ValueError):
     """G6.4: a named medication matches a draft entry but states a different strength or form."""
-    def __init__(self, question: str):
+    def __init__(self, question: str, conflict: Medication | None = None):
+        self.conflict = conflict  # The stated medicine that disagrees with a recorded one.
         super().__init__(question)
         self.question = question
 
@@ -162,13 +164,15 @@ class Chatbot:
         ctx["pending_questions"] = [question]
         ctx["pending_confirmation"] = None
         ctx['next_action'] = 'ASK_CLARIFICATION'
-        if workflow['state'] == 'AWAITING_CONFIRMATION' and field_key in {
+        if workflow['state'] == 'AWAITING_CONFIRMATION' and not ctx.get('unread_medications') and field_key in {
                 'interaction_target', 'medication_target', 'correction_target', 'usage_status'}:
             return self._display(workflow, ctx, question=text)
         return self._reply(workflow, text, state="CLARIFYING", context=ctx)
 
     def _display(self, workflow: dict, context: dict, *, question=None, notice=None) -> Reply:
         rows = [self.repo._owned("medication_entry_versions", i) for i in context["entry_version_ids"]]
+        if context.get('unread_medications'):  # G8.8: no path shows a confirmable list while a medicine is missing.
+            return self._intake_progress(workflow, deepcopy(context), rows)
         # Friendly review; the exact displayed entry digests below remain the confirmation basis.
         text = render_review(rows, [manual_selection(self.repo, row) for row in rows], question)
         if notice:
@@ -203,6 +207,8 @@ class Chatbot:
         if ctx.get('awaiting_purpose'):
             return self._questions(workflow, lead + M.PURPOSE,
                                    context=ctx, field_key='purpose')
+        # G8.8: a correction by chat or form may have made a recorded medicine the one that was waiting.
+        self.settle_unread(ctx, [medication(r) for r in rows], [])
         if ctx.get('unread_medications'):
             # G8.6 B1: never confirmable while a medicine of the user's message is missing; asked until settled.
             text = ctx['unread_medications'][0]
@@ -241,13 +247,11 @@ class Chatbot:
     def _unread(self, ctx, decisions, pending, text, meds, rows, added):
         """G8.6 B1: medicines of this message that could not be read join the list to settle before confirmation.
 
-        A newly added medicine answers the one just asked about; a change to a recorded one does not."""
+        G8.8: a medicine that was added settles only the waiting one it is (settle_unread); adding any other
+        medicine, or changing a recorded one, leaves the list as it is."""
+        if added:
+            self.settle_unread(ctx, meds, pending)
         waiting = list(ctx.get('unread_medications') or [])
-        if waiting and added and pending and pending[0]['field_key'] in ASKING_UNREAD:
-            waiting.pop(0)
-        # The user wrote the whole message again: what was read this time is not asked a second time.
-        read = [(fold(m.name_raw), fold(m.strength_raw or '').replace(' ', '')) for m in meds if m.name_raw] if added else []
-        waiting = [w for w in waiting if not any(name in fold(w) and strength in fold(w).replace(' ', '') for name, strength in read)]
         waiting += [d['target'] for d in decisions if d.get('action') == 'unread']
         if self.catalog is not None:
             try:
@@ -256,7 +260,33 @@ class Chatbot:
                 pass  # Catalog snapshot unavailable: only the model's own output can be checked.
         ctx.pop('unread_medications', None)
         if waiting:
-            ctx['unread_medications'] = list(dict.fromkeys(waiting))
+            ctx['unread_medications'] = merge_waiting(waiting)
+
+    @staticmethod
+    def settle_unread(ctx, meds, pending):
+        """G8.8: take the medicines just recorded off the waiting list, and nothing else."""
+        waiting = list(ctx.get('unread_medications') or [])
+        asked = waiting[0] if waiting and pending and pending[0]['field_key'] in ASKING_UNREAD else None
+        left = [w for w in waiting if not any(is_written_again(w, m, answering=w is asked) for m in meds)]
+        ctx.pop('unread_medications', None)
+        if left:
+            ctx['unread_medications'] = left
+
+    def _unread_beside_question(self, ctx, error, meds, rows):
+        """G8.8: a question about one medicine stops the whole message, so its new medicines wait too.
+
+        So does the medicine that conflicts with a recorded one (another strength or form), until it is recorded
+        as a correction or as another medicine, or left out: answering something else must not drop it."""
+        recorded = {name_key(r['medication_fields'].get('name_raw')) for r in rows}
+        new = [' '.join(filter(None, (m.name_raw, m.strength_raw, m.dosage_form_raw))) for m in meds
+               if m.name_raw and name_key(m.name_raw) not in recorded
+               and not any(_same_numbered_entry(m, r['medication_fields']) for r in rows)]
+        if len(meds) == 1:
+            new = []  # A single new medicine is what the question is about.
+        if getattr(error, 'conflict', None) is not None:
+            new.insert(0, ' '.join(filter(None, (error.conflict.name_raw, error.conflict.strength_raw, error.conflict.dosage_form_raw))))
+        if new:
+            ctx['unread_medications'] = merge_waiting([*(ctx.get('unread_medications') or []), *new])
 
     @staticmethod
     def _restatable(rows, pending):
@@ -320,7 +350,8 @@ class Chatbot:
                         new, old = getattr(med, key), recorded.get(key)
                         if new and old and not _same_value(key, new, old):
                             raise IdentityConflict(M.SAME_OR_ANOTHER.format(
-                                name=med.name_raw, number=index + 1, field=M.FIELD_LABELS.get(key, key), old=old, new=new))
+                                name=med.name_raw, number=index + 1, field=M.FIELD_LABELS.get(key, key), old=old, new=new),
+                                conflict=None if med.negation_raw else med)
             elif len(named) > 1 and not re.search(r"\bthem thuoc\b", fold(text)):
                 raise ValueError("Repeated name requires an explicit medication number")
             elif rows and (not med.name_raw or correcting):
@@ -499,7 +530,8 @@ class Chatbot:
                     _control(text) in SKIP_UNREAD or _is_unknown(text)):
                 if _voice:
                     ctx.pop('voice_draft', None)
-                if not _is_unknown(text):  # "Không rõ" is no permission to leave a medicine out: asked again.
+                named = pending[0]['field_key'] == 'unread_medication' or len(ctx['unread_medications']) == 1
+                if named and not _is_unknown(text):  # "Không rõ" is no permission to leave a medicine out: asked again.
                     ctx['unread_medications'] = ctx['unread_medications'][1:]
                 return self._intake_progress(workflow, ctx, rows)
             if rows and _is_unknown(text) and pending and pending[0].get('target_id'):
@@ -541,7 +573,13 @@ class Chatbot:
                 ctx['error_code'] = error.category.value
                 unreachable = error.category in {InferenceCategory.CONNECTIVITY, InferenceCategory.TIMEOUT,
                                                  InferenceCategory.HTTP_STATUS, InferenceCategory.PROVIDER}
-                return self._questions(workflow, M.PROVIDER_DOWN if unreachable else M.EXTRACTION_REJECTED,
+                stated = set(detect(text, Understanding()))
+                if Intent.ADD_MEDICATION in stated or ('?' not in text and stated <= {Intent.UNKNOWN}):
+                    # G8.8: a refused report of medicines is not forgotten once another medicine is recorded.
+                    self._unread(ctx, [], pending, text, [], rows, False)
+                waiting = [f'"{w}"' for w in ctx.get('unread_medications') or [] if w]
+                return self._questions(workflow, (M.PROVIDER_DOWN if unreachable else M.EXTRACTION_REJECTED) + (
+                                           '\n' + M.UNREAD_STILL.format(texts=', '.join(waiting)) if waiting else ''),
                                        context=ctx, field_key='inference')
             value = self._as_written(value, text, decisions)
             intents = detect(text, value)
@@ -592,6 +630,7 @@ class Chatbot:
                     try:
                         updates = self._targets(text, value.medications, rows)
                     except ValueError as error:
+                        self._unread_beside_question(ctx, error, value.medications, rows)
                         return self._questions(workflow, getattr(error, 'question', M.WHICH_ENTRY_TO_EDIT),
                                                context=ctx, field_key='target_entry')
                     saved = self.store.save(workflow, text, message, value.medications, updates, self.provider.name,
@@ -659,6 +698,7 @@ class Chatbot:
                                   {'name_raw','strength_raw','dosage_form_raw'} else None)
                 updates = self._targets(text, value.medications, rows, pending_target=pending_target)
             except ValueError as error:
+                self._unread_beside_question(ctx, error, value.medications, rows)
                 return self._questions(workflow, getattr(error, 'question', M.WHICH_ENTRY_TO_EDIT),
                                        context=ctx, field_key='target_entry')
             saved = self.store.save(workflow, text, message, value.medications, updates, self.provider.name,
@@ -692,6 +732,8 @@ class Chatbot:
             pending, draft = ctx.get("pending_confirmation"), ctx.get("draft")
             if workflow["state"] != "AWAITING_CONFIRMATION" or not pending or not draft:
                 raise ValueError("Display a review before confirming")
+            if ctx.get('unread_medications'):
+                raise ValueError("A medicine of the user's message is still unread; settle it before confirming")
             rows = self.store.entries(workflow)
             actual = [{"id": str(r["id"]), "content_digest": r["content_digest"]} for r in rows]
             if (actual != draft["entries"] or self.repo.digest(actual) != pending["payload_digest"] or

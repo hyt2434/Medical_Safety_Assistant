@@ -405,6 +405,31 @@ def _name_from_status(med: Medication, entries: list[dict] | None) -> Medication
     return med.model_copy(update={'name_raw': name}) if set(rest) <= _STATUS_WORDS else med
 
 
+def _widen_own_sentence(med: Medication, meds: list[Medication], source: str) -> Medication:
+    """G8.8: the same for one of several medicines, when its sentence names no other one.
+
+    "Tôi đã ngưng X 500 mg rồi. Hiện còn dùng Y …" with evidence "X 500 mg" was refused as a whole. The model
+    must have reported that very stop phrase, and it must directly govern the name: an omitted negation is still
+    refused. The status rules then read the user's complete sentence."""
+    start = source.find(med.evidence_text)
+    if not med.name_raw or not med.negation_raw or start < 0 or source.count(med.evidence_text) != 1:
+        return med
+    end = start + len(med.evidence_text)
+    left = max([m.end() for m in _SENTENCE_END.finditer(source) if m.end() <= start] + [0])
+    right = min([m.start() for m in _SENTENCE_END.finditer(source) if m.start() >= end] + [len(source)])
+    sentence = source[left:right].strip()
+    if med.evidence_text == sentence or any(
+            m is not med and (not m.name_raw or fold(m.name_raw) in fold(sentence) or m.evidence_text in sentence
+                              or sentence in m.evidence_text) for m in meds):
+        return med
+    before = status_fold(source[left:start])
+    stops = [s for s in _negations(before) if not s[2]]
+    if not stops or _GOVERNS.match(before[stops[-1][1]:] + ' ') is None or \
+            status_fold(med.negation_raw).strip() not in before[stops[-1][0]:stops[-1][1]]:
+        return med
+    return med.model_copy(update={'evidence_text': sentence})
+
+
 def widen_status_evidence(value: Understanding, source: str, entries: list[dict] | None = None) -> Understanding:
     """G8.2: read a usage status from the medication's whole sentence when the model quoted only its name.
 
@@ -416,7 +441,8 @@ def widen_status_evidence(value: Understanding, source: str, entries: list[dict]
     still flagged and asked, never decided here.
     """
     if len(value.medications) != 1:
-        return value
+        return value.model_copy(update={'medications': [_widen_own_sentence(m, value.medications, source)
+                                                        for m in value.medications]})
     [med] = value.medications
     if not med.name_raw:
         med = _name_from_status(med, entries)
@@ -490,6 +516,16 @@ def validate_medication(med: Medication, source: str, decisions: list | None = N
             if other.evidence_text in source and start - len(preceding) <= end <= start and \
                     (has_negation(other.evidence_text) or UNCERTAINTY.search(fold(other.evidence_text))):
                 preceding = source[end:start]
+    else:
+        # G8.8: the same for a new SENTENCE that states current use, when the quotation starts at the name only:
+        # "Tôi đã ngưng A rồi. Hiện còn dùng B" with evidence "B 20 mg". The words between are checked below.
+        for other in others:
+            end = source.find(other.evidence_text) + len(other.evidence_text)
+            between = source[end:start]
+            if other.evidence_text in source and start - len(preceding) <= end <= start and \
+                    _SENTENCE_END.search(between) and CURRENT_USE.search(status_fold(between)) and \
+                    (has_negation(other.evidence_text) or UNCERTAINTY.search(fold(other.evidence_text))):
+                preceding = between
     if (has_negation(preceding) or UNCERTAINTY.search(fold(preceding))):
         raise EvidenceError("Evidence omitted preceding negation/uncertainty; include the full clause")
     evidence = med.evidence_text

@@ -268,7 +268,7 @@ def load(directory=DATASETS):
     if len(set(added)) != len(added) or known & set(added) or {r['id'] for r in rows} & {r['id'] for r in existing}:
         raise ValueError('An ingredient would have more than one DDInter mapping')
     held = {r['component_id'] for r in read_csv(directory / QUARANTINE) if r['state'] == 'QUARANTINED'}
-    if held & set(added):
+    if held & (known | set(added)):
         raise ValueError('A quarantined ingredient is active')
     return rows, supplement, record, sha256(raw)
 

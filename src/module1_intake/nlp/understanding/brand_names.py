@@ -34,6 +34,11 @@ def _only_details(rest: str, med: Medication) -> bool:
     return re.fullmatch(r'[\s,;:()\-]*(?:dạng|dang|hàm lượng|ham luong)?[\s,;:()\-]*', value, re.I) is not None
 
 
+def _cuts_an_amount(source: str, position: int) -> int | None:
+    """Start of the amount ("500 mg") that a name ending at ``position`` would take the number of."""
+    return next((m.start() for m in STRENGTH.finditer(source) if m.start() < position < m.end()), None)
+
+
 def _literal_spans(source: str, start: int, limit: int) -> list[int]:
     """End offsets of 1..8 whole words from start; a comma, bracket or sentence end closes the name."""
     ends = []
@@ -65,13 +70,17 @@ def _restore(med, index, meds, source, known, decisions):
     start = at + med.evidence_text.find(med.name_raw)
     end = start + len(med.name_raw)
     evidence_end = at + len(med.evidence_text)
+    if (amount := _cuts_an_amount(source, end)) and source[start:amount].strip():
+        # "Klar 500" read from "Klar 500 mg": the number was written once, with its unit. It is the strength.
+        name = source[start:amount].rstrip()
+        return _renamed(med, index, source, at, start + len(name), name, decisions)
     others = [source.find(m.evidence_text) for m in meds if m is not med]
     limit = min([o for o in others if o >= end] + [len(source)])
     if known(med.name_raw) and not any(known(source[start:e]) for e in _literal_spans(source, start, limit) if e > end):
         return med
     for stop in sorted(_literal_spans(source, start, limit), reverse=True):
         name = source[start:stop]
-        if stop == end or not known(name):
+        if stop == end or not known(name) or _cuts_an_amount(source, stop):
             continue
         if stop < end:
             if known(med.name_raw) or not _only_details(source[stop:end], med):

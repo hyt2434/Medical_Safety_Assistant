@@ -19,7 +19,7 @@ import re
 from ..models import Medication, Understanding
 from .validation import (DAYPART, DOSAGE_FORM_WORDS, DOSE, EvidenceError, FREQUENCY_PROJECTION, PREVIOUS_USE,
                          QUANTITY, SHARED_SCOPE, STATUS_QUESTION, STRENGTH, UNCERTAINTY, _DETAIL_FILLER, _TRAILING_LINK, inside_a_number,
-                         _negations, _raw_values, _source_span, align_medication_evidence, fold, status_fold,
+                         _negations, _raw_values, _source_span, align_medication_evidence, fold, record_request_marker, status_fold,
                          validate_medication, validate_understanding)
 
 ASKED_AGAIN = ('strength_raw', 'dosage_form_raw', 'route_raw')
@@ -167,11 +167,31 @@ def validate_each(value: Understanding, source: str, decisions: list, known=None
     try:
         accepted = validate_understanding(value, source, log)
     except EvidenceError as refusal:
-        if SHARED_SCOPE.search(fold(source)):
-            raise
-        accepted, log = _each(value, source, known, refusal)
+        value, relabelled = _without_unknown_request(value, source)
+        try:
+            if not relabelled:
+                raise refusal
+            log = []
+            accepted = validate_understanding(value, source, log)
+        except EvidenceError as refusal:
+            if SHARED_SCOPE.search(fold(source)):
+                raise
+            accepted, log = _each(value, source, known, refusal)
     decisions.extend(log)
     return accepted
+
+
+def _without_unknown_request(value, source):
+    """(extraction, changed): leave out a request phrase of the user that is not one of the known ones.
+
+    "Nhờ ghi giúp" is the user's own text but no recognized request prefix. The field authorizes nothing, and
+    routing.complete_intents sets it again from the source, so it is no reason to refuse the medicines. A phrase
+    that is not in the message at all is still refused."""
+    intents = [c.model_copy(update={'record_request_raw': None})
+               if c.record_request_raw and c.record_request_raw.strip() and c.record_request_raw in source
+               and c.record_request_raw in c.evidence_text and record_request_marker(c.record_request_raw) is None
+               else c for c in value.intents]
+    return value.model_copy(update={'intents': intents}), intents != list(value.intents)
 
 
 def _each(value, source, known, refusal):
@@ -208,6 +228,62 @@ def _each(value, source, known, refusal):
     return head.model_copy(update={'medications': [m for m, _ in kept]}), log
 
 
+# -- Which waiting medicine has been written again (G8.8) --------------------------------------------------------
+_NUMBER = re.compile(r'\d+(?:[.,]\d+)?')
+_LEAD_WORDS = frozenset('toi minh ba me bo ong bac anh con hien dang van uong dung su xai ghi '
+                        'nhap them luu va voi cung thuoc ten la mot loai nua'.split())
+
+
+def _identity(name):
+    """Name words without numbers, their units and a bracketed ingredient: "Klar 500" -> ['klar']."""
+    value = STRENGTH.sub(' ', re.sub(r'\([^()]*\)', ' ', name))
+    return [w for w in re.findall(r'[^\W_]+', fold(value)) if not w.isdigit()]
+
+
+def _numbers(*texts):
+    return {n.replace(',', '.') for text in texts if text for n in _NUMBER.findall(text)}
+
+
+def is_written_again(waiting: str, med, *, answering=False) -> bool:
+    """``med`` is the medicine the user's words ``waiting`` are about, so the question about it is settled.
+
+    The whole name must be the same and no stated number may disagree: "Panadol" never settles "Panadol Extra",
+    and "Stavid 10mg" never settles "Stavid 20mg". Only a direct answer to the question about ``waiting``
+    (``answering``) may also correct its strength, or a name misspelled by a letter or two. Anything else stays
+    open until the user says it is not needed."""
+    if not waiting or not med.name_raw:
+        return False
+    cut = min([m.start() for m in (STRENGTH.search(waiting), _FORM.search(waiting)) if m] + [len(waiting)])
+    ours, theirs = _identity(waiting[:cut]), _identity(med.name_raw)
+    while len(ours) > len(theirs) and ours[0] in _LEAD_WORDS:
+        ours = ours[1:]
+    if not theirs or not ours:
+        return False
+    stated = [m.group() for m in STRENGTH.finditer(waiting)]
+    here, there = _numbers(_name_part(waiting, cut), *stated), _numbers(med.name_raw, med.strength_raw)
+    agree = not here or not there or here <= there or there <= here
+    form, own = _FORM.search(waiting), fold(med.dosage_form_raw or '').strip()
+    if form and own:  # "viên" and "viên nén" agree, "viên nén" and "viên nang" do not.
+        written = fold(form.group()).strip()
+        agree = agree and (f' {written} ' in f' {own} ' or f' {own} ' in f' {written} ')
+    if ours == theirs:
+        return agree or answering
+    a, b = ''.join(ours), ''.join(theirs)
+    return (answering and agree and len(ours) == len(theirs) and a[0] == b[0]
+            and SequenceMatcher(None, a, b).ratio() >= .8)
+
+
+def _name_part(text, cut):
+    return re.sub(r'\([^()]*\)', ' ', text[:cut])
+
+
+def merge_waiting(texts) -> list[str]:
+    """One line per medicine: "X 20mg" adds nothing beside "X 20mg viên nén"."""
+    unique = list(dict.fromkeys(texts))
+    return [t for t in unique if not (t and any(o is not t and len(o) > len(t) and re.match(
+        re.escape(fold(t).strip()) + r'(?!\w)', fold(o).strip()) for o in unique))]
+
+
 def _after_name(med):
     name = _names(med, med.evidence_text)
     return med.evidence_text[name[0][1]:] if name else ''
@@ -220,9 +296,15 @@ def unread_names(source: str, meds, recorded, known) -> list[str]:
     count. The strength is required: many ordinary words are also registered names."""
     masked = re.sub(r'\([^()]*\)', lambda m: ' ' * len(m.group()), source)
     for med in meds:
-        for text in filter(None, (med.name_raw, *_raw_values(med))):
-            masked = masked.replace(text, ' ' * len(text), 1) if text != med.name_raw else masked.replace(text, ' ' * len(text))
-    seen = [fold(r.get('name_raw') or '') for r in recorded or []] + [fold(m.name_raw or '') for m in meds]
+        # Only this medicine's own words are taken out: "Panadol" read here must not hide "Panadol Extra 500mg".
+        at = max(source.find(med.evidence_text), 0)
+        for text in dict.fromkeys(filter(None, (med.name_raw, *_raw_values(med)))):
+            start = masked.find(text, at)
+            start = masked.find(text) if start < 0 else start
+            if start >= 0:
+                masked = masked[:start] + ' ' * len(text) + masked[start + len(text):]
+    seen = [*meds, *(Medication(name_raw=r.get('name_raw'), strength_raw=r.get('strength_raw'), evidence_text=r.get('name_raw'))
+                     for r in recorded or [] if r.get('name_raw'))]
     names = []
     for amount in STRENGTH.finditer(masked):
         words = list(re.finditer(r'\S+', masked[:amount.start()]))[-4:]
@@ -230,7 +312,7 @@ def unread_names(source: str, meds, recorded, known) -> list[str]:
             start = words[i].start()
             span = source[start:amount.start()].strip(' ,;:.')
             if len(span) >= 4 and '\n' not in span and known(span):
-                if not any(fold(span) in name or name and name in fold(span) for name in seen):
+                if not any(is_written_again(source[start:amount.end()], med) for med in seen):
                     names.append(source[start:amount.end()])
                 break
     return list(dict.fromkeys(names))

@@ -7,6 +7,7 @@ first callers for one key wait for a single build. Build failures are cached for
 state, so a missing or mismatched file is not re-read on every request.
 """
 from collections import OrderedDict
+from copy import copy
 import os
 from pathlib import Path
 import threading
@@ -30,6 +31,16 @@ def file_state(paths):
         except OSError:
             state.append((str(path), None, None))
     return tuple(sorted(state))
+
+
+def _bare(error):
+    """The same error without traceback, context or cause."""
+    try:
+        fresh = copy(error)
+    except Exception:  # An exception class that cannot be copied.
+        fresh = ValueError(str(error))
+    fresh.__traceback__ = fresh.__context__ = fresh.__cause__ = None
+    return fresh
 
 
 class FileStateCache:
@@ -56,7 +67,7 @@ class FileStateCache:
             try:
                 entry = (state, build(), False)
             except errors as error:
-                entry = (state, error, True)
+                entry = (state, _bare(error), True)  # No traceback: its frames hold the caller's request data.
             with self._lock:
                 self.builds += 1
                 self._entries[key] = entry
@@ -76,8 +87,7 @@ class FileStateCache:
     @staticmethod
     def _unwrap(entry):
         if entry[2]:
-            # Reset the traceback: re-raising one cached exception must not accumulate frames.
-            raise entry[1].with_traceback(None)
+            raise _bare(entry[1])  # A new exception each time: raising the stored one would attach frames to it.
         return entry[1]
 
     def clear(self):

@@ -210,6 +210,15 @@ class ApplicationService:
                 'medication_reference': 'PARTIAL' if self.qa.medication or self.catalog else 'UNAVAILABLE',
                 'safety': 'PARTIAL', 'owner_records': 'WORKING', 'reminders': 'UNAVAILABLE', 'document_rag': 'PARTIAL'}
 
+    @staticmethod
+    def _blockers(ctx):
+        """The question being asked, then every other medicine still waiting (G8.8): a reload shows them all."""
+        pending = ctx.get('pending_questions', [])
+        waiting = ctx.get('unread_medications') or []
+        asked = waiting[:1] if pending and pending[0]['field_key'] == 'unread_medication' else []
+        return pending + [{'field_key': 'unread_medication', 'question': M.UNREAD_BLOCKER.format(text=text)}
+                          for text in waiting[len(asked):] if text]
+
     def _response(self, reply):
         workflow = self.bot.store.workflow(reply.workflow_id)
         ctx = workflow['context']
@@ -220,7 +229,7 @@ class ApplicationService:
             next_action=ctx.get('next_action', 'SHOW_REVIEW' if reply.state == 'AWAITING_CONFIRMATION' else 'ASK_CLARIFICATION'),
             dialogue_act=DialogueAct(ctx.get('dialogue_act', 'UNKNOWN')),
             active_intents=[Intent(i) for i in ctx.get('active_intents', [])],
-            missing_blockers=ctx.get('pending_questions', []), entries=[entry_view(row) for row in rows],
+            missing_blockers=self._blockers(ctx), entries=[entry_view(row) for row in rows],
             capability_status=self.capabilities(), qa_results=answers,
             evidence_refs=[ref for answer in answers for ref in answer.evidence_refs],
             action_authorized=reply.state == 'COMPLETED' and bool(rows) and all(r['confirmed_at'] is not None for r in rows),
@@ -770,9 +779,8 @@ class ApplicationService:
             ctx = deepcopy(workflow['context'])
             if index is None:
                 rows.append(self.repo.create_item(attempt['id'], 1, fields(med)))
-                # G8.6 B1: a medicine added by hand settles the one that could not be read from the chat.
-                if ctx.get('unread_medications'):
-                    ctx['unread_medications'] = ctx['unread_medications'][1:]
+                # G8.8: a medicine added by hand settles only the unread one it is, never another.
+                self.bot.settle_unread(ctx, [med], ctx.get('pending_questions') or [])
             else:
                 rows[index] = self.repo.correct_entry(rows[index]['id'], fields(med), source_extraction=attempt['id'])
             ctx.update(entry_version_ids=[str(row['id']) for row in rows], pending_confirmation=None,

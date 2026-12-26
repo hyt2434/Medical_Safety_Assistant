@@ -93,6 +93,8 @@ UNREAD_MEDICATION = ('Mình đã ghi các thuốc đọc được, nhưng chưa 
                      'Bạn viết lại riêng thuốc đó (tên, hàm lượng, dạng thuốc). Nếu không cần ghi, gõ "' + SKIP_UNREAD + '".')
 UNREAD_NOTHING = ('Mình chưa ghi được thuốc nào trong tin nhắn này: {texts}. Bạn viết lại từng thuốc một, bắt đầu với "{text}" '
                   '(tên, hàm lượng, dạng thuốc). Nếu không cần ghi thuốc đó, gõ "' + SKIP_UNREAD + '".')
+UNREAD_BLOCKER = 'Chưa ghi được: "{text}". Viết lại thuốc này, hoặc gõ "' + SKIP_UNREAD + '" khi được hỏi.'
+UNREAD_STILL = 'Chưa ghi được: {texts}.'
 UNREAD_UNKNOWN = ('Mình đã ghi các thuốc đọc được, nhưng tin nhắn có thể còn một thuốc mình chưa đọc được. '
                   'Bạn đối chiếu danh sách rồi viết lại thuốc còn thiếu. Nếu đã đủ, gõ "' + SKIP_UNREAD + '".')
 PROVIDE_MEDICATION = 'Bạn hãy cho mình biết tên thuốc và thông tin trên nhãn hoặc đơn (hàm lượng, dạng thuốc, cách dùng).'
