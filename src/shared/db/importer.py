@@ -74,8 +74,8 @@ def reconcile(db, build, sources=None):
             "total_source_records": sum(counts.values()), "source_id_sets_match": sources is not None}
 
 
-def import_datasets(db, directory, *, manifest_directory=None):
-    sources, hashes = read_sources(directory)
+def write_manifest(hashes, directory=None):
+    """Write the build manifest for these source files once; return its path (the stem is the build ID)."""
     manifest = {"schema": "core-ref-build.v4", "projection_version": PROJECTION_VERSION,
                 "namespace": "medication-safety-expert-approved", "synthetic": False,
                 "hash_contract": HASH_CONTRACT,
@@ -84,7 +84,7 @@ def import_datasets(db, directory, *, manifest_directory=None):
                              "scope": "All retained source records; historical review flags are provenance only"}}
     raw = canonical_bytes(manifest)
     build = hashlib.sha256(raw).hexdigest()
-    folder = Path(manifest_directory or ROOT / "artifacts/core_db_v4/manifests")
+    folder = Path(directory or ROOT / "artifacts/core_db_v4/manifests")
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / (build + ".json")
     if path.exists() and path.read_bytes() != raw:
@@ -92,6 +92,13 @@ def import_datasets(db, directory, *, manifest_directory=None):
     if not path.exists():
         with path.open("xb") as stream:
             stream.write(raw)
+    return path
+
+
+def import_datasets(db, directory, *, manifest_directory=None):
+    sources, hashes = read_sources(directory)
+    path = write_manifest(hashes, manifest_directory)
+    build = path.stem
     manifest_locator = {"uri": f"artifact://core-db-v4/manifests/{build}.json",
                         "artifact_sha256": build, "object_version": None}
     uid = lambda name, key: source_uuid(build, name, key)
