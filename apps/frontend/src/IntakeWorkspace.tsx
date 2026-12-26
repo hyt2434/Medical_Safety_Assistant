@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { FileImage, PencilLine, Upload, ImagePlus, Camera, ArrowRight, FileCheck2, ShieldAlert, X, Mic, Square } from "lucide-react";
-import { api, ApiError } from "./api";
-import type { CatalogProduct, IntakeDetails, IntakeEntry, IntakeReview, MedicationFields, VoicePreview } from "./api";
+import { api, ApiError, RequestStopped } from "./api";
+import type { CatalogProduct, DisplayBlock, IntakeDetails, IntakeEntry, IntakeReview, MedicationFields, VoicePreview } from "./api";
 import { useDemo } from "./state";
 import { Badge, Card, CardHeading, EmptyState, Notice, PageHeading, Stepper } from "./components";
 import { IntakeChat } from "./IntakeChat";
@@ -15,6 +15,8 @@ import type { EvidenceMap, FieldEvidence } from "./OcrEvidence";
 
 type Mode = "manual" | "chat" | "voice" | "image";
 const post = (body: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(body) });
+// Longest wait for one chat answer before the tab stops waiting (the first answer after a cold start can take ~30 s).
+const CHAT_TIMEOUT_MS = Number(import.meta.env.VITE_CHAT_TIMEOUT_MS) || 120_000;
 
 async function audioPayload(file: Blob, keepWav: boolean) {
   let bytes = await file.arrayBuffer();
@@ -82,10 +84,39 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
   const recorder = useRef<MediaRecorder | null>(null), stream = useRef<MediaStream | null>(null), timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const pointer = "msa-intake-workflow:" + account;
   const terminal = ["COMPLETED", "CANCELLED", "FAILED"].includes(details?.review.state || "");
+  // D10: read-only questions stay available after confirmation; only cancelled/failed dialogues close the chat.
+  const chatClosed = ["CANCELLED", "FAILED"].includes(details?.review.state || "");
+  const [chatBlocks, setChatBlocks] = useState<DisplayBlock[]>([]);
+  const [pending, setPending] = useState<{ text: string; since: number } | null>(null);
+  const [assistantState, setAssistantState] = useState<string>("unknown");
+  const chatAbort = useRef<AbortController | null>(null);
+  const assistantRef = useRef("unknown");
+  // A chat submission whose outcome is unknown (stopped waiting, timeout, network/gateway error). Resending the
+  // same text reuses its request key, so the server returns the turn it already processed instead of a duplicate.
+  const uncertain = useRef<{ workflow: string; text: string; key: string } | null>(null);
+  const syncSeq = useRef(0), lastDetails = useRef<IntakeDetails | null>(null);
+  const reconcile = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const missingList = (details?.review.entries || []).flatMap((entry, index) => missingFields(entry.medication).length ? [index + 1] : []);
+  // Keep the server's own explanation (e.g. "Core hiện chưa sẵn sàng"); generic text only when it sent none.
+  const unavailableReason = (message: string) => !message || message === "Không thể thực hiện yêu cầu"
+    ? "Tiểu Bạch tạm thời chưa sẵn sàng."
+    : /[.!?…]$/.test(message.trim()) ? message.trim() : `${message.trim()}.`;
   const fail = (reason: unknown) => reason instanceof ApiError && reason.status === 403
     ? "Không có quyền truy cập hoặc tài khoản chưa được liên kết Core. Liên hệ người quản trị để cấp liên kết."
-    : reason instanceof Error ? reason.message : "Yêu cầu chưa hoàn tất. Hãy thử lại.";
+    : reason instanceof RequestStopped
+      ? reason.reason === "timeout"
+        ? "Tiểu Bạch trả lời lâu hơn bình thường nên đã dừng chờ. Hội thoại đã được tải lại; bạn có thể hỏi lại sau ít phút."
+        : "Đã dừng chờ câu trả lời. Câu hỏi có thể vẫn đang được xử lý; hội thoại đã được tải lại."
+      : reason instanceof ApiError && [502, 503, 504].includes(reason.status)
+        ? `${unavailableReason(reason.message)} Câu hỏi của bạn vẫn còn trong ô nhập; hãy thử lại sau ít phút.`
+        : reason instanceof TypeError
+          ? "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại; câu hỏi của bạn vẫn còn trong ô nhập."
+          : reason instanceof ApiError && reason.status === 409 && /already in progress/i.test(reason.message)
+            ? "Câu hỏi trước vẫn đang được xử lý. Câu trả lời sẽ tự hiện khi xong; câu hỏi của bạn vẫn còn trong ô nhập."
+            : reason instanceof ApiError && reason.status === 409 && /stale workflow revision/i.test(reason.message)
+              ? "Hội thoại vừa được cập nhật. Nội dung mới nhất đã được tải lại; hãy xem lại trước khi gửi tiếp."
+              : reason instanceof Error ? reason.message : "Yêu cầu chưa hoàn tất. Hãy thử lại.";
+  const showAssistant = (value?: string) => { assistantRef.current = value || "unknown"; setAssistantState(assistantRef.current); };
   const setDirtyEntry = useCallback((id: string, value: boolean) => setDirty(previous => {
     if (previous.has(id) === value) return previous;
     const next = new Set(previous); if (value) next.add(id); else next.delete(id); return next;
@@ -96,11 +127,29 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
     try { sessionStorage.setItem(pointer, value.workflow_id); } catch { /* Backend still owns all data. */ }
   }
   async function sync(id: string, preserveVoiceText = false) {
+    // Only the most recently started load is applied: a slower, older response never overwrites newer state.
+    const seq = ++syncSeq.current;
     const loaded = await api<IntakeDetails>(`/api/v1/intake/workflows/${id}/details`);
-    if (!alive.current) return;
-    remember(loaded.review); setDetails(loaded);
+    if (!alive.current || seq !== syncSeq.current) return;
+    remember(loaded.review); setDetails(loaded); lastDetails.current = loaded;
     const preview = await api<VoicePreview>(`/api/v1/intake/workflows/${id}/voice`);
-    if (alive.current) { setVoice(preview); setVoiceText(previous => preserveVoiceText && previous ? previous : preview.draft?.text || ""); }
+    if (alive.current && seq === syncSeq.current) { setVoice(preview); setVoiceText(previous => preserveVoiceText && previous ? previous : preview.draft?.text || ""); }
+  }
+  /** After the tab stopped waiting, the server may still finish the turn: reload quietly until it appears. */
+  function reconcileStopped(id: string) {
+    clearTimeout(reconcile.current);
+    const baseline = lastDetails.current, deadline = Date.now() + CHAT_TIMEOUT_MS;
+    const changed = (value: IntakeDetails | null) => !!value && (!baseline || value.review.revision !== baseline.review.revision
+      || value.messages.length !== baseline.messages.length || value.messages.at(-1)?.id !== baseline.messages.at(-1)?.id);
+    const tick = async () => {
+      if (!alive.current || Date.now() > deadline) return;
+      if (!lock.current) {
+        try { await sync(id, true); } catch { /* Keep waiting; the visible error explains the situation. */ }
+        if (changed(lastDetails.current)) { if (alive.current) setError(""); return; }
+      }
+      reconcile.current = setTimeout(tick, 3000);
+    };
+    reconcile.current = setTimeout(tick, 3000);
   }
   async function ensureWorkflow() {
     if (current.current) return current.current;
@@ -134,9 +183,10 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
   useEffect(() => {
     alive.current = true;
     void run(async () => {
-      const capability = await api<{ persistent_intake: boolean }>("/api/v1/intake/capabilities");
+      const capability = await api<{ persistent_intake: boolean; assistant?: string }>("/api/v1/intake/capabilities");
       if (!alive.current) return;
       setCapable(capability.persistent_intake);
+      showAssistant(capability.assistant);
       let id: string | null = null;
       try { id = sessionStorage.getItem(pointer); } catch { /* Storage is optional. */ }
       if (id && capability.persistent_intake) {
@@ -149,7 +199,7 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
       }
     });
     return () => {
-      alive.current = false; clearTimeout(timer.current);
+      alive.current = false; clearTimeout(timer.current); clearTimeout(reconcile.current); chatAbort.current?.abort();
       if (recorder.current) { recorder.current.onstop = null; if (recorder.current.state !== "inactive") recorder.current.stop(); }
       stream.current?.getTracks().forEach(track => track.stop());
     };
@@ -181,12 +231,43 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
     setError(""); setOcrFeedback(""); setImage(file); setImageUrl(URL.createObjectURL(file)); setRegion(null);
   }
   function sendMessage(text: string) {
-    if (!text.trim() || busy || capable !== true || terminal || dirty.size || voice?.draft) return;
+    if (!text.trim() || busy || capable !== true || chatClosed || dirty.size || voice?.draft) return;
+    const trimmed = text.trim();
+    let stoppedIn: string | null = null;
+    clearTimeout(reconcile.current);
     void run(async () => {
       const value = await ensureWorkflow();
-      await accept(await api<IntakeReview>("/api/v1/intake/messages", post({ workflow_id: value.workflow_id, revision: value.revision, text: text.trim() })));
+      const previous = uncertain.current;
+      const requestKey = previous && previous.workflow === value.workflow_id && previous.text === trimmed
+        ? previous.key : crypto.randomUUID();
+      uncertain.current = { workflow: value.workflow_id, text: trimmed, key: requestKey };
+      const controller = new AbortController();
+      chatAbort.current = controller;
+      setPending({ text: trimmed, since: Date.now() });
+      let result: IntakeReview;
+      try {
+        result = await api<IntakeReview>("/api/v1/intake/messages", { ...post({ workflow_id: value.workflow_id,
+          revision: value.revision, text: trimmed, request_key: requestKey }), signal: controller.signal, timeoutMs: CHAT_TIMEOUT_MS });
+      } catch (reason) {
+        const unknownOutcome = reason instanceof RequestStopped || reason instanceof TypeError
+          || (reason instanceof ApiError && ([502, 503, 504].includes(reason.status)
+            || (reason.status === 409 && /already in progress/i.test(reason.message))));
+        if (!unknownOutcome) uncertain.current = null;  // A definite refusal: the next send is a new submission.
+        else stoppedIn = value.workflow_id;
+        throw reason;
+      } finally {
+        chatAbort.current = null;
+        if (alive.current) setPending(null);
+      }
+      uncertain.current = null;
+      if (alive.current) setChatBlocks(result.display_blocks || []);
+      // Availability comes from the server only: a deterministic answer says nothing about the model.
+      if (assistantRef.current !== "ready" || result.error_code)
+        void api<{ assistant?: string }>("/api/v1/intake/capabilities")
+          .then(capability => { if (alive.current) showAssistant(capability.assistant); }).catch(() => undefined);
+      await accept(result);
       if (alive.current) setMessage("");
-    });
+    }).then(() => { if (stoppedIn && alive.current) reconcileStopped(stoppedIn); });
   }
   function manualFields(product: CatalogProduct): MedicationFields {
     const text = [product.brand_name, strength, form, dose, timing].filter(Boolean).join(", ");
@@ -255,17 +336,18 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
     {!chatPage && <Stepper step={stage === "intake" ? 1 : stage === "verify" ? 2 : 3} />}
     {capable === false && <Notice tone="warning">Chưa thể lưu toa thuốc. Vui lòng liên hệ hỗ trợ để kiểm tra tài khoản.</Notice>}
     {error && <Notice tone="warning"><p role="alert">{error}</p><button className="button secondary" disabled={busy || !current.current} onClick={() => void run(async () => { if (current.current) await sync(current.current.workflow_id); })}>Tải lại bản đã lưu</button></Notice>}
-    {busy && <p role="status">Đang xử lý…</p>}
+    {busy && !pending && <p role="status">Đang xử lý…</p>}
     {!chatPage && voice?.draft && <Notice>Bạn có bản chép lời chưa gửi. <Link to="/chat?mode=voice">Mở trong Tiểu Bạch</Link></Notice>}
     {stage === "results" && details && <section className="result-banner">
       <span className="result-icon"><ShieldAlert size={35} /></span><div><Badge tone={details.assessment && !error ? "warning" : "info"}>{details.assessment && !error ? "KẾT QUẢ ĐỐI CHIẾU" : "CHƯA CÓ ĐÁNH GIÁ"}</Badge>
         <h2>{details.assessment && !error ? "Kết quả kiểm tra thuốc" : "Thuốc chưa được đánh giá"}</h2>
         <p>{details.assessment && !error ? "Xem chi tiết từng cảnh báo bên dưới." : details.review.state === "COMPLETED" ? "Bấm “Nhận diện và đánh giá tương tác” để bắt đầu kiểm tra." : "Bạn cần xác nhận danh sách thuốc trước khi kiểm tra."}</p></div>
     </section>}
-    {chatPage && <IntakeChat messages={details?.messages || []} value={message} onChange={setMessage} onSend={sendMessage}
+    {chatPage && <IntakeChat messages={details?.messages || []} blocks={chatBlocks} value={message} onChange={setMessage} onSend={sendMessage}
+      pending={pending} onCancel={() => chatAbort.current?.abort()} assistantState={assistantState}
       voiceOpen={showVoice || Boolean(voice?.draft)} voicePanel={voicePanel}
       onToggleVoice={() => setShowVoice(!showVoice)} voiceToggleDisabled={recording || Boolean(voice?.draft)}
-      disabled={recording || busy || capable !== true || terminal || dirty.size > 0 || Boolean(voice?.draft)} />}
+      disabled={recording || busy || capable !== true || chatClosed || dirty.size > 0 || Boolean(voice?.draft)} />}
     {!chatPage && stage === "intake" && <nav className="input-mode-tabs" aria-label="Cách nhập thuốc">{([["image", FileImage, "Ảnh toa thuốc"], ["manual", PencilLine, "Nhập bằng tay"]] as const).map(([value, Icon, text]) =>
       <button type="button" className={mode === value ? "active" : ""} aria-pressed={mode === value} key={value} disabled={busy || recording} onClick={() => setMode(value)}><Icon size={20} />{text}</button>)}</nav>}
     <div className={!chatPage && stage === "intake" ? "intake-grid" : "stack"}>

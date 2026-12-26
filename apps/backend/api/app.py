@@ -20,12 +20,19 @@ from apps.backend.api.routes.intake import router as intake_router
 from apps.backend.api.routes.hcp import router as hcp_router
 from apps.backend.api.routes.reminders import router as reminders_router
 from shared.auth.seed import seed
+from apps.backend.api import resources
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     seed()
-    yield
+    # Opt-in (NLP_WARMUP=1) background warm-up of the model and reference data; never awaited,
+    # so the API and deterministic routes are usable at once even if Ollama is down or loading.
+    resources.start_warmup()
+    try:
+        yield
+    finally:
+        resources.shutdown()
 
 
 app = FastAPI(title="Medical Safety Assistant API", version="0.1.0", lifespan=lifespan)
