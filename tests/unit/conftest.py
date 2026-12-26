@@ -10,6 +10,6 @@ from shared.db.importer import read_sources, write_manifest
 def pytest_configure(config):
     if (MANIFESTS / f'{DEFAULT_BUILD}.json').is_file():
         return
-    build = write_manifest(read_sources(DATASETS)[1], MANIFESTS)
+    build = write_manifest(read_sources(DATASETS)[1], MANIFESTS).stem
     if build != DEFAULT_BUILD:
         raise RuntimeError(f'data/datasets does not match the catalog build {DEFAULT_BUILD}: got {build}')
