@@ -292,60 +292,7 @@ function DemoDoseHistory() {
   );
 }
 export { MedicationHistory } from "./History";
-export function HealthSummary() {
-  const { state } = useDemo();
-  return (
-    <>
-      <PageHeading
-        title="Tóm tắt sức khỏe"
-      />
-      <div className="flow-split">
-        <Card>
-          <CardHeading
-            icon={<DesignAsset name="pill" />}
-            title="Nội dung tóm tắt"
-          />
-          <div className="flow-stack">
-            <ChoiceLink to="/medications" title="Thuốc đang dùng">
-              {state.medicines
-                .map((m) => `${m.name} ${m.strength}`)
-                .join(" · ") || "Chưa lưu thuốc"}
-            </ChoiceLink>
-            <ChoiceLink to="/dose-history" title="Lịch sử ghi nhận">
-              {state.doses.filter((d) => d.state !== "upcoming").length} lần đã
-              ghi nhận trong phiên.
-            </ChoiceLink>
-            <ChoiceLink to="/profile" title="Bệnh nền và dị ứng">
-              Xem trong hồ sơ cá nhân
-            </ChoiceLink>
-            <ChoiceLink to="/results" title="Lưu ý an toàn">
-              Thông tin chưa được xác minh bởi dịch vụ y tế.
-            </ChoiceLink>
-          </div>
-        </Card>
-        <Card>
-          <CardHeading
-            icon={<DesignAsset name="lock" />}
-            title="Kiểm tra trước khi chia sẻ"
-          />
-          <p>
-            Không đưa thông tin định danh và trường không cần thiết vào bản chia
-            sẻ.
-          </p>
-          <div className="illustration-panel">
-            <DesignAsset name="clinic" />
-          </div>
-          <Badge>Quyền riêng tư</Badge>
-        </Card>
-      </div>
-      <div className="public-actions">
-        <Link className="button" to="/share-summary">
-          Chia sẻ với HCP →
-        </Link>
-      </div>
-    </>
-  );
-}
+export { HealthSummary } from "./Summary";
 export function ShareSummary() {
   const [scopes, setScopes] = useState(["Thuốc đã xác nhận"]);
   const { records, add, remove, error } = useLocalRecords("sharing");

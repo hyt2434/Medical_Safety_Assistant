@@ -137,6 +137,17 @@ export const historyApi = {
   medication: (id: string) => api<MedicationVersions>('/api/v1/history/medications/'+id),
   assessment: (id: string) => api<AssessmentHistory>('/api/v1/history/assessments/'+id),
 };
+export type SummaryContent = { as_of: string; gaps: string[]; sections: { key: string; title: string; lines: string[] }[] };
+export type Summary = SummaryContent & { id: string; version: number; confirmed_at: string };
+export type SummaryDraft = SummaryContent & { workflow_id: string; draft_revision: number; digest: string; generated_at: string };
+export type SummaryOverview = { latest: Summary | null; outdated: boolean; versions: { id: string; version: number; confirmed_at: string }[] };
+export const summaryApi = {
+  overview: () => api<SummaryOverview>('/api/v1/summaries'),
+  get: (id: string) => api<Summary>('/api/v1/summaries/'+id),
+  draft: () => api<SummaryDraft>('/api/v1/summaries/draft',{method:'POST'}),
+  confirm: (body: Pick<SummaryDraft, 'workflow_id' | 'draft_revision' | 'digest'> & { request_key: string; confirm: true }) =>
+    api<Summary>('/api/v1/summaries/confirm',json('POST',body)),
+};
 export const hcpApi = {
   providers: () => api<HcpProvider[]>('/api/v1/hcp/providers'),
   cases: (mine=false) => api<HcpRecord[]>('/api/v1/hcp/cases'+(mine ? '/mine' : '')),
