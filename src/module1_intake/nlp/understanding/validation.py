@@ -675,7 +675,17 @@ def _raw_values(med: Medication) -> list[str]:
 def _narrow_contained(meds: list[Medication]) -> list[Medication]:
     """G0.3, narrowing only: 'A 5mg, ngày 2 lần, với B 50mg, mỗi sáng'. When A's span ends with B's own
     complete span, A's evidence ends where B's begins (minus the linking words). Applied only if every raw
-    field of A lies in that head and B's name does not; otherwise the overlap is refused as before."""
+    field of A lies in that head and B's name does not; otherwise the overlap is refused as before.
+    G8.6B: repeated while it narrows, because 'A, B' + 'B và C' + 'C' frees B first and A only after that."""
+    for _ in meds:
+        narrowed = _narrow_once(meds)
+        if narrowed == meds:
+            break
+        meds = narrowed
+    return meds
+
+
+def _narrow_once(meds: list[Medication]) -> list[Medication]:
     result = list(meds)
     for i, med in enumerate(meds):
         inner = [o for j, o in enumerate(meds) if j != i and o.evidence_text != med.evidence_text

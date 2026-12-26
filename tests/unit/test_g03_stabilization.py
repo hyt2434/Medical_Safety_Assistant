@@ -660,3 +660,28 @@ def test_correction_wording_targets_the_single_entry_only_when_it_is_a_correctio
     rows = [{'id': 'r1', 'medication_fields': {'name_raw': 'Alpha'}}]
     updates = Chatbot._targets(None, text, [Medication(name_raw='Gamma', evidence_text='Gamma')], rows)
     assert (updates == {0: updates.get(0)} and 0 in updates) is corrects
+
+
+def _chained(source, *spans):
+    return Understanding(medications=[Medication(name_raw=n, strength_raw=s, dose_raw='1 viên', evidence_text=e)
+                                      for n, s, e in spans])
+
+
+def test_three_medicines_quoted_as_a_chain_each_keep_only_their_own_words():
+    """G8.6B: 'A, B' + 'B và C' + 'C'. The recorded R21 refusal: freeing B is what makes A separable."""
+    source = 'Tôi đang uống Clopida 75mg sáng 1 viên, Ometift 20mg tối 1 viên và Norvasc 5mg sáng 1 viên'
+    value = _chained(source, ('Clopida', '75mg', 'Tôi đang uống Clopida 75mg sáng 1 viên, Ometift 20mg tối 1 viên'),
+                     ('Ometift', '20mg', 'Ometift 20mg tối 1 viên và Norvasc 5mg sáng 1 viên'),
+                     ('Norvasc', '5mg', 'Norvasc 5mg sáng 1 viên'))
+    kept = validate_understanding(align_medication_evidence(value, source), source).medications
+    assert [m.evidence_text for m in kept] == ['Tôi đang uống Clopida 75mg sáng 1 viên', 'Ometift 20mg tối 1 viên',
+                                               'Norvasc 5mg sáng 1 viên']
+
+
+def test_a_chain_with_a_value_from_another_medicine_is_still_refused():
+    source = 'Tôi đang uống Clopida 75mg sáng 1 viên, Ometift 20mg tối 1 viên và Norvasc 5mg sáng 1 viên'
+    value = _chained(source, ('Clopida', '20mg', 'Tôi đang uống Clopida 75mg sáng 1 viên, Ometift 20mg tối 1 viên'),
+                     ('Ometift', '20mg', 'Ometift 20mg tối 1 viên và Norvasc 5mg sáng 1 viên'),
+                     ('Norvasc', '5mg', 'Norvasc 5mg sáng 1 viên'))
+    with pytest.raises(EvidenceError):
+        validate_understanding(align_medication_evidence(value, source), source)
