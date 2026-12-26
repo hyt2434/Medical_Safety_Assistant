@@ -153,7 +153,7 @@ class CoreV4Tests(unittest.TestCase):
 
     def test_03_all_six_source_id_sets_and_reconciliation(self):
         result = reconcile(self.db, self.build, self.sources)
-        self.assertEqual((result["relational_ref_rows"], result["jsonb_records"], result["total_source_records"]), (31184, 11719, 42903))
+        self.assertEqual((result["relational_ref_rows"], result["jsonb_records"], result["total_source_records"]), (34538, 11719, 46257))
 
     def test_04_idempotent_import_preserves_ids(self):
         result = import_datasets(self.db, ROOT / "data/datasets")
@@ -167,6 +167,11 @@ class CoreV4Tests(unittest.TestCase):
         count = self.db.execute("""SELECT count(*) FROM msa_ref.ddinter_mappings WHERE dataset_build=%s
             AND source_locator->'legacy_review'->>'accepted'='false'""", (self.build,)).fetchone()[0]
         self.assertEqual(count, 5675)
+        # G8.6C: the approved supplement is part of the same build, and every row names the file it came from.
+        parts = dict(self.db.execute("""SELECT source_locator->'source_attributes'->>'source_file',count(*)
+            FROM msa_ref.ddinter_mappings WHERE dataset_build=%s
+              AND source_locator->'source_attributes'->>'reviewer_identity'='NOT_PROVIDED' GROUP BY 1""", (self.build,)).fetchall())
+        self.assertEqual(parts, {"ddinter_mappings.csv": 5675, "ddinter_mappings_supplement.csv": 3354})
 
     def test_06_names_and_registration_release_preserved_without_sql_columns(self):
         med = self.db.execute("SELECT product_details FROM msa_ref.medications WHERE dataset_build=%s AND source_medication_id=%s",

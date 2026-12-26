@@ -61,7 +61,7 @@ ORDER BY b.key;
 -- 5. All six datasets for the exact approved build, excluding synthetic fixtures.
 -- Indications and priorities are JSONB arrays, not two extra SQL tables.
 WITH approved_build AS (
- SELECT '463cd6c56dc5476fcabf5ad13405a909f3d0254a0043c3d5509140fb92ba1ab9'::text AS id
+ SELECT '7152caa91a77734080ad9d25d1807a6f156fa642135a100debabd2749d70ac23'::text AS id
 ), source_rows(dataset,source_id) AS (
  SELECT 'medications',source_medication_id FROM msa_ref.medications
  WHERE dataset_build=(SELECT id FROM approved_build)
@@ -79,7 +79,7 @@ WITH approved_build AS (
  WHERE m.dataset_build=(SELECT id FROM approved_build)
 ), expected(dataset,expected_records) AS (VALUES
  ('medications',10670), ('ingredients',1940), ('medication_ingredients',12899),
- ('ddinter_mappings',5675), ('medication_indications',5614), ('medication_priorities',6105)
+ ('ddinter_mappings',9029), ('medication_indications',5614), ('medication_priorities',6105)
 ), counts AS (
  SELECT e.dataset,e.expected_records,count(r.source_id) AS actual_records,
         count(DISTINCT r.source_id) AS distinct_source_ids

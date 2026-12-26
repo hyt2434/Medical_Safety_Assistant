@@ -402,6 +402,8 @@ controls. These figures do not establish clinical false-positive rates.
   nullable ingredient links were consistent; 662 components legitimately lack a
   canonical ingredient ID. All component sets and every mapping row survived the
   Module 2 projection unchanged. These are consistency results, not accuracy labels.
+- *Previous build. The current build `7152caa9…` (G8.6C) maps 9,029 components (70.0%) and 7,451 products completely;
+  see `data/Data-Overview.md`, section 9.4.*
 - **5,675 / 12,899 components (44.00%)** have an approved DDInter mapping; **7,224
   (56.00%)** have none. All retained targets are syntactically valid, with catalog
   hashes/retrieval evidence. There are **481 distinct target IDs**. This real

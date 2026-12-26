@@ -1,4 +1,9 @@
-"""Idempotent projection of all six expert-approved CSV files. No review gates."""
+"""Idempotent projection of all six expert-approved CSV files. No review gates.
+
+G8.6C: the DDInter mappings are the original file plus the owner-approved supplement (ddinter_supplement.py). They
+form a new build beside the previous one: published builds are immutable, so the previous build keeps its exact
+content and identity and can still be imported or served by naming it.
+"""
 from collections import defaultdict
 import csv
 import hashlib
@@ -8,6 +13,8 @@ from uuid import NAMESPACE_URL, uuid5
 
 from psycopg import sql
 from psycopg.types.json import Jsonb
+
+from . import ddinter_supplement
 
 COUNTS = dict(medications=10670, ingredients=1940, medication_ingredients=12899,
               ddinter_mappings=5675, medication_indications=5614, medication_priorities=6105)
@@ -21,7 +28,17 @@ def canonical_bytes(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
 
 
-def read_sources(directory):
+def has_supplement(directory):
+    return (Path(directory) / ddinter_supplement.APPROVAL).is_file()
+
+
+def mapping_hash(original, supplement):
+    """sha256 of the complete mapping table: the original file followed by the supplement rows, without its header."""
+    return hashlib.sha256(original + supplement.split(b"\n", 1)[1]).hexdigest()
+
+
+def read_sources(directory, *, supplement=None):
+    """Rows and hashes of every dataset; ``supplement`` False leaves the approved mapping supplement out."""
     data, hashes = {}, {}
     for name, expected in COUNTS.items():
         path = Path(directory) / (name + ".csv")
@@ -34,7 +51,44 @@ def read_sources(directory):
         if any(None in r or any(v is None for v in r.values()) for r in rows):
             raise ValueError("Malformed CSV width: " + name)
         data[name] = rows
+    if has_supplement(directory) if supplement is None else supplement:
+        added, raw, _, _ = ddinter_supplement.load(directory)
+        data["ddinter_mappings"] = data["ddinter_mappings"] + added
+        hashes["ddinter_mappings"] = mapping_hash((Path(directory) / "ddinter_mappings.csv").read_bytes(), raw)
     return data, hashes
+
+
+def build_manifest(directory, *, supplement=None):
+    """(build id, manifest bytes, file hashes) without a database. The manifest hash is the build id."""
+    directory = Path(directory)
+    supplement = has_supplement(directory) if supplement is None else supplement
+    hashes = {n: hashlib.sha256((directory / (n + ".csv")).read_bytes()).hexdigest() for n in COUNTS}
+    records = dict(COUNTS)
+    manifest = {"schema": "core-ref-build.v4", "projection_version": PROJECTION_VERSION,
+                "namespace": "medication-safety-expert-approved", "synthetic": False,
+                "hash_contract": HASH_CONTRACT,
+                "approval": {"basis": "User confirmed expert approval of all six datasets and DDInter mappings",
+                             "scope": "All retained source records; historical review flags are provenance only"}}
+    if supplement:
+        rows, raw, record, record_sha256 = ddinter_supplement.load(directory)
+        hashes["ddinter_mappings"] = mapping_hash((directory / "ddinter_mappings.csv").read_bytes(), raw)
+        records["ddinter_mappings"] += len(rows)
+        manifest["approval"]["basis"] = record["basis"]
+        manifest["mapping_approval"] = {"file": ddinter_supplement.APPROVAL, "sha256": record_sha256,
+                                        "approval_status": record["approval_status"], "parts": record["files"],
+                                        **ddinter_supplement.REVIEWER}
+    manifest["files"] = {n: {"sha256": hashes[n], "records": records[n]} for n in sorted(COUNTS)}
+    raw = canonical_bytes(manifest)
+    return hashlib.sha256(raw).hexdigest(), raw, hashes
+
+
+def file_hashes(directory, build=None):
+    """The file hashes of ``build`` when these files produce it, otherwise of the current build."""
+    if build is not None and has_supplement(directory):
+        previous, _, hashes = build_manifest(directory, supplement=False)
+        if previous == build:
+            return hashes
+    return build_manifest(directory)[2]
 
 
 def source_uuid(build, table, source_id):
@@ -67,23 +121,14 @@ def reconcile(db, build, sources=None):
         counts[name] = len(rows)
     if sources is not None:
         for name in COUNTS:
-            if ids[name] != {r["id"] for r in sources[name]} or counts[name] != COUNTS[name]:
+            if ids[name] != {r["id"] for r in sources[name]} or counts[name] != len(sources[name]):
                 raise ValueError("Source-ID reconciliation failed: " + name)
     return {"counts": counts, "relational_ref_rows": sum(counts[n] for n in source_columns),
             "jsonb_records": counts["medication_indications"] + counts["medication_priorities"],
             "total_source_records": sum(counts.values()), "source_id_sets_match": sources is not None}
 
 
-def import_datasets(db, directory, *, manifest_directory=None):
-    sources, hashes = read_sources(directory)
-    manifest = {"schema": "core-ref-build.v4", "projection_version": PROJECTION_VERSION,
-                "namespace": "medication-safety-expert-approved", "synthetic": False,
-                "hash_contract": HASH_CONTRACT,
-                "files": {n: {"sha256": hashes[n], "records": COUNTS[n]} for n in sorted(COUNTS)},
-                "approval": {"basis": "User confirmed expert approval of all six datasets and DDInter mappings",
-                             "scope": "All retained source records; historical review flags are provenance only"}}
-    raw = canonical_bytes(manifest)
-    build = hashlib.sha256(raw).hexdigest()
+def write_manifest(build, raw, manifest_directory=None):
     folder = Path(manifest_directory or ROOT / "artifacts/core_db_v4/manifests")
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / (build + ".json")
@@ -92,6 +137,18 @@ def import_datasets(db, directory, *, manifest_directory=None):
     if not path.exists():
         with path.open("xb") as stream:
             stream.write(raw)
+    return path
+
+
+def import_datasets(db, directory, *, manifest_directory=None, build=None):
+    """Import and publish the current build, or the previous one (without the supplement) when ``build`` names it."""
+    supplement = has_supplement(directory)
+    if supplement and build is not None and build_manifest(directory, supplement=False)[0] == build:
+        supplement = False
+    sources, hashes = read_sources(directory, supplement=supplement)
+    build, raw, _ = build_manifest(directory, supplement=supplement)
+    path = write_manifest(build, raw, manifest_directory)
+    approval = ddinter_supplement.load(directory)[2] if supplement else None
     manifest_locator = {"uri": f"artifact://core-db-v4/manifests/{build}.json",
                         "artifact_sha256": build, "object_version": None}
     uid = lambda name, key: source_uuid(build, name, key)
@@ -196,13 +253,20 @@ def import_datasets(db, directory, *, manifest_directory=None):
         for r in sources["ddinter_mappings"]:
             if r["component_id"] not in comps or comps[r["component_id"]]["medication_id"] != r["medication_id"]:
                 raise ValueError("Mapping source parent is missing/mismatched: " + r["id"])
-            loc = source("ddinter_mappings", r, attributes=nullable(r, "component_id", "medication_id", "source_name"),
+            attrs = nullable(r, "component_id", "medication_id", "source_name")
+            if approval:
+                part = "ddinter_mappings.csv" if r["rule_version"] != ddinter_supplement.RULE_VERSION else ddinter_supplement.SUPPLEMENT
+                attrs.update(source_file=part, source_file_sha256=approval["files"][part]["sha256"],
+                             approval_status=approval["approval_status"], reviewer_identity=approval["reviewer_identity"])
+            loc = source("ddinter_mappings", r, attributes=attrs,
                          legacy=("status", "accepted", "operative", "unresolved_reason", "transformation_status"))
             values.append((uid("ddinter_mappings", r["id"]), r["id"], uid("medication_ingredients", r["component_id"]), build,
                            r["candidate_target_identifier"] or None, r["mapping_set_id"] or None,
                            r["candidate_catalog_sha256"] or None, Jsonb(json.loads(r["retrieval_evidence"])), Jsonb(loc)))
         copy("ddinter_mappings", ["id", "source_mapping_id", "component_id", "dataset_build", "target_id", "mapping_set_id",
              "target_catalog_sha256", "retrieval_evidence", "source_locator"], values)
+        # Without this, PostgreSQL plans the first queries on the new build with old statistics until autovacuum runs.
+        db.execute("ANALYZE msa_ref.medications, msa_ref.ingredients, msa_ref.medication_ingredients, msa_ref.ddinter_mappings")
         db.execute("SELECT msa.assert_ref_build(%s)", (build,))
         result = reconcile(db, build, sources)
         entry["published"] = True
@@ -210,3 +274,15 @@ def import_datasets(db, directory, *, manifest_directory=None):
         write_ledger(db, ledger)
     return dict(result, dataset_build=build, reused_build=False, files_sha256=hashes,
                 manifest=str(path.resolve()), hash_contract=HASH_CONTRACT)
+
+
+def main():
+    """Print the build ids of the approved files and write their manifests (no database)."""
+    for supplement in ([True, False] if has_supplement(ROOT / 'data/datasets') else [False]):
+        build, raw, _ = build_manifest(ROOT / 'data/datasets', supplement=supplement)
+        print(build, 'current' if supplement or not has_supplement(ROOT / 'data/datasets') else 'previous',
+              write_manifest(build, raw).name)
+
+
+if __name__ == '__main__':
+    main()

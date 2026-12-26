@@ -369,15 +369,14 @@ def core_plan(db):
     return {'applied': list(applied), 'pending': [n for n in checksums if n not in applied], 'exists': True}
 
 
-def dataset_hashes(directory):
-    from shared.db.importer import COUNTS
-    hashes = {}
+def dataset_hashes(directory, build=None):
+    """Hashes of the approved files as recorded in the ledger (the mapping entry covers the approved supplement)."""
+    from shared.db.importer import COUNTS, file_hashes
     for name in COUNTS:
         path = Path(directory) / (name + '.csv')
         if not path.is_file():
             raise Refused(f'Approved dataset missing: {path.name}')
-        hashes[name] = file_sha256(path)
-    return hashes
+    return file_hashes(directory, build)
 
 
 def manifest_path(build):
@@ -431,7 +430,7 @@ def run_core(db, config):
     before = set(folder.glob('*.json')) if folder.is_dir() else set()
     try:
         with db.transaction():
-            result = install_core(db, config.datasets)
+            result = install_core(db, config.datasets, build=config.build)
             if result['dataset_build'] != config.build:
                 raise Refused('Approved datasets produce build %s, not the pinned CORE_REFERENCE_BUILD'
                               % result['dataset_build'][:12])
@@ -654,7 +653,7 @@ def initialize(config):
         mark = lap('lock', mark)
         report['bootstrap'] = bootstrap(su, config)
         with check_login(config, 'owner') as db:
-            hashes = dataset_hashes(config.datasets)
+            hashes = dataset_hashes(config.datasets, config.build)
             from shared.db.indication_approvals import load_overlay
             load_overlay(config.datasets, expected_source_sha256=hashes['medication_indications'])
             auth, core = auth_plan(db), core_plan(db)

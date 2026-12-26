@@ -43,7 +43,7 @@ class CapturedProjection(ReferenceRows):
         return nullcontext()
 
     def execute(self, query, params=()):
-        assert 'pg_advisory_xact_lock' in query or 'msa.assert_ref_build' in query
+        assert any(allowed in query for allowed in ('pg_advisory_xact_lock', 'msa.assert_ref_build', 'ANALYZE msa_ref.'))
 
     def cursor(self):
         return self
@@ -92,7 +92,7 @@ def approved_projection():
 
 def test_approved_projection_preserves_every_mapping_and_build(approved_projection):
     repo, build = approved_projection
-    assert len(repo.products) == 10670 and len(repo.components) == 12899 and len(repo.mappings) == 5675
+    assert len(repo.products) == 10670 and len(repo.components) == 12899 and len(repo.mappings) == 5675 + 3354  # G8.6C supplement
     ref = CoreMedicationReference(repo, build)
     by_product = defaultdict(list)
     for comp in repo.components:

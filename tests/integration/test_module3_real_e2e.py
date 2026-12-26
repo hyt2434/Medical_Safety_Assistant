@@ -74,11 +74,12 @@ def real(postgres_repo, ddinter):
         if not cs or len(cs) != p['component_count']:
             continue
         targets = [{m['target_id'] for m in by_component[c['id']] if m['target_id'] in ddinter.identities} for c in cs]
-        if len(cs) == 1 and len(targets[0]) == 1:
-            single.setdefault(next(iter(targets[0])), p)
         strength = p['product_details']['source_identity_definition'].get('strength') or ''
-        if (len(cs) == 1 and not by_component[cs[0]['id']] and cs[0]['ingredient_id']
-                and re.fullmatch(r'\d+(?:[.,]\d+)?\s*(?:mg|g|mcg)', strength, re.I)):
+        plain = re.fullmatch(r'\d+(?:[.,]\d+)?\s*(?:mg|g|mcg)', strength, re.I)
+        # A strength registered as a sentence is only offered for review, so it cannot be selected here.
+        if len(cs) == 1 and len(targets[0]) == 1 and (plain or not strength):
+            single.setdefault(next(iter(targets[0])), p)
+        if len(cs) == 1 and not by_component[cs[0]['id']] and cs[0]['ingredient_id'] and plain:
             unmapped.append(p)
         if len(cs) > 1 and any(targets) and any(not t for t in targets):
             partial.append(p)

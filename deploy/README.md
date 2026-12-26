@@ -229,4 +229,7 @@ Exit codes: 0 ready, 2 configuration error, 3 refused, 1 other failure.
 - **Password change** (rarely needed): run `docker compose exec postgres psql -U postgres -d msa -c "\password msa_app"`.
   Type the new password twice, put it in `.env` as `MSA_DB_APP_PASSWORD`, and run `docker compose up -d`.
 - **New datasets:** after review, set the new `CORE_REFERENCE_BUILD` in `.env` and run `docker compose up -d`.
+- **From build `463cd6c5…` to `7152caa9…` (G8.6C, more DDInter mappings):** the old build keeps working until you
+  change `CORE_REFERENCE_BUILD`. After the change, `docker compose up -d` imports the new build beside the old one
+  and backs up the database first. Unconfirmed drafts with a product picked from the old build must pick it again.
 - **New DDInter release:** replace the files in `data\DDInter` (or `MSA_DDINTER_SOURCE_DIR`) and run `docker compose up -d`.

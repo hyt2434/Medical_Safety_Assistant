@@ -47,7 +47,7 @@ def _supports_symlinks(tmp_path):
     return True
 
 
-BUILD = '463cd6c56dc5476fcabf5ad13405a909f3d0254a0043c3d5509140fb92ba1ab9'
+BUILD = '7152caa91a77734080ad9d25d1807a6f156fa642135a100debabd2749d70ac23'
 
 
 def valid_env(**overrides):
