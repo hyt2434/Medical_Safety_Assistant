@@ -19,7 +19,28 @@ WORKFLOWS = {Intent.ADD_MEDICATION: "MEDICATION_INTAKE", Intent.CHECK_INTERACTIO
              Intent.MEDICATION_QA: "Q_AND_A", Intent.APP_HELP: "Q_AND_A"}
 
 
+# G0.3: a greeting may name its addressee ("Chào bạn,", "Xin chào Tiểu Bạch") and the capability question
+# may use any of the usual verbs ("làm/giúp/hỗ trợ được (những) gì"). The whole turn must still be a greeting
+# and/or a capability question: a greeting followed by a medication, emergency or other request is not
+# matched here, so that request keeps its own route (the safety gate always runs first).
+_ADDRESSEE = r'(?:ban|tieu bach|bot|em|ad|admin|app|ung dung)'
+_GREETING = rf'(?:xin chao|chao|hello|hi|hey|alo)(?:\s+{_ADDRESSEE})?(?:\s+(?:a|nhe|nha))?'
+_CAPABILITY = (r'(?:(?:co the|biet)\s+)?(?:lam|giup|ho tro)\s+(?:duoc\s+)?(?:(?:nhung\s+)?(?:gi|viec gi)|gi\s+duoc)'
+               r'(?:\s+cho\s+(?:toi|minh|em))?'
+               r'|co\s+(?:nhung\s+)?chuc nang\s+(?:gi|nao)')
+_HELP_TURN = re.compile(rf'(?:{_GREETING}(?:[,.!]\s*|\s+))?(?:{_ADDRESSEE}\s+)?(?:{_CAPABILITY})(?:\s+(?:vay|the|nhi|a|ha))?'
+                        rf'|{_GREETING}')
+
+
+def application_help(text: str) -> bool:
+    """Only whole-turn greetings/capability questions; mixed medical turns fall through."""
+    value = ' '.join(fold(text.strip()).rstrip('.!?').split())
+    return bool(_HELP_TURN.fullmatch(value))
+
+
 def detect(text: str, understanding: Understanding) -> list[Intent]:
+    if application_help(text) and not understanding.medications:
+        return [Intent.APP_HELP]
     normalized = fold(text)
     # Attribute labels describe an intake form as well as a reference question.
     # Require a question/request signal when the user is reporting medication use.

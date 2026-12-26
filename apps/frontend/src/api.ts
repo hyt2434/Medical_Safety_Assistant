@@ -4,12 +4,35 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(path, {
-    ...init,
-    credentials: "include",
-    headers: { ...(init.body && !(init.body instanceof FormData) ? { "Content-Type": "application/json" } : {}), ...init.headers },
-  });
+/** The client stopped waiting: the user cancelled, or the response took longer than timeoutMs. */
+export class RequestStopped extends Error {
+  constructor(public reason: "cancelled" | "timeout") { super(reason); this.name = "RequestStopped"; }
+}
+
+export async function api<T>(path: string, { timeoutMs, ...init }: RequestInit & { timeoutMs?: number } = {}): Promise<T> {
+  // Stopping only ends the wait in this tab: a request the server already accepted may still finish,
+  // so callers reload the saved state instead of replaying anything.
+  const controller = new AbortController();
+  let timedOut = false;
+  const onAbort = () => controller.abort();
+  if (init.signal?.aborted) controller.abort();
+  init.signal?.addEventListener("abort", onAbort);
+  const timer = timeoutMs ? setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs) : undefined;
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      ...init,
+      signal: controller.signal,
+      credentials: "include",
+      headers: { ...(init.body && !(init.body instanceof FormData) ? { "Content-Type": "application/json" } : {}), ...init.headers },
+    });
+  } catch (reason) {
+    if (controller.signal.aborted) throw new RequestStopped(timedOut ? "timeout" : "cancelled");
+    throw reason;
+  } finally {
+    clearTimeout(timer);
+    init.signal?.removeEventListener("abort", onAbort);
+  }
   const body = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
     if (response.status === 401 && path !== "/api/auth/login" && path !== "/api/auth/me")
@@ -32,8 +55,14 @@ export type CatalogProduct = {
   components?: { ingredient_text_raw: string; ingredient_name_raw?: string | null }[];
 };
 export type IntakeEntry = { entry_version_id: string; item_id?: string; confirmed: boolean; medication: MedicationFields };
+/** Optional, additive UI hints from the chat service; the assistant text stays complete without them. */
+export type DisplayBlock = {
+  type: "warning" | "chips" | "medication_card" | "sources" | string;
+  level?: "emergency" | "caution" | string; text?: string; options?: string[]; items?: string[]; [key: string]: unknown;
+};
 export type IntakeReview = {
   workflow_id: string; revision: number; state: string; assistant_message: string; entries: IntakeEntry[];
+  route?: string | null; display_blocks?: DisplayBlock[];
   missing_blockers?: { question: string }[]; error_code?: string | null;
   assessment_id?: string | null; snapshot_id?: string | null;
   qa_results?: { text: string; status: string; coverage: string; limitations: string[]; evidence_refs: unknown[]; candidates?: unknown[] }[];
@@ -44,7 +73,7 @@ export type EntrySource = { input_source: string; selected_product: {
 } | null };
 export type IntakeDetails = {
   review: IntakeReview; conversation_id: string;
-  messages: { id: string; role: string; text_content: string | null; input_source: string }[];
+  messages: { id: string; role: string; text_content: string | null; input_source: string; display_blocks?: DisplayBlock[] }[];
   entry_sources: Record<string, EntrySource>;
   assessment: { execution_status: string; check_results: Record<string, {
     execution: string; coverage: string; limitations?: string[];

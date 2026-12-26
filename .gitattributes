@@ -1,2 +1,13 @@
 # Migration ledgers hash exact bytes; Windows checkout must not change line endings.
 /db/migrations/*.sql -text
+# G0.2 fixtures are hashed byte-for-byte in tests/fixtures/g02/manifest.json; keep LF on every checkout.
+tests/fixtures/g02/*.json text eol=lf
+# Container build inputs are read on Linux: keep LF on every checkout.
+/deploy/** text eol=lf
+/.dockerignore text eol=lf
+# Approved datasets are hash-pinned by Core builds and approval overlays: never convert.
+/data/datasets/*.csv -text
+/compose.yaml text eol=lf
+/.env.example text eol=lf
+# RAG documents are SHA-256 pinned by the retrieval allowlist (scope.py): never convert line endings.
+/data/rag/raw/* -text

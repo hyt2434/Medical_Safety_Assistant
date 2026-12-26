@@ -38,8 +38,8 @@ class OfficialTests(unittest.TestCase):
         require(DDINTER)
         cls.network = patch.object(socket, 'socket', side_effect=AssertionError('Offline tests forbid network'))
         cls.network.start()
-        # A class cleanup also runs when the dataset below is missing; tearDownClass would not,
-        # and the socket patch would then break every later test that opens a socket.
+        # Class cleanups also run when setUpClass fails (e.g. DDInter not provisioned), so the
+        # socket patch can never leak into later test modules.
         cls.addClassCleanup(cls.network.stop)
         cls.dataset = load_ddinter(ROOT, 'official-all')
         cls.mapper = DirectDDInter(cls.dataset)

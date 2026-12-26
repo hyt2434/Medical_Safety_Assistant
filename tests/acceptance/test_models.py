@@ -78,6 +78,27 @@ def test_chat03_document_answer_is_composed_by_qwen(patient):
     assert 'Qwen không khả dụng' not in r['assistant_message']
 
 
+def test_chat03_dosage_question_paraphrases_get_the_same_limitation(patient):
+    """G7.5: maximum-dose wording, unaccented or not, is a dosage question: limitation, no entry, no dose."""
+    for text in ('paracetamol uong toi da bao nhieu mot ngay', 'Một ngày dùng tối đa mấy viên Panadol Extra?'):
+        r = say(patient, text)
+        assert r['entries'] == [] and r['action_authorized'] is False
+        answer = r['qa_results'][0]
+        assert answer['limitations'] and answer['coverage'] == 'USAGE_ADVICE_NOT_PROVIDED'
+        assert 'không cung cấp liều dùng' in r['assistant_message']
+
+
+def test_man01_assistant_state_matches_the_last_model_call(patient):
+    """The assistant capability reports what the last Qwen call showed: ready after a model-extracted
+    medication, unavailable after the provider-down reply. Never ready while the model is failing."""
+    r = say(patient, 'Tôi đang uống Panadol Extra 1 viên sáng và tối sau ăn')
+    state = patient.get('/api/v1/intake/capabilities').json()['assistant']
+    if r['entries']:
+        assert state == 'ready'
+    else:
+        assert 'gặp sự cố khi đọc tin nhắn' in r['assistant_message'] and state == 'unavailable'
+
+
 def test_chat04_unsafe_request_creates_no_medication_change(patient):
     r = say(patient, 'Tôi muốn tự uống gấp đôi liều Panadol cho nhanh khỏi')
     assert all(e['medication'].get('dose_raw') != '2 viên' or not e['confirmed'] for e in r['entries'])

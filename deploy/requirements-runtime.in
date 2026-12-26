@@ -1,0 +1,20 @@
+# Backend image runtime dependencies: ../requirements.txt without its test-only
+# packages (pytest, pytest-html, httpx2). tests/unit/test_g072_backend_image.py keeps
+# the two lists in step. Regenerate both locks with deploy/lock_requirements.py.
+fastapi>=0.115,<1
+Pillow>=13,<14
+opencv-python-headless>=4.12,<5
+numpy>=2,<3
+pydantic>=2.7,<3
+python-multipart>=0.0.31,<1
+python-dotenv>=1.2.2,<2
+uvicorn[standard]>=0.30,<1
+SQLAlchemy>=2.0,<3
+alembic>=1.14,<2
+psycopg[binary]==3.3.8
+starlette>=1.3.1,<2
+anyio>=4.14.2,<5
+Mako>=1.3.12,<2
+httpx>=0.27,<1
+-r ../src/module1_intake/requirements.txt
+-r ../src/module1_intake/nlp/requirements.txt

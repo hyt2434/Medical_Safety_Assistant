@@ -14,6 +14,8 @@ from module1_intake.nlp.models import Intent, Understanding, IntentCandidate, Me
 from module1_intake.nlp.qa_pipeline.composition import GroundedComposer
 from module1_intake.nlp.understanding.providers import MockProvider
 from module1_intake.nlp.understanding.routing import explicit_backend_action
+from module1_intake.nlp.presentation import messages_vi as M
+from module1_intake.nlp.integration.persistence import manual_selection
 from tests.unit.test_nlp import FakeCore
 from tests.unit.module2.test_core import BUILD, ReferenceRows, product, component, mapping
 
@@ -79,7 +81,9 @@ def test_manual_selection_edit_and_confirmation_pin_exact_duplicate_product():
         dose_raw='2 viên', evidence_text='Alpha 500 mg, Viên nén, 2 viên')
     current = app.save_manual(ManualInputRequest(workflow_id=initial.workflow_id, revision=initial.revision,
         source_medication_id=selected['source_medication_id'], medication=form))
-    assert selected['id'] in current.assistant_message
+    # D8: the pinned catalog row is persisted on the entry; the user sees the selected product name.
+    assert manual_selection(repo, repo._owned('medication_entry_versions', current.entries[0].entry_version_id))['medication_id'] == str(selected['id'])
+    assert 'Đã chọn trong danh mục' in current.assistant_message
     with pytest.raises(ValueError, match='confirmation'):
         action(app, current)
     old = current
@@ -159,7 +163,9 @@ def test_confirmation_does_not_run_identification_or_safety():
     assert r.identification_results[0]['schema_version'] == 'module2.medication_identity.v1'
     assert r.identification_results[0]['core_match_status'] == 'SELECTED'
     assert r.executed_action == 'IDENTIFY' and r.assessment_id is None
-    assert 'mapping=VERIFIED' in r.assistant_message and 'msa_ref.medication_ingredients/' in r.assistant_message
+    identity = next(f for f in r.qa_results[-1].facts if f['kind'] == 'identification')
+    assert identity['mapping_status'] == 'VERIFIED' and M.MAPPING_STATUS['VERIFIED'] in r.assistant_message
+    assert any(ref.locator.startswith('msa_ref.medication_ingredients/') for ref in r.evidence_refs)
     assert r.evidence_refs and not repo.tables.get('safety_assessments')
 
 
@@ -206,7 +212,7 @@ def test_unknown_identity_and_multiple_targets_stay_explicit():
     repo.references.products.clear()
     r = action(service, r)
     assert r.identification_results[0]['identification_status'] == 'UNRESOLVED'
-    assert r.next_action == 'REVISE_AND_RECONFIRM' and 'UNRESOLVED' in r.assistant_message
+    assert r.next_action == 'REVISE_AND_RECONFIRM' and M.IDENTITY_STATUS['UNRESOLVED'] in r.assistant_message
     repo, service, r = confirmed_service(multiple_targets=True)
     r = action(service, r)
     identity = r.identification_results[0]
@@ -214,7 +220,8 @@ def test_unknown_identity_and_multiple_targets_stay_explicit():
     assert identity['ingredients'][0]['ddinter_id'] is None
     assert len(identity['ingredients'][0]['ddinter_mappings']) == 2
     assert not r.missing_blockers
-    assert 'MULTIPLE_OR_INCOMPLETE_CORE_TARGETS' in r.assistant_message
+    assert any('MULTIPLE_OR_INCOMPLETE_CORE_TARGETS' in item for item in r.qa_results[-1].limitations)
+    assert M.ISSUES['MULTIPLE_OR_INCOMPLETE_CORE_TARGETS'] in r.assistant_message
 
 
 def test_action_retries_are_idempotent_and_dependency_changes_are_rejected():
@@ -250,7 +257,7 @@ def test_absent_build_or_safety_dataset_is_unavailable_without_backend_execution
     assert not repo.tables.get('entry_matches') and not repo.tables.get('safety_assessments')
     service.dataset_build = None
     r = action(service, r)
-    assert r.executed_action is None and 'UNAVAILABLE' in r.assistant_message
+    assert r.executed_action is None and r.next_action == 'UNAVAILABLE' and 'chưa sẵn sàng' in r.assistant_message
 
 
 @pytest.mark.parametrize('text', ['Không kiểm tra tương tác', 'Cách kiểm tra tương tác?',
@@ -286,8 +293,10 @@ def test_grounded_selection_cannot_hide_identity_mapping_or_candidates():
     repo, service, r = confirmed_service(multiple_targets=True, composer=GroundedComposer(SelectingProvider()))
     r = action(service, r)
     assert r.qa_results[0].composition == 'QWEN_GROUNDED_SELECTION'
-    assert 'mapping=REVIEW_REQUIRED' in r.assistant_message and 'DDInter900002' in r.assistant_message
-    assert 'Ứng viên tham chiếu' in r.assistant_message and r.evidence_refs
+    # Required identity, mapping and candidate facts stay visible even when the model selects one fact.
+    assert M.MAPPING_STATUS['REVIEW_REQUIRED'] in r.assistant_message and 'Có thể là' in r.assistant_message
+    ingredient = next(f for f in r.qa_results[0].facts if f['kind'] == 'ingredient')
+    assert ingredient['mapping_status'] == 'REVIEW_REQUIRED' and ingredient['mapping_rows'] == 2 and r.evidence_refs
 
 
 def test_application_cli_conversation_displays_source_backed_v1_results():
@@ -297,6 +306,6 @@ def test_application_cli_conversation_displays_source_backed_v1_results():
     output = []
     run_application(service, service.start(task=Intent.ADD_MEDICATION), read=lambda _: next(inputs), write=output.append)
     transcript = '\n'.join(output)
-    assert 'identity=VERIFIED' in transcript and 'mapping=VERIFIED' in transcript
+    assert '"identification_status": "VERIFIED"' in transcript and '"mapping_status": "VERIFIED"' in transcript
     assert 'msa.entry_matches/' in transcript and 'module2.medication_identity.v1' in transcript
     assert 'Request rejected' not in transcript and not repo.tables.get('safety_assessments')
