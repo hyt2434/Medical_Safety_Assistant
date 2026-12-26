@@ -93,8 +93,8 @@ def _renamed(med, index, source, at, stop, name, decisions):
         updates['evidence_text'] = source[at:stop]
     amounts = list(STRENGTH.finditer(med.strength_raw or ''))
     lead = med.strength_raw[:amounts[0].start()] if len(amounts) == 1 else ''
-    if re.fullmatch(r'\d+(?:[.,]\d+)?\s*,\s*', lead) and lead.strip(' ,') in name.split():
-        updates['strength_raw'] = amounts[0].group()  # "500, 500mg": the first number belongs to the name.
+    if re.fullmatch(r'\d+(?:[.,]\d+)?(?:\s*,\s*|\s+)', lead) and lead.strip(' ,') in name.split():
+        updates['strength_raw'] = amounts[0].group()  # "500, 500mg", "250 250mg": the first number belongs to the name.
     if decisions is not None:
         decisions.append({'medication': index, 'field': 'name_raw', 'action': 'rebound',
                           'reason': 'name_as_written'})

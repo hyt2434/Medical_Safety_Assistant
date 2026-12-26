@@ -271,3 +271,29 @@ def test_a_dropped_strength_is_asked_before_confirmation():
     reply = send(bot, start, text)
     assert reply.state == 'CLARIFYING' and context(bot, reply)['pending_questions'][0]['field_key'] == 'strength_raw'
     assert names(bot, reply) == ['Alphaxon', 'Betamin']
+
+
+@pytest.mark.parametrize('route, kept, timing', [('sau ăn trưa', None, ['sau ăn trưa']), ('mỗi tối', None, ['mỗi tối']),
+                                                 ('uống', 'uống', []), ('uống sau ăn', 'uống sau ăn', []), ('đặt dưới lưỡi', 'đặt dưới lưỡi', [])])
+def test_a_time_of_use_is_never_kept_as_a_route(route, kept, timing):
+    text = f'Alphaxon 100mg viên nén {route} 1 viên'
+    log = []
+    result = validate_medication(med('Alphaxon', '100mg', dose='1 viên', evidence=text, route_raw=route), text, log)
+    assert result.route_raw == kept and [a.timing_raw for a in result.administrations] == timing and result.dose_raw == '1 viên'
+    assert [d['field'] for d in log if d['action'] == 'reassigned'] == ([] if kept else ['route_raw'])
+
+
+def test_a_time_beside_another_time_is_kept_as_an_instruction():
+    text = 'Alphaxon 100mg viên nén mỗi sáng 1 viên sau ăn'
+    result = validate_medication(med('Alphaxon', '100mg', dose='1 viên', timing='mỗi sáng', evidence=text, route_raw='sau ăn'), text, [])
+    assert (result.route_raw, result.instructions_raw, times(result)) == (None, 'sau ăn', [('mỗi sáng', '1 viên')])
+
+
+@pytest.mark.parametrize('stated, name, strength', [('Cefuroxim 250 250mg', 'Cefuroxim 250', '250mg'), ('Azlobal 4 4 mg', 'Azlobal 4', '4 mg'),
+                                                    ('Cefuroxim 250, 250mg', 'Cefuroxim 250', '250mg'), ('Unknownex 250 250mg', 'Unknownex', '250 250mg')])
+def test_the_number_of_a_registered_name_is_not_left_in_the_strength(stated, name, strength):
+    from module1_intake.nlp.understanding.brand_names import restore_brand_names
+    short = stated.split()[0]
+    value = Understanding(medications=[med(short, stated[len(short) + 1:], evidence=f'{stated} viên nén')])
+    [result] = restore_brand_names(value, f'{stated} viên nén', {'Cefuroxim', 'Cefuroxim 250', 'Azlobal 4'}.__contains__).medications
+    assert (result.name_raw, result.strength_raw) == (name, strength)

@@ -39,6 +39,8 @@ NEGATION = re.compile(r"\b(?:khong (?:con |he |bao gio |tung )?(?:uong|dung|su d
 UNCERTAINTY = re.compile(r"\b(?:co le|hinh nhu|khong chac|khong nho|khong ro|chac la|khoang|gi do|dau do)\b")
 FREQUENCY = re.compile(r"\b(?:moi|hang|ngay|tuan|lan|cach)\b")
 TIMING = re.compile(r"\b(?:sang|trua|chieu|toi|dem|an|ngu|luc|gio)\b|\d{1,2}:\d{2}")
+# G8.6 B1: words that only say when ("sau ăn trưa", "mỗi tối"). Such a span is never a route.
+ONLY_TIMING = re.compile(r"(?:(?:moi|buoi|luc|vao|truoc|sau|trong|khi|bua|bua an|an|di ngu|ngu|sang|trua|chieu|toi|dem|va)(?:\s+|$))+")
 RECORD_REQUEST = re.compile(
     r"^(?:(?:vui long|hay|giup toi|toi muon|toi can)\s+)?"
     r"(?:luu(?: lai)?|them thuoc|them vao (?:danh sach|ho so)|ghi nhan|ghi thuoc|nhap thuoc)\b")
@@ -660,6 +662,21 @@ def validate_medication(med: Medication, source: str, decisions: list | None = N
         else:
             note('frequency_raw', 'dropped', 'invalid_frequency_role')
         med.frequency_raw = None
+    if med.route_raw and TIMING.search(fold(med.route_raw)) and ONLY_TIMING.fullmatch(fold(med.route_raw).strip()):
+        # Kept as a route it would contradict the registered one, and the time of use would be lost.
+        when = fold(med.route_raw)
+        if any(when in fold(a.timing_raw or '') for a in med.administrations) or when in fold(med.instructions_raw or ''):
+            note('route_raw', 'reassigned', 'duplicate_timing', 'administrations')
+        elif not med.administrations:
+            med.administrations = [Administration(timing_raw=med.route_raw)]
+            note('route_raw', 'reassigned', 'timing_role', 'administrations[0].timing_raw')
+        elif med.instructions_raw is None:
+            med.instructions_raw = med.route_raw
+            note('route_raw', 'reassigned', 'timing_role', 'instructions_raw')
+        else:
+            note('instructions_raw', 'dropped', 'timing_as_route')
+        med.route_raw = None
+        med.uncertain_fields = [f for f in med.uncertain_fields if f != 'route_raw']
     if med.duration_raw and not re.search(r"\b(?:ngay|tuan|thang|nam)\b", fold(med.duration_raw)):
         note('duration_raw', 'dropped', 'invalid_duration_role')
         med.duration_raw = None
