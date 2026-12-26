@@ -4237,7 +4237,7 @@
         },
         {
           "name": "one_schedule_root",
-          "definition": "CREATE UNIQUE INDEX one_schedule_root ON msa.medication_schedules USING btree (entry_version_id) WHERE (supersedes_schedule_id IS NULL)"
+          "definition": "CREATE UNIQUE INDEX one_schedule_root ON msa.medication_schedules USING btree (entry_version_id) WHERE ((supersedes_schedule_id IS NULL) AND (schedule_origin = 'PRESCRIPTION_TRANSCRIPTION'::text))"
         },
         {
           "name": "schedule_confirmation_once",
@@ -4706,6 +4706,10 @@
           "definition": "CREATE TRIGGER no_truncate BEFORE TRUNCATE ON msa.reminder_settings FOR EACH STATEMENT EXECUTE FUNCTION msa.reject_change()"
         },
         {
+          "name": "reminder_replacement",
+          "definition": "CREATE TRIGGER reminder_replacement BEFORE INSERT OR UPDATE ON msa.reminder_settings FOR EACH ROW WHEN (new.enabled) EXECUTE FUNCTION msa.reminder_replacement_guard()"
+        },
+        {
           "name": "z_business_audit",
           "definition": "CREATE TRIGGER z_business_audit AFTER INSERT OR UPDATE ON msa.reminder_settings FOR EACH ROW EXECUTE FUNCTION msa.audit_business_change()"
         }
@@ -5172,6 +5176,10 @@
         {
           "name": "no_truncate",
           "definition": "CREATE TRIGGER no_truncate BEFORE TRUNCATE ON msa.review_cases FOR EACH STATEMENT EXECUTE FUNCTION msa.reject_change()"
+        },
+        {
+          "name": "schedule_request_once",
+          "definition": "CREATE TRIGGER schedule_request_once BEFORE INSERT ON msa.review_cases FOR EACH ROW WHEN ((new.case_type = 'SCHEDULE'::text)) EXECUTE FUNCTION msa.schedule_request_guard()"
         },
         {
           "name": "z_business_audit",
@@ -5921,7 +5929,8 @@
       "002_v4_guard_completion.sql",
       "003_system_domains.sql",
       "004_domain_access_and_audit.sql",
-      "005_schedule_runtime_guard.sql"
+      "005_schedule_runtime_guard.sql",
+      "006_schedule_proposals.sql"
     ]
   },
   "auth": {

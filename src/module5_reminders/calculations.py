@@ -3,58 +3,49 @@ from datetime import datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 
-def verified_schedule_periods(schedules):
-    """Keep a verified ancestor effective until a descendant is verified.
+def _by_medication(schedules):
+    groups = {}
+    for schedule in schedules:
+        groups.setdefault(str(schedule['item_id']), []).append(schedule)
+    return groups.values()
 
-    Pending revisions do not interrupt dose recording. Verification time, rather
+
+def verified_schedule_periods(schedules):
+    """Each verified schedule is effective until the medication's next one is verified.
+
+    Unverified proposals never interrupt dose recording. Verification time, rather
     than proposal creation time, is the boundary between old and new doses.
-    Traverse pending intermediates too, so revision chains retain their history.
     """
-    by_id = {str(s['id']): s for s in schedules}
-    verified = {key: {**s, 'effective_until': None} for key, s in by_id.items()
-                if s['verification_status'] != 'UNVERIFIED'}
-    for key, s in verified.items():
-        parent = s.get('supersedes_schedule_id')
-        if not parent:
-            continue
-        start = s.get('verified_at') or s.get('created_at')
-        s['effective_from'] = start
-        visited = {key}
-        while parent and str(parent) in by_id and str(parent) not in visited:
-            ancestor = str(parent)
-            visited.add(ancestor)
-            if ancestor in verified:
-                previous = verified[ancestor]['effective_until']
-                if start is not None and (previous is None or start < previous):
-                    verified[ancestor]['effective_until'] = start
-                break
-            parent = by_id[ancestor].get('supersedes_schedule_id')
-    return list(verified.values())
+    result = []
+    for group in _by_medication(schedules):
+        verified = sorted((s for s in group if s['verification_status'] != 'UNVERIFIED'),
+                          key=lambda s: s['verified_at'])
+        for index, row in enumerate(verified):
+            following = verified[index + 1]['verified_at'] if index + 1 < len(verified) else None
+            result.append({**row, 'effective_until': following})
+    return result
 
 
 def current_schedule_listing(schedules):
-    """Group undecided leaves; list reviewed leaves alongside verified ancestors."""
-    by_id = {str(s['id']): s for s in schedules}
-    parents = {str(s['supersedes_schedule_id']) for s in schedules if s.get('supersedes_schedule_id')}
-    active = {str(s['id']): s for s in verified_schedule_periods(schedules)
-              if s['effective_until'] is None}
-    for key, row in by_id.items():
-        if key in parents or row['verification_status'] != 'UNVERIFIED':
-            continue
-        if row.get('review_decision'):
-            active[key] = dict(row)
-            continue
-        parent, visited = row.get('supersedes_schedule_id'), {key}
-        while parent and str(parent) in by_id and str(parent) not in visited:
-            parent = str(parent)
-            visited.add(parent)
-            if parent in active:
-                active[parent]['pending_proposal'] = dict(row)
-                break
-            parent = by_id[parent].get('supersedes_schedule_id')
-        else:
-            active[key] = dict(row)
-    return list(active.values())
+    """The current schedule of each medication and its latest proposal, if still relevant.
+
+    An undecided proposal is nested under the current schedule; a reviewed one is its own
+    row. Withdrawn proposals and those older than the current verification are left out.
+    """
+    result = []
+    for group in _by_medication(schedules):
+        current = next((dict(s) for s in verified_schedule_periods(group) if s['effective_until'] is None), None)
+        proposals = [s for s in group if s['verification_status'] == 'UNVERIFIED'
+                     and s.get('review_status') != 'CANCELLED'
+                     and (current is None or s['created_at'] > current['verified_at'])]
+        latest = dict(max(proposals, key=lambda s: s['created_at'])) if proposals else None
+        if current:
+            result.append(current)
+            if latest and not latest.get('review_decision'):
+                current['pending_proposal'], latest = latest, None
+        if latest:
+            result.append(latest)
+    return result
 
 
 def occurrences(schedules, records, now, days=1):
@@ -83,9 +74,6 @@ def occurrences(schedules, records, now, days=1):
                     continue
                 verified = s.get('verified_at') or s.get('created_at')
                 if verified and instant < verified:
-                    continue
-                start = s.get('effective_from', s.get('created_at'))
-                if s.get('supersedes_schedule_id') and start and instant < start:
                     continue
                 if s.get('effective_until') and instant >= s['effective_until']:
                     continue

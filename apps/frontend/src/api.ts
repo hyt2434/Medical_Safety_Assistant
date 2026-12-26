@@ -105,8 +105,10 @@ export const hcpApi = {
   providers: () => api<HcpProvider[]>('/api/v1/hcp/providers'),
   cases: (mine=false) => api<HcpRecord[]>('/api/v1/hcp/cases'+(mine ? '/mine' : '')),
   detail: (id: string) => api<HcpRecord>('/api/v1/hcp/cases/'+id),
-  create: (body: {kind: 'SAFETY' | 'SCHEDULE'; assessment_id?: string; schedule_id?: string; hcp_id: string; consent: true}) =>
+  create: (body: {kind: 'SAFETY' | 'SCHEDULE'; assessment_id?: string; schedule_id?: string;
+    times?: string[]; dose_raw?: string; hcp_id: string; consent: true}) =>
     api<HcpRecord>('/api/v1/hcp/cases',json('POST',body)),
+  withdraw: (id: string) => api<HcpRecord>('/api/v1/hcp/cases/'+id+'/withdraw',json('POST')),
   message: (id: string, text: string) => api('/api/v1/hcp/cases/'+id+'/messages',json('POST',{text})),
   review: (id: string, decision: string, notes: string) => api<ReviewOutcome>('/api/v1/hcp/cases/'+id+'/review',json('POST',{decision,notes})),
 };

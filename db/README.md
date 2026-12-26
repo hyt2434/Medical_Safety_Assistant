@@ -110,7 +110,8 @@ no automatic prototype-to-V4 conversion is supplied.
 `003_system_domains.sql` adds the SAD's proposed tables and per-box cabinet;
 `004_domain_access_and_audit.sql` adds scoped RLS and transactional business audit;
 `005_schedule_runtime_guard.sql` completes runtime guards without changing the
-already applied migrations. The [contract](docs/CONTRACT.md) maps all domains and
+already applied migrations; `006_schedule_proposals.sql` lets a proposed schedule
+stand beside the current one and allows one undecided schedule request per medication. The [contract](docs/CONTRACT.md) maps all domains and
 documents JSONB, deletion, schedule verification and sharing rules.
 
 For a schema-empty marked upgrade test DB and a separate system test DB, run:
