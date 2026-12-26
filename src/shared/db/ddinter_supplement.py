@@ -12,6 +12,10 @@ Approval is about the medicine names. It does not replace the technical checks h
 activated but written to ``ddinter_mapping_quarantine.csv`` with the reason. No interaction is ever inferred: a
 mapping only says which DDInter entry an ingredient is.
 
+The approval record pins the three files it approves. The quarantine list is not an approved file, so its hash is
+pinned here (``QUARANTINE_SHA256``): writing it into the record would give the unchanged mappings a new build id.
+After an expert decision changes the list, update that constant in the same reviewed change.
+
   python -m shared.db.ddinter_supplement --write    # regenerate deterministically (needs data/DDInter)
   python -m shared.db.ddinter_supplement --verify   # check the files (and the DDInter source when present)
 """
@@ -31,6 +35,7 @@ SOURCE, REVIEW, SUPPLEMENT, QUARANTINE, APPROVAL = (
     'ddinter_mappings.csv', 'ddinter_mapping_review.csv', 'ddinter_mappings_supplement.csv',
     'ddinter_mapping_quarantine.csv', 'ddinter_mapping_approval.json')
 RULE_VERSION = 'g86c.mapping-supplement.v1'
+QUARANTINE_SHA256 = '14c4a6bacaa288840586212b79a94e6ad5c4ced1656b0c5f3a023cfe58062020'
 RECORDED_ON = '2026-12-26'  # Date this record was written, not a review date.
 APPROVED = 'APPROVED_OWNER_CONFIRMED_EXPERT_REVIEW'
 STATUS = 'OWNER_CONFIRMED_EXPERT_APPROVED_NAME'
@@ -246,6 +251,20 @@ def generate(directory=DATASETS, ddinter=DDINTER):
             APPROVAL: (json.dumps(record, ensure_ascii=False, indent=1) + '\n').encode('utf-8')}
 
 
+def quarantine_rows(directory, record):
+    """The held and flagged rows, after checking that the list is the reviewed one and agrees with the approval."""
+    data = (Path(directory) / QUARANTINE).read_bytes()
+    if sha256(data) != QUARANTINE_SHA256:
+        raise ValueError('File differs from its pinned hash: ' + QUARANTINE)
+    rows = list(csv.DictReader(io.StringIO(data.decode('utf-8'), newline='')))
+    states, reasons = Counter(r['state'] for r in rows), Counter(r['state'] + ':' + r['reason'] for r in rows)
+    expected = record['quarantine']
+    if states != {'QUARANTINED': expected['not_activated'], 'ACTIVE_FLAGGED': expected['active_but_flagged']} \
+            or reasons != expected['reasons']:
+        raise ValueError('The quarantine list disagrees with the approval record')
+    return rows
+
+
 def load(directory=DATASETS):
     """(rows, supplement bytes, approval record, approval sha256) after checking the files against the approval."""
     directory = Path(directory)
@@ -267,7 +286,8 @@ def load(directory=DATASETS):
     added = [r['component_id'] for r in rows]
     if len(set(added)) != len(added) or known & set(added) or {r['id'] for r in rows} & {r['id'] for r in existing}:
         raise ValueError('An ingredient would have more than one DDInter mapping')
-    held = {r['component_id'] for r in read_csv(directory / QUARANTINE) if r['state'] == 'QUARANTINED'}
+    listed = quarantine_rows(directory, record)
+    held = {r['component_id'] for r in listed if r['state'] == 'QUARANTINED'}
     if held & (known | set(added)):
         raise ValueError('A quarantined ingredient is active')
     return rows, supplement, record, sha256(raw)

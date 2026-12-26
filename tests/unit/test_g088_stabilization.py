@@ -247,16 +247,14 @@ def test_a_cached_failure_keeps_no_request_data(tmp_path):
     assert [r() for r in references] == [None, None] and builds == [1]
 
 
-def test_a_quarantined_ingredient_cannot_be_active_in_the_original_mappings(tmp_path, monkeypatch):
+def test_a_quarantined_ingredient_cannot_be_active_in_the_original_mappings(monkeypatch):
     from shared.db import ddinter_supplement as D
-    real = D.read_csv
-    base = real(D.DATASETS / D.SOURCE)[0]['component_id']
-
-    def tampered(path):
-        rows = real(path)
-        return [*rows, {**rows[0], 'state': 'QUARANTINED', 'component_id': base}] if str(path).endswith(D.QUARANTINE) else rows
+    if not (D.DATASETS / D.APPROVAL).is_file():
+        pytest.skip('Approved datasets absent')
+    base = D.read_csv(D.DATASETS / D.SOURCE)[0]['component_id']
+    real = D.quarantine_rows
     D.load()
-    monkeypatch.setattr(D, 'read_csv', tampered)
+    monkeypatch.setattr(D, 'quarantine_rows', lambda *a: [*real(*a), {'state': 'QUARANTINED', 'component_id': base}])
     with pytest.raises(ValueError, match='quarantined'):
         D.load()
 

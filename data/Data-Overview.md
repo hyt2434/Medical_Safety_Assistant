@@ -29,7 +29,8 @@ Ngoài sáu file gốc, từ G8.6C (26/12/2026) có thêm phần bổ sung ánh 
 - [`ddinter_mapping_review.csv`](datasets/ddinter_mapping_review.csv): 661 tên hoạt chất đã đưa đi duyệt, giữ nguyên nội dung lúc duyệt.
 - [`ddinter_mappings_supplement.csv`](datasets/ddinter_mappings_supplement.csv): 3.354 ánh xạ bổ sung, cùng 17 cột với `ddinter_mappings.csv`.
 - [`ddinter_mapping_quarantine.csv`](datasets/ddinter_mapping_quarantine.csv): các ánh xạ bị giữ lại hoặc cần chuyên gia xem thêm.
-- [`ddinter_mapping_approval.json`](datasets/ddinter_mapping_approval.json): hồ sơ phê duyệt, ghim SHA-256 của các file trên.
+- [`ddinter-route-review.csv`](ddinter-route-review.csv): 50 ánh xạ chờ chuyên gia quyết định theo đường dùng (mục 9.5).
+- [`ddinter_mapping_approval.json`](datasets/ddinter_mapping_approval.json): hồ sơ phê duyệt, ghim SHA-256 của file ánh xạ gốc, bộ duyệt và phần bổ sung.
 
 Các file này là dữ liệu đã qua một pipeline biến đổi. Chúng không phải các file nguồn thô ban đầu và cũng chưa phải toàn bộ dữ liệu đã được phê duyệt để sử dụng trong production.
 
@@ -329,10 +330,23 @@ File này chỉ chứa candidate ánh xạ danh tính. Nó không chứa cặp t
 - Chủ dự án xác nhận chuyên gia có chuyên môn đã duyệt toàn bộ 5.675 ánh xạ gốc và 661 tên trong bộ duyệt. Tên người duyệt, ngày duyệt và chữ ký **không được cung cấp**; hồ sơ ghi rõ `NOT_PROVIDED`, không suy đoán.
 - `ddinter_mapping_approval.json` là trạng thái phê duyệt hiện hành cho đúng nội dung file có SHA-256 đã ghi. Nếu file đổi, hồ sơ không còn hiệu lực và việc nhập dữ liệu dừng lại.
 - 661 tên được mở rộng thành 3.359 thành phần. 3.354 dòng qua kiểm tra kỹ thuật và được dùng; 5 dòng bị cách ly vì đường dùng không khớp mục DDInter (1 kem gentamicin, 4 viên ngậm benzocain).
+- Danh sách `ddinter_mapping_quarantine.csv` được ghim SHA-256 trong `src/shared/db/ddinter_supplement.py` (G8.9). Nếu file này bị sửa, thiếu, hoặc không khớp số lượng trong hồ sơ phê duyệt, việc nhập dữ liệu dừng lại. Mã băm không nằm trong hồ sơ phê duyệt vì như vậy build ID sẽ đổi dù không ánh xạ nào đổi.
 - 88 ánh xạ gốc vẫn được dùng nhưng được đánh dấu `ACTIVE_FLAGGED`: sản phẩm bôi, nhỏ mắt hoặc xịt mũi đang trỏ tới mục DDInter chung trong khi DDInter có mục riêng cho đường dùng đó. Cần chuyên gia quyết định.
 - Tạo lại hoặc kiểm tra: `python -m shared.db.ddinter_supplement --verify` (đặt `PYTHONPATH=src`).
 
 Sau bổ sung: 9.029/12.899 thành phần (70,0%) có ánh xạ, 7.451/10.670 sản phẩm có ánh xạ đầy đủ, 600 mục DDInter khác nhau. Phần còn lại vẫn chưa kiểm tra được tương tác và ứng dụng phải nói rõ điều đó.
+
+### 9.5. Ánh xạ chờ chuyên gia quyết định theo đường dùng
+
+[`ddinter-route-review.csv`](ddinter-route-review.csv) liệt kê 50 dòng: 45 ánh xạ đang dùng và 5 ánh xạ đang cách ly. Ở 45 dòng đang dùng, mục DDInter theo đường dùng có đối tác hoặc mức độ mà mục hiện tại không có. Ba cột quyết định để trống cho tới khi có chuyên gia thật điền.
+
+| Ưu tiên | Trạng thái | Hoạt chất (số dòng) |
+|---|---|---|
+| 1 | Đang dùng | Brinzolamide (1): mục nhỏ mắt có cặp Major với acetylsalicylic acid |
+| 2 | Đang dùng | Minoxidil (9), Timolol (8), Budesonide (6), Calcipotriol (4), Lidocaine (4), Adapalene (3), Dexamethasone (3), Tretinoin (3), Tazarotene (2), Azelaic acid (1), Pimecrolimus (1) |
+| 3 | Cách ly | Benzocaine dạng ngậm (4), Gentamicin dạng kem (1) |
+
+Bảng chỉ cho biết hai mục DDInter khác nhau. Không cặp tương tác nào được nhập bù và không ánh xạ nào được đổi trước khi có quyết định. 43 dòng `ACTIVE_FLAGGED` còn lại không thiếu cặp nào so với mục theo đường dùng.
 
 ## 10. Quan hệ giữa các file
 
