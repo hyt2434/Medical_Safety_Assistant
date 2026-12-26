@@ -8,6 +8,7 @@ const pages: Record<string, string> = {
   "/how-it-works": "Cách hoạt động",
   "/review-tracking": "Theo dõi yêu cầu",
   "/medication-history": "Lịch sử thuốc và kết quả",
+  "/cabinet": "Tủ thuốc",
   "/dose-history": "Lịch sử dùng thuốc",
   "/health-summary": "Tóm tắt sức khỏe",
   "/share-summary": "Chia sẻ với HCP",

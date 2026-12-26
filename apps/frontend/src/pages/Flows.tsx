@@ -231,7 +231,7 @@ export function MedicineDetail() {
         </Card>
       </div>
       <div className="flow-links">
-        <Link to="/medications">Về tủ thuốc</Link>
+        <Link to="/medications">Về danh sách thuốc</Link>
         <Link to="/reminders">Xem lịch nhắc</Link>
       </div>
     </>
