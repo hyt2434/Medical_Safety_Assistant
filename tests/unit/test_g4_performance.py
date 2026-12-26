@@ -258,6 +258,7 @@ def test_warm_up_runs_in_background_and_reports_components(monkeypatch):
     monkeypatch.setattr(resources, '_warm_catalog', lambda: None)
     monkeypatch.setattr(resources, 'reference_dataset', lambda: None)
     monkeypatch.setattr(resources, '_warm_corpus', lambda: None)
+    monkeypatch.setattr(resources, '_warm_products', lambda: None)
     started = time.perf_counter()
     thread = resources.start_warmup()
     assert time.perf_counter() - started < 0.5  # Startup never waits for the model.
@@ -265,7 +266,7 @@ def test_warm_up_runs_in_background_and_reports_components(monkeypatch):
     release.set()
     thread.join(5)
     status = resources.warmup_status()
-    assert status['state'] == 'ready' and set(status['components']) == {'model', 'catalog', 'dataset', 'corpus'}
+    assert status['state'] == 'ready' and set(status['components']) == {'model', 'catalog', 'dataset', 'corpus', 'products'}
 
 
 def test_warm_up_failure_is_degraded_not_fatal(monkeypatch):
@@ -277,7 +278,7 @@ def test_warm_up_failure_is_degraded_not_fatal(monkeypatch):
         def warm_up(self):
             raise InferenceError(category=InferenceCategory.CONNECTIVITY)
     monkeypatch.setattr(resources, 'provider', lambda: Provider())
-    for name in ('_warm_catalog', 'reference_dataset', '_warm_corpus'):
+    for name in ('_warm_catalog', 'reference_dataset', '_warm_corpus', '_warm_products'):
         monkeypatch.setattr(resources, name, lambda: None)
     resources.start_warmup().join(5)
     status = resources.warmup_status()

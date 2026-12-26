@@ -1,6 +1,5 @@
 """Module 2 projection of the published Core V4 reference; no reference writes."""
-from copy import deepcopy
-from collections import defaultdict
+from copy import copy, deepcopy
 import json
 import re
 from difflib import SequenceMatcher
@@ -12,6 +11,7 @@ from shared.intake_contracts import Module2Handoff
 from shared.dav_import.normalize import parse_strength
 from module3_interactions.engine import valid_id
 
+from .product_index import ProductIndex, read_products, shared_index
 from .text import (brand_key, clean, key, normalized_form, registration, strength_signature,
                    comparable_strength, complete_strength_signature, review_name_compatible, ocr_name_key,
                    split_name_strength, strength_numbers)
@@ -22,65 +22,43 @@ STRENGTH_VARIANT = 'STRENGTH_VARIANT_REVIEW_ONLY'
 class CoreMedicationReference(CoreReferenceAdapter):
     """Extend the shared adapter with Module 2 normalization and source projections.
 
-    One instance pins one immutable published build. The index is in memory only;
-    neither source rows nor historical review flags are rewritten or filtered.
+    One instance pins one immutable published build and belongs to one request: it holds the caller's repository
+    and explicit product choice. The product tables are read-only and may be shared (``shared=True``,
+    product_index.shared_index); neither source rows nor historical review flags are rewritten or filtered.
     """
-    def __init__(self, repo, dataset_build, *, selected_product=None):
-        super().__init__(repo, dataset_build)
-        self.selected_product = deepcopy(selected_product)
-        if selected_product and selected_product.get('dataset_build') != dataset_build:
-            raise ValueError('Manual selection belongs to a different catalog build')
+    def __init__(self, repo, dataset_build, *, selected_product=None, shared=False):
+        super().__init__(repo, dataset_build)  # Refuses a build that is not published now.
         ledger = repo._one("SELECT obj_description('msa_ref'::regnamespace,'pg_namespace') AS ledger")
         self.build_metadata = json.loads(ledger['ledger'])['builds'][dataset_build]
-        self._products = None
-        self._names = defaultdict(list)
-        self._registrations = defaultdict(list)
-        self._strengths = defaultdict(list)
-        self._forms = defaultdict(set)
-        self._deletions = defaultdict(set)
-        self._ocr_names = defaultdict(set)
-        self._source_strengths = {}
-        self._bases = defaultdict(list)  # G8.2: name without its strength number -> [(row, numbers in the name)]
+        self._shared, self._index = shared, None
+        self._select(selected_product)
 
-    def _load(self):
-        if self._products is not None:
-            return
-        self._products = self.repo._all(
-            'SELECT * FROM msa_ref.medications WHERE dataset_build=%s ORDER BY id', (self.build,))
-        for row in self._products:
-            name = brand_key(row['brand_name'])
-            self._names[name].append(row)
-            base, numbers = split_name_strength(
-                name, (row['product_details'].get('source_identity_definition') or {}).get('strength') or '')
-            if base:
-                self._bases[base].append((row, numbers))
-            token = registration(row['product_details'].get('registration_token'))
-            if token is not None:
-                self._registrations[token].append(row)
-            definition = row['product_details'].get('source_identity_definition') or {}
-            original_signature = strength_signature(definition.get('strength'))
-            signature = comparable_strength(original_signature,
-                                            definition.get('ingredients'), row['component_count'])
-            self._source_strengths[str(row['id'])] = signature
-            if signature[0] != 'raw':
-                self._strengths[signature].append(row)
-                if original_signature != signature:
-                    self._strengths[original_signature].append(row)
-            if row.get('dosage_form'):
-                self._forms[normalized_form(row['dosage_form'])].add(str(row['id']))
-        for name in self._names:
-            if 4 <= len(name) <= 120:
-                self._ocr_names[ocr_name_key(name)].add(name)
-                for i in range(len(name)):
-                    self._deletions[name[:i] + name[i + 1:]].add(name)
+    def _select(self, selected_product):
+        if selected_product and selected_product.get('dataset_build') != self.build:
+            raise ValueError('Manual selection belongs to a different catalog build')
+        self.selected_product = deepcopy(selected_product)
+
+    def selecting(self, selected_product):
+        """The same build and tables, within the same request, for one explicitly chosen product."""
+        other = copy(self)
+        other._index = self.index
+        other._select(selected_product)
+        return other
+
+    @property
+    def index(self):
+        if self._index is None:
+            self._index = (shared_index(self.repo, self.build, self.build_metadata) if self._shared else None) \
+                or ProductIndex(read_products(self.repo, self.build))
+        return self._index
 
     def _review_names(self, query):
         if not 4 <= len(query) <= 120:
             return []
-        possible = set(self._ocr_names.get(ocr_name_key(query), ()))
+        possible = set(self.index.ocr_names.get(ocr_name_key(query), ()))
         for token in {query, *(query[:i] + query[i + 1:] for i in range(len(query)))}:
-            possible.update(self._deletions.get(token, ()))
-            if token in self._names:
+            possible.update(self.index.deletions.get(token, ()))
+            if token in self.index.names:
                 possible.add(token)
         return sorted((n for n in possible if review_name_compatible(query, n)),
                       key=lambda n: (-SequenceMatcher(None, query, n).ratio(), n))
@@ -105,12 +83,12 @@ class CoreMedicationReference(CoreReferenceAdapter):
                 return False  # No registered strength to compare later: the name's own amounts must agree.
             return not numbers or numbers == own or (not own and numbers <= registered)
         bases = self._near_bases(base)[:5] if near else [base]
-        return [row for other in bases for row, own in self._bases.get(other, ())
+        return [row for other in bases for row, own in self.index.bases.get(other, ())
                 if (own or not near) and compatible(row, own) and str(row['id']) not in exclude]
 
     def _near_bases(self, base):
         first = base[0]  # The first letter is kept: this is a review shortlist, not a spelling corrector.
-        return sorted((b for b in self._bases if b[0] == first and abs(len(b) - len(base)) <= 1
+        return sorted((b for b in self.index.bases if b[0] == first and abs(len(b) - len(base)) <= 1
                        and b != base and review_name_compatible(base, b)),
                       key=lambda b: (-SequenceMatcher(None, base, b).ratio(), b))
 
@@ -148,14 +126,13 @@ class CoreMedicationReference(CoreReferenceAdapter):
             result['issues'].append('REGISTRATION_UNREADABLE')
             return result
         mode, variants = 'EXACT', []
-        self._load()
         if 'name_raw' not in supplied and 'registration_token' not in supplied:
             result['issues'].append('BRAND_OR_REGISTRATION_REQUIRED')
             if 'strength_raw' not in supplied or supplied['strength_raw'][0] == 'raw' or 'dosage_form_raw' not in supplied:
                 return result
             mode = 'ATTRIBUTES_REVIEW_ONLY'
-            allowed = self._forms.get(supplied['dosage_form_raw'], set())
-            rows = [r for r in self._strengths.get(supplied['strength_raw'], []) if str(r['id']) in allowed]
+            allowed = self.index.forms.get(supplied['dosage_form_raw'], set())
+            rows = [r for r in self.index.strengths.get(supplied['strength_raw'], []) if str(r['id']) in allowed]
             if len(rows) > 20 and set(supplied) == {'strength_raw', 'dosage_form_raw'}:
                 result['review_candidate_count'] = len(rows)
                 result['issues'].append('MISSING_ANCHOR_TOO_MANY_CANDIDATES_PROVIDE_NAME')
@@ -163,15 +140,15 @@ class CoreMedicationReference(CoreReferenceAdapter):
                 return result
         else:
             stated = clean(fields.get('strength_raw')) or clean(fields.get('strength'))
-            rows = (self._names.get(supplied['name_raw'], []) if 'name_raw' in supplied else
-                    self._registrations.get(supplied['registration_token'], []))
+            rows = (self.index.names.get(supplied['name_raw'], []) if 'name_raw' in supplied else
+                    self.index.registrations.get(supplied['registration_token'], []))
             by_name = 'name_raw' in supplied and 'registration_token' not in supplied
             if by_name and not self.selected_product:
                 variants = self._strength_variants(supplied['name_raw'], stated, {str(r['id']) for r in rows})
             if not rows and by_name:
                 names = self._review_names(supplied['name_raw'])
                 mode = 'SIMILAR_NAME_REVIEW_ONLY'
-                rows = [row for name in names[:5] for row in self._names[name]]
+                rows = [row for name in names[:5] for row in self.index.names[name]]
                 if len(names) > 5:
                     result['issues'].append('SIMILAR_NAME_RESULTS_LIMITED_TO_FIVE_NAME_GROUPS')
                 offered = {str(r['id']) for r in variants}
@@ -180,7 +157,7 @@ class CoreMedicationReference(CoreReferenceAdapter):
                         supplied.get('strength_raw', ('raw',))[0] != 'raw':
                     variants = self._strength_variants(supplied['name_raw'], stated, set(), near=True)
             elif not rows and 'name_raw' in supplied and 'registration_token' in supplied:
-                rows = [r for r in self._registrations.get(supplied['registration_token'], [])
+                rows = [r for r in self.index.registrations.get(supplied['registration_token'], [])
                         if review_name_compatible(supplied['name_raw'], brand_key(r['brand_name']))]
                 mode = 'SIMILAR_NAME_REVIEW_ONLY'
         # The published build is immutable. Shortlisting by an exact required
@@ -209,7 +186,7 @@ class CoreMedicationReference(CoreReferenceAdapter):
                 elif primary == 'name_raw' and kind in {'SIMILAR_NAME_REVIEW_ONLY', STRENGTH_VARIANT}:
                     unresolved.append(primary)
                 elif primary == 'strength_raw':
-                    expected = self._source_strengths[str(row['id'])]
+                    expected = self.index.source_strengths[str(row['id'])]
                     given = comparable_strength(supplied[primary], definition.get('ingredients'), row['component_count'])
                     if (not complete_strength_signature(expected, row['component_count']) or
                             not complete_strength_signature(given, row['component_count'])):
@@ -390,7 +367,8 @@ def identify_confirmed(repo, handoff: Module2Handoff, *, dataset_build):
     if not entries:
         return []
     entries = [(row, _input_evidence(repo, row, handoff.intake_id)) for row in entries]
-    reference = CoreMedicationReference(repo, dataset_build)
+    # G8.6D: one publication check and one shared read-only product index for the whole request.
+    reference = CoreMedicationReference(repo, dataset_build, shared=True)
     prepared = []
     for row, input_evidence in entries:
         current = next((x for x in input_evidence['extractions']
@@ -402,8 +380,7 @@ def identify_confirmed(repo, handoff: Module2Handoff, *, dataset_build):
             selection = manual.get('selected_product')
             if selection and manual.get('medication') != entry_medication(row).model_dump(mode='json'):
                 raise ValueError('Manual selection form differs from confirmed entry')
-        prepared.append((row, input_evidence, CoreMedicationReference(repo, dataset_build,
-            selected_product=selection) if selection else reference))
+        prepared.append((row, input_evidence, reference.selecting(selection) if selection else reference))
     results = []
     for row, input_evidence, reference in prepared:
         fields = {**deepcopy(row['medication_fields']), 'transcription_status': 'USER_CONFIRMED_TRANSCRIPTION'}
