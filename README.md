@@ -172,11 +172,25 @@ Before the first run: steps 3 and 4 are done (the Python environment `.venv` or 
 - `test-unit.ps1 -BackendOnly` or `-FrontendOnly` runs one side; `test-system.ps1 -Grep "OCR"` runs only the UI tests whose title matches.
 - Tests that read the research datasets (`data\DDInter`, `data\reference`; not in git, PA4 defect B001) are reported as skipped with the missing path. With the data installed, `test-unit.ps1 -ResearchData` runs them and fails if a dataset is missing.
 - Frontend unit coverage is currently 0% because no frontend unit tests exist yet. A successful empty Vitest run does not mean the frontend has unit-test coverage.
-- The existing `test_latency_and_hit_rate` checks a 20 ms p95 limit and can fail under coverage or machine load. The runner preserves this failure and returns a nonzero exit code; inspect `backend-unit.html` for the measured timings.
+- `test_performance.py::test_latency` checks the 20 ms p95 limit of medicine-name suggestions and can fail under coverage or machine load; the runner keeps this failure and returns a nonzero exit code (timings in `backend-unit.html`). It is skipped on the CI runner, whose timing is not stable; the hit rate (`test_hit_rate`) is checked everywhere.
 - Seven older backend OCR tests read saved OCR output under `data/local/` (gitignored, never shared) and are skipped when those files are absent.
 - `intake-real.spec.ts` is skipped unless dedicated test databases are set up.
 - A system test run takes about 7 minutes; the unit tests about 6.
 - If PowerShell refuses to run scripts, use `powershell -ExecutionPolicy Bypass -File .\scripts\test-unit.ps1` (same for the other scripts).
+
+#### Continuous integration
+
+Every pull request into `dev` or `main`, and every push to `dev`, runs [.github/workflows/ci.yml](.github/workflows/ci.yml) on GitHub Actions (Ubuntu, Python 3.14, Node 24). It calls the same scripts as above:
+
+| Job | Runs | Artifact to download |
+| --- | --- | --- |
+| Backend unit tests | `scripts/test-unit.ps1 -BackendOnly` | `backend-unit-coverage`: HTML, JSON and `coverage.xml` coverage, pytest report |
+| Frontend build, unit and system tests | `npm run build`, `scripts/test-unit.ps1 -FrontendOnly`, `scripts/test-system.ps1` | `frontend-system-coverage`: Playwright report, browser and API coverage |
+
+- The coverage table of each job appears on the run's *Summary* page; the artifacts are under *Artifacts* on the same page and are kept for 14 days.
+- CI needs no database, AI model or research dataset. Live acceptance tests stay manual on the demo machine.
+- Team rule: merge a pull request into `dev` only when both jobs pass and another member has approved it.
+- The scripts also run on Linux and macOS with PowerShell 7 (`pwsh`); they look for the interpreter in `.venv/bin` as well as `.venv\Scripts`.
 
 ### Troubleshooting
 
