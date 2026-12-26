@@ -6,6 +6,8 @@ Branch: `feature/module4-hcp-module5-reminders`.
 
 G11-A is deferred until after the PA4 deadline and coordination with the DB owner. The `one_schedule_root` index in migration 003 prevents a second standalone schedule for the same entry; the proposed model requires new migration 006. The uncommitted G11-A draft was removed. No migration was added, edited, or applied. The existing supersede-at-send model remains in place.
 
+Update (PA5, #108): G11-A is implemented with migration `006_schedule_proposals.sql`.
+
 ## Completed fixes
 
 - G11-B: Re-enabling an HCP_VERIFIED schedule uses the APPROVED outcome referenced in its verification evidence and the reviewed case's assessment. That assessment must still be COMPLETED and cover the exact entry. Patient-confirmed schedules use the latest assessment. Disabling needs no assessment.

@@ -97,13 +97,14 @@ def test_scope_filters_retrieval_but_keeps_the_full_corpus_index(corpus):  # noq
     full._load()
     assert any(p['path'].endswith('admin_form.pdf') for p in full.passages)
     cache = corpus / 'data/rag/index/corpus.json.gz'
-    before = cache.read_bytes()
+    before = gzip.decompress(cache.read_bytes())
     scope = mapping({'path': 'data/rag/raw/mplus_topics.xml', 'decision': 'include'},
                     {'path': 'data/rag/raw/WHO-HIS-SDS-2019.4-eng.pdf', 'decision': 'include'},
                     {'path': 'data/rag/raw/admin_form.pdf', 'decision': 'exclude', 'reason': 'administrative'})
     docs = LocalDocumentRetriever(root=corpus, fetch_html=unavailable_html, scope=scope)
     docs._load()
-    assert cache.read_bytes() == before  # The cached corpus is reused, never rewritten for a scope.
+    # Compare the content: the gzip header holds a timestamp that changes on every write.
+    assert gzip.decompress(cache.read_bytes()) == before
     with gzip.open(cache, 'rt', encoding='utf-8') as stream:
         assert any(p['path'].endswith('admin_form.pdf') for p in json.load(stream)['passages'])
     assert {p['path'] for p in docs.passages} == {'data/rag/raw/mplus_topics.xml', 'data/rag/raw/WHO-HIS-SDS-2019.4-eng.pdf'}

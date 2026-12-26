@@ -39,7 +39,8 @@ class HcpService:
                 ([UUID(str(uid)) for uid, _ in candidates],))}
             return [{'id': uid, 'full_name': name} for uid, name in candidates if str(uid) in linked]
 
-    def create(self, kind, hcp_id, consent, assessment_id=None, schedule_id=None):
+    def create(self, kind, hcp_id, consent, assessment_id=None, schedule_id=None,
+               times=None, dose_raw=None, timezone=None):
         if consent is not True:
             raise DomainConflict('Explicit patient consent required')
         if not any(str(p['id']) == str(hcp_id) for p in self.providers(hcp_id=hcp_id)):
@@ -53,24 +54,48 @@ class HcpService:
                 if kind == 'SAFETY' and assessment['execution_status'] != 'COMPLETED':
                     raise DomainConflict('Safety review requires a completed assessment')
             if kind == 'SCHEDULE':
-                old = r._owned('medication_schedules', schedule_id, lock=True)
-                if r._one('SELECT id FROM msa.medication_schedules WHERE supersedes_schedule_id=%s', (schedule_id,)):
-                    raise DomainConflict('Schedule has already been superseded')
+                from module5_reminders.service import latest_assessment, lock_medication
+                item = lock_medication(r, schedule_id)
+                base = r._owned('medication_schedules', schedule_id)
+                # msa.schedule_request_guard enforces the same rule; this gives the readable message.
+                if r._one('''SELECT c.id FROM msa.review_cases c
+                    JOIN msa.medication_schedules s ON s.id=c.schedule_id
+                    JOIN msa.medication_entry_versions e ON e.id=s.entry_version_id
+                    WHERE c.user_id=%s AND e.item_id=%s AND c.status NOT IN ('CLOSED','CANCELLED')
+                    AND NOT EXISTS(SELECT FROM msa.review_outcomes o WHERE o.case_id=c.id)''', (r.owner, item)):
+                    raise DomainConflict('A schedule request for this medication is still waiting for a decision')
+                entry = r._one('''SELECT id,confirmed_at FROM msa.medication_entry_versions
+                    WHERE user_id=%s AND item_id=%s ORDER BY version_no DESC LIMIT 1''', (r.owner, item))
+                if entry['confirmed_at'] is None:
+                    raise DomainConflict('Confirm the latest medication details before requesting a schedule change')
                 if assessment_id is None:
-                    from module5_reminders.service import latest_assessment
-                    assessment_id = latest_assessment(r, old['entry_version_id'])
+                    assessment_id = latest_assessment(r, entry['id'])
                 if not r._one('''SELECT a.id FROM msa.safety_assessments a
                     JOIN msa.snapshot_entries se ON se.snapshot_id=a.snapshot_id AND se.user_id=a.user_id
                     WHERE a.id=%s AND a.user_id=%s AND a.execution_status='COMPLETED' AND se.entry_version_id=%s''',
-                    (assessment_id, r.owner, old['entry_version_id'])):
+                    (assessment_id, r.owner, entry['id'])):
                     raise DomainConflict('Completed assessment for this exact medication is required')
-                revision = r.save_schedule(old['entry_version_id'], old['schedule_details'], old['timezone'],
-                                           origin='PROPOSED_CHANGE', supersedes=old['id'])
-                schedule_id = revision['id']
+                # The proposal does not supersede the current schedule, which stays usable during review.
+                details = {**base['schedule_details'], **({'times': times} if times else {}),
+                           **({'dose_raw': dose_raw} if dose_raw else {})}
+                schedule_id = r.save_schedule(entry['id'], details, timezone or base['timezone'],
+                                              origin='PROPOSED_CHANGE')['id']
             row = r.create_case(kind, assessment=assessment_id, schedule=schedule_id)
             consent_text = f'I consent to share case {row["id"]} with provider {hcp_id} for {kind} review.'
             r.grant_case_access(row['id'], hcp_id, evidence('consent.v1', row['id'], consent_text))
             return r.assign_case(row['id'], hcp_id)
+
+    def withdraw(self, case_id):
+        """Let the patient take back a request that the clinician has not decided."""
+        r = self.repo
+        with r.domain_transaction():
+            case = r._owned('review_cases', case_id, lock=True)
+            if case['status'] in ('CLOSED', 'CANCELLED') or r._one(
+                    'SELECT id FROM msa.review_outcomes WHERE case_id=%s', (case_id,)):
+                raise DomainConflict('Only a request that is still waiting for a decision can be withdrawn')
+            return r._one('''UPDATE msa.review_cases
+                SET status='CANCELLED',closed_at=clock_timestamp(),updated_at=clock_timestamp()
+                WHERE id=%s AND user_id=%s RETURNING *''', (case_id, r.owner))
 
     def cases(self, *, mine=False):
         r = self.repo
@@ -108,9 +133,10 @@ class HcpService:
         r = self.repo
         with r.domain_transaction():
             # Serialize outcomes for this case without updating the patient-owned row.
-            case = r._one('''SELECT id FROM msa.review_cases
+            case = r._one('''SELECT id,assigned_hcp_id FROM msa.review_cases
                 WHERE id=%s AND msa.can_access_case(id,user_id) FOR UPDATE''', (case_id,))
-            if case is None:
+            # Read access (for example the patient's own) is not enough to decide the case.
+            if case is None or str(case['assigned_hcp_id']) != str(r.owner):
                 raise PermissionError('Case access denied')
             if r._one('SELECT id FROM msa.review_outcomes WHERE case_id=%s', (case_id,)):
                 raise DomainConflict('Case already has a review outcome')

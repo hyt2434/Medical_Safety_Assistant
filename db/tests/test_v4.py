@@ -471,7 +471,7 @@ class CoreV4Tests(unittest.TestCase):
         result = migrate(self.db)
         self.assertTrue(result["reused_schema"])
         self.assertEqual(result["applied_migrations"], [])
-        self.assertEqual(set(result["migrations"]), {"001_v4.sql", "002_v4_guard_completion.sql"})
+        self.assertEqual(set(result["migrations"]), {p.name for p in (ROOT / "db/migrations").glob("[0-9][0-9][0-9]_*.sql")})
         self.assertEqual(self.repo._owned("medication_entry_versions", entry["id"]), entry)
 
     def test_42_modified_applied_migration_is_rejected(self):

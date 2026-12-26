@@ -11,6 +11,8 @@ from psycopg.pq import TransactionStatus
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
+from shared.db.errors import DomainConflict
+
 
 def now():
     return datetime.now(timezone.utc)
@@ -147,9 +149,9 @@ class CoreRepository:
         with self._intake_write():
             row = self._owned("workflow_instances", workflow, lock=True)
             if row["revision"] != expected_revision:
-                raise ValueError("Stale workflow revision")
+                raise DomainConflict("Stale workflow revision")
             if state == "COMPLETED" and row["workflow_type"] == "PATIENT_SUMMARY":
-                raise ValueError("Save summary through exact owner confirmation")
+                raise DomainConflict("Save summary through exact owner confirmation")
             next_context = deepcopy(context if context is not None else row["context"])
             if state != "AWAITING_CONFIRMATION":
                 next_context["pending_confirmation"] = None
@@ -192,7 +194,7 @@ class CoreRepository:
 
     def confirm_entry(self, entry, displayed_digest, request_key, *, explicit_confirmation):
         if explicit_confirmation is not True:
-            raise ValueError("Explicit authenticated-owner action required")
+            raise DomainConflict("Explicit authenticated-owner action required")
         with self._intake_write():
             current = self._owned("medication_entry_versions", entry)
             self._owned("intake_items", current["item_id"], lock=True)
@@ -200,7 +202,7 @@ class CoreRepository:
                               (self.owner, request_key))
             if saved:
                 if saved["id"] != UUID(str(entry)) or saved["content_digest"] != displayed_digest:
-                    raise ValueError("Confirmation key reused for another payload/version")
+                    raise DomainConflict("Confirmation key reused for another payload/version")
                 return saved
             self.db.execute("SELECT set_config('msa.displayed_digest',%s,true)", (displayed_digest,))
             return self._one("UPDATE msa.medication_entry_versions SET confirmed_at=clock_timestamp(),confirmation_key=%s WHERE id=%s RETURNING *",
@@ -214,7 +216,7 @@ class CoreRepository:
             if product and reference_build is None:
                 p = self._one("SELECT dataset_build FROM msa_ref.medications WHERE id=%s", (product,))
                 if not p:
-                    raise ValueError("Unknown Core product")
+                    raise DomainConflict("Unknown Core product")
                 reference_build = p["dataset_build"]
             basis = evidence or {"schema": "match-evidence.v4", "method": matcher_version,
                                  "qualifiers": {}, "external_candidates": [], "candidate_evidence": [],
@@ -237,7 +239,7 @@ class CoreRepository:
                 workflow_id, request_key = action
                 workflow = self._owned("workflow_instances", workflow_id, lock=True)
                 if workflow["state"] != "COMPLETED":
-                    raise ValueError("Confirmed workflow required")
+                    raise DomainConflict("Confirmed workflow required")
                 conversation = workflow["conversation_id"]
                 retained = self._one("""SELECT metadata FROM msa.conversation_messages
                     WHERE conversation_id=%s AND user_id=%s AND role='SYSTEM'
@@ -248,7 +250,7 @@ class CoreRepository:
                     targets = {r["entry_version_id"] for r in self.snapshot_context(saved["id"])}
                     if (saved["data_context"] != data_context or saved["context_key"] != context_key or
                             targets != {entry_id for entry_id, _ in entries}):
-                        raise ValueError("Snapshot request reused for different targets")
+                        raise DomainConflict("Snapshot request reused for different targets")
                     return saved
             snap = self._insert("msa.medication_list_snapshots", user_id=self.owner, context_key=context_key,
                                 data_context=data_context, as_of_at=as_of or now(), supersedes_snapshot_id=supersedes)
@@ -300,7 +302,7 @@ class CoreRepository:
             previous = self._one("SELECT * FROM msa.safety_assessments WHERE user_id=%s AND request_key=%s", (self.owner, request_key))
             if previous:
                 if previous["snapshot_id"] != UUID(str(snapshot)) or previous["knowledge_builds"] != deps or previous["engine_version"] != engine_version or previous["retry_of_assessment_id"] != retry_of:
-                    raise ValueError("Assessment request key reused for different dependencies")
+                    raise DomainConflict("Assessment request key reused for different dependencies")
                 return previous
             return self._insert("msa.safety_assessments", user_id=self.owner, snapshot_id=snapshot,
                                 retry_of_assessment_id=retry_of, request_key=request_key, engine_version=engine_version,
@@ -316,7 +318,7 @@ class CoreRepository:
                 if any((existing["finding_type"] != kind, existing["severity"] != severity,
                         existing["evidence"] != evidence, existing["explanation"] != explanation,
                         [str(r["entry_version_id"]) for r in links] != sorted(map(str, entries)))):
-                    raise ValueError("Finding key reused for different content")
+                    raise DomainConflict("Finding key reused for different content")
                 return existing
             finding = self._insert("msa.safety_findings", user_id=self.owner, assessment_id=assessment,
                                    snapshot_id=attempt["snapshot_id"], prior_finding_id=prior_finding,
@@ -355,16 +357,16 @@ class CoreRepository:
         row = self._owned(table, identity)
         digest = row[column] if column else self._one("SELECT msa.digest(msa.finding_document(%s)) AS digest", (identity,))["digest"]
         if not digest:
-            raise ValueError("Source is not terminal/confirmed")
+            raise DomainConflict("Source is not terminal/confirmed")
         if kind == "ENTRY_VERSION" and row["confirmed_at"] is None:
-            raise ValueError("Source entry is not confirmed")
+            raise DomainConflict("Source entry is not confirmed")
         return {"key": key, "kind": kind, "id": str(identity), "digest": digest, "scope": scope}
 
     def prepare_summary(self, workflow, content, manifest, generation_context, *, expected_revision):
         with self.transaction():
             row = self._owned("workflow_instances", workflow, lock=True)
             if row["workflow_type"] != "PATIENT_SUMMARY" or row["revision"] != expected_revision or row["state"] not in ("COLLECTING", "CLARIFYING", "AWAITING_CONFIRMATION"):
-                raise ValueError("Wrong or stale summary workflow")
+                raise DomainConflict("Wrong or stale summary workflow")
             self.db.execute("SELECT msa.validate_manifest(%s,%s)", (Jsonb(manifest), self.owner))
             digest = self._one("SELECT msa.summary_digest(%s,%s) AS digest", (Jsonb(content), Jsonb(manifest)))["digest"]
             display = self._message(row["conversation_id"], "ASSISTANT", json.dumps({"summary": content, "sources": manifest}, ensure_ascii=False, sort_keys=True))
@@ -380,7 +382,7 @@ class CoreRepository:
     def confirm_summary(self, workflow, displayed_digest, draft_revision, request_key, *, explicit_confirmation,
                         supersedes=None, snapshot=None, assessment=None):
         if explicit_confirmation is not True:
-            raise ValueError("Explicit authenticated-owner action required")
+            raise DomainConflict("Explicit authenticated-owner action required")
         with self.transaction():
             row = self._owned("workflow_instances", workflow, lock=True)
             saved = self._one("SELECT * FROM msa.patient_health_summaries WHERE user_id=%s AND confirmation_key=%s", (self.owner, request_key))
@@ -388,11 +390,11 @@ class CoreRepository:
                 if any((saved["workflow_id"] != UUID(str(workflow)), saved["draft_revision"] != draft_revision,
                         saved["confirmation_digest"] != displayed_digest, saved["supersedes_summary_id"] != supersedes,
                         saved["medication_snapshot_id"] != snapshot, saved["primary_assessment_id"] != assessment)):
-                    raise ValueError("Summary confirmation key reused")
+                    raise DomainConflict("Summary confirmation key reused")
                 return saved
             pending = row["context"].get("pending_confirmation")
             if row["state"] != "AWAITING_CONFIRMATION" or not pending or pending["payload_digest"] != displayed_digest or pending["draft_revision"] != draft_revision:
-                raise ValueError("Stale summary confirmation")
+                raise DomainConflict("Stale summary confirmation")
             draft = row["context"]["draft"]
             key = uuid4()
             root, version = key, 1

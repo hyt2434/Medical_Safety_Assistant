@@ -1,3 +1,4 @@
+import { Cabinet } from "./pages/Cabinet";
 import { useEffect, useState } from "react";
 import {
   Link,
@@ -404,6 +405,7 @@ export function App() {
             <Route path="/review-request" element={<RequestReview />} />
             <Route path="/review-tracking" element={<ReviewTracking />} />
             <Route path="/medications/:id" element={<MedicineDetail />} />
+            <Route path="/cabinet" element={<Cabinet />} />
             <Route path="/medication-history" element={<MedicationHistory />} />
             <Route path="/dose-history" element={<DoseHistory />} />
             <Route path="/health-summary" element={<HealthSummary />} />
@@ -501,9 +503,10 @@ function FlowNavigation() {
         ["/share-summary", "Chia sẻ với HCP"],
         ["/caregivers", "Người thân"],
       ];
-    if (/^\/(medications|medication-history)/.test(pathname))
+    if (/^\/(medications|cabinet|medication-history)/.test(pathname))
       links = [
-        ["/medications", "Tủ thuốc"],
+        ["/medications", "Thuốc của tôi"],
+        ["/cabinet", "Tủ thuốc"],
         ["/medication-history", "Lịch sử thuốc và kết quả"],
       ];
     if (/^\/(reminders|dose-history)/.test(pathname))

@@ -10,7 +10,7 @@ from module1_intake.nlp.understanding.providers import (LOOPBACK_HOSTS, Inferenc
 
 ROOT = Path(__file__).resolve().parents[2]
 DEPLOY = ROOT / 'deploy'
-TEST_ONLY = {'pytest', 'pytest-html', 'httpx2'}
+TEST_ONLY = {'coverage', 'pytest', 'pytest-cov', 'pytest-html', 'httpx2'}
 # Build inputs exist in a checkout, not inside the image (tests mounted into a container).
 build_inputs = pytest.mark.skipif(not (DEPLOY / 'backend.Dockerfile').is_file(), reason='Build inputs absent (image run)')
 

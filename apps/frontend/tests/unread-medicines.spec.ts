@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { test, expect } from './coverage';
 import type { IntakeDetails } from '../src/api';
 import { fixture, login } from './intake-fixture';
 

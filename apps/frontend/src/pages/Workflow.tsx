@@ -1,3 +1,4 @@
+import { useProfileContext } from "./HealthProfile";
 import { useState } from "react";
 import { IntakeWorkspace } from "../IntakeWorkspace";
 import { Link, useNavigate } from "react-router-dom";
@@ -54,9 +55,7 @@ function isExplicitDemo(account: string | null, source: string) {
 function DemoVerify() {
   const { state, editDraft, update } = useDemo();
   const navigate = useNavigate();
-  const context = Boolean(state.accountId && state.profile.completedFor === state.accountId &&
-    [state.profile.allergy, state.profile.conditions].every(value =>
-      value.trim() && !/^(chưa rõ|không rõ|unknown)$/iu.test(value.trim())));
+  const context = useProfileContext(true) === "READY";
   const [status, setStatus] = useState("");
   if (!state.draft.length)
     return (

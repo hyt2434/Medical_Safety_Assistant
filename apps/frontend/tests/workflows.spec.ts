@@ -1,4 +1,5 @@
-import { test, expect } from "@playwright/test";
+import { profileFixture, record } from "./profile-fixture";
+import { test, expect } from "./coverage";
 import { sampleMedicines } from '../src/state';
 import { fixture } from './intake-fixture';
 import type { Page } from "@playwright/test";
@@ -107,12 +108,7 @@ async function login(
 }
 
 async function completeProfile(page: Page) {
-  await page.goto('/profile');
-  await page.getByLabel('Năm sinh *', { exact: true }).fill('1990');
-  await page.getByLabel('Dị ứng hoặc phản ứng từng gặp *', { exact: true }).fill('Không ghi nhận - dữ liệu kiểm thử');
-  await page.getByLabel('Bệnh nền / ghi chú *', { exact: true }).fill('Không ghi nhận - dữ liệu kiểm thử');
-  await page.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Đã lưu hồ sơ');
+  await profileFixture(page, { allergies: record('NONE_REPORTED'), conditions: record('NONE_REPORTED') });
 }
 
 // HCP/reminder screens remain explicit prototypes; seed only their isolated browser fixture.
@@ -251,11 +247,9 @@ test("filters, local upload, profile, guard and empty dates", async ({
     page.getByRole("heading", { name: "Không tìm thấy thuốc" }),
   ).toBeVisible();
   await page.goto("/profile");
-  await completeProfile(page);
-  await page.getByLabel("Họ và tên").fill("Người dùng thử");
-  await page.getByRole("button", { name: "Lưu thay đổi", exact: true }).click();
+  await page.getByLabel("Cỡ chữ").selectOption("extra");
   await page.reload();
-  await expect(page.getByLabel("Họ và tên")).toHaveValue("Người dùng thử");
+  await expect(page.getByLabel("Cỡ chữ")).toHaveValue("extra");
   await page.goto("/reminders");
   await page.locator(".date-strip button").last().click();
   await expect(

@@ -1,4 +1,5 @@
-import { test, expect, type Page, type Route } from '@playwright/test';
+import { test, expect } from './coverage';
+import type { Page, Route } from '@playwright/test';
 import { login } from './intake-fixture';
 
 // G4 responsiveness with a mocked intake API: pending reply wording, stopping the wait, a single

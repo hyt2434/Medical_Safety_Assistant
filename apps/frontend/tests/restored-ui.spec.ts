@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './coverage';
 import { fixture, login } from './intake-fixture';
 
 for (const width of [375, 1440]) {

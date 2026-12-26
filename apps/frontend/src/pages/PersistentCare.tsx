@@ -37,18 +37,27 @@ export function useCareMode(authStatus: string) {
 const message = (e: unknown) =>
   e instanceof Error ? e.message : "Không thể tải dữ liệu";
 
+function parseTimes(text: string) {
+  const times = text.split(",").map((t) => t.trim()).filter(Boolean);
+  if (!times.length || times.some((t) => !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t)))
+    throw new Error("Giờ dùng phải có định dạng HH:MM (00:00–23:59).");
+  return times;
+}
+
 export function SendToHcp({
-  scheduleId,
+  schedule,
   assessmentId,
   onSent,
 }: {
-  scheduleId?: string;
+  schedule?: MedicationSchedule;
   assessmentId?: string;
   onSent: () => void;
 }) {
   const [providers, setProviders] = useState<HcpProvider[]>([]),
     [provider, setProvider] = useState(""),
     [consent, setConsent] = useState(false),
+    [times, setTimes] = useState(schedule?.schedule_details.times.join(", ") ?? ""),
+    [dose, setDose] = useState(schedule?.schedule_details.dose_raw ?? ""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -73,8 +82,12 @@ export function SendToHcp({
         setError("");
         try {
           await hcpApi.create({
-            kind: scheduleId ? "SCHEDULE" : "SAFETY",
-            schedule_id: scheduleId,
+            kind: schedule ? "SCHEDULE" : "SAFETY",
+            ...(schedule && {
+              schedule_id: schedule.id,
+              times: parseTimes(times),
+              dose_raw: dose,
+            }),
             assessment_id: assessmentId,
             hcp_id: provider,
             consent: true,
@@ -87,6 +100,25 @@ export function SendToHcp({
         }
       }}
     >
+      {schedule && (
+        <>
+          <Field label="Giờ dùng đề xuất (HH:MM, phân cách bằng dấu phẩy)">
+            <input
+              required
+              value={times}
+              onChange={(e) => setTimes(e.target.value)}
+            />
+          </Field>
+          <Field label="Liều đề xuất">
+            <input
+              required
+              maxLength={500}
+              value={dose}
+              onChange={(e) => setDose(e.target.value)}
+            />
+          </Field>
+        </>
+      )}
       <Field label="Chuyên gia nhận ca">
         <select
           required
@@ -441,9 +473,12 @@ export function LiveReminders({ history = false }: { history?: boolean }) {
         e.code === "HCP_REVIEW_REQUIRED" &&
         schedule
       ) {
-        const proposal = schedule.pending_proposal || schedule;
-        setShare(proposal.id);
-        setNotice("Lịch này cần chuyên gia phê duyệt trước khi bật nhắc.");
+        if (!schedule.pending_proposal) setShare(schedule.id);
+        setNotice(
+          schedule.pending_proposal
+            ? "Lịch đề xuất đang chờ chuyên gia rà soát, chưa thể bật nhắc."
+            : "Lịch này cần chuyên gia phê duyệt trước khi bật nhắc.",
+        );
       } else setError(message(e));
     } finally {
       setBusy(false);
@@ -491,7 +526,7 @@ export function LiveReminders({ history = false }: { history?: boolean }) {
           </Link>
           {schedules.map((s) => {
             const proposal = s.pending_proposal || s;
-            const canSend = proposal.verification_status !== "UNVERIFIED" ||
+            const canSend = !s.pending_proposal && proposal.verification_status !== "UNVERIFIED" ||
               ["REJECTED", "CHANGES_REQUESTED"].includes(proposal.review_decision || "");
             return (
             <Card key={s.id}>
@@ -511,7 +546,7 @@ export function LiveReminders({ history = false }: { history?: boolean }) {
               {s.verification_status !== "UNVERIFIED" && (
                 <button
                   className="button"
-                  disabled={busy || (!s.reminder_enabled && Boolean(s.pending_proposal))}
+                  disabled={busy}
                   onClick={() =>
                     void action(
                       () => remindersApi.reminder(s.id, !s.reminder_enabled),
@@ -545,7 +580,7 @@ export function LiveReminders({ history = false }: { history?: boolean }) {
               )}
               {share === proposal.id && (
                 <SendToHcp
-                  scheduleId={proposal.id}
+                  schedule={proposal}
                   onSent={() => {
                     setShare(null);
                     setNotice("Đã gửi ca. Chờ kết quả rà soát.");
@@ -559,7 +594,12 @@ export function LiveReminders({ history = false }: { history?: boolean }) {
             <h2>Ca đã gửi</h2>
             {cases.length === 0 && <p>Chưa gửi ca nào.</p>}
             {cases.map((c) => (
-              <PatientCase key={c.id} row={c} />
+              <PatientCase
+                key={c.id}
+                row={c}
+                busy={busy}
+                onWithdraw={() => void action(() => hcpApi.withdraw(c.id))}
+              />
             ))}
           </Card>
         </>
@@ -567,7 +607,15 @@ export function LiveReminders({ history = false }: { history?: boolean }) {
     </>
   );
 }
-function PatientCase({ row }: { row: HcpRecord }) {
+function PatientCase({
+  row,
+  busy: listBusy,
+  onWithdraw,
+}: {
+  row: HcpRecord;
+  busy: boolean;
+  onWithdraw: () => void;
+}) {
   const [detail, setDetail] = useState<HcpRecord | null>(null),
     [text, setText] = useState(""),
     [error, setError] = useState(""),
@@ -588,6 +636,15 @@ function PatientCase({ row }: { row: HcpRecord }) {
       <button className="button secondary" onClick={() => void open()}>
         Xem trao đổi
       </button>
+      {!row.latest_outcome && !["CLOSED", "CANCELLED"].includes(row.status) && (
+        <button
+          className="button secondary"
+          disabled={listBusy}
+          onClick={onWithdraw}
+        >
+          Rút yêu cầu
+        </button>
+      )}
       {error && <p role="alert">{error}</p>}
       {detail && (
         <>
@@ -673,13 +730,9 @@ export function LiveReminderEditor() {
             setBusy(true);
             setError("");
             try {
-              const parsedTimes = times.split(",").map((t) => t.trim()).filter(Boolean);
-              if (!parsedTimes.length || parsedTimes.some((t) => !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t))) {
-                throw new Error("Giờ dùng phải có định dạng HH:MM (00:00–23:59).");
-              }
               await remindersApi.create({
                 entry_version_id: entry,
-                times: parsedTimes,
+                times: parseTimes(times),
                 dose_raw: dose,
                 timezone: zone,
                 confirm: true,

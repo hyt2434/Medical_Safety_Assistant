@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { test, expect } from './coverage';
 import { fixture, login } from './intake-fixture';
 
 // G8.2, HTTP fixtures: the browser contract for offered products and stopped medicines, not matcher accuracy.

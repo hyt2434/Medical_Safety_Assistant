@@ -1,6 +1,6 @@
 # Core Database V4
 
-PostgreSQL 18 stores 36 Core tables, 326 columns and 71 restrictive foreign keys.
+PostgreSQL 18 stores 36 Core tables, 328 columns and 71 restrictive foreign keys.
 The original 20 tables / 193 columns / 40 FKs remain the Core V4 baseline; system
 extensions add the SAD's 15 proposed tables and one per-box medication cabinet.
 Eight Auth/RBAC tables remain in a separate store. `identity.users(id uuid NOT NULL
@@ -143,10 +143,10 @@ constraints, including grant interval exclusion.
 | --- | --- | --- |
 | ERD 01 | Existing four `msa_ref` tables; new `dataset_review_decisions` | Versioned references/importer retained. Review decisions use source IDs/evidence and never edit a released build. Reviewer API is not implemented. |
 | ERDs 02–04 | Existing conversation/intake/entry/match/snapshot/assessment/finding tables | Existing Module 1–3 services, confirmation, revision, provenance and backend adapters retained; owner/RLS context added to reads. |
-| ERD 05 | Existing `patient_health_sources`; new `patient_health_facts`, `patient_medication_uses` | A fact is an exact indexed projection of a source's fact array, not an editable competing copy. Medication-use dates/status are separate from cabinet stock/expiry. Profile APIs remain future work. |
+| ERD 05 | Existing `patient_health_sources`; new `patient_health_facts`, `patient_medication_uses` | A fact is an exact indexed projection of a source's fact array, not an editable competing copy. Medication-use dates/status are separate from cabinet stock/expiry. `/api/v1/profile` keeps one source chain per category; a declared none or unknown is a source fact without a projection. |
 | ERD 06 | Existing immutable `patient_health_summaries`; new `review_cases`, `review_case_permissions`, `review_case_messages`, `review_outcomes`, `summary_shares` | Concrete persistence in `DomainRepository`, consent guards, bounded HCP access and masked sharing. Case queue/clinical workflow/UI are not implemented. |
 | ERD 07 | `medication_schedules`, `reminder_settings`, `schedule_change_requests`, `dose_records` | Concrete storage, exact-version verification, activation guards, idempotent occurrence recording and append-only corrections. Notification delivery, recurrence generation and adherence views are not implemented. |
-| UC-19 / supplement A | `medication_cabinet_items` | Each UUID is one box/lot. Same product may have different or unknown expiry dates. Raw name survives unidentified products; optional product/build must be a valid pair. No quantity ledger or inferred dates. |
+| UC-19 / supplement A | `medication_cabinet_items` | Each UUID is one box/lot. Same product may have different or unknown expiry dates. Raw name survives unidentified products; optional product/build must be a valid pair. `use_status` is what the patient reports about the box. Removing a box sets `removed_at`; the row stays and cannot change again. No quantity ledger or inferred dates. |
 | ERD 08 | `support_tickets`, `support_messages` | Assigned-ticket access, replies and null-safe ownership enforced in DB. Admin `operations.assign` permits assignment metadata, not unrelated message content. Support service/UI remain future work. |
 | ERD 09 | `msa.audit_events` | Transactional business write audit with actor, subject, resource and row digests; no copied patient payload. Separate from Auth events. |
 | ERD 10 / supplements B–D | Separate Auth eight tables | Native UUID/aware times/boolean, immutable per-grant history, concurrent interval protection and last-permanent-admin guards; existing session/API services updated. |

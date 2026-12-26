@@ -38,10 +38,10 @@ class DomainRepository(CoreRepository):
             finally:
                 self._domain_transaction_depth -= 1
 
-    def add_cabinet_item(self, name_raw, *, product_id=None, reference_build=None, expires_on=None):
+    def add_cabinet_item(self, name_raw, *, product_id=None, reference_build=None, expires_on=None, use_status='UNKNOWN'):
         with self.domain_transaction():
             return self._insert('msa.medication_cabinet_items', user_id=self.owner, medication_name_raw=name_raw,
-                                product_id=product_id, reference_build=reference_build, expires_on=expires_on)
+                                product_id=product_id, reference_build=reference_build, expires_on=expires_on, use_status=use_status)
 
     def save_schedule(self, entry_version, details, timezone, *, origin='PRESCRIPTION_TRANSCRIPTION', supersedes=None):
         with self.domain_transaction():

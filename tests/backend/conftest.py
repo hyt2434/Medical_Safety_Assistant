@@ -22,7 +22,7 @@ TEST_CORE_DB = re.compile(r'msa_core_test_v4[a-z0-9]*checks')
 # Unit tests that only exercise connection failure use deliberately unresolvable DSNs.
 NEVER_REACHABLE = {'unit-test-unprovisioned-core'}
 DEV_DATABASE_KEYS = ('AUTH_DATABASE_URL', 'CORE_DB_DSN', 'DATABASE_URL', 'DB_HOST', 'DB_PORT', 'DB_NAME',
-                     'DB_USER', 'DB_PASSWORD', 'DATABASE_MODE')
+                     'DB_USER', 'DB_PASSWORD', 'DB_APP_USER', 'DB_APP_PASSWORD', 'DATABASE_MODE')
 
 
 def isolated_auth_url(url):

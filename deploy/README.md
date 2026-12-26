@@ -142,10 +142,15 @@ To restore a backup file (this replaces all current data in the database):
 ```powershell
 docker compose stop frontend backend
 docker compose cp "$env:USERPROFILE\tieubach-backups\<file>.dump" postgres:/tmp/restore.dump
-docker compose exec postgres pg_restore -U postgres -d msa --clean --if-exists --single-transaction /tmp/restore.dump
-docker compose exec postgres rm /tmp/restore.dump
+docker compose exec postgres pg_restore --clean --if-exists -f /tmp/restore.sql /tmp/restore.dump
+docker compose exec postgres psql -U postgres -d msa -q -1 -v ON_ERROR_STOP=1 -c "DROP SCHEMA IF EXISTS msa, msa_ref, identity CASCADE" -f /tmp/restore.sql
+docker compose exec postgres rm /tmp/restore.dump /tmp/restore.sql
 docker compose up -d
 ```
+
+`NOTICE` lines are normal. The schemas are dropped first because a backup made before a migration does not know the
+functions that migration added. Everything runs in one transaction: if a line starts with `ERROR`, nothing was changed.
+The last command applies the newer migrations again. To stay on the older version, check out its code first.
 
 To list the initializer's automatic backups, run `docker compose run --rm db-init ls -l /var/backups/msa`.
 

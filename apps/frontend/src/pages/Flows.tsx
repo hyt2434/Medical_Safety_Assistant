@@ -231,7 +231,7 @@ export function MedicineDetail() {
         </Card>
       </div>
       <div className="flow-links">
-        <Link to="/medications">Về tủ thuốc</Link>
+        <Link to="/medications">Về danh sách thuốc</Link>
         <Link to="/reminders">Xem lịch nhắc</Link>
       </div>
     </>
@@ -356,8 +356,7 @@ export function HealthSummary() {
               ghi nhận trong phiên.
             </ChoiceLink>
             <ChoiceLink to="/profile" title="Bệnh nền và dị ứng">
-              {state.profile.conditions || "Chưa có bệnh nền"} ·{" "}
-              {state.profile.allergy || "Chưa có thông tin dị ứng"}
+              Xem trong hồ sơ cá nhân
             </ChoiceLink>
             <ChoiceLink to="/results" title="Lưu ý an toàn">
               Thông tin chưa được xác minh bởi dịch vụ y tế.

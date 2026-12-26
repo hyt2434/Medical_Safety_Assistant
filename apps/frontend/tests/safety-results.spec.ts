@@ -1,4 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { profileFixture } from './profile-fixture';
+import { test, expect } from './coverage';
+import type { Page } from '@playwright/test';
 import type { IntakeDetails, SafetyFinding } from '../src/api';
 import { fixture, login } from './intake-fixture';
 
@@ -146,6 +148,7 @@ test('one current medicine and missing data are explained as not checked', async
 });
 
 test('the profile reminder does not cover warnings on the results page', async ({ page }) => {
+  await profileFixture(page);
   await open(page, { findings: [ddi('MAJOR', 'Major')] });
   await page.evaluate(() => { for (const key of Object.keys(localStorage)) if (key.startsWith('profile-reminder:')) localStorage.removeItem(key); });
   await page.reload();

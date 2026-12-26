@@ -1,4 +1,4 @@
-"""Offline regressions for actual official rows and clearly synthetic conflict evidence."""
+"""Offline regressions on the synthetic collection, plus opt-in checks of the real one."""
 from contextlib import closing
 from copy import deepcopy
 import csv
@@ -17,6 +17,8 @@ from module3_interactions.engine import assess, HEADERS
 from module3_interactions.official_ddinter.dataset import OfficialDataset, build_index
 from module3_interactions.official_ddinter.acquire import statistics
 from module3_interactions.official_ddinter.evaluate import FORM_CUE
+from tests.fixtures import ddinter
+from tests.research_data import DDINTER, require
 
 ROOT = PROJECT_ROOT
 COLLECTION = ROOT / 'data/DDInter'
@@ -36,28 +38,19 @@ class OfficialTests(unittest.TestCase):
     def setUpClass(cls):
         cls.network = patch.object(socket, 'socket', side_effect=AssertionError('Offline tests forbid network'))
         cls.network.start()
-        # Class cleanups also run when setUpClass fails (e.g. DDInter not provisioned), so the
-        # socket patch can never leak into later test modules.
+        # Class cleanups also run when setUpClass fails, so the patch cannot leak into other modules.
         cls.addClassCleanup(cls.network.stop)
-        cls.dataset = load_ddinter(ROOT, 'official-all')
+        cls.dataset = load_ddinter(ROOT, 'official-all', index_path=ddinter.collection() / 'official.sqlite')
         cls.mapper = DirectDDInter(cls.dataset)
 
-    def test_actual_collection_counts_and_partial(self):
+    def test_collection_counts_and_partial(self):
         c = self.dataset.coverage
-        self.assertEqual(c['loaded_rows'], 222383)
-        self.assertEqual(c['unique_interaction_pairs'], 160235)
-        self.assertEqual(c['identity_evidence_entries'], 1939)
+        self.assertEqual(c['loaded_rows'], ddinter.ROW_COUNT)
+        self.assertEqual(c['unique_interaction_pairs'], ddinter.PAIR_COUNT)
+        self.assertEqual(c['identity_evidence_entries'], len(ddinter.NAMES))
+        self.assertTrue(c['synthetic_fixture'])
         self.assertEqual(c['dataset_verdict'], 'PARTIAL')
         self.assertFalse(c['complete_database_loaded'])
-
-    def test_original_filenames_provenance_and_reused_a(self):
-        manifest = json.loads((COLLECTION / 'manifest.json').read_text())
-        self.assertEqual({a['filename'].split('_')[-1][0] for a in manifest['artifacts']}, set('ABDHLPRV'))
-        for a in manifest['artifacts']:
-            self.assertEqual(file_hash(COLLECTION / a['filename']), a['sha256'])
-            self.assertTrue(a['retrieved_at_utc'])
-            self.assertEqual(a['license']['name'], 'CC BY-NC-SA 4.0')
-        self.assertEqual(manifest['artifacts'][0]['acquisition'], 'reused_existing_original_bytes')
 
     def test_new_category_major_pairs(self):
         examples = {'B': ('DDInter582', 'DDInter725'), 'D': ('DDInter1008', 'DDInter7'),
@@ -79,12 +72,12 @@ class OfficialTests(unittest.TestCase):
         with closing(sqlite3.connect(self.dataset.path)) as db:
             a, b, count = db.execute('SELECT low_id,high_id,count(*) FROM source_rows GROUP BY low_id,high_id HAVING count(*)>1 LIMIT 1').fetchone()
         self.assertEqual(len(self.dataset.lookup(a, b)['source_records']), count)
-        self.assertEqual(self.dataset.coverage['duplicate_pair_occurrences'], 62148)
+        self.assertEqual(self.dataset.coverage['duplicate_pair_occurrences'], ddinter.ROW_COUNT - ddinter.PAIR_COUNT)
 
     def test_reversed_order_identical(self):
         self.assertEqual(self.dataset.lookup('DDInter582', 'DDInter725'), self.dataset.lookup('DDInter725', 'DDInter582'))
 
-    def test_no_actual_conflicting_levels_or_ids(self):
+    def test_no_conflicting_levels_or_ids(self):
         self.assertEqual(self.dataset.coverage['contradictory_severity_pairs'], 0)
         self.assertEqual(self.dataset.coverage['conflicting_identifier_names'], 0)
 
@@ -105,6 +98,42 @@ class OfficialTests(unittest.TestCase):
             identifier, name = db.execute("SELECT id_a,name_a FROM source_rows s WHERE NOT EXISTS ("
                 "SELECT 1 FROM source_rows a WHERE a.filename='ddinter_downloads_code_A.csv' AND (a.id_a=s.id_a OR a.id_b=s.id_a)) LIMIT 1").fetchone()
         self.assertEqual(self.mapper.match(name)['ddinter_id'], identifier)
+
+
+class ResearchCollectionTests(unittest.TestCase):
+    """Opt-in: the real DDInter collection in data/DDInter (tests/research_data.py)."""
+    @classmethod
+    def setUpClass(cls):
+        require(DDINTER)
+        cls.dataset = load_ddinter(ROOT, 'official-all')
+        cls.mapper = DirectDDInter(cls.dataset)
+
+    def test_actual_collection_counts_and_partial(self):
+        c = self.dataset.coverage
+        self.assertEqual(c['loaded_rows'], 222383)
+        self.assertEqual(c['unique_interaction_pairs'], 160235)
+        self.assertEqual(c['identity_evidence_entries'], 1939)
+        self.assertEqual(c['duplicate_pair_occurrences'], 62148)
+        self.assertEqual(c['contradictory_severity_pairs'], 0)
+        self.assertEqual(c['conflicting_identifier_names'], 0)
+        self.assertFalse(c['synthetic_fixture'])
+        self.assertEqual(c['dataset_verdict'], 'PARTIAL')
+        self.assertFalse(c['complete_database_loaded'])
+
+    def test_original_filenames_provenance_and_reused_a(self):
+        manifest = json.loads((COLLECTION / 'manifest.json').read_text())
+        self.assertEqual({a['filename'].split('_')[-1][0] for a in manifest['artifacts']}, set('ABDHLPRV'))
+        for a in manifest['artifacts']:
+            self.assertEqual(file_hash(COLLECTION / a['filename']), a['sha256'])
+            self.assertTrue(a['retrieved_at_utc'])
+            self.assertEqual(a['license']['name'], 'CC BY-NC-SA 4.0')
+        self.assertEqual(manifest['artifacts'][0]['acquisition'], 'reused_existing_original_bytes')
+
+    def test_actual_major_pairs_and_names(self):
+        for ids in (('DDInter582', 'DDInter725'), ('DDInter1008', 'DDInter7'), ('DDInter8', 'DDInter1398')):
+            self.assertEqual(self.dataset.lookup(*ids)['original_level'], 'Major')
+        for name, identifier in {'Metformin': 'DDInter1164', 'Paracetamol': 'DDInter14', 'Aspirin': 'DDInter20'}.items():
+            self.assertEqual(self.mapper.match(name)['ddinter_id'], identifier)
 
     def test_actual_cli_fixture_handoff(self):
         path = ROOT / 'data/reference/test_fixtures/module2_api_quicktest/medication_reference/private_runs/20261013_003/reference.sqlite'

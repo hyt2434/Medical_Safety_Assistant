@@ -1,8 +1,8 @@
-"""Legacy public-reference compatibility and the current official DDInter loader.
+"""Legacy public-reference compatibility and the DDInter collection loader.
 
 Products/import grants are explicitly synthetic, never Core reference writes.
-Terminology and interaction expectations use the sealed, current local collection;
-no assertions depend on the retired download manifest/first-ten inspection files.
+Terminology and interaction expectations use the synthetic DDInter collection in
+tests/fixtures/ddinter.py, so these tests run on a clean clone.
 Core V4 product-selection assertions live alongside these in test_core.py.
 """
 from collections import defaultdict
@@ -24,16 +24,15 @@ from module2_medications.reference import (
 from module2_medications.service import identify, from_module1, assess_prescriptions
 from module2_medications.terminology import DirectDDInter, load_ddinter
 from module2_medications.fixtures import synthetic_rows, fixture_db
+from tests.fixtures import ddinter
 
 ROOT = PROJECT_ROOT
-COLLECTION = ROOT / 'data/DDInter'
 EVIDENCE = [{'locator': 'synthetic://independently-authored-test-expectation', 'sha256': '0'*64}]
 
 
 def current_dataset():
-    # Explicit current loader/index: do not fall back to a historical sample or
-    # let another test's environment select a different reference collection.
-    return load_ddinter(ROOT, 'official-all', index_path=COLLECTION / 'official.sqlite')
+    # Explicit index: never let the environment select a different collection.
+    return load_ddinter(ROOT, 'official-all', index_path=ddinter.collection() / 'official.sqlite')
 
 
 class ParserTests(unittest.TestCase):
@@ -306,11 +305,11 @@ class DictionaryTests(unittest.TestCase):
         cls.addClassCleanup(cls.network.stop)
         cls.dataset = current_dataset()
         cls.mapper = DirectDDInter(cls.dataset)
-        cls.manifest = json.loads((COLLECTION / 'manifest.json').read_text(encoding='utf-8'))
+        cls.manifest = json.loads((ddinter.collection() / 'manifest.json').read_text(encoding='utf-8'))
         # Independent source oracle, not expectations copied from index metadata.
         cls.source_ids, cls.source_counts = defaultdict(set), {}
         for artifact in cls.manifest['artifacts']:
-            path = COLLECTION / artifact['filename']
+            path = ddinter.collection() / artifact['filename']
             if file_hash(path) != artifact['sha256']:
                 raise AssertionError('Current source artifact changed: ' + path.name)
             count = 0

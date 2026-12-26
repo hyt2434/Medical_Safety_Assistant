@@ -36,7 +36,7 @@ separate runtime dependencies. Missing interaction data never means a safe resul
 `tests/integration/test_unified_system.py` accepts only a marked loopback test DB
 through `UNIFIED_POSTGRES_TEST_DSN`; set `RUN_UNIFIED_OCR=1` to exercise real OCR.
 
-PostgreSQL 18 system schema: 36 Core tables, 326 columns and 71 restrictive
+PostgreSQL 18 system schema: 36 Core tables, 328 columns and 71 restrictive
 foreign keys, plus eight tables / 33 columns in the separate [Auth database](auth/README.md).
 The original Core V4 baseline (20 tables / 193 columns / 40 FKs) is preserved.
 `identity.users(id uuid NOT NULL UNIQUE/PRIMARY KEY)` is the Core store's local
@@ -110,7 +110,9 @@ no automatic prototype-to-V4 conversion is supplied.
 `003_system_domains.sql` adds the SAD's proposed tables and per-box cabinet;
 `004_domain_access_and_audit.sql` adds scoped RLS and transactional business audit;
 `005_schedule_runtime_guard.sql` completes runtime guards without changing the
-already applied migrations. The [contract](docs/CONTRACT.md) maps all domains and
+already applied migrations; `006_schedule_proposals.sql` lets a proposed schedule
+stand beside the current one and allows one undecided schedule request per medication; `007_cabinet_items.sql`
+adds the usage status and removal time of cabinet items. The [contract](docs/CONTRACT.md) maps all domains and
 documents JSONB, deletion, schedule verification and sharing rules.
 
 For a schema-empty marked upgrade test DB and a separate system test DB, run:

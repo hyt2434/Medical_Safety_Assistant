@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './coverage';
 import { fixture, login } from './intake-fixture';
 
 test('spelling corrections require a choice and Save; preserve strength and remain unconfirmed', async ({ page }) => {

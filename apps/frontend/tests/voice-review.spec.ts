@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { test, expect } from './coverage';
+import type { Page } from '@playwright/test';
 import type { DisplayBlock, IntakeReview, VoiceHint, VoicePreview } from '../src/api';
 import { login } from './intake-fixture';
 

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './coverage';
 import { fixture, login } from './intake-fixture';
 
 test('new prescription starts empty and the next OCR does not append to the old draft', async ({ page }) => {

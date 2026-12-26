@@ -1,4 +1,4 @@
-﻿import { test, expect } from "@playwright/test";
+﻿import { test, expect } from "./coverage";
 import { login } from "./intake-fixture";
 
 test("patient creates schedule, consents to review, activates approval and corrects dose", async ({
@@ -114,6 +114,8 @@ test("patient creates schedule, consents to review, activates approval and corre
       expect(route.request().postDataJSON()).toEqual({
         kind: "SCHEDULE",
         schedule_id: "schedule-1",
+        times: ["07:30"],
+        dose_raw: "1 tablet",
         hcp_id: "hcp-1",
         consent: true,
       });
@@ -153,6 +155,7 @@ test("patient creates schedule, consents to review, activates approval and corre
   await page.getByRole("button", { name: "Lưu lịch dùng thuốc" }).click();
   await expect(page).toHaveURL("/reminders");
   await page.getByRole("button", { name: "Bật nhắc", exact: true }).click();
+  await page.getByLabel("Giờ dùng đề xuất (HH:MM, phân cách bằng dấu phẩy)").fill("07:30");
   await page.getByLabel("Chuyên gia nhận ca").selectOption("hcp-1");
   await expect(
     page.getByRole("button", { name: "Gửi ca cho chuyên gia" }),
@@ -198,7 +201,7 @@ for (const decision of ['REJECTED', 'CHANGES_REQUESTED']) {
       if(path.endsWith('/capabilities'))return route.fulfill({json:{preview:false}});
       if(path.endsWith('/providers'))return route.fulfill({json:[{id:'hcp',full_name:'Provider'}]});
       if(route.request().method()==='POST') {
-        expect(route.request().postDataJSON()).toEqual({kind:'SCHEDULE',schedule_id:'pending',hcp_id:'hcp',consent:true});
+        expect(route.request().postDataJSON()).toEqual({kind:'SCHEDULE',schedule_id:'pending',times:['09:00'],dose_raw:'one',hcp_id:'hcp',consent:true});
         resent=true;return route.fulfill({json:{id:'new-case'}});
       }
       return route.fulfill({json:[]});
@@ -217,30 +220,45 @@ for (const decision of ['REJECTED', 'CHANGES_REQUESTED']) {
   });
 }
 
-test('undecided proposal blocks enabling but still allows disabling the retained reminder', async ({page}) => {
+test('current reminder stays usable while a proposal waits and the request can be withdrawn', async ({page}) => {
   const proposal = {id:'pending',entry_version_id:'entry',name:'Medicine',timezone:'UTC',
     schedule_details:{times:['09:00'],dose_raw:'one'},verification_status:'UNVERIFIED',review_decision:null,reminder_enabled:false};
-  const retained = {...proposal,id:'verified',verification_status:'PATIENT_CONFIRMED',
-    reminder_enabled:true,pending_proposal:proposal};
+  const retained: Record<string, unknown> = {...proposal,id:'verified',verification_status:'PATIENT_CONFIRMED',
+    schedule_details:{times:['08:00'],dose_raw:'one'},reminder_enabled:true,pending_proposal:proposal};
+  const request = {id:'case-1',case_type:'SCHEDULE',status:'OPEN',latest_outcome:null};
   const writes: unknown[] = [];
   await page.route('**/api/v1/reminders/**', async route => {
     const path = new URL(route.request().url()).pathname;
     if(path.endsWith('/reminder')) {
       expect(path).toContain('/verified/');
-      writes.push(route.request().postDataJSON());
-      retained.reminder_enabled=false;
-      return route.fulfill({json:{enabled:false}});
+      const body = route.request().postDataJSON();
+      writes.push(body);
+      retained.reminder_enabled=body.enabled;
+      return route.fulfill({json:body});
     }
     if(path.endsWith('/schedules'))return route.fulfill({json:[retained]});
     if(path.endsWith('/adherence'))return route.fulfill({json:{days:7,taken:0,total_due:0,rate:null}});
     return route.fulfill({json:[]});
   });
-  await page.route('**/api/v1/hcp/**', route => route.fulfill({json:
-    route.request().url().endsWith('/capabilities') ? {preview:false} : []}));
+  await page.route('**/api/v1/hcp/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    if(path.endsWith('/capabilities'))return route.fulfill({json:{preview:false}});
+    if(path.endsWith('/case-1/withdraw')) {
+      request.status='CANCELLED';delete retained.pending_proposal;
+      return route.fulfill({json:request});
+    }
+    return route.fulfill({json:[request]});
+  });
   await login(page);
   await page.goto('/reminders');
-  await expect(page.getByRole('region',{name:'Lịch đề xuất'})).toContainText('Chờ rà soát');
+  await expect(page.getByRole('region',{name:'Lịch đề xuất'})).toContainText('09:00');
+  await expect(page.getByRole('button',{name:'Gửi chuyên gia',exact:true})).toHaveCount(0);
   await page.getByRole('button',{name:'Tắt nhắc',exact:true}).click();
-  await expect(page.getByRole('button',{name:'Bật nhắc',exact:true})).toBeDisabled();
-  expect(writes).toEqual([{enabled:false}]);
+  await page.getByRole('button',{name:'Bật nhắc',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Tắt nhắc',exact:true})).toBeVisible();
+  expect(writes).toEqual([{enabled:false},{enabled:true}]);
+  await page.getByRole('button',{name:'Rút yêu cầu',exact:true}).click();
+  await expect(page.getByRole('region',{name:'Lịch đề xuất'})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Rút yêu cầu',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Gửi chuyên gia',exact:true})).toBeVisible();
 });

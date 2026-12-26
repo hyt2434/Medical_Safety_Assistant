@@ -66,7 +66,7 @@ class RegionApiTests(unittest.TestCase):
         app = FastAPI()
         app.include_router(router)
         route = next(r for r in router.routes if r.path == '/api/v1/ocr/extractions')
-        app.dependency_overrides[route.dependant.dependencies[0].call] = lambda: {}
+        app.dependency_overrides[route.dependant.dependencies[0].call] = lambda: {'account': {'id': 'patient'}}
         self.client = TestClient(app)
         output = io.BytesIO(); Image.new('RGB', (100, 100), 'white').save(output, format='PNG')
         self.image = output.getvalue()
@@ -86,7 +86,7 @@ class RegionApiTests(unittest.TestCase):
         response = build_response({'text': 'Example'}, Extraction(medications=[{'name_raw': 'Example'}]), uuid4(), now, now)
         with patch('apps.backend.api.routes.ocr.service.extract', return_value=response) as extract:
             self.assertEqual(self.post().status_code, 200)
-            self.assertEqual(extract.call_args.kwargs, {})
+            self.assertEqual(extract.call_args.kwargs, {'owner': 'patient'})
             result = self.post(json.dumps({'left': .5, 'top': 0, 'right': 1, 'bottom': 1}))
             self.assertEqual(result.status_code, 200)
             self.assertEqual(extract.call_args.kwargs['region'].left, .5)

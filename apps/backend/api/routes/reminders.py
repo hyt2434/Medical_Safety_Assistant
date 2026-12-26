@@ -1,8 +1,9 @@
-from typing import Literal
+import re
+from typing import Annotated, Literal
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from fastapi import APIRouter, Depends, Query
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StrictBool, field_validator
+from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, StrictBool, field_validator
 from apps.backend.api.deps import require_permission
 from apps.backend.api.routes.domains import domain_repository
 from module5_reminders.service import ReminderService
@@ -11,12 +12,31 @@ router = APIRouter(prefix='/api/v1/reminders', tags=['Medication reminders'],
                    dependencies=[Depends(require_permission('patient.workspace'))])
 
 
+def unique_times(values):
+    if len(set(values)) != len(values) or any(not re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d', t) for t in values):
+        raise ValueError('Unique HH:MM times required')
+    return sorted(values)
+
+
+def iana_zone(value):
+    try:
+        ZoneInfo(value)
+    except (ZoneInfoNotFoundError, ValueError, OSError):
+        raise ValueError('IANA timezone required') from None
+    return value
+
+
+Times = Annotated[list[str], Field(min_length=1, max_length=24), AfterValidator(unique_times)]
+Dose = Annotated[str, Field(min_length=1, max_length=500)]
+Zone = Annotated[str, AfterValidator(iana_zone)]
+
+
 class ScheduleRequest(BaseModel):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
     entry_version_id: UUID
-    times: list[str] = Field(min_length=1, max_length=24)
-    dose_raw: str = Field(min_length=1, max_length=500)
-    timezone: str
+    times: Times
+    dose_raw: Dose
+    timezone: Zone
     confirm: Literal[True]
 
     @field_validator('confirm', mode='before')
@@ -24,23 +44,6 @@ class ScheduleRequest(BaseModel):
     def explicit_confirmation(cls, value):
         if value is not True:
             raise ValueError('Explicit confirmation required')
-        return value
-
-    @field_validator('times')
-    @classmethod
-    def valid_times(cls, values):
-        import re
-        if len(set(values)) != len(values) or any(not re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d', t) for t in values):
-            raise ValueError('Unique HH:MM times required')
-        return sorted(values)
-
-    @field_validator('timezone')
-    @classmethod
-    def valid_zone(cls, value):
-        try:
-            ZoneInfo(value)
-        except (ZoneInfoNotFoundError, ValueError, OSError):
-            raise ValueError('IANA timezone required') from None
         return value
 
 

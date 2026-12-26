@@ -1,0 +1,156 @@
+# Continuous integration (PA5 #139): every pull request into dev or main, and every push
+# to dev, runs the automated tests before merge. CI only, no deployment.
+#
+# Both jobs call the same scripts a developer runs locally (README "Run the tests"):
+#   scripts/test-unit.ps1    unit tests with coverage (pytest, vitest)
+#   scripts/test-system.ps1  Playwright system tests with browser and API coverage
+# Nothing here needs PostgreSQL, Ollama/Qwen, Whisper models or the research datasets:
+# the system tests start their own API on a throwaway SQLite auth database, and tests
+# that need the research datasets skip with their reason. Live acceptance tests
+# (tests/acceptance, apps/frontend/tests-live) stay manual on the demo machine.
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request cancels the run that is still going.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: '3.14'
+  NODE_VERSION: '24'
+
+jobs:
+  python:
+    name: Backend unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: '**/requirements.txt'
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: src/module1_intake/ocr/node/ocr/package-lock.json
+
+      - name: Install Python packages
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/python -m pip install -r requirements.txt
+
+      # Local OCR engine (tesseract.js with its bundled language data), so the OCR session
+      # tests run instead of skipping.
+      - name: Install the OCR engine
+        working-directory: src/module1_intake/ocr/node/ocr
+        run: npm ci
+
+      - name: Run backend unit tests with coverage
+        shell: pwsh
+        run: ./scripts/test-unit.ps1 -BackendOnly
+
+      - name: Publish the coverage table
+        if: always()
+        run: |
+          if [ -f artifacts/coverage/summary.md ]; then
+            { echo '## Backend unit tests'; cat artifacts/coverage/summary.md; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload test results and coverage
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-unit-coverage
+          path: |
+            artifacts/coverage/backend/
+            artifacts/coverage/summary.*
+            artifacts/test-results/backend-unit.*
+          if-no-files-found: warn
+          retention-days: 14
+
+  frontend:
+    name: Frontend build, unit and system tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+
+      # Python is needed for the API that Playwright starts for the system tests.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: '**/requirements.txt'
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: apps/frontend/package-lock.json
+
+      - name: Install Python packages
+        shell: bash
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/python -m pip install -r requirements.txt
+
+      - name: Install frontend packages
+        working-directory: apps/frontend
+        run: npm ci
+
+      - name: Build the frontend
+        working-directory: apps/frontend
+        run: npm run build
+
+      - name: Install the Playwright browser
+        working-directory: apps/frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Run frontend unit tests with coverage
+        run: ./scripts/test-unit.ps1 -FrontendOnly
+
+      - name: Run system tests with coverage
+        run: ./scripts/test-system.ps1
+
+      - name: Publish the coverage table
+        if: always()
+        shell: bash
+        run: |
+          if [ -f artifacts/coverage/summary.md ]; then
+            { echo '## Frontend and system tests'; cat artifacts/coverage/summary.md; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload test results and coverage
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-system-coverage
+          path: |
+            artifacts/test-results/
+            artifacts/coverage/frontend-unit/
+            artifacts/coverage/frontend-system/
+            artifacts/coverage/backend-system/html/
+            artifacts/coverage/backend-system/coverage.json
+            artifacts/coverage/summary.*
+          if-no-files-found: warn
+          retention-days: 14

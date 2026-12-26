@@ -3988,6 +3988,18 @@
           "type": "date",
           "nullable": true,
           "default": "—"
+        },
+        {
+          "name": "use_status",
+          "type": "text",
+          "nullable": false,
+          "default": "'UNKNOWN'::text"
+        },
+        {
+          "name": "removed_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": "—"
         }
       ],
       "primary_key": [
@@ -4022,6 +4034,10 @@
       ],
       "checks": [
         {
+          "name": "cabinet_use_status",
+          "definition": "CHECK ((use_status = ANY (ARRAY['CURRENT'::text, 'DISCONTINUED'::text, 'UNKNOWN'::text])))"
+        },
+        {
           "name": "medication_cabinet_items_check",
           "definition": "CHECK (((product_id IS NULL) = (reference_build IS NULL)))"
         },
@@ -4051,6 +4067,10 @@
       ],
       "row_security_forced": true,
       "triggers": [
+        {
+          "name": "cabinet_removed",
+          "definition": "CREATE TRIGGER cabinet_removed BEFORE UPDATE ON msa.medication_cabinet_items FOR EACH ROW WHEN ((old.removed_at IS NOT NULL)) EXECUTE FUNCTION msa.cabinet_removed_guard()"
+        },
         {
           "name": "domain_guard",
           "definition": "CREATE TRIGGER domain_guard BEFORE INSERT OR DELETE OR UPDATE ON msa.medication_cabinet_items FOR EACH ROW EXECUTE FUNCTION msa.system_domain_guard()"
@@ -4237,7 +4257,7 @@
         },
         {
           "name": "one_schedule_root",
-          "definition": "CREATE UNIQUE INDEX one_schedule_root ON msa.medication_schedules USING btree (entry_version_id) WHERE (supersedes_schedule_id IS NULL)"
+          "definition": "CREATE UNIQUE INDEX one_schedule_root ON msa.medication_schedules USING btree (entry_version_id) WHERE ((supersedes_schedule_id IS NULL) AND (schedule_origin = 'PRESCRIPTION_TRANSCRIPTION'::text))"
         },
         {
           "name": "schedule_confirmation_once",
@@ -4706,6 +4726,10 @@
           "definition": "CREATE TRIGGER no_truncate BEFORE TRUNCATE ON msa.reminder_settings FOR EACH STATEMENT EXECUTE FUNCTION msa.reject_change()"
         },
         {
+          "name": "reminder_replacement",
+          "definition": "CREATE TRIGGER reminder_replacement BEFORE INSERT OR UPDATE ON msa.reminder_settings FOR EACH ROW WHEN (new.enabled) EXECUTE FUNCTION msa.reminder_replacement_guard()"
+        },
+        {
           "name": "z_business_audit",
           "definition": "CREATE TRIGGER z_business_audit AFTER INSERT OR UPDATE ON msa.reminder_settings FOR EACH ROW EXECUTE FUNCTION msa.audit_business_change()"
         }
@@ -5172,6 +5196,10 @@
         {
           "name": "no_truncate",
           "definition": "CREATE TRIGGER no_truncate BEFORE TRUNCATE ON msa.review_cases FOR EACH STATEMENT EXECUTE FUNCTION msa.reject_change()"
+        },
+        {
+          "name": "schedule_request_once",
+          "definition": "CREATE TRIGGER schedule_request_once BEFORE INSERT ON msa.review_cases FOR EACH ROW WHEN ((new.case_type = 'SCHEDULE'::text)) EXECUTE FUNCTION msa.schedule_request_guard()"
         },
         {
           "name": "z_business_audit",
@@ -5914,14 +5942,16 @@
   "system": {
     "sad": "PA3-Group02-SAD Version 1.0, 54 pages, ERDs 01-10 + UC-19 and approved supplements A-F",
     "table_count": 36,
-    "column_count": 326,
+    "column_count": 328,
     "foreign_key_count": 71,
     "migrations": [
       "001_v4.sql",
       "002_v4_guard_completion.sql",
       "003_system_domains.sql",
       "004_domain_access_and_audit.sql",
-      "005_schedule_runtime_guard.sql"
+      "005_schedule_runtime_guard.sql",
+      "006_schedule_proposals.sql",
+      "007_cabinet_items.sql"
     ]
   },
   "auth": {

@@ -62,9 +62,10 @@ def test_review_rejects_invalid_body(client, repo_override, monkeypatch, body):
 
 
 def review_repo():
-    repo = Mock(spec=['record_review', 'domain_transaction', '_one'])
+    repo = Mock(spec=['record_review', 'domain_transaction', '_one', 'owner'])
+    repo.owner = 'hcp'
     repo.domain_transaction = nullcontext
-    repo._one.side_effect = [{'id': 'case'}, None]
+    repo._one.side_effect = [{'id': 'case', 'assigned_hcp_id': 'hcp'}, None]
     return repo
 
 
@@ -96,7 +97,7 @@ def test_service_propagates_review_denial_without_other_writes(error):
 @pytest.mark.parametrize('decision', ['APPROVED', 'REJECTED', 'CHANGES_REQUESTED'])
 def test_review_rejects_second_outcome_for_open_case(decision):
     repo = review_repo()
-    repo._one.side_effect = [{'id': 'case', 'status': 'OPEN'}, {'id': 'outcome', 'decision': decision}]
+    repo._one.side_effect = [{'id': 'case', 'status': 'OPEN', 'assigned_hcp_id': 'hcp'}, {'id': 'outcome', 'decision': decision}]
     with pytest.raises(ValueError, match='already has a review outcome'):
         HcpService(repo).review(uuid4(), 'APPROVED', 'Second review')
     repo.record_review.assert_not_called()
@@ -109,3 +110,13 @@ def test_review_checks_case_access_before_outcome():
         HcpService(repo).review(uuid4(), 'APPROVED', 'Denied')
     repo.record_review.assert_not_called()
     repo._one.assert_called_once()
+
+
+@pytest.mark.parametrize('assigned', ['another-hcp', None])
+def test_review_requires_the_assigned_clinician(assigned):
+    """Being able to read a case (a grant, or being its patient) does not allow deciding it."""
+    repo = review_repo()
+    repo._one.side_effect = [{'id': 'case', 'assigned_hcp_id': assigned}, None]
+    with pytest.raises(PermissionError, match='Case access denied'):
+        HcpService(repo).review(uuid4(), 'APPROVED', 'Not assigned to me')
+    repo.record_review.assert_not_called()

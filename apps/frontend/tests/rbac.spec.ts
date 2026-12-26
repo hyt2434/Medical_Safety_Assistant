@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./coverage";
 
 test("server context persists and client storage cannot escalate privileges", async ({ page }) => {
   await page.goto("/login");
