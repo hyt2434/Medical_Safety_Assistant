@@ -11,8 +11,8 @@ from shared.intake_contracts import Module2Handoff
 from shared.dav_import.normalize import parse_strength
 from module3_interactions.engine import valid_id
 
-from .compatible import (bracketed_ingredient, compatible_form, compatible_route, compatible_strength, ingredient_key,
-                         ingredient_names, registered_doses, route_key, same_ingredients)
+from .compatible import (bare_name, bracketed_ingredient, compatible_form, compatible_route, compatible_strength,
+                         ingredient_key, ingredient_names, registered_doses, route_key, same_ingredients)
 from .product_index import ProductIndex, definition, read_products, shared_index
 from .text import (brand_key, clean, key, normalized_form, registration, strength_signature,
                    comparable_strength, complete_strength_signature, review_name_compatible, ocr_name_key,
@@ -187,6 +187,11 @@ class CoreMedicationReference(CoreReferenceAdapter):
         mode, variants = 'EXACT', []
         stated = clean(fields.get('strength_raw')) or clean(fields.get('strength'))
         stated_form = clean(fields.get('dosage_form_raw')) or clean(fields.get('dosage_form'))
+        if 'name_raw' in supplied and supplied['name_raw'] not in self.index.names:
+            # Module 1 sometimes repeats the strength and form inside the name; the same words are not a new name.
+            bare = bare_name(fields.get('name_raw') or fields.get('brand_name'), stated, stated_form)
+            if bare and brand_key(bare) in self.index.names:
+                supplied['name_raw'] = brand_key(bare)
         stated_route = clean(fields.get('route_raw')) or clean(fields.get('route'))
         by_name = 'name_raw' in supplied and 'registration_token' not in supplied
         if 'name_raw' not in supplied and 'registration_token' not in supplied:

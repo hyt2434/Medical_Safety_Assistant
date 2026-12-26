@@ -55,6 +55,19 @@ def compatible_form(stated, registered):
     return ours[0] not in _FORM_HEADS or ours[0] == theirs[0]
 
 
+def bare_name(name, strength, form):
+    """"Linadex 15 15mg viên nang cứng" without the strength and form that were also given as their own fields.
+
+    Only a verbatim repetition at the end is removed; None when there is none or no name would be left.
+    """
+    rest = whole = clean(name)
+    for detail in (clean(form), clean(strength)):
+        head = rest[:len(rest) - len(detail)]
+        if detail and rest.casefold().endswith(detail.casefold()) and head[-1:] in {' ', ','}:
+            rest = head.rstrip(' ,')
+    return rest if rest != whole else None
+
+
 # --- Route ------------------------------------------------------------------
 # The catalog writes ORAL, people write "uống", and 87% of the products have no route except in their form.
 _ROUTES = [(re.compile(p), names) for p, names in (

@@ -208,6 +208,16 @@ def test_an_ingredient_name_suggests_its_products_and_asks_for_the_brand_when_th
 
 
 # -- The whole published catalog -----------------------------------------------------------------------------
+def test_a_name_that_repeats_its_own_strength_and_form_is_that_name():
+    """Module 1 returned "Linadex 15 15mg viên nang cứng" as the name in 5 of 44 live messages."""
+    ref = reference(row('Alphaxon 15', '15mg', 'Viên nang cứng'), row('Betaxon 5mg', '5mg', 'Viên nén'))
+    found = ref.lookup(fields('Alphaxon 15 15mg viên nang cứng', '15mg', 'viên nang cứng'))
+    assert found['identification_status'] == 'VERIFIED'
+    assert ref.lookup(fields('Betaxon 5mg', '5mg', 'viên nén'))['identification_status'] == 'VERIFIED'
+    # Only the same words are removed: another strength in the name is still a contradiction.
+    assert not ref.lookup(fields('Alphaxon 15 30mg viên nang cứng', '15mg', 'viên nang cứng'))['complete_identity']
+
+
 # -- Route ---------------------------------------------------------------------------------------------------
 def routed(route, form):
     return {**row('Alphaxon', '20mg', form), 'route': route}
