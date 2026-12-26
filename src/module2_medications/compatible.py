@@ -55,6 +55,39 @@ def compatible_form(stated, registered):
     return ours[0] not in _FORM_HEADS or ours[0] == theirs[0]
 
 
+# --- Route ------------------------------------------------------------------
+# The catalog writes ORAL, people write "uống", and 87% of the products have no route except in their form.
+_ROUTES = [(re.compile(p), names) for p, names in (
+    (r'\boral\b|\buong\b', ('ORAL',)), (r'\bngam\b', ('BUCCAL',)),
+    (r'\bophthalmic\b|\b(?:nho|tra) mat\b', ('OPHTHALMIC',)), (r'\botic\b|\bnho tai\b', ('OTIC',)),
+    (r'\bnasal\b|\b(?:nho|xit) mui\b', ('NASAL',)), (r'\btopical\b|\bboi\b|\bngoai da\b', ('TOPICAL',)),
+    (r'\bvaginal\b|\bam dao\b', ('VAGINAL',)), (r'\brectal\b|\btruc trang\b|\bhau mon\b', ('RECTAL',)),
+    (r'\bintravenous\b|\btinh mach\b', ('INJECTION', 'INTRAVENOUS')),
+    (r'\bintramuscular\b|\btiem bap\b', ('INJECTION', 'INTRAMUSCULAR')),
+    (r'\btiem duoi da\b', ('INJECTION', 'SUBCUTANEOUS')), (r'\btiem\b|\btruyen\b', ('INJECTION',)),
+    (r'\bhit\b|\bkhi dung\b', ('INHALATION',)))]
+
+
+def _routes(value):
+    text = fold(value)
+    return {name for pattern, names in _ROUTES if pattern.search(text) for name in names}
+
+
+def route_key(value):
+    """One comparable text for a route in either language; an unknown wording stays as written."""
+    return '+'.join(sorted(_routes(value))) or ' '.join(fold(value).split())
+
+
+def compatible_route(stated, registered, form):
+    """True when the stated route is the registered one or less specific, False when it contradicts, None when
+    neither the registered route nor the registered form says what the route is."""
+    ours = _routes(stated)
+    theirs = _routes(registered) if clean(registered) else _routes(form)
+    if not theirs and not clean(registered) and form_words(form)[:1] == ['vien']:
+        theirs = {'ORAL'}
+    return ours <= theirs if ours and theirs else None
+
+
 # --- Strength ---------------------------------------------------------------
 _AMOUNT = re.compile(r'(\d+(?:[.,]\d+)*)\s*(mg|mcg|ug|g|ml|iu|ui)\b(?!\s*/)')
 _STATED = re.compile(r'(\d+(?:[.,]\d+)*)\s*(mg|mcg|ug|g|ml|iu|ui)?(?![a-z0-9])')

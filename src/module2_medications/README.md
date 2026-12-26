@@ -63,6 +63,8 @@ existing Core/Module 3 adapters retain safety logic. See the
 | A shorter form (`viên nén` for `Viên nén bao phim`), a bare number, one dose of a combination, or the dose of a labelled strength cell | Offered, even when it is the only product: the user chooses it with its registered form and strength in view |
 | `Brand (ingredient)` or `Ingredient (brand)` | Offered when the product does contain that ingredient, otherwise refused |
 | An ingredient name | Its products are offered; with more than 20 the brand name is asked for |
+| A route (`uống`, `nhỏ mắt`) equal to the registered one (`ORAL`, `OPHTHALMIC`) | Counts as the same value |
+| A route when none is registered (87% of the products), and the registered form agrees with it | Offered; the choice settles it. A form that says nothing about the route never settles it |
 | A strength, form, release or route that contradicts the registered one | Refused, also after an explicit choice |
 | A strength that cannot be compared (`mỗi 5ml chứa …`, `67,172mg`) | Shown for review; a choice settles it only when the text is the registered text |
 

@@ -11,8 +11,8 @@ from shared.intake_contracts import Module2Handoff
 from shared.dav_import.normalize import parse_strength
 from module3_interactions.engine import valid_id
 
-from .compatible import (bracketed_ingredient, compatible_form, compatible_strength, ingredient_key, ingredient_names,
-                         registered_doses, same_ingredients)
+from .compatible import (bracketed_ingredient, compatible_form, compatible_route, compatible_strength, ingredient_key,
+                         ingredient_names, registered_doses, route_key, same_ingredients)
 from .product_index import ProductIndex, definition, read_products, shared_index
 from .text import (brand_key, clean, key, normalized_form, registration, strength_signature,
                    comparable_strength, complete_strength_signature, review_name_compatible, ocr_name_key,
@@ -24,7 +24,7 @@ COMPATIBLE = 'COMPATIBLE_FIELDS_REVIEW_ONLY'
 NAME_AND_INGREDIENT = 'NAME_WITH_INGREDIENT_REVIEW_ONLY'
 INGREDIENT_NAME = 'INGREDIENT_NAME_REVIEW_ONLY'
 TOO_MANY_BY_INGREDIENT = 'INGREDIENT_NAME_TOO_MANY_PRODUCTS_PROVIDE_BRAND_NAME'
-MATCHER_VERSION = 'module2-core-v4-normalized-v2'
+MATCHER_VERSION = 'module2-core-v4-normalized-v3'
 MAX_REVIEW_CANDIDATES = 20
 
 
@@ -163,7 +163,7 @@ class CoreMedicationReference(CoreReferenceAdapter):
         # All provided aliases are constraints; contradictory aliases never win by precedence.
         specs = (
             ('name_raw', 'brand_name', brand_key), ('strength_raw', 'strength', strength_signature),
-            ('dosage_form_raw', 'dosage_form', normalized_form), ('route_raw', 'route', key),
+            ('dosage_form_raw', 'dosage_form', normalized_form), ('route_raw', 'route', route_key),
             ('registration_token', 'registration_number', registration),
             ('manufacturer', 'manufacturer_raw', key),
         )
@@ -187,6 +187,7 @@ class CoreMedicationReference(CoreReferenceAdapter):
         mode, variants = 'EXACT', []
         stated = clean(fields.get('strength_raw')) or clean(fields.get('strength'))
         stated_form = clean(fields.get('dosage_form_raw')) or clean(fields.get('dosage_form'))
+        stated_route = clean(fields.get('route_raw')) or clean(fields.get('route'))
         by_name = 'name_raw' in supplied and 'registration_token' not in supplied
         if 'name_raw' not in supplied and 'registration_token' not in supplied:
             result['issues'].append('BRAND_OR_REGISTRATION_REQUIRED')
@@ -250,6 +251,11 @@ class CoreMedicationReference(CoreReferenceAdapter):
                         (missing if verdict == 'missing' else unresolved).append(primary)
                     elif not exact:
                         compatible.append(primary)
+                elif primary == 'route_raw' and (not clean(value) or normalize(value) != supplied[primary]):
+                    fits = compatible_route(stated_route, value, row.get('dosage_form'))
+                    if fits is False or fits is None and clean(value):
+                        return None
+                    (missing if fits is None else compatible).append(primary)
                 elif not clean(value):
                     missing.append(primary)
                 elif primary == 'name_raw' and kind not in {'EXACT', 'ATTRIBUTES_REVIEW_ONLY'}:

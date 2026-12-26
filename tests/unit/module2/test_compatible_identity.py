@@ -208,6 +208,35 @@ def test_an_ingredient_name_suggests_its_products_and_asks_for_the_brand_when_th
 
 
 # -- The whole published catalog -----------------------------------------------------------------------------
+# -- Route ---------------------------------------------------------------------------------------------------
+def routed(route, form):
+    return {**row('Alphaxon', '20mg', form), 'route': route}
+
+
+@pytest.mark.parametrize('registered, form, stated', [
+    ('ORAL', 'Dung dịch uống', 'uống'), ('OPHTHALMIC', 'Dung dịch nhỏ mắt', 'nhỏ mắt'), ('INTRAVENOUS', 'Dung dịch tiêm', 'tiêm tĩnh mạch')])
+def test_a_route_said_in_vietnamese_is_the_registered_route(registered, form, stated):
+    ref = reference(routed(registered, form))
+    assert ref.lookup(fields('Alphaxon', '20mg', form, route_raw=stated))['identification_status'] == 'VERIFIED'
+    assert not ref.lookup(fields('Alphaxon', '20mg', form, route_raw='bôi ngoài da'))['candidates']
+
+
+@pytest.mark.parametrize('form, stated, wrong', [
+    ('Viên nén bao phim', 'uống', 'tiêm'), ('Viên nén ngậm', 'ngậm', 'uống'), ('Thuốc bột pha tiêm', 'tiêm', 'uống')])
+def test_an_unregistered_route_is_asked_and_the_choice_settles_it_unless_the_form_contradicts(form, stated, wrong):
+    item = routed(None, form); ref = reference(item)
+    result = ref.lookup(fields('Alphaxon', '20mg', form, route_raw=stated))
+    assert result['identification_status'] == 'REVIEW_REQUIRED' and result['issues'] == [COMPATIBLE]
+    assert choose(ref, item, fields('Alphaxon', '20mg', form, route_raw=stated))['identification_status'] == 'VERIFIED'
+    assert not ref.lookup(fields('Alphaxon', '20mg', form, route_raw=wrong))['candidates']
+    assert not choose(ref, item, fields('Alphaxon', '20mg', form, route_raw=wrong))['candidates']
+
+
+def test_a_route_that_nothing_in_the_catalog_supports_is_never_settled():
+    item = routed(None, 'Thuốc bột'); ref = reference(item)
+    assert choose(ref, item, fields('Alphaxon', '20mg', 'Thuốc bột', route_raw='uống'))['identification_status'] == 'REVIEW_REQUIRED'
+
+
 @pytest.fixture(scope='module')
 def published():
     ref = CoreMedicationReference(CatalogRows(catalog_rows()), DEFAULT_BUILD)
