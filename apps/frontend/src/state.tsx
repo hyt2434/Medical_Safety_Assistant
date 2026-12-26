@@ -76,13 +76,7 @@ export type ReviewCase = {
   scheduleConfirmed?: boolean;
 };
 export type Profile = {
-  completedFor?: string;
   name: string;
-  year: string;
-  phone: string;
-  allergy: string;
-  conditions: string;
-  caregiver: string;
   font: "normal" | "large" | "extra";
   contrast: boolean;
 };
@@ -272,11 +266,6 @@ const initial: DemoState = {
   })),
   profile: {
     name: "Trần Thị Mai",
-    year: "1954",
-    phone: "",
-    allergy: "",
-    conditions: "",
-    caregiver: "",
     font: "large",
     contrast: false,
   },
@@ -419,7 +408,7 @@ function withSession(
       : [...previous.accounts, account],
     profile:
       activeContext === "patient" && previous.accountId !== account.id
-        ? { ...previous.profile, name: account.fullName, completedFor: undefined }
+        ? { ...previous.profile, name: account.fullName }
         : previous.profile,
   };
 }

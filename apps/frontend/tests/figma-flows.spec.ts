@@ -7,8 +7,6 @@ async function login(page: Page, email: string, password: string) {
   });
   expect(response.status()).toBe(200);
   await page.goto("/dashboard");
-  const later = page.getByRole("button", { name: "Nhắc lại sau 7 ngày", exact: true });
-  if (email === 'mai' && !await page.evaluate(() => localStorage.getItem('profile-reminder:u-patient'))) await later.click();
 }
 test("patient can create and revoke local sharing, create reminders, and keep caregiver invitations", async ({
   page,
