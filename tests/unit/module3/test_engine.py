@@ -2,8 +2,10 @@
 from copy import deepcopy
 import json
 from shared.paths import ProjectPath as Path, PROJECT_ROOT
+import tempfile
 import unittest
-from module3_interactions.engine import BoundedDataset,assess,load_existing_dataset,module2_input
+from module3_interactions.engine import BoundedDataset,HEADERS,SOURCE,assess,file_hash,load_existing_dataset
+from tests.fixtures import ddinter
 from tests.unit.module3.scenarios import fixture,build_scenarios
 from tests.research_data import DDINTER_SAMPLE, require
 
@@ -11,21 +13,20 @@ ROOT = PROJECT_ROOT
 class EngineTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        require(DDINTER_SAMPLE)
-        cls.dataset=load_existing_dataset(ROOT)
-        cls.scenarios=build_scenarios(cls.dataset,ROOT)
+        cls.dataset=ddinter.bounded_sample()
+        cls.scenarios=build_scenarios(cls.dataset,ddinter.review_required_candidate())
     def run_scenario(self,name):return assess(deepcopy(self.scenarios[name]),self.dataset)
     def med(self,identifier,med_id='test'):return fixture(self.dataset,med_id,[identifier])
 
-    def test_real_positive_record(self):
-        result=self.run_scenario('positive_real_source_pair')
+    def test_positive_record(self):
+        result=self.run_scenario('positive_source_pair')
         match=result['matched_interactions'][0]
         self.assertEqual(match['drug_id_pair'],['DDInter1','DDInter1263'])
         self.assertEqual(match['original_level'],'Moderate')
         self.assertEqual(match['source_records'][0]['evidence']['csv_record_1_based'],1)
-        self.assertFalse(match['source_records'][0]['evidence']['source_kind']=='synthetic_fixture')
+        self.assertEqual(match['source_records'][0]['evidence']['source_kind'],'synthetic_fixture')
     def test_reversed_order(self):
-        forward=self.run_scenario('positive_real_source_pair');reverse=self.run_scenario('reversed_order')
+        forward=self.run_scenario('positive_source_pair');reverse=self.run_scenario('reversed_order')
         # The input audit retains its original order; all derived checks are symmetric.
         self.assertEqual(forward.pop('input_medications'),list(reversed(reverse.pop('input_medications'))))
         self.assertEqual(forward,reverse)
@@ -35,7 +36,7 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(len(result['matched_interactions']),2)
         self.assertEqual(sum(p['status']=='NO_RECORD_IN_LOADED_SUBSET' for p in result['checked_ingredient_pairs']),1)
     def test_multiple_prescription_contexts(self):
-        result=self.run_scenario('positive_real_source_pair')
+        result=self.run_scenario('positive_source_pair')
         self.assertEqual(result['checked_medication_pairs'][0]['prescription_ids'],['fixture-rx-1','fixture-rx-2'])
     def test_duplicate_separate_rule(self):
         result=self.run_scenario('duplicate_ingredient')
@@ -63,7 +64,7 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(result['checked_ingredient_pairs'],[])
         self.assertEqual(result['unassessed_ingredient_pairs'][0]['status'],'UNASSESSED_IDENTITY')
     def test_missing_identifier(self):
-        meds=deepcopy(self.scenarios['positive_real_source_pair']);meds[0]['ingredients'][0]['ddinter_id']=None
+        meds=deepcopy(self.scenarios['positive_source_pair']);meds[0]['ingredients'][0]['ddinter_id']=None
         self.assertTrue(assess(meds,self.dataset)['unresolved_mappings'])
     def test_rxcui_not_used_as_ddinter_id(self):
         med=self.med('DDInter14');med['ingredients'][0]['ddinter_id']='161'
@@ -82,11 +83,11 @@ class EngineTests(unittest.TestCase):
         med=self.med('DDInter14');med['ingredients'][0]['name']='Paracetamol'
         self.assertEqual(assess([med],self.dataset)['unresolved_mappings'],[])
     def test_upstream_review_gate(self):
-        result=self.run_scenario('mypara_real_candidate_review_blocked')
-        mypara=result['input_medications'][1] if result['input_medications'][1]['medication_id']=='mypara500' else result['input_medications'][0]
-        self.assertEqual(mypara['ingredients'][0]['ddinter_id'],'DDInter14')
-        self.assertEqual(mypara['brand_name'],'Mypara 500')
-        self.assertEqual(mypara['identity_status'],'REVIEW_REQUIRED')
+        result=self.run_scenario('unreviewed_candidate_blocked')
+        unreviewed=next(m for m in result['input_medications'] if m['medication_id']=='unreviewed')
+        self.assertEqual(unreviewed['ingredients'][0]['ddinter_id'],'DDInter14')
+        self.assertEqual(unreviewed['brand_name'],'Fixture Para')
+        self.assertEqual(unreviewed['identity_status'],'REVIEW_REQUIRED')
         self.assertEqual(result['checked_ingredient_pairs'],[])
         self.assertEqual(result['checked_medication_pairs'][0]['status'],'UNASSESSED')
     def test_missing_identity_evidence(self):
@@ -122,11 +123,11 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(result['checked_ingredient_pairs'][0]['status'],'NO_RECORD_IN_LOADED_SUBSET')
         self.assertEqual(result['matched_interactions'],[])
     def test_partial_coverage_even_positive(self):
-        result=self.run_scenario('positive_real_source_pair')
+        result=self.run_scenario('positive_source_pair')
         self.assertTrue(any(a['kind']=='LIMITED_DATASET_COVERAGE' for a in result['review_alerts']))
         self.assertFalse(result['completeness']['clinical_assessment_complete'])
     def test_major_warning_immediate(self):
-        result=self.run_scenario('major_real_source_pair')
+        result=self.run_scenario('major_source_pair')
         alert=next(a for a in result['review_alerts'] if a['kind']=='DDI_SOURCE_RECORD')
         self.assertEqual(alert['original_source_levels'],['Major'])
         self.assertEqual(alert['routing_priority'],'PROMPT')
@@ -172,15 +173,62 @@ class EngineTests(unittest.TestCase):
         for name in self.scenarios:
             count=self.run_scenario(name)['completeness']
             self.assertEqual(count['all_component_pairs_generated'],count['component_pair_contexts_looked_up']+count['unassessed_component_pairs']+count['duplicate_component_pairs'])
+    def test_empty_input_not_safe(self):
+        result=assess([],self.dataset)
+        self.assertEqual(result['assessment_status'],'INSUFFICIENT_COVERAGE')
+        self.assertFalse(result['completeness']['identifiers_complete']);self.assertIsNone(result['safe_to_take'])
+
+class SampleLoaderTests(unittest.TestCase):
+    """load_existing_dataset pins its files by hash; the rows written here are synthetic."""
+    def setUp(self):
+        temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup)
+        self.root=Path(temp.name)
+        self.folder=self.root/'data/reference/provenance/module2_api_quicktest/ingredient_ddinter_poc/evidence'
+        self.folder.mkdir(parents=True)
+        rows=ddinter.sample_rows()
+        self.csv=self.folder/'ddinter_downloads_code_A.csv';ddinter.write_csv(self.csv,rows)
+        self.inspection={'exact_headers':HEADERS,'rows_inspected':10,'rows':rows,'sha256':file_hash(self.csv)}
+        url='https://ddinter2.scbdd.com/server/drug-detail/DDInter14/'
+        self.write('approved_download_manifest.json',{'source_url':SOURCE,'sha256':self.inspection['sha256']})
+        self.write('ddinter_public_record.json',{'records':[{'ddinter_id':'DDInter14','name':'Acetaminophen','source_url':url,
+            'synonyms':[{'name':'Paracetamol','verification':'explicit_official_record_synonym','source_url':url}]}]})
+        self.write('csv_first10_inspection.json',self.inspection)
+    def write(self,name,value):(self.folder/name).write_text(json.dumps(value),encoding='utf-8')
+
+    def test_pinned_sample_loaded(self):
+        dataset=load_existing_dataset(self.root)
+        self.assertEqual(dataset.coverage['loaded_rows'],10)
+        self.assertEqual(dataset.coverage['csv_sha256'],self.inspection['sha256'])
+        self.assertEqual(dataset.identities['DDInter14']['synonyms'],['Paracetamol'])
+        self.assertEqual(dataset.lookup('DDInter1263','DDInter1')['original_level'],'Moderate')
+    def test_changed_csv_refused(self):
+        with self.csv.open('a',encoding='utf-8') as stream:stream.write('tamper')
+        with self.assertRaisesRegex(ValueError,'CSV hash mismatch'):load_existing_dataset(self.root)
+    def test_other_source_refused(self):
+        self.write('approved_download_manifest.json',{'source_url':'https://example.org/a.csv','sha256':self.inspection['sha256']})
+        with self.assertRaisesRegex(ValueError,'provenance mismatch'):load_existing_dataset(self.root)
+    def test_other_row_count_refused(self):
+        self.write('csv_first10_inspection.json',{**self.inspection,'rows':self.inspection['rows'][:9]})
+        with self.assertRaisesRegex(ValueError,'ten-row sample'):load_existing_dataset(self.root)
+
+
+class ResearchSampleTests(unittest.TestCase):
+    """Opt-in: the real inspected ten-row sample."""
+    @classmethod
+    def setUpClass(cls):
+        require(DDINTER_SAMPLE)
+        cls.dataset=load_existing_dataset(ROOT)
+    def test_real_positive_record(self):
+        result=assess([fixture(self.dataset,'a',['DDInter1263']),fixture(self.dataset,'b',['DDInter1'])],self.dataset)
+        match=result['matched_interactions'][0]
+        self.assertEqual(match['original_level'],'Moderate')
+        self.assertEqual(match['source_records'][0]['evidence']['source_kind'],'approved_official_csv_sample')
     def test_sample_source_hash_and_counts(self):
         self.assertEqual(self.dataset.coverage['loaded_rows'],10)
         self.assertEqual(self.dataset.coverage['unique_interaction_pairs'],10)
         self.assertEqual(self.dataset.coverage['unique_pair_endpoint_ids'],12)
         self.assertEqual(self.dataset.coverage['identity_evidence_entries'],13)
         self.assertEqual(self.dataset.coverage['csv_sha256'],'a22ca451d2b755ca2331886f7e00540c86f555f9f55704a59a19c691251f52e0')
-    def test_empty_input_not_safe(self):
-        result=assess([],self.dataset)
-        self.assertEqual(result['assessment_status'],'INSUFFICIENT_COVERAGE')
-        self.assertFalse(result['completeness']['identifiers_complete']);self.assertIsNone(result['safe_to_take'])
+
 
 if __name__=='__main__':unittest.main()

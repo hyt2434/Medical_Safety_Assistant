@@ -33,8 +33,13 @@ def database_url():
         for key in ("DB_NAME", "DB_USER"):
             if not os.environ.get(key):
                 raise ValueError(f"{key} is required when DB_HOST is configured")
-        return URL.create("postgresql+psycopg", username=os.environ["DB_USER"],
-            password=os.environ.get("DB_PASSWORD", ""), host=os.environ["DB_HOST"],
+        # The application signs in as the restricted role that db/setup_system.py creates, so
+        # row-level security applies. DB_USER stays the administrator for setup and migrations.
+        user, password = os.environ["DB_USER"], os.environ.get("DB_PASSWORD", "")
+        if os.environ.get("DB_APP_USER"):
+            user, password = os.environ["DB_APP_USER"], os.environ.get("DB_APP_PASSWORD", "")
+        return URL.create("postgresql+psycopg", username=user,
+            password=password, host=os.environ["DB_HOST"],
             port=port, database=os.environ["DB_NAME"]).render_as_string(hide_password=False)
     return "sqlite:///" + database_path().as_posix()
 

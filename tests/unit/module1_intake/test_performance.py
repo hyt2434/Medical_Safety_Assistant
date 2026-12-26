@@ -1,4 +1,5 @@
 """Kiểm tra SLA <= 20ms/lần gõ và hit rate trên dữ liệu GIẢ LẬP (cần đo lại trên dữ liệu thật)."""
+import os
 import random
 import time
 
@@ -52,7 +53,8 @@ def stats(lat):
     return lat[len(lat) // 2], lat[int(len(lat) * 0.95)], lat[-1]
 
 
-def test_latency_and_hit_rate(env):
+@pytest.fixture(scope="module")
+def measured(env):
     sg, brands = env
     rng = random.Random(1)
     sample = rng.sample(brands, 400)
@@ -70,6 +72,16 @@ def test_latency_and_hit_rate(env):
         p50, p95, mx = stats(lat)
         print(f"\n[latency {name}] p50={p50:.1f}ms p95={p95:.1f}ms max={mx:.1f}ms")
     print(f"\n[hit rate top-5] A (tên đầy đủ + 1 lỗi gõ) = {hit_a:.1%} | B (gõ dở dang + 1 lỗi gõ) = {hit_b:.1%}")
+    return {"p95": [stats(lat)[1] for lat in (lat_a, lat_b, lat_c)], "hit_a": hit_a}
 
-    assert stats(lat_a)[1] <= 20 and stats(lat_b)[1] <= 20 and stats(lat_c)[1] <= 20
-    assert hit_a >= 0.85
+
+def test_hit_rate(measured):
+    assert measured["hit_a"] >= 0.85
+
+
+# GitHub Actions sets CI=true. Its shared runners give no stable timing, so the 20 ms budget
+# is checked on a developer or demo machine only; the hit rate above is checked everywhere.
+@pytest.mark.skipif(os.environ.get("CI") == "true",
+                    reason="latency budget is measured on a developer machine; shared CI runners have no stable timing")
+def test_latency(measured):
+    assert all(p95 <= 20 for p95 in measured["p95"]), f"p95 latency (ms) A/B/C = {measured['p95']}"

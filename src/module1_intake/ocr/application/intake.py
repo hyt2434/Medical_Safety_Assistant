@@ -29,7 +29,7 @@ def preview(app, workflow_id, revision, image_path, *, region=None):
         workflow = app.bot._check(workflow_id, revision)
         if workflow['state'] in {'COMPLETED', 'CANCELLED', 'FAILED'} or workflow['context'].get('voice_draft'):
             raise ValueError('Use an active workflow without a pending voice draft')
-        response = LocalOcrService().extract(image_path, region=region)
+        response = LocalOcrService().extract(image_path, region=region, owner=str(app.repo.owner))
         meds = core_medications(response)
         if not meds:
             return {'ocr': response.model_dump(mode='json'), 'review': app.resume(workflow_id).model_dump(mode='json')}

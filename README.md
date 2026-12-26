@@ -107,6 +107,7 @@ In this mode, sign-in uses a small SQLite file that is created automatically, so
    - Backs up the database with `pg_dump`.
    - Creates the tables.
    - Imports the medication catalog.
+   - Creates the restricted database role the app uses.
    - Writes the remaining settings into `.env`.
 
    Details are in [db/README.md](db/README.md#unified-local-deployment).
@@ -115,7 +116,7 @@ In this mode, sign-in uses a small SQLite file that is created automatically, so
    .\.venv\Scripts\python.exe scripts\preview-ui.py
    ```
 
-The `postgres` superuser is acceptable for a local demo only. A deployed system must use a non-superuser role so that row-level security applies.
+`DB_USER` (usually `postgres`) is used only by this set-up command. The app signs in as the restricted role `msa_app`, which the command creates and saves in `.env` as `DB_APP_USER` and `DB_APP_PASSWORD`, so that row-level security applies. Databases set up before this change keep using `DB_USER` until you run the command again.
 
 ### Step 7. Optional AI and data parts
 
@@ -126,7 +127,7 @@ Without these parts the app still runs; the matching feature only reports that i
 | Chatbot and free-text intake (UC-02 chat, UC-11) | Install [Ollama](https://ollama.com), run `ollama pull qwen3.5:9b` (a download of several GB), and keep Ollama running. To use a smaller model, set `NLP_OLLAMA_MODEL` in `apps\backend\.env`. |
 | Voice intake (UC-02) | Nothing to install. The Whisper model (`WHISPER_MODEL_SIZE`, default `small`) downloads the first time voice is used. The model runs on the GPU when possible, otherwise on the CPU. |
 | Image (OCR) intake (UC-02) | Nothing to do. The Vietnamese and English models are already in the repository. |
-| Medication safety check (UC-03) | The DDInter interaction index is not in Git. Put `official.sqlite` and `official.manifest.json` in `data\DDInter\`. To build them, see `Get-Help .\scripts\provision-data.ps1 -Detailed`. |
+| Medication safety check (UC-03) | The DDInter interaction index is not in Git. Copy the whole delivered folder (17 files, listed in [deploy/README.md](deploy/README.md)) to `data\DDInter\`; the index and its sources are checked by hash. To build the index yourself, see `Get-Help .\scripts\provision-data.ps1 -Detailed`. |
 
 ### Every time you start
 
@@ -170,13 +171,27 @@ Before the first run: steps 3 and 4 are done (the Python environment `.venv` or 
 
 - Both test commands end with a table of statement, function and branch coverage, also saved in `artifacts\coverage\summary.md`. How each number is computed: [docs/pa/pa5/vv/02-coverage-baseline.md](docs/pa/pa5/vv/02-coverage-baseline.md).
 - `test-unit.ps1 -BackendOnly` or `-FrontendOnly` runs one side; `test-system.ps1 -Grep "OCR"` runs only the UI tests whose title matches.
-- Tests that read the research datasets (`data\DDInter`, `data\reference`; not in git, PA4 defect B001) are reported as skipped with the missing path. With the data installed, `test-unit.ps1 -ResearchData` runs them and fails if a dataset is missing.
+- Module 2 and 3 unit tests use a small synthetic DDInter collection (`tests/fixtures/ddinter.py`), so they run on a clean clone. The checks of the real datasets (`data\DDInter`, `data\reference`; not in Git) are opt-in: without the data they are skipped with the missing path; with it, `test-unit.ps1 -ResearchData` runs them and fails if a dataset is missing. To get the real DDInter files, see [deploy/README.md](deploy/README.md).
 - Frontend unit coverage is currently 0% because no frontend unit tests exist yet. A successful empty Vitest run does not mean the frontend has unit-test coverage.
-- The existing `test_latency_and_hit_rate` checks a 20 ms p95 limit and can fail under coverage or machine load. The runner preserves this failure and returns a nonzero exit code; inspect `backend-unit.html` for the measured timings.
+- `test_performance.py::test_latency` checks the 20 ms p95 limit of medicine-name suggestions and can fail under coverage or machine load; the runner keeps this failure and returns a nonzero exit code (timings in `backend-unit.html`). It is skipped on the CI runner, whose timing is not stable; the hit rate (`test_hit_rate`) is checked everywhere.
 - Seven older backend OCR tests read saved OCR output under `data/local/` (gitignored, never shared) and are skipped when those files are absent.
 - `intake-real.spec.ts` is skipped unless dedicated test databases are set up.
 - A system test run takes about 7 minutes; the unit tests about 6.
 - If PowerShell refuses to run scripts, use `powershell -ExecutionPolicy Bypass -File .\scripts\test-unit.ps1` (same for the other scripts).
+
+#### Continuous integration
+
+Every pull request into `dev` or `main`, and every push to `dev`, runs [.github/workflows/ci.yml](.github/workflows/ci.yml) on GitHub Actions (Ubuntu, Python 3.14, Node 24). It calls the same scripts as above:
+
+| Job | Runs | Artifact to download |
+| --- | --- | --- |
+| Backend unit tests | `scripts/test-unit.ps1 -BackendOnly` | `backend-unit-coverage`: HTML, JSON and `coverage.xml` coverage, pytest report |
+| Frontend build, unit and system tests | `npm run build`, `scripts/test-unit.ps1 -FrontendOnly`, `scripts/test-system.ps1` | `frontend-system-coverage`: Playwright report, browser and API coverage |
+
+- The coverage table of each job appears on the run's *Summary* page; the artifacts are under *Artifacts* on the same page and are kept for 14 days.
+- CI needs no database, AI model or research dataset. Live acceptance tests stay manual on the demo machine.
+- Team rule: merge a pull request into `dev` only when both jobs pass and another member has approved it.
+- The scripts also run on Linux and macOS with PowerShell 7 (`pwsh`); they look for the interpreter in `.venv/bin` as well as `.venv\Scripts`.
 
 ### Troubleshooting
 

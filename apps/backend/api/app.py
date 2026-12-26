@@ -21,11 +21,14 @@ from apps.backend.api.routes.hcp import router as hcp_router
 from apps.backend.api.routes.reminders import router as reminders_router
 from shared.auth.seed import seed
 from apps.backend.api import resources
+from apps.backend.api.routes.ocr import service as ocr_service
+from module1_intake.ocr.application import retention
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     seed()
+    retention.purge_if_due(ocr_service.artifact_root)
     # Opt-in (NLP_WARMUP=1) background warm-up of the model and reference data; never awaited,
     # so the API and deterministic routes are usable at once even if Ollama is down or loading.
     resources.start_warmup()

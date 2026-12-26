@@ -35,3 +35,7 @@ title = Medical Safety Assistant - backend coverage
 
 [json]
 output = artifacts/coverage/backend/coverage.json
+
+[xml]
+# Cobertura format, uploaded by the CI workflow (.github/workflows/ci.yml)
+output = artifacts/coverage/backend/coverage.xml
