@@ -9,7 +9,7 @@ import pytest
 from module1_intake.nlp.qa_pipeline.catalog import DEFAULT_BUILD
 from module2_medications.compatible import (bracketed_ingredient, compatible_form, compatible_strength, fold,
                                             ingredient_names, registered_doses, same_ingredients)
-from module2_medications.core import (COMPATIBLE, INGREDIENT_NAME, NAME_AND_INGREDIENT, TOO_MANY_BY_INGREDIENT,
+from module2_medications.core import (BRAND_IS_INGREDIENT, COMPATIBLE, INGREDIENT_NAME, NAME_AND_INGREDIENT, TOO_MANY_BY_INGREDIENT,
                                       CoreMedicationReference)
 from module2_medications.service import identify
 from module2_medications.text import normalized_form, strength_signature
@@ -208,6 +208,40 @@ def test_an_ingredient_name_suggests_its_products_and_asks_for_the_brand_when_th
 
 
 # -- The whole published catalog -----------------------------------------------------------------------------
+def test_a_brand_that_is_only_an_ingredient_name_is_never_chosen_without_the_user():
+    ref = reference(row('Loratadin', '10mg', 'Viên nén', 'Loratadin 10mg'), row('Claritin', '10mg', 'Viên nén', 'Loratadine 10mg'),
+                    row('Loratadin 20', '20mg', 'Viên nén', 'Loratadin 20mg'))
+    written = fields('Loratadin', '10mg', 'Viên nén')
+    found = ref.lookup(written)
+    assert not found['complete_identity'] and BRAND_IS_INGREDIENT in found['issues']
+    # The other product of that ingredient is shown too; one with another strength is not.
+    assert [c['product']['brand_name'] for c in found['candidates']] == ['Loratadin', 'Claritin']
+    assert not any(c['establishes_identity'] for c in found['candidates'])
+    assert choose(ref, found['candidates'][0], written)['complete_identity']
+    numbered = ref.lookup(fields('Loratadin 20', '20mg', 'Viên nén'))
+    assert BRAND_IS_INGREDIENT in numbered['issues'] and not numbered['complete_identity']
+
+
+def test_one_product_with_an_ingredient_name_still_waits_for_the_choice():
+    found = reference(row('Danazol', '200mg', 'Viên nang cứng', 'Danazol 200mg')).lookup(fields('Danazol', '200mg', 'Viên nang cứng'))
+    assert len(found['candidates']) == 1 and found['issues'] == [BRAND_IS_INGREDIENT]
+    result = identify({**fields('Danazol', '200mg', 'Viên nang cứng'), 'transcription_status': 'USER_CONFIRMED_TRANSCRIPTION'},
+                      Mapped(reference(row('Danazol', '200mg', 'Viên nang cứng', 'Danazol 200mg'))))
+    assert result['identification_status'] == 'REVIEW_REQUIRED' and not result['ready_for_identifier_handoff']
+
+
+def test_a_brand_name_that_only_contains_an_ingredient_is_a_brand():
+    ref = reference(row('Paracetamol Stella', '500mg', 'Viên nén', 'Paracetamol 500mg'))
+    assert ref.lookup(fields('Paracetamol Stella', '500mg', 'Viên nén'))['complete_identity']
+
+
+def test_too_many_products_of_the_ingredient_keep_the_written_brand_as_a_choice():
+    others = [row(f'Brand{chr(65 + i)}', '10mg', 'Viên nén', 'Loratadin 10mg') for i in range(25)]
+    found = reference(row('Loratadin', '10mg', 'Viên nén', 'Loratadin 10mg'), *others).lookup(fields('Loratadin', '10mg', 'Viên nén'))
+    assert [c['product']['brand_name'] for c in found['candidates']] == ['Loratadin'] and found['review_candidate_count'] == 26
+    assert not found['complete_identity']
+
+
 def test_a_name_that_repeats_its_own_strength_and_form_is_that_name():
     """Module 1 returned "Linadex 15 15mg viên nang cứng" as the name in 5 of 44 live messages."""
     ref = reference(row('Alphaxon 15', '15mg', 'Viên nang cứng'), row('Betaxon 5mg', '5mg', 'Viên nén'))

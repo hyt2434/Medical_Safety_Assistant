@@ -24,7 +24,9 @@ COMPATIBLE = 'COMPATIBLE_FIELDS_REVIEW_ONLY'
 NAME_AND_INGREDIENT = 'NAME_WITH_INGREDIENT_REVIEW_ONLY'
 INGREDIENT_NAME = 'INGREDIENT_NAME_REVIEW_ONLY'
 TOO_MANY_BY_INGREDIENT = 'INGREDIENT_NAME_TOO_MANY_PRODUCTS_PROVIDE_BRAND_NAME'
-MATCHER_VERSION = 'module2-core-v4-normalized-v3'
+# The brand written is also the name of an ingredient ("Loratadin"): many people mean the ingredient, not that brand.
+BRAND_IS_INGREDIENT = 'BRAND_NAME_IS_ALSO_AN_INGREDIENT_NAME'
+MATCHER_VERSION = 'module2-core-v4-normalized-v4'
 MAX_REVIEW_CANDIDATES = 20
 
 
@@ -114,6 +116,10 @@ class CoreMedicationReference(CoreReferenceAdapter):
             if found:
                 return found
         return []
+
+    def _names_an_ingredient(self, name):
+        """True when a brand name, with or without its own strength number, is only the name of an ingredient."""
+        return bool({ingredient_key(name), ingredient_key(split_name_strength(brand_key(name))[0])} & self.index.ingredients)
 
     def _by_ingredient(self, name):
         parts = [ingredient_key(x) for x in re.split(r'[+/;,]|\bvà\b', name)]
@@ -314,6 +320,21 @@ class CoreMedicationReference(CoreReferenceAdapter):
                 if items:
                     result['candidates'] = items
                     break
+        # An exact brand that is only an ingredient's name never identifies the product: the other products of that
+        # ingredient that fit what was written are listed beside it (when they are few enough to read).
+        generic = by_name and not self.selected_product and any(
+            c['match_kind'] in {'EXACT', COMPATIBLE} and self._names_an_ingredient(c['product']['brand_name'])
+            for c in result['candidates'])
+        if generic:
+            offered = {c['id'] for c in result['candidates']}
+            name = clean(fields.get('name_raw')) or clean(fields.get('brand_name'))
+            others = [item for row in self._by_ingredient(split_name_strength(brand_key(name))[0] or name)
+                      if str(row['id']) not in offered and (item := candidate(row, INGREDIENT_NAME))]
+            if len(offered) + len(others) <= MAX_REVIEW_CANDIDATES:
+                result['candidates'] += others
+            else:
+                result['review_candidate_count'] = len(offered) + len(others)
+            result['issues'].append(BRAND_IS_INGREDIENT)
         # G8.2: an exact name (if any) is listed first but is never chosen silently when another registered
         # product differs from what was written only by its strength number. G8.6B: nor when a product was
         # found through a shorter form or strength than the registered one, even if it is the only one.
@@ -324,7 +345,7 @@ class CoreMedicationReference(CoreReferenceAdapter):
                 kinds.add(mode)
         else:
             kinds = {c['match_kind'] for c in result['candidates']} - {'EXACT'}
-        review = [k for k in (mode, COMPATIBLE, STRENGTH_VARIANT) if k in kinds]
+        review = list(dict.fromkeys(k for k in (mode, COMPATIBLE, STRENGTH_VARIANT, INGREDIENT_NAME) if k in kinds))
         if review:
             if not any(c['match_kind'] == 'EXACT' for c in result['candidates']):
                 result['lookup_method'] = 'CORE_V4_' + review[0]

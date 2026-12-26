@@ -148,7 +148,8 @@ function IdentificationResults({ review, busy, onChoose }: { review: IntakeRevie
     {results.map(({ result, id, entry, ordinal, candidates }) => <section key={id || ordinal} aria-label={`Nhận diện thuốc ${ordinal}`}>
       <h3>Nhận diện thuốc {ordinal}: {statusText(result.core_match_status)}</h3>
       {result.core_match_status === "AMBIGUOUS" && <><Notice tone="warning">Chưa xác định được đúng thuốc. {entry && candidates.length
-        ? "Đối chiếu nhãn rồi chọn sản phẩm bên dưới." : "Chọn “Sửa danh sách đã xác nhận” để chọn lại từ danh mục."}</Notice>
+        ? "Đối chiếu nhãn rồi chọn sản phẩm bên dưới." : "Chọn “Sửa danh sách đã xác nhận” để chọn lại từ danh mục."}
+        {(result.issues as string[] | undefined)?.includes("BRAND_NAME_IS_ALSO_AN_INGREDIENT_NAME") && " Tên này cũng là tên hoạt chất, nhiều hãng có thuốc cùng hoạt chất. Chỉ chọn khi đúng tên và nhà sản xuất in trên nhãn."}</Notice>
         {entry && candidates.length > 0 && <CandidateChoice ordinal={ordinal} name={String(entry.medication.name_raw || "chưa rõ tên")} candidates={candidates}
           value={chosen[id] || ""} disabled={busy} onChange={value => setChosen(previous => ({ ...previous, [id]: value }))} />}</>}
       {result.core_match_status === "NO_MATCH" && (result.issues as string[] | undefined)?.includes("INGREDIENT_NAME_TOO_MANY_PRODUCTS_PROVIDE_BRAND_NAME")

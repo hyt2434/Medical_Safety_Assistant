@@ -16,7 +16,7 @@ from .compatible import ingredient_key, ingredient_names
 from .text import (brand_key, comparable_strength, normalized_form, ocr_name_key, registration, split_name_strength,
                    strength_signature)
 
-INDEX_VERSION = 'product-index.v2'  # Part of the shared key: change it with the way the tables are built.
+INDEX_VERSION = 'product-index.v3'  # Part of the shared key: change it with the way the tables are built.
 UNUSED_COLUMNS = frozenset({'indications', 'priorities'})  # Large JSON columns no product lookup reads.
 
 
@@ -30,11 +30,12 @@ def _frozen(table, kind=tuple):
 
 class ProductIndex:
     __slots__ = ('products', 'names', 'registrations', 'strengths', 'forms', 'deletions', 'ocr_names',
-                 'source_strengths', 'bases', 'generics')
+                 'source_strengths', 'bases', 'generics', 'ingredients')
 
     def __init__(self, rows):
         names, registrations, strengths, bases, generics = (defaultdict(list) for _ in range(5))
         forms, deletions, ocr_names, source_strengths = defaultdict(set), defaultdict(set), defaultdict(set), {}
+        known = set()
         products = tuple({k: v for k, v in row.items() if k not in UNUSED_COLUMNS} for row in rows)
         for row in products:
             identity, stated = str(row['id']), definition(row)
@@ -44,6 +45,7 @@ class ProductIndex:
             if base:
                 bases[base].append((row, frozenset(numbers)))  # G8.2: name without its strength number.
             ingredients = frozenset(map(ingredient_key, ingredient_names(stated.get('ingredients'))))
+            known |= ingredients
             if ingredients and len(ingredients) == row['component_count']:
                 generics[ingredients].append(row)  # G8.6B: products of exactly these ingredients, for review only.
             token = registration(row['product_details'].get('registration_token'))
@@ -68,6 +70,7 @@ class ProductIndex:
             _frozen, (names, registrations, strengths, bases, generics))
         self.forms, self.deletions, self.ocr_names = (_frozen(t, frozenset) for t in (forms, deletions, ocr_names))
         self.source_strengths = MappingProxyType(source_strengths)
+        self.ingredients = frozenset(k for k in known if len(k) >= 4)  # Every ingredient name of the build (G8.6).
 
 
 def read_products(repo, build):
