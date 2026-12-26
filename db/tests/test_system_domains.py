@@ -485,12 +485,12 @@ def test_fresh_and_preserving_upgrade_with_atomic_rollback(start_from_v4,fail_on
                     assert fingerprints()==before
                     assert json.loads(db.execute("SELECT obj_description('msa'::regnamespace,'pg_namespace')").fetchone()[0])==ledger
                 applied=migrate(db)
-                assert applied['applied_migrations']==['003_system_domains.sql','004_domain_access_and_audit.sql','005_schedule_runtime_guard.sql']
+                assert applied['applied_migrations']==[p.name for p in sorted((ROOT/'db/migrations').glob('*.sql'))[2:]]
                 assert fingerprints()==before
                 assert db.execute('SELECT content_digest,confirmed_at FROM msa.medication_entry_versions WHERE id=%s',(entry['id'],)).fetchone()==(entry['content_digest'],entry['confirmed_at'])
                 assert db.execute('SELECT confirmation_digest FROM msa.patient_health_summaries WHERE id=%s',(summary['id'],)).fetchone()[0]==summary['confirmation_digest']
             else:
-                assert len(migrate(db)['applied_migrations'])==5
+                assert len(migrate(db)['applied_migrations'])==len(list((ROOT/'db/migrations').glob('*.sql')))
             assert_system_contract(db)
             assert migrate(db)['applied_migrations']==[]
         assert db.execute("SELECT to_regnamespace('msa'),to_regnamespace('identity')").fetchone()==(None,None)
