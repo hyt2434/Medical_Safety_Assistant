@@ -101,6 +101,17 @@ export type DoseOccurrence = { schedule_id: string; name: string; time: string; 
   status: 'PENDING' | 'TAKEN' | 'MISSED' | 'SKIPPED'; record_id: string | null; due: boolean; reminder_enabled: boolean };
 export type Adherence = { taken: number; total_due: number; rate: number | null; days: number };
 const json = (method: string, body?: unknown): RequestInit => ({ method, ...(body === undefined ? {} : {body: JSON.stringify(body)}) });
+export type HealthCategory = 'conditions' | 'allergies' | 'medication_use' | 'adverse_reactions' | 'lifestyle' | 'measurements';
+export type HealthItem = { text: string; source: 'SELF' | 'CLINICIAN' | 'DOCUMENT'; uncertain: boolean;
+  use_status?: 'CURRENT' | 'DISCONTINUED' | 'UNKNOWN'; start_date?: string | null; end_date?: string | null };
+export type HealthRecord = { state: 'KNOWN' | 'NONE_REPORTED' | 'UNKNOWN' | 'NOT_PROVIDED'; items: HealthItem[];
+  version: string | null; updated_at: string | null };
+export type HealthProfile = Record<HealthCategory, HealthRecord>;
+export const profileApi = {
+  get: () => api<HealthProfile>('/api/v1/profile'),
+  save: (category: HealthCategory, body: { state: string; items: HealthItem[]; version: string | null; confirm: true }) =>
+    api<HealthRecord>('/api/v1/profile/'+category,json('PUT',body)),
+};
 export const hcpApi = {
   providers: () => api<HcpProvider[]>('/api/v1/hcp/providers'),
   cases: (mine=false) => api<HcpRecord[]>('/api/v1/hcp/cases'+(mine ? '/mine' : '')),

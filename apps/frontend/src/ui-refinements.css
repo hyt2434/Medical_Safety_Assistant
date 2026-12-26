@@ -739,3 +739,53 @@ button,input,select,textarea {font-family:var(--font-body);font-synthesis:none}
 }
 .qa-meta { margin: 0; color: var(--color-muted); font-size: .85rem; }
 .qa-limitation { margin: 0; color: var(--color-muted); }
+
+/* Health profile */
+.health-record {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-md);
+  padding: var(--space-md) 0;
+  border-top: 1px solid var(--color-border);
+}
+.health-record h3,
+.health-record p {
+  margin: 0;
+}
+.health-record ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.health-record li {
+  overflow-wrap: anywhere;
+}
+.health-record li small {
+  display: block;
+}
+.health-record .button {
+  flex: none;
+}
+.health-item {
+  margin: 0 0 var(--space-md);
+  padding: 0 0 var(--space-md);
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  min-width: 0;
+}
+.health-item legend {
+  font-weight: 700;
+}
+.health-item-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+.health-item-row > .field {
+  flex: 1 1 9rem;
+}
+.health-item-end {
+  justify-content: space-between;
+  align-items: center;
+}
