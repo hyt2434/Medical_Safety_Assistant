@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 import { FileImage, PencilLine, Upload, ImagePlus, Camera, ArrowRight, FileCheck2, X, Mic, Square } from "lucide-react";
 import { api, ApiError, RequestStopped } from "./api";
 import type { CatalogProduct, DisplayBlock, IntakeDetails, IntakeEntry, IntakeReview, MedicationFields, VoicePreview } from "./api";
+import { acknowledge, chatDraft, submission, track } from "./chatRecovery";
 import { useDemo } from "./state";
 import { Card, CardHeading, EmptyState, Notice, PageHeading, Stepper } from "./components";
 import { IntakeChat } from "./IntakeChat";
@@ -76,7 +77,10 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
   const [dirty, setDirty] = useState(new Set<string>());
   const [selected, setSelected] = useState<CatalogProduct | null>(null);
   const [strength, setStrength] = useState(""), [form, setForm] = useState(""), [dose, setDose] = useState(""), [timing, setTiming] = useState("");
-  const [message, setMessage] = useState("");
+  const pointer = "msa-intake-workflow:" + account;
+  const [draft] = useState(() => chatDraft(pointer));
+  const [message, renderMessage] = useState(draft.text);
+  function setMessage(text: string) { draft.text = text; renderMessage(text); }
   const [audio, setAudio] = useState<File | null>(null), [recording, setRecording] = useState(false);
   const [recordedAudio, setRecordedAudio] = useState(false);
   const [image, setImage] = useState<File | null>(null), [imageUrl, setImageUrl] = useState("");
@@ -88,7 +92,6 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
   const lock = useRef(false), alive = useRef(true), current = useRef<IntakeReview | null>(null);
   const capturePending = useRef(false), discardRecording = useRef(false), requestKeys = useRef(new Map<string, string>());
   const recorder = useRef<MediaRecorder | null>(null), stream = useRef<MediaStream | null>(null), timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const pointer = "msa-intake-workflow:" + account;
   const terminal = ["COMPLETED", "CANCELLED", "FAILED"].includes(details?.review.state || "");
   // D10: read-only questions stay available after confirmation; only cancelled/failed dialogues close the chat.
   const chatClosed = ["CANCELLED", "FAILED"].includes(details?.review.state || "");
@@ -97,17 +100,21 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
   const [assistantState, setAssistantState] = useState<string>("unknown");
   const chatAbort = useRef<AbortController | null>(null);
   const assistantRef = useRef("unknown");
-  // A chat submission whose outcome is unknown (stopped waiting, timeout, network/gateway error). Resending the
-  // same text reuses its request key, so the server returns the turn it already processed instead of a duplicate.
-  const uncertain = useRef<{ workflow: string; text: string; key: string } | null>(null);
-  const syncSeq = useRef(0), lastDetails = useRef<IntakeDetails | null>(null);
+  const syncSeq = useRef(0);
+  const unresolved = !!details?.pending_turn || !!(draft.pending && !draft.pending.completed);
   const reconcile = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const missingList = (details?.review.entries || []).flatMap((entry, index) => missingFields(entry.medication).length ? [index + 1] : []);
   // Keep the server's own explanation (e.g. "Core hiện chưa sẵn sàng"); generic text only when it sent none.
   const unavailableReason = (message: string) => !message || message === "Không thể thực hiện yêu cầu"
     ? "Tiểu Bạch tạm thời chưa sẵn sàng."
     : /[.!?…]$/.test(message.trim()) ? message.trim() : `${message.trim()}.`;
-  const fail = (reason: unknown) => reason instanceof ApiError && reason.status === 403
+  const fail = (reason: unknown) => reason instanceof ApiError && reason.code === "TURN_RECOVERY_REQUIRED"
+    ? "Có tin nhắn chưa xử lý xong. Hãy đối chiếu toa đã lưu rồi thử lại tin trước. Nếu không thể khôi phục, hãy liên hệ hỗ trợ."
+    : reason instanceof ApiError && reason.code === "TURN_KEY_CONFLICT"
+    ? "Nội dung không khớp với lần gửi trước. Hãy tải lại bản đã lưu để đối chiếu."
+    : reason instanceof ApiError && reason.code === "TURN_SUPERSEDED"
+    ? "Tin nhắn đã được xử lý. Hãy xem lại bản mới nhất."
+    : reason instanceof ApiError && reason.status === 403
     ? "Không có quyền truy cập hoặc tài khoản chưa được liên kết Core. Liên hệ người quản trị để cấp liên kết."
     : reason instanceof RequestStopped
       ? reason.reason === "timeout"
@@ -133,33 +140,71 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
   }), []);
   function remember(value: IntakeReview) {
     if (!alive.current) return;
+    if (draft.workflow && draft.workflow !== value.workflow_id && draft.pending?.completed) track(draft, null);
+    if (draft.workflow && draft.workflow !== value.workflow_id && !draft.pending) setMessage("");
+    draft.workflow = value.workflow_id;
     current.current = value;
     try { sessionStorage.setItem(pointer, value.workflow_id); } catch { /* Backend still owns all data. */ }
   }
   async function sync(id: string, preserveVoiceText = false) {
     // Only the most recently started load is applied: a slower, older response never overwrites newer state.
     const seq = ++syncSeq.current;
-    const loaded = await api<IntakeDetails>(`/api/v1/intake/workflows/${id}/details`);
-    if (!alive.current || seq !== syncSeq.current) return;
-    remember(loaded.review); setDetails(loaded); lastDetails.current = loaded;
-    const preview = await api<VoicePreview>(`/api/v1/intake/workflows/${id}/voice`);
+    const sent = draft.pending;
+    const query = sent && sent.workflow === id ? "?request_key=" + encodeURIComponent(sent.key) : "";
+    const loaded = await api<IntakeDetails>(`/api/v1/intake/workflows/${id}/details${query}`, { timeoutMs: 10000 });
+    if (!alive.current || seq !== syncSeq.current) return null;
+    const receipt = loaded.turn;
+    if (sent && receipt?.key === sent.key && receipt.status === "completed" && receipt.workflow_id && receipt.workflow_id !== id) {
+      // A correction to a confirmed list created a child workflow.
+      id = receipt.workflow_id;
+      if (loaded.review.workflow_id !== id) throw new Error("Cần kiểm tra lại toa đã sửa.");
+    }
+    const preview = await api<VoicePreview>(`/api/v1/intake/workflows/${id}/voice`, { timeoutMs: 10000 }).catch(reason => {
+      // A missing preview cannot invalidate a workflow whose details were just loaded.
+      if (reason instanceof ApiError && reason.status === 404) throw new Error("Chưa tải được bản chép lời. Hãy thử lại.");
+      throw reason;
+    });
     if (alive.current && seq === syncSeq.current) {
+      if (!preview || preview.workflow_id !== id) throw new TypeError("Invalid voice response");
+      remember(loaded.review); setDetails(loaded);
+      if (sent && receipt?.key === sent.key && receipt.status === "unknown" && !loaded.pending_turn && !sent.accepted) {
+        // No durable input at this snapshot. A different, explicit submission can
+        // proceed under the server lock. Keep the old key for a same-text retry.
+        sent.unknown = true;
+      }
+      if (sent && sent === draft.pending && receipt?.key === sent.key && receipt.status === "completed"
+          && receipt.workflow_id === id && (receipt.revision ?? Infinity) <= loaded.review.revision) {
+        sent.completed = true;
+        sent.errorCode = receipt.error_code;
+        if (sent.accepted || !sent.text || sent.workflow !== id || sent.errorCode) {
+          acknowledge(draft, sent);
+          renderMessage(draft.text);
+        }
+      }
+      if (loaded.pending_message && loaded.pending_turn) {
+        const { text, revision } = loaded.pending_message;
+        track(draft, { key: loaded.pending_turn, text, revision, workflow: id });
+        if (!draft.text) setMessage(text);
+      }
       const sameDraft = !!preview.draft && preview.draft.draft_id === voiceDraftId.current;
       voiceDraftId.current = preview.draft?.draft_id || null;
       setVoice(preview); setVoiceText(previous => (preserveVoiceText || sameDraft) && previous ? previous : preview.draft?.text || "");
     }
+    return seq === syncSeq.current ? receipt : null;
   }
   /** After the tab stopped waiting, the server may still finish the turn: reload quietly until it appears. */
   function reconcileStopped(id: string) {
     clearTimeout(reconcile.current);
-    const baseline = lastDetails.current, deadline = Date.now() + CHAT_TIMEOUT_MS;
-    const changed = (value: IntakeDetails | null) => !!value && (!baseline || value.review.revision !== baseline.review.revision
-      || value.messages.length !== baseline.messages.length || value.messages.at(-1)?.id !== baseline.messages.at(-1)?.id);
+    const sent = draft.pending, deadline = Date.now() + CHAT_TIMEOUT_MS;
+    if (!sent) return;
     const tick = async () => {
       if (!alive.current || Date.now() > deadline) return;
       if (!lock.current) {
         try { await sync(id, true); } catch { /* Keep waiting; the visible error explains the situation. */ }
-        if (changed(lastDetails.current)) { if (alive.current) setError(""); return; }
+        if (!draft.pending || draft.pending.key !== sent.key || draft.pending.completed) {
+          if (alive.current && !draft.pending?.errorCode) setError("");
+          return;
+        }
       }
       reconcile.current = setTimeout(tick, 3000);
     };
@@ -167,6 +212,7 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
   }
   async function ensureWorkflow() {
     if (current.current) return current.current;
+    if (draft.workflow) throw new Error("Cần tải lại toa đang lưu trước khi gửi.");
     const result = await api<IntakeReview>("/api/v1/intake/workflows", post({}));
     remember(result); return result;
   }
@@ -194,24 +240,31 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
     } catch { /* The mounted workspace still retains the same request key. */ }
     requestKeys.current.set(name, result); return result;
   }
+  async function initialize() {
+    const capability = await api<{ persistent_intake: boolean; assistant?: string }>("/api/v1/intake/capabilities", { timeoutMs: 8000 });
+    if (!alive.current) return;
+    showAssistant(capability.assistant);
+    if (!capability.persistent_intake) { setCapable(false); return; }
+    if (draft.workflow) {
+      try { await sync(draft.workflow); }
+      catch (reason) {
+        if (!alive.current) return;
+        if (!(reason instanceof ApiError && reason.status === 404)) throw reason;
+        try { sessionStorage.removeItem(pointer); } catch { /* optional */ }
+        current.current = null; draft.workflow = null; track(draft, null); setMessage(""); setDetails(null);
+      }
+    }
+    if (alive.current) {
+      setCapable(true);
+      if (draft.pending && !draft.pending.completed) {
+        setError("Tin nhắn chưa được xác minh. Hãy kiểm tra bản đã lưu trước khi gửi lại.");
+        reconcileStopped(draft.pending.workflow);
+      }
+    }
+  }
   useEffect(() => {
     alive.current = true;
-    void run(async () => {
-      const capability = await api<{ persistent_intake: boolean; assistant?: string }>("/api/v1/intake/capabilities");
-      if (!alive.current) return;
-      setCapable(capability.persistent_intake);
-      showAssistant(capability.assistant);
-      let id: string | null = null;
-      try { id = sessionStorage.getItem(pointer); } catch { /* Storage is optional. */ }
-      if (id && capability.persistent_intake) {
-        try { await sync(id); }
-        catch (reason) {
-          if (reason instanceof ApiError && reason.status === 404) {
-            sessionStorage.removeItem(pointer); current.current = null;
-          } else throw reason;
-        }
-      }
-    });
+    void run(initialize);
     return () => {
       alive.current = false; clearTimeout(timer.current); clearTimeout(reconcile.current); chatAbort.current?.abort();
       if (recorder.current) { recorder.current.onstop = null; if (recorder.current.state !== "inactive") recorder.current.stop(); }
@@ -234,7 +287,7 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
     setSelected(null); setStrength(""); setForm(""); setDose(""); setTiming(""); setMessage("");
     if (fileInput.current) fileInput.current.value = "";
     if (cameraInput.current) cameraInput.current.value = "";
-    setConfirmNewPrescription(false); navigate("/intake");
+    setConfirmNewPrescription(false); if (!chatPage) navigate("/intake");
     window.scrollTo({ top: 0, behavior: "auto" });
   }
   function loadImage(file?: File) {
@@ -251,36 +304,65 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
     clearTimeout(reconcile.current);
     void run(async () => {
       const value = await ensureWorkflow();
-      const previous = uncertain.current;
-      const requestKey = previous && previous.workflow === value.workflow_id && previous.text === trimmed
-        ? previous.key : crypto.randomUUID();
-      uncertain.current = { workflow: value.workflow_id, text: trimmed, key: requestKey };
+      if (!alive.current) return;
+      const retry = draft.pending?.text === trimmed;
+      const sent = submission(draft, value.workflow_id, value.revision, trimmed);
+      if (!sent) {
+        // Only emergency guidance may bypass a pending turn. The server enforces
+        // that exception without modifying the review or replacing its key.
+        const urgent = await api<IntakeReview>("/api/v1/intake/messages?emergency_only=true", { ...post({ workflow_id: value.workflow_id,
+          revision: value.revision, text: trimmed, request_key: crypto.randomUUID() }), timeoutMs: CHAT_TIMEOUT_MS });
+        if (alive.current) setChatBlocks(urgent.display_blocks || []);
+        await sync(value.workflow_id);
+        return;
+      }
+      if (sent.accepted) {
+        await sync(sent.workflow);
+        return;
+      }
       const controller = new AbortController();
       chatAbort.current = controller;
       setPending({ text: trimmed, since: Date.now() });
       let result: IntakeReview;
       try {
         result = await api<IntakeReview>("/api/v1/intake/messages", { ...post({ workflow_id: value.workflow_id,
-          revision: value.revision, text: trimmed, request_key: requestKey }), signal: controller.signal, timeoutMs: CHAT_TIMEOUT_MS });
+          revision: sent.revision, text: trimmed, request_key: sent.key }), signal: controller.signal, timeoutMs: CHAT_TIMEOUT_MS });
+        if (!result?.workflow_id || !Number.isInteger(result.revision) || !Array.isArray(result.entries))
+          throw new TypeError("Invalid chat response");
+        sent.accepted = true;
+        sent.errorCode = result.error_code;
       } catch (reason) {
-        const unknownOutcome = reason instanceof RequestStopped || reason instanceof TypeError
-          || (reason instanceof ApiError && ([502, 503, 504].includes(reason.status)
-            || (reason.status === 409 && /already in progress/i.test(reason.message))));
-        if (!unknownOutcome) uncertain.current = null;  // A definite refusal: the next send is a new submission.
-        else stoppedIn = value.workflow_id;
+        if (reason instanceof ApiError && reason.code === "TURN_SUPERSEDED") {
+          sent.accepted = true;
+          stoppedIn = sent.workflow;
+        } else if (reason instanceof ApiError && (reason.status === 422 || reason.status === 403 ||
+            (reason.status === 409 && reason.code !== "TURN_RECOVERY_REQUIRED" &&
+              reason.code !== "TURN_KEY_CONFLICT" && !/already in progress/i.test(reason.message)))) {
+          if (alive.current && draft.pending === sent) track(draft, null);
+        } else stoppedIn = value.workflow_id;
         throw reason;
       } finally {
         chatAbort.current = null;
         if (alive.current) setPending(null);
       }
-      uncertain.current = null;
-      if (alive.current) setChatBlocks(result.display_blocks || []);
+      if (!alive.current) return;
+      setChatBlocks(result.display_blocks || []);
       // Availability comes from the server only: a deterministic answer says nothing about the model.
       if (assistantRef.current !== "ready" || result.error_code)
         void api<{ assistant?: string }>("/api/v1/intake/capabilities")
           .then(capability => { if (alive.current) showAssistant(capability.assistant); }).catch(() => undefined);
-      await accept(result);
-      if (alive.current) setMessage("");
+      // Losing either follow-up GET must never turn a committed POST into a new submission.
+      const receipt = await sync(sent.workflow).catch(() => {
+        throw new Error("Máy chủ đã trả lời nhưng chưa tải được bản đã lưu. Hãy tải lại để đối chiếu trước khi tiếp tục.");
+      });
+      if (!alive.current) return;
+      if (draft.pending === sent && receipt === undefined && !retry) {
+        // Legacy servers support fresh sends. Never retire an uncertain retry without its receipt.
+        acknowledge(draft, sent);
+        renderMessage(draft.text);
+      } else if (draft.pending === sent && !sent.completed) {
+        setError("Chưa xác minh được lượt gửi này. Hãy tải lại bản đã lưu để đối chiếu.");
+      }
     }).then(() => { if (stoppedIn && alive.current) reconcileStopped(stoppedIn); });
   }
   function manualFields(product: CatalogProduct): MedicationFields {
@@ -352,14 +434,17 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
   // All mutations are sent with the latest server revision; source adapters do not route text locally.
   return <div className="intake-workspace" aria-busy={busy}>
     <PageHeading title={chatPage ? "Trò chuyện cùng Tiểu Bạch" : stage === "verify" ? "Xác nhận thông tin thuốc" : stage === "results" ? "Kết quả kiểm tra" : "Nhập toa thuốc"}
-      action={!chatPage && <button className="button secondary" disabled={busy || recording || capable !== true} onClick={() => setConfirmNewPrescription(true)}><FileImage size={18} />Nhập toa mới</button>} />
+      action={!chatPage && <button className="button secondary" disabled={busy || unresolved || recording || capable !== true} onClick={() => setConfirmNewPrescription(true)}><FileImage size={18} />Nhập toa mới</button>} />
     {!chatPage && confirmNewPrescription && <Notice title="Bắt đầu toa mới?">
       <p>Danh sách thuốc sẽ được làm trống để nhập toa khác. Các chỉnh sửa chưa lưu sẽ bị bỏ. Toa đã lưu vẫn được giữ trong hệ thống.</p>
       <div className="button-row"><button className="button" disabled={busy || recording} onClick={() => void run(startNewPrescription)}>Bắt đầu toa mới</button><button className="button secondary" disabled={busy} onClick={() => setConfirmNewPrescription(false)}>Giữ toa hiện tại</button></div>
     </Notice>}
     {!chatPage && <Stepper step={stage === "intake" ? 1 : stage === "verify" ? 2 : 3} />}
-    {capable === false && <Notice tone="warning">Chưa thể lưu toa thuốc. Vui lòng liên hệ hỗ trợ để kiểm tra tài khoản.</Notice>}
-    {error && <Notice tone="warning"><p role="alert">{error}</p><button className="button secondary" disabled={busy || !current.current} onClick={() => void run(async () => { if (current.current) await sync(current.current.workflow_id); })}>Tải lại bản đã lưu</button></Notice>}
+    {capable === false && <Notice tone="warning">Chưa thể lưu toa thuốc. Vui lòng liên hệ hỗ trợ để kiểm tra tài khoản.
+      <button disabled={busy} onClick={() => void run(initialize)}>Thử kết nối lại</button></Notice>}
+    {unresolved && <Notice tone="warning">Chưa xác định được kết quả gửi. Không xác nhận toa cho đến khi đối chiếu xong.
+      {draft.pending?.text && <button disabled={busy} onClick={() => sendMessage(draft.pending!.text)}>Thử lại tin trước</button>}</Notice>}
+    {error && <Notice tone="warning"><p role="alert">{error}</p><button className="button secondary" disabled={busy} onClick={() => void run(initialize)}>Tải lại bản đã lưu</button></Notice>}
     {busy && !pending && <p role="status">Đang xử lý…</p>}
     {!chatPage && voice?.draft && <Notice>Bạn có bản chép lời chưa gửi. <Link to="/chat?mode=voice">Mở trong Tiểu Bạch</Link></Notice>}
     {!chatPage && stage === "results" && details && <SafetyResults review={details.review} assessment={details.assessment} stale={Boolean(error)} />}
@@ -386,10 +471,7 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
               <label className="field" key={String(label)}>{String(label)}<input value={String(value)} onChange={event => (change as (value: string) => void)(event.target.value)} /></label>)}</div>
             <button className="button" type="submit">Lưu thuốc vào bản nháp</button></>}
         </form>}
-        {mode === "chat" && <form onSubmit={event => { event.preventDefault(); const text = message.trim(); if (text) void run(async () => {
-          const value = await ensureWorkflow(); await accept(await api<IntakeReview>("/api/v1/intake/messages", post({ workflow_id: value.workflow_id, revision: value.revision, text })));
-          if (alive.current) setMessage("");
-        }); }}><h2>Nhắn với Tiểu Bạch</h2><label className="field">Tin nhắn<textarea aria-label="Tin nhắn" value={message} maxLength={12000} onChange={event => setMessage(event.target.value)} placeholder="Nhập thuốc đang dùng hoặc câu hỏi về thuốc…" /></label>
+        {mode === "chat" && <form onSubmit={event => { event.preventDefault(); sendMessage(message); }}><h2>Nhắn với Tiểu Bạch</h2><label className="field">Tin nhắn<textarea aria-label="Tin nhắn" value={message} maxLength={12000} onChange={event => setMessage(event.target.value)} placeholder="Nhập thuốc đang dùng hoặc câu hỏi về thuốc…" /></label>
           <button className="button" disabled={!message.trim() || dirty.size > 0 || Boolean(voice?.draft)}>Gửi tin nhắn</button></form>}
         {mode === "image" && <div className="stack">
           <input ref={fileInput} className="sr-only" aria-label="Chọn ảnh toa thuốc" type="file" accept="image/jpeg,image/png,image/webp" onChange={event => loadImage(event.target.files?.[0])} />
@@ -434,7 +516,7 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
     <div className="stack">
     {ocrFeedback && !details?.review.entries.length && <Notice tone="warning" title="Kiểm tra kết quả đọc ảnh"><p role="status">{ocrFeedback}</p></Notice>}
     {details && <>
-      <CoreOcrReview review={details.review} ocrNote={ocrFeedback} evidence={evidence} sources={details.entry_sources} busy={busy}
+      <CoreOcrReview review={details.review} ocrNote={ocrFeedback} evidence={evidence} sources={details.entry_sources} busy={busy || unresolved}
         stage={chatPage ? "chat" : stage}
         hasDirty={dirty.size > 0} onDirty={setDirtyEntry}
         onSave={(entry: IntakeEntry, medication: MedicationFields, product: CatalogProduct | null) => run(async () => {
@@ -468,13 +550,8 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
           if (alive.current) navigate("/verify");
         })} />
       <div className="button-row">
-        {!terminal && <button className="text-button cancel-request" disabled={busy || Boolean(voice?.draft)} onClick={() => void run(async () => {
-          const value = current.current!; await accept(await api<IntakeReview>("/api/v1/intake/messages", post({ workflow_id: value.workflow_id, revision: value.revision, text: "hủy yêu cầu" })));
-        })}>Hủy yêu cầu hiện tại</button>}
-        {terminal && <button className="button secondary" disabled={busy} onClick={() => void run(async () => {
-          current.current = null; setDirty(new Set()); await accept(await ensureWorkflow());
-          if (alive.current && !chatPage) navigate("/intake");
-        })}>Cuộc hội thoại mới</button>}
+        {!terminal && <button className="text-button cancel-request" disabled={busy || unresolved || Boolean(voice?.draft)} onClick={() => sendMessage("hủy yêu cầu")}>Hủy yêu cầu hiện tại</button>}
+        {terminal && <button className="button secondary" disabled={busy || unresolved} onClick={() => void run(startNewPrescription)}>Cuộc hội thoại mới</button>}
       </div>
     </>}
     {!details && !chatPage && <Card className="intake-form"><CardHeading icon={<PencilLine />} title="Thông tin thuốc"  />

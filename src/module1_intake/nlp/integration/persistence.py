@@ -1,5 +1,6 @@
 """Coordinate the existing Core repository; no new storage or DB schema."""
 from contextvars import ContextVar
+from threading import RLock
 import re
 import unicodedata
 from copy import deepcopy
@@ -15,6 +16,9 @@ from ..understanding.validation import DAYPART, fold, states_current_use
 
 class Repository(Protocol):
     owner: UUID
+    def intake_unit(self): ...
+    def intake_snapshot(self): ...
+    def receive_turn(self, conversation, body, metadata) -> dict: ...
     def create_conversation(self) -> dict: ...
     def create_intake(self, conversation=None, *, purpose="MEDICATION_COLLECTION") -> dict: ...
     def create_workflow(self, conversation, workflow_type, *, intake=None, origin_message=None) -> dict: ...
@@ -46,13 +50,13 @@ def extraction(meds: list[Medication]) -> dict:
 
 
 # Client request key of the chat turn being processed (set by ApplicationService.send only).
-_TURN_REQUEST_KEY: ContextVar[str | None] = ContextVar("turn_request_key", default=None)
+_TURN_REQUEST_KEY: ContextVar[tuple | None] = ContextVar("turn_request_key", default=None)
 
 
 @contextmanager
-def turn_request_key(key):
+def turn_request_key(key, workflow_id):
     """Stamp the user message of this turn with the client's request key (retry deduplication)."""
-    token = _TURN_REQUEST_KEY.set(str(key) if key is not None else None)
+    token = _TURN_REQUEST_KEY.set((str(key), str(workflow_id)) if key is not None else None)
     try:
         yield
     finally:
@@ -60,7 +64,8 @@ def turn_request_key(key):
 
 
 def current_turn_request_key():
-    return _TURN_REQUEST_KEY.get()
+    value = _TURN_REQUEST_KEY.get()
+    return value[0] if value else None
 
 
 def message_metadata(voice=None):
@@ -68,7 +73,7 @@ def message_metadata(voice=None):
     if voice:
         metadata['voice'] = deepcopy(voice)
     if (key := _TURN_REQUEST_KEY.get()) is not None:
-        metadata['request_key'] = key  # message.v4 allows additional keys; no schema change.
+        metadata['request_key'], metadata['turn_workflow'] = key
     return metadata
 
 
@@ -113,25 +118,94 @@ def shortens_numbered_name(new, recorded):
     return bool(numbers) and split_name_strength(brand_key(new)) == (base, frozenset())
 
 
+class TurnConflict(ValueError):
+    def __init__(self, code, message):
+        self.code = code
+        super().__init__(message)
+
+
+def recovery_required():
+    return TurnConflict("TURN_RECOVERY_REQUIRED", "Unresolved message. Review the saved list before continuing.")
+
+
 class CoreStore:
     def __init__(self, repo: Repository):
         self.repo = repo
+        self.origin = self.received = None
+        self._gate = RLock()
+        self._in_turn = False
 
     def workflow(self, identity) -> dict:
         return self.repo._owned("workflow_instances", identity)
 
+    def pending(self, workflow):
+        # Not limited to the visible transcript. A legacy USER with no following
+        # answer is ambiguous: never silently convert it into a new submission.
+        rows = self.repo._all("""SELECT m.id,m.metadata,m.text_content FROM msa.conversation_messages m
+            WHERE m.conversation_id=%s AND m.user_id=%s AND m.role='USER'
+              AND (m.metadata->>'turn_pending'=%s OR
+                  (m.metadata ? 'request_key' AND NOT m.metadata ? 'turn_workflow'
+                   AND NOT EXISTS (SELECT 1 FROM msa.conversation_messages a
+                      WHERE a.conversation_id=m.conversation_id AND a.user_id=m.user_id
+                      AND a.role='ASSISTANT' AND NOT a.metadata ? 'pending_emergency'
+                      AND a.sequence_no>m.sequence_no)))
+              AND NOT EXISTS (SELECT 1 FROM msa.conversation_messages r
+                  WHERE r.conversation_id=m.conversation_id AND r.user_id=m.user_id AND r.role='SYSTEM'
+                    AND r.metadata->>'turn_done'=m.metadata->>'request_key'
+                    AND r.metadata->>'turn_workflow'=m.metadata->>'turn_workflow')
+            ORDER BY m.sequence_no LIMIT 1""",
+            (workflow['conversation_id'], self.repo.owner, str(workflow['id'])))
+        return rows[0] if rows else None
+
+    def turn_records(self, workflow, key):
+        return self.repo._all("""SELECT id,role,metadata,text_content FROM msa.conversation_messages
+            WHERE conversation_id=%s AND user_id=%s
+              AND (metadata->>'request_key'=%s OR metadata->>'turn_done'=%s)
+              AND (metadata->>'turn_workflow'=%s OR NOT metadata ? 'turn_workflow')
+              AND role IN ('USER','SYSTEM') ORDER BY sequence_no""",
+            (workflow['conversation_id'], self.repo.owner, str(key), str(key), str(workflow['id'])))
+
     @contextmanager
-    def turn(self, identity):
-        # Session advisory lock leaves the connection IDLE between Core operations.
-        # An outer transaction would violate CoreRepository's transaction contract.
+    def turn(self, identity, *, inspect_pending=False):
+        # A store belongs to one request. Re-entry from the dialogue manager
+        # shares the unit. A revision child is invisible until this unit commits.
+        if not self._gate.acquire(blocking=False):
+            raise TurnConflict("TURN_IN_PROGRESS", "Conversation turn is already in progress")
+        try:
+            with self._locked_turn(identity, inspect_pending):
+                yield
+        finally:
+            self._gate.release()
+
+    @contextmanager
+    def _locked_turn(self, identity, inspect_pending):
+        if self._in_turn:
+            yield
+            return
         key = "nlp-v1:" + str(self.repo.owner) + ":" + str(identity)
         locked = self.repo._one("SELECT pg_try_advisory_lock(hashtextextended(%s,0)) AS locked", (key,))["locked"]
         if not locked:
-            raise ValueError("Conversation turn is already in progress")
+            raise TurnConflict("TURN_IN_PROGRESS", "Conversation turn is already in progress")
         try:
-            yield
+            if not inspect_pending and self.pending(self.workflow(identity)):
+                raise recovery_required()
+            self._in_turn = True
+            with self.repo.intake_unit():
+                yield
         finally:
+            self._in_turn = False
             self.repo._one("SELECT pg_advisory_unlock(hashtextextended(%s,0)) AS unlocked", (key,))
+
+    def user_message(self, workflow, text, voice):
+        metadata = message_metadata(voice)
+        # Only the original intake turn runs inference after committing USER.
+        # A newly created revision child must stay inside the parent's transaction.
+        if current_turn_request_key() and self.origin == workflow['id']:
+            if self.received:
+                return self.received
+            metadata.update(turn_pending=str(self.origin), turn_revision=workflow['revision'])
+            return self.repo.receive_turn(workflow['conversation_id'], text, metadata)
+        return self.repo.append_message(workflow['conversation_id'], 'USER', text, metadata)
 
     def entries(self, workflow: dict) -> list[dict]:
         ids = workflow["context"].get("entry_version_ids", [])

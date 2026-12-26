@@ -92,3 +92,53 @@ def test_retry_during_and_after_a_cancelled_turn_never_duplicates_it(dsn):
             keys = retry_db.execute("SELECT metadata->>'request_key' FROM msa.conversation_messages "
                                     "WHERE conversation_id=%s AND role='USER'", (conversation,)).fetchall()
             assert keys == [(str(turn.request_key),)]
+
+
+@pytest.mark.parametrize('stage', ['receive_turn', 'record_input', 'record_extraction', 'create_item',
+                                   'append_message', 'transition_workflow'])
+def test_g086_committed_inbox_and_atomic_recovery_on_fresh_connection(dsn, stage, monkeypatch):
+    """Use a disposable client connection only. Never interrupt the database service."""
+    from module1_intake.nlp.models import Intent
+
+    with psycopg.connect(dsn, autocommit=True) as observer, isolated_core_owner(observer) as owner:
+        with psycopg.connect(dsn, autocommit=True) as db:
+            repo = CoreRepository(db, authenticated_owner=owner)
+            app = ApplicationService(repo, MockProvider())
+            start = app.start(task=Intent.ADD_MEDICATION)
+            conversation = app.bot.store.workflow(start.workflow_id)['conversation_id']
+            request = TurnRequest(workflow_id=start.workflow_id, revision=start.revision, request_key=uuid4(),
+                text='Tôi đang uống Panadol 500 mg dạng viên nén; Tôi đang uống Beta 250 mg dạng viên nén')
+            original = getattr(repo, stage)
+
+            def stop(*args, **kwargs):
+                result = original(*args, **kwargs)
+                if stage != 'append_message' or args[1] == 'ASSISTANT':
+                    db.close()
+                    raise ConnectionError(stage)
+                return result
+
+            monkeypatch.setattr(repo, stage, stop)
+            with pytest.raises((ConnectionError, psycopg.Error)):
+                app.send(request)
+            assert db.closed
+
+        restored = ApplicationService(CoreRepository(observer, authenticated_owner=owner), MockProvider())
+        def physical():
+            return observer.execute("""SELECT count(DISTINCT i.id),count(DISTINCT e.id),
+                count(DISTINCT t.id),count(DISTINCT v.id)
+                FROM msa.conversation_messages m LEFT JOIN msa.intake_inputs i ON i.message_id=m.id
+                LEFT JOIN msa.intake_extractions e ON e.input_id=i.id
+                LEFT JOIN msa.intake_items t ON t.extraction_id=e.id
+                LEFT JOIN msa.medication_entry_versions v ON v.item_id=t.id
+                WHERE m.conversation_id=%s AND m.user_id=%s AND m.metadata->>'request_key'=%s""",
+                (conversation, owner, str(request.request_key))).fetchone()
+        assert dict(counts(observer, conversation))['USER'] == 1
+        assert physical() == (0, 0, 0, 0)
+        assert restored.details(start.workflow_id, request.request_key)['turn']['status'] == 'pending'
+        reply = restored.send(request)
+        assert reply.state == 'AWAITING_CONFIRMATION' and reply.revision == start.revision + 1
+        assert [item.medication.name_raw for item in reply.entries] == ['Panadol', 'Beta']
+        assert restored.send(request) == reply
+        assert physical() == (1, 1, 2, 2)
+        assert dict(counts(observer, conversation))['USER'] == 1
+        assert restored.details(start.workflow_id, request.request_key)['turn']['status'] == 'completed'

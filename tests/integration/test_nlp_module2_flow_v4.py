@@ -194,3 +194,38 @@ def test_real_qwen_cli_confirmation_identification_safety_and_grounding(setup):
         timeout=float(os.environ.get('NLP_OLLAMA_TIMEOUT', '120')))
     transcript = cli_conversation(setup, inference, save=os.environ.get('NLP_SAVE_CLI_TRANSCRIPT') == '1')
     assert 'QWEN_GROUNDED_SELECTION' in transcript
+
+
+def test_g086_assessment_commit_survives_lost_chat_reply(setup, monkeypatch):
+    repo, build, dataset = setup
+    service = ApplicationService(repo, provider(), dataset_build=build, dataset=dataset, data_context='SYNTHETIC_TEST')
+    review = confirm(service)
+    request = TurnRequest(workflow_id=review.workflow_id, revision=review.revision,
+                          text='Kiểm tra tương tác các thuốc đã xác nhận', request_key=uuid4())
+
+    def lost(*args, **kwargs):
+        raise ConnectionError('assessment committed before answer')
+
+    with monkeypatch.context() as patch:
+        patch.setattr(repo, 'start_assessment', lost)
+        with pytest.raises(ConnectionError):
+            service.send(request)
+    assert count(repo, 'medication_list_snapshots') == 1 and count(repo, 'safety_assessments') == 0
+    with monkeypatch.context() as patch:
+        patch.setattr(service, '_retain_response', lost)
+        with pytest.raises(ConnectionError, match='assessment committed'):
+            service.send(request)
+    assert count(repo, 'safety_assessments') == count(repo, 'medication_list_snapshots') == 1
+    attempt = repo._one("SELECT id FROM msa.safety_assessments WHERE user_id=%s", (repo.owner,))
+    def warnings():
+        return repo._all("SELECT id FROM msa.safety_findings WHERE assessment_id=%s ORDER BY id", (attempt['id'],))
+    saved = warnings()
+    assert saved
+    retry = ApplicationService(repo, MockProvider([]), dataset_build=build, dataset=dataset, data_context='SYNTHETIC_TEST')
+    response = retry.send(request)
+    assert response.assessment_id == attempt['id'] and finding_shown(response.assistant_message, response.qa_results, 'DDI', 'MAJOR')
+    assert retry.send(request) == response
+    assert count(repo, 'safety_assessments') == count(repo, 'medication_list_snapshots') == 1
+    assert warnings() == saved
+    assert len([row for row in retry.bot.store.turn_records(retry.bot.store.workflow(review.workflow_id), request.request_key)
+                if row['role'] == 'USER']) == 1

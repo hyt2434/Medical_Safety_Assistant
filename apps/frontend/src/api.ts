@@ -9,9 +9,13 @@ export class RequestStopped extends Error {
   constructor(public reason: "cancelled" | "timeout") { super(reason); this.name = "RequestStopped"; }
 }
 
+let authGeneration = 0;
+export function invalidateRequests() { authGeneration++; }
+
 export async function api<T>(path: string, { timeoutMs, ...init }: RequestInit & { timeoutMs?: number } = {}): Promise<T> {
   // Stopping only ends the wait in this tab: a request the server already accepted may still finish,
   // so callers reload the saved state instead of replaying anything.
+  const generation = authGeneration;
   const controller = new AbortController();
   let timedOut = false;
   const onAbort = () => controller.abort();
@@ -19,6 +23,7 @@ export async function api<T>(path: string, { timeoutMs, ...init }: RequestInit &
   init.signal?.addEventListener("abort", onAbort);
   const timer = timeoutMs ? setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs) : undefined;
   let response: Response;
+  let body;
   try {
     response = await fetch(path, {
       ...init,
@@ -26,6 +31,9 @@ export async function api<T>(path: string, { timeoutMs, ...init }: RequestInit &
       credentials: "include",
       headers: { ...(init.body && !(init.body instanceof FormData) ? { "Content-Type": "application/json" } : {}), ...init.headers },
     });
+    body = response.status === 204 ? null : await response.json().catch(() => null);
+    if (controller.signal.aborted) throw new RequestStopped(timedOut ? "timeout" : "cancelled");
+    if (generation !== authGeneration) throw new RequestStopped("cancelled");
   } catch (reason) {
     if (controller.signal.aborted) throw new RequestStopped(timedOut ? "timeout" : "cancelled");
     throw reason;
@@ -33,11 +41,10 @@ export async function api<T>(path: string, { timeoutMs, ...init }: RequestInit &
     clearTimeout(timer);
     init.signal?.removeEventListener("abort", onAbort);
   }
-  const body = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
     if (response.status === 401 && path !== "/api/auth/login" && path !== "/api/auth/me")
       window.dispatchEvent(new Event("auth:expired"));
-    if (response.status === 403) window.dispatchEvent(new Event("auth:refresh"));
+    if (response.status === 403 && path !== "/api/auth/me") window.dispatchEvent(new Event("auth:refresh"));
     throw new ApiError(response.status, body?.error?.message || body?.detail || "Không thể thực hiện yêu cầu", body?.error?.code || body?.code);
   }
   return body as T;
@@ -77,6 +84,10 @@ export type SafetyFinding = {
   medicines?: { entry_version_id: string; name?: string | null; ingredient?: string | null; source_name?: string | null }[];
 };
 export type IntakeDetails = {
+  pending_turn?: string | null;
+  pending_message?: { text: string; revision: number } | null;
+  turn?: { key: string; status: "completed" | "pending" | "unknown"; workflow_id?: string | null;
+    revision?: number | null; error_code?: string | null; text?: string | null } | null;
   review: IntakeReview; conversation_id: string;
   messages: { id: string; role: string; text_content: string | null; input_source: string; display_blocks?: DisplayBlock[] }[];
   entry_sources: Record<string, EntrySource>;

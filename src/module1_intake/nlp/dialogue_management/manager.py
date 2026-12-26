@@ -432,7 +432,7 @@ class Chatbot:
                 raise ValueError("Terminal workflow; start a new intake or call revise()")
             if workflow['context'].get('voice_draft') and _voice is None:
                 raise ValueError('Review, edit, submit or discard the pending voice draft first')
-            message = self.repo.append_message(workflow["conversation_id"], "USER", text, message_metadata(_voice))
+            message = self.store.user_message(workflow, text, _voice)
             if _control(text) in {"huy", "huy yeu cau"}:
                 cancel_ctx = deepcopy(workflow['context'])
                 if _voice:
@@ -640,7 +640,7 @@ class Chatbot:
             for row in rows:
                 self.store.assert_latest(row)
             self.repo.append_message(workflow["conversation_id"], "USER", "xác nhận",
-                {**(message_metadata(_voice) if _voice else {"schema": "message.v4", "content_refs": []}),
+                {**(message_metadata(_voice)),
                  "confirmation_request_key": str(request_key)})
             for row in rows:
                 if row["confirmed_at"] is not None:
