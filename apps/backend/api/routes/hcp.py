@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field, model_validator, field_validator
 from apps.backend.api.deps import require_permission, current_session
 from apps.backend.api.routes.domains import domain_repository
+from apps.backend.api.routes.reminders import Dose, Times, Zone
 from module4_hcp.service import HcpService
 
 router = APIRouter(prefix='/api/v1/hcp', tags=['HCP collaboration'])
@@ -21,10 +22,14 @@ def capabilities(session=Depends(current_session)):
 
 
 class CaseRequest(BaseModel):
-    model_config = ConfigDict(extra='forbid')
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
     kind: Literal['SAFETY', 'SCHEDULE']
     assessment_id: UUID | None = None
     schedule_id: UUID | None = None
+    # Proposed schedule content; whatever is left out keeps the value of schedule_id.
+    times: Times | None = None
+    dose_raw: Dose | None = None
+    timezone: Zone | None = None
     hcp_id: UUID
     consent: Literal[True]
 
@@ -41,6 +46,8 @@ class CaseRequest(BaseModel):
             raise ValueError('Safety case requires assessment only')
         if self.kind == 'SCHEDULE' and not self.schedule_id:
             raise ValueError('Schedule case requires a schedule')
+        if self.kind == 'SAFETY' and (self.times or self.dose_raw or self.timezone):
+            raise ValueError('Safety case cannot carry schedule content')
         return self
 
 
@@ -63,6 +70,11 @@ def providers(repo=Depends(domain_repository)):
 @router.post('/cases', dependencies=[patient], status_code=201)
 def create(body: CaseRequest, repo=Depends(domain_repository)):
     return HcpService(repo).create(**body.model_dump())
+
+
+@router.post('/cases/{case_id}/withdraw', dependencies=[patient])
+def withdraw(case_id: UUID, repo=Depends(domain_repository)):
+    return HcpService(repo).withdraw(case_id)
 
 
 @router.get('/cases/mine', dependencies=[patient])

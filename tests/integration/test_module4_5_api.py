@@ -135,10 +135,10 @@ def test_review_activation_doses_access_and_atomic_rollback(postgres_repo, monke
             record = response.json()
             assert client.post('/api/v1/reminders/doses', json={**dose, 'status': 'SKIPPED'}).status_code == 409
             assert client.post('/api/v1/reminders/doses', json={**dose, 'status': 'SKIPPED', 'supersedes': record['id']}).status_code == 201
-            # A pending child makes the already verified parent ineligible for activation.
+            # A waiting proposal leaves the active schedule as it is; repeating its activation changes nothing.
             response = client.post('/api/v1/hcp/cases', json={'kind': 'SCHEDULE', 'schedule_id': schedule['id'], 'hcp_id': str(hcp), 'consent': True})
             assert response.status_code == 201, response.text
-            assert client.post('/api/v1/reminders/schedules/'+schedule['id']+'/activate').status_code == 409
+            assert client.post('/api/v1/reminders/schedules/'+schedule['id']+'/activate').status_code == 200
             patient = DomainRepository(core.db, authenticated_actor=core.owner)
             with patient.transaction():
                 grant = patient._one('SELECT id FROM msa.review_case_permissions WHERE case_id=%s', (case['id'],))

@@ -14,6 +14,23 @@ def latest_assessment(repo, entry):
     return row['id']
 
 
+def lock_medication(repo, schedule_id):
+    """Lock the medication a schedule belongs to, so schedule changes for it happen one at a time."""
+    schedule = repo._owned('medication_schedules', schedule_id)
+    item = repo._owned('medication_entry_versions', schedule['entry_version_id'])['item_id']
+    repo._owned('intake_items', item, lock=True)
+    return item
+
+
+def reject_replaced(repo, item, schedule):
+    """A schedule verified after this one was verified (or proposed) has taken its place."""
+    if repo._one('''SELECT s.id FROM msa.medication_schedules s
+        JOIN msa.medication_entry_versions e ON e.id=s.entry_version_id
+        WHERE s.user_id=%s AND e.item_id=%s AND s.id<>%s AND s.verified_at>%s LIMIT 1''',
+        (repo.owner, item, schedule['id'], schedule['verified_at'] or schedule['created_at'])):
+        raise DomainConflict('This schedule was replaced by a newer one')
+
+
 class ReminderService:
     def __init__(self, repo):
         self.repo = repo
@@ -52,9 +69,10 @@ class ReminderService:
     def schedules(self, *, include_history=False):
         r = self.repo
         with r.domain_transaction():
-            rows = r._all('''SELECT s.*,e.medication_fields->>'name_raw' AS name,
+            rows = r._all('''SELECT s.*,e.item_id,e.medication_fields->>'name_raw' AS name,
                 coalesce(rs.enabled,false) AS reminder_enabled,
-                (SELECT o.decision FROM msa.review_outcomes o WHERE o.schedule_id=s.id ORDER BY o.reviewed_at DESC,o.id DESC LIMIT 1) AS review_decision
+                (SELECT o.decision FROM msa.review_outcomes o WHERE o.schedule_id=s.id ORDER BY o.reviewed_at DESC,o.id DESC LIMIT 1) AS review_decision,
+                (SELECT c.status FROM msa.review_cases c WHERE c.schedule_id=s.id ORDER BY c.created_at DESC,c.id DESC LIMIT 1) AS review_status
                 FROM msa.medication_schedules s JOIN msa.medication_entry_versions e ON e.id=s.entry_version_id
                 LEFT JOIN msa.reminder_settings rs ON rs.schedule_id=s.id
                 WHERE s.user_id=%s ORDER BY s.created_at DESC,s.id''', (r.owner,))
@@ -63,9 +81,11 @@ class ReminderService:
     def reminder(self, schedule_id, enabled):
         r = self.repo
         with r.domain_transaction():
+            item = lock_medication(r, schedule_id)
             s = r._owned('medication_schedules', schedule_id, lock=True)
             assessment = None
             if enabled:
+                reject_replaced(r, item, s)
                 if s['verification_status'] == 'HCP_VERIFIED':
                     outcome = (s.get('verification_evidence') or {}).get('review_outcome_id')
                     reviewed = r._one('''SELECT a.id FROM msa.review_outcomes o
@@ -89,9 +109,11 @@ class ReminderService:
     def activate(self, schedule_id):
         r = self.repo
         with r.domain_transaction():
+            item = lock_medication(r, schedule_id)
             s = r._owned('medication_schedules', schedule_id, lock=True)
             if s['schedule_origin'] != 'PROPOSED_CHANGE':
                 raise DomainConflict('Activation requires a reviewed schedule revision')
+            reject_replaced(r, item, s)
             if r._one('SELECT id FROM msa.medication_schedules WHERE supersedes_schedule_id=%s', (schedule_id,)):
                 raise DomainConflict('Cannot activate a superseded schedule')
             outcome = r._one('''SELECT o.*,c.safety_assessment_id AS assessment_id
@@ -111,8 +133,15 @@ class ReminderService:
                 raise DomainConflict('Case is not available for activation')
             if s['verification_status'] == 'UNVERIFIED':
                 r.confirm_schedule(s['id'], s['content_digest'], uuid4(), explicit_confirmation=True, review_outcome=outcome['id'])
+            preferences = {'schema': 'notification-preferences.v1', 'channel': 'IN_APP'}
+            for old in r._all('''SELECT rs.schedule_id FROM msa.reminder_settings rs
+                JOIN msa.medication_schedules s ON s.id=rs.schedule_id
+                JOIN msa.medication_entry_versions e ON e.id=s.entry_version_id
+                WHERE rs.user_id=%s AND e.item_id=%s AND rs.schedule_id<>%s AND rs.enabled''',
+                (r.owner, item, schedule_id)):
+                r.set_reminder(old['schedule_id'], enabled=False, preferences=preferences)
             setting = r.set_reminder(schedule_id, enabled=True, assessment=outcome['assessment_id'],
-                                     preferences={'schema': 'notification-preferences.v1', 'channel': 'IN_APP'})
+                                     preferences=preferences)
             if case['status'] != 'CLOSED':
                 closed = r._one('''UPDATE msa.review_cases
                     SET status='CLOSED',closed_at=clock_timestamp(),updated_at=clock_timestamp()
