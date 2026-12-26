@@ -68,7 +68,8 @@ class ActivationRepo:
         self.schedule = dict(id='new', entry_version_id='entry', schedule_origin='PROPOSED_CHANGE',
                              verification_status='UNVERIFIED', content_digest='digest')
         self.case = dict(id='case', user_id=self.owner, status=status)
-        self.outcome = dict(id='outcome', case_id='case', decision=decision, assessment_id='reviewed-assessment')
+        self.outcome = dict(id='outcome', case_id='case', decision=decision, assessment_id='reviewed-assessment',
+                            reviewed_content_digest='digest')
         self.enabled = False
         self.failure = failure
         self.events = []
@@ -154,6 +155,15 @@ def test_activation_rejects_a_superseded_schedule_even_when_already_verified():
     with pytest.raises(ValueError, match='superseded'):
         ReminderService(repo).activate('new')
     assert repo.events == []
+
+
+@pytest.mark.parametrize('reviewed', ['older-digest', None])
+def test_activation_rejects_an_approval_of_different_content(reviewed):
+    repo = ActivationRepo()
+    repo.outcome['reviewed_content_digest'] = reviewed
+    with pytest.raises(ValueError, match='different schedule content'):
+        ReminderService(repo).activate('new')
+    assert repo.events == [] and not repo.enabled
 
 
 def test_activation_uses_reviewed_assessment_not_latest(monkeypatch):

@@ -108,9 +108,10 @@ class HcpService:
         r = self.repo
         with r.domain_transaction():
             # Serialize outcomes for this case without updating the patient-owned row.
-            case = r._one('''SELECT id FROM msa.review_cases
+            case = r._one('''SELECT id,assigned_hcp_id FROM msa.review_cases
                 WHERE id=%s AND msa.can_access_case(id,user_id) FOR UPDATE''', (case_id,))
-            if case is None:
+            # Read access (for example the patient's own) is not enough to decide the case.
+            if case is None or str(case['assigned_hcp_id']) != str(r.owner):
                 raise PermissionError('Case access denied')
             if r._one('SELECT id FROM msa.review_outcomes WHERE case_id=%s', (case_id,)):
                 raise DomainConflict('Case already has a review outcome')

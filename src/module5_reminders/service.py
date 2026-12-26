@@ -104,6 +104,8 @@ class ReminderService:
                 (schedule_id, r.owner, s['entry_version_id']))
             if outcome is None or outcome['decision'] != 'APPROVED':
                 raise DomainConflict('Approval with a completed assessment for this medication is required')
+            if outcome['reviewed_content_digest'] != s['content_digest']:
+                raise DomainConflict('Approval was given for different schedule content')
             case = r._owned('review_cases', outcome['case_id'], lock=True)
             if case['status'] not in ('OPEN', 'IN_REVIEW', 'CLOSED'):
                 raise DomainConflict('Case is not available for activation')
