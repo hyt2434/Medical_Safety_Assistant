@@ -43,6 +43,9 @@ class RetrievalResult(StrictModel):
     facts: list[VerifiedFact] = Field(default_factory=list)
     candidates: list[dict[str, Any]] = Field(default_factory=list)
     limitations: list[str] = Field(default_factory=list)
+    # Additive (D7): machine-readable facts and UI blocks; display text never carries codes.
+    data: list[dict[str, Any]] = Field(default_factory=list)
+    display_blocks: list[dict[str, Any]] = Field(default_factory=list)
 
 
 
@@ -55,3 +58,6 @@ class Answer(StrictModel):
     candidates: list[dict] = Field(default_factory=list)
     limitations: list[str] = Field(default_factory=list)
     composition: str = 'TEMPLATE'
+    # Additive (D7): internal consumers read codes/statuses here, not from text.
+    facts: list[dict[str, Any]] = Field(default_factory=list)
+    display_blocks: list[dict[str, Any]] = Field(default_factory=list)

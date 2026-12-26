@@ -41,6 +41,10 @@ class FakeCore:
         raise AssertionError(query)
 
     def _all(self, query, params=()):
+        if "metadata->>'request_key'" in query:  # ApplicationService._turn_processed
+            return [{'id': r['id']} for r in self.tables.get('conversation_messages', {}).values()
+                    if r['conversation_id'] == params[0] and r['user_id'] == params[1] and r['role'] == 'USER'
+                    and (r.get('metadata') or {}).get('request_key') == params[2]][:1]
         if 'FROM msa.conversation_messages' in query:
             rows = [r for r in self.tables.get('conversation_messages', {}).values()
                     if r['conversation_id'] == params[0] and r['user_id'] == params[1]
@@ -148,8 +152,7 @@ def test_mock_slots_and_package_quantity():
 
 
 @pytest.mark.parametrize('patch', [
-    {'name_raw': 'Invented'}, {'strength_raw': '250mg'}, {'dose_raw': '500mg'},
-    {'dose_raw': '2 hộp'}, {'frequency_raw': '500mg'}, {'duration_raw': 'một viên'},
+    {'name_raw': 'Invented'}, {'strength_raw': '250mg'},
     {'uncertain_fields': ['product_id']}, {'negation_raw': 'Panadol'},
 ])
 def test_unsupported_slots_rejected(patch):
@@ -161,12 +164,37 @@ def test_unsupported_slots_rejected(patch):
         validate_medication(med, text)
 
 
+# G0.3: a verbatim span in the wrong role is refused field by field (never stored in that role, never moved
+# into an identity field); the rest of the medication is kept and the decision is recorded.
+@pytest.mark.parametrize('patch, refused, moved', [
+    ({'dose_raw': '500mg'}, 'dose_raw', None),                    # a strength is not a dose, nor inferred as strength
+    ({'dose_raw': '2 hộp'}, 'dose_raw', ('quantity_raw', '2 hộp')),  # packaging is a quantity
+    ({'frequency_raw': '500mg'}, 'frequency_raw', None),
+    ({'duration_raw': 'một viên'}, 'duration_raw', None),
+])
+def test_wrong_role_slots_are_refused_field_by_field(patch, refused, moved):
+    text = 'Panadol 500mg một viên 2 hộp'
+    decisions = []
+    value = validate_medication(Medication(name_raw='Panadol', evidence_text=text, **patch), text, decisions)
+    assert getattr(value, refused) is None and value.name_raw == 'Panadol'
+    assert value.strength_raw is None  # Never inferred from a refused dose.
+    assert [d['field'] for d in decisions] == [refused]
+    if moved:
+        assert getattr(value, moved[0]) == moved[1] and decisions[0]['action'] == 'reassigned'
+    else:
+        assert decisions[0]['action'] == 'dropped'
+
+
 def test_explicit_negation_uncertainty_cannot_be_dropped():
+    # G6.4: an uncertain negation is not dropped silently, and it is not recorded as stopped either (that
+    # would hide a medication possibly still taken from interaction checks): the status is flagged and asked.
     text = 'Có lẽ không dùng Panadol 500mg'
-    value = validate_medication(Medication(name_raw='Panadol', strength_raw='500mg', evidence_text=text), text)
-    assert value.negation_raw == 'không dùng'
+    decisions = []
+    value = validate_medication(Medication(name_raw='Panadol', strength_raw='500mg', evidence_text=text), text, decisions)
+    assert value.negation_raw is None and 'negation_raw' in value.uncertain_fields
     assert value.uncertainty_raw == 'Có lẽ'
     assert 'name_raw' in value.uncertain_fields
+    assert {'field': 'negation_raw', 'action': 'flagged', 'reason': 'uncertain_status'}.items() <= decisions[-1].items()
 
 
 def test_cross_drug_field_must_belong_to_own_evidence():
@@ -177,19 +205,28 @@ def test_cross_drug_field_must_belong_to_own_evidence():
 def test_mass_dose_requires_explicit_role_and_quantity_labels_are_enforced():
     text = 'A, mỗi lần 500mg'
     assert validate_medication(Medication(name_raw='A', dose_raw='500mg', evidence_text=text), text).strength_raw is None
-    with pytest.raises(EvidenceError):
-        validate_medication(Medication(name_raw='A', strength_raw='500mg', evidence_text=text), text)
-    with pytest.raises(EvidenceError):
-        validate_medication(Medication(name_raw='A', dose_raw='30 viên', evidence_text='A, SL: 30 viên'), 'A, SL: 30 viên')
+    # G0.3: an administered amount labelled as strength is never kept as strength; it is the dose.
+    value = validate_medication(Medication(name_raw='A', strength_raw='500mg', evidence_text=text), text)
+    assert value.strength_raw is None and value.dose_raw == '500mg'
+    # A dispensed quantity ("SL: 30 viên") labelled as dose is never kept as dose; it is the quantity.
+    value = validate_medication(Medication(name_raw='A', dose_raw='30 viên', evidence_text='A, SL: 30 viên'), 'A, SL: 30 viên')
+    assert value.dose_raw is None and value.quantity_raw == '30 viên'
 
 
 def test_evidence_cannot_hide_negation_or_overlap_drugs():
     with pytest.raises(EvidenceError):
         validate_medication(Medication(name_raw='A', evidence_text='A 500mg'), 'Không dùng A 500mg')
-    overlapping = scripted(Medication(name_raw='A', evidence_text='A 500mg B 250mg'),
+    # A cannot keep a field from B's part of the message: the overlap cannot be narrowed and is refused.
+    overlapping = scripted(Medication(name_raw='A', strength_raw='250mg', evidence_text='A 500mg B 250mg'),
                            Medication(name_raw='B', evidence_text='B 250mg'))
     with pytest.raises(InferenceError):
         understand(MockProvider([overlapping, overlapping]), 'A 500mg B 250mg', {})
+    # G0.3: when A's span merely ends with B's own span and none of A's fields lie there, A is narrowed.
+    narrowable = scripted(Medication(name_raw='A', evidence_text='A 500mg B 250mg'),
+                          Medication(name_raw='B', strength_raw='250mg', evidence_text='B 250mg'))
+    value = understand(MockProvider([narrowable]), 'A 500mg B 250mg', {})
+    assert [m.evidence_text for m in value.medications] == ['A 500mg', 'B 250mg']
+    assert value.medications[0].strength_raw is None
 
 
 def test_retry_json_and_unsafe_fields_are_bounded():
@@ -279,7 +316,8 @@ def test_application_help_works_without_inference_and_same_brand_can_be_added():
     provider = MockProvider([])
     _, bot, r = conversation(provider)
     r = send(bot, r, 'cách thêm thuốc')
-    assert 'Module 2' in r.text and provider.calls == 0
+    # D8: assert the user-facing help content, not the internal module name it used to expose.
+    assert 'Ghi lại thuốc' in r.text and 'Module' not in r.text and provider.calls == 0
     repo, bot, r = conversation()
     r = send(bot, r, 'Tôi đang uống A 500mg, dạng viên nén')
     r = send(bot, r, 'thêm thuốc A 250mg, dạng viên nén')
@@ -293,7 +331,7 @@ def test_ambiguous_reference_name_is_not_verified_or_expanded():
             assert fields['name_raw'] == 'Para'
             return {'complete_identity': False, 'candidates': [{'id': 'a'}, {'id': 'b'}]}
     assert 'chưa đủ rõ' in reference_answer(AmbiguousReference(), {'name_raw': 'Para'})
-    assert 'Chưa cấu hình' in reference_answer(None, {'name_raw': 'Para'})
+    assert 'chưa tra được' in reference_answer(None, {'name_raw': 'Para'})
     value = understand(MockProvider([scripted(Medication(name_raw='Para', evidence_text='Para'))]), 'Para', {})
     assert value.medications[0].name_raw == 'Para'
 

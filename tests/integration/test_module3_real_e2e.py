@@ -20,6 +20,7 @@ from module1_intake.nlp.understanding.providers import MockProvider
 from module1_intake.nlp.qa_pipeline.structured import CoreAssessmentRetriever
 from module1_intake.nlp.qa_pipeline.composition import GroundedComposer
 from module1_intake.nlp.qa_pipeline.contracts import RetrievalQuery
+from tests.integration.chat_assertions import check_coverage_shown, finding_shown, issue_shown
 from module2_medications.core import identify_confirmed
 from module3_interactions.engine import BoundedDataset, HEADERS
 from module3_interactions.official_ddinter.dataset import OfficialDataset
@@ -168,7 +169,8 @@ def test_full_application_real_ddi_grounding_and_idempotency(real, ddinter, reco
         for source in f['evidence']['sources']:
             assert source['record']['original_level'] == source['source_severity']
             assert source['artifact_sha256'] == source['record']['evidence']['csv_sha256']
-    assert 'DDI (MAJOR)' in r.assistant_message and 'coverage=PARTIAL' in r.assistant_message
+    assert finding_shown(r.assistant_message, r.qa_results, 'DDI', 'MAJOR')
+    assert check_coverage_shown(r.assistant_message, r.qa_results, 'PARTIAL')
     assert r.evidence_refs and any('safety_findings/' in e.locator for e in r.evidence_refs)
     assert execute('ASSESS', key) == r
     previous = findings(repo, saved)
@@ -192,7 +194,8 @@ def test_duplicates_from_verified_local_ids_without_ddinter_mapping(real, ddinte
     assert saved['check_results']['duplicate_ingredient']['coverage'] == 'ASSESSED'
     assert saved['check_results']['ddi']['coverage'] == 'UNASSESSED'
     assert result['safe_to_take'] is None
-    assert 'DUPLICATE_INGREDIENT' in answer(repo, saved).text
+    result_answer = answer(repo, saved)
+    assert finding_shown(result_answer.text, [result_answer], 'DUPLICATE_INGREDIENT')
 
 
 def test_absent_source_record_never_establishes_safety(real, ddinter):
@@ -248,12 +251,13 @@ def test_warning_survives_lookup_failure_and_retry(real, ddinter):
     major_ids = {f['id'] for f in retained if f['severity'] == 'MAJOR'}
     assert major_ids and major_ids <= {f['id'] for f in repo.severe_warnings()}
     assert result['reminder_hold']['required']
-    assert 'DDI (MAJOR)' in answer(repo, saved).text
+    result_answer = answer(repo, saved)
+    assert finding_shown(result_answer.text, [result_answer], 'DDI', 'MAJOR')
     class BrokenComposerProvider:
         def generate_structured(self, *args):
             raise RuntimeError('Injected composition outage')
     fallback = answer(repo, saved, GroundedComposer(BrokenComposerProvider()))
-    assert fallback.composition == 'TEMPLATE_FALLBACK' and 'DDI (MAJOR)' in fallback.text
+    assert fallback.composition == 'TEMPLATE_FALLBACK' and finding_shown(fallback.text, [fallback], 'DDI', 'MAJOR')
     reused, _ = run_safety(repo, snap['id'], ddinter, request_key=key)
     assert reused['id'] == saved['id'] and findings(repo, reused) == retained
     retried, _ = run_safety(repo, snap['id'], ddinter, request_key=uuid4(), retry_of=saved['id'])
@@ -277,7 +281,8 @@ def test_explicit_synthetic_conflict_preserves_severities_and_hold(real, ddinter
     assert conflict['source_severity'] is None and conflict['severity'] == 'UNKNOWN'
     assert {s['source_severity'] for s in conflict['evidence']['sources']} == {'Major', 'Minor'}
     assert conflict['id'] in {f['id'] for f in repo.severe_warnings()}
-    assert result['reminder_hold']['required'] and 'SOURCE_CONFLICT' in answer(repo, saved).text
+    result_answer = answer(repo, saved)
+    assert result['reminder_hold']['required'] and finding_shown(result_answer.text, [result_answer], 'SOURCE_CONFLICT')
 
 
 def synthetic_build(repo):

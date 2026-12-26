@@ -38,8 +38,11 @@ async function fresh(page:Page,mode:string) {
   if(await start.isVisible()) {await start.click();await expect(page.locator('.intake-workspace')).toHaveAttribute('aria-busy','false');}
 }
 async function addProduct(page:Page,query:string,id:string,strength:string) {
-  await page.getByRole('textbox',{name:'Tìm thuốc trong danh mục',exact:true}).fill(query);
+  // Re-typing the same query fires no React change (and no request): clear first, and listen before typing.
+  const box=page.getByRole('textbox',{name:'Tìm thuốc trong danh mục',exact:true});
+  await box.fill('');
   const response=page.waitForResponse(r=>r.url().includes('/api/reference/medications?'));
+  await box.fill(query);
   const catalog=(await (await response).json()).medications;
   const product=catalog.find((p:{source_medication_id:string})=>p.source_medication_id===id);expect(product).toBeTruthy();
   await page.getByRole('button',{name:'Chọn '+product.brand_name+' — '+id,exact:true}).click();
@@ -79,8 +82,8 @@ test('four inputs use real API/Auth/PostgreSQL and Qwen/Whisper/Tesseract, with 
   await login(page);
   // Explicit non-first duplicate choice, including a real Module 2 lookup.
   await fresh(page,'manual');let baseline=oracle().counts;
-  await page.getByRole('textbox',{name:'Tìm thuốc trong danh mục',exact:true}).fill('Lenalimid');
   const search=page.waitForResponse(r=>r.url().includes('/api/reference/medications?'));
+  await page.getByRole('textbox',{name:'Tìm thuốc trong danh mục',exact:true}).fill('Lenalimid');
   const duplicates=(await (await search).json()).medications;
   const duplicateIds=duplicates.map((p:{source_medication_id:string})=>p.source_medication_id);
   expect(duplicateIds).toEqual(expect.arrayContaining(['PC_010cdfd04f615a42914b4719','PC_03b9ee6ccfefa60db000d48f',

@@ -16,6 +16,7 @@ from module1_intake.nlp.understanding.providers import MockProvider, OllamaProvi
 from shared.db import CoreRepository
 from shared.db.importer import read_ledger
 from tests.db_cleanup import isolated_core_owner
+from tests.integration.chat_assertions import check_coverage_shown, finding_shown, issue_shown
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -85,8 +86,9 @@ def test_application_identification_then_explicit_safety_and_retained_grounding(
     assert count(repo, 'safety_assessments') == 1
     rows = repo.snapshot_context(r.snapshot_id)
     assert sum(len(row['component_context']['mapping_refs']) for row in rows) == 3
-    assert 'DDI (MAJOR)' in r.assistant_message and 'coverage=PARTIAL' in r.assistant_message
-    assert 'MULTIPLE_OR_INCOMPLETE_CORE_TARGETS' in r.assistant_message
+    assert finding_shown(r.assistant_message, r.qa_results, 'DDI', 'MAJOR')
+    assert check_coverage_shown(r.assistant_message, r.qa_results, 'PARTIAL')
+    assert issue_shown(r.assistant_message, r.qa_results, 'MULTIPLE_OR_INCOMPLETE_CORE_TARGETS')
     assert r.evidence_refs and all(ref.scope for ref in r.evidence_refs)
     restored = ApplicationService(repo, MockProvider(), dataset_build=build, dataset=dataset,
                                   data_context='SYNTHETIC_TEST').resume(r.workflow_id)
@@ -140,10 +142,10 @@ def test_unresolved_and_missing_reference_attributes_remain_visible_in_safety(se
     r = action(service, r, 'IDENTIFY')
     assert [i['identification_status'] for i in r.identification_results] == ['REVIEW_REQUIRED', 'UNRESOLVED', 'VERIFIED']
     assert r.identification_results[2]['ingredients'][0]['ddinter_id'] is None
-    assert 'SUPPLIED_QUALIFIER_MISSING_IN_REFERENCE' in r.assistant_message
+    assert issue_shown(r.assistant_message, r.qa_results, 'SUPPLIED_QUALIFIER_MISSING_IN_REFERENCE')
     assert count(repo, 'safety_assessments') == 0
     r = action(service, r, 'ASSESS')
-    assert r.assessment_id and 'coverage=UNASSESSED' in r.assistant_message
+    assert r.assessment_id and check_coverage_shown(r.assistant_message, r.qa_results, 'UNASSESSED')
     findings = repo._all('SELECT * FROM msa.safety_findings WHERE assessment_id=%s', (r.assessment_id,))
     assert findings and all(f['finding_type'] == 'UNRESOLVED' for f in findings)
 
@@ -171,8 +173,9 @@ def cli_conversation(setup, inference, *, save=False):
         folder.mkdir(parents=True, exist_ok=True)
         (folder / 'cli_conversation.txt').write_text(transcript + '\n', encoding='utf-8')
     assert 'Request rejected' not in transcript
-    assert 'identity=VERIFIED' in transcript and 'mapping=REVIEW_REQUIRED' in transcript
-    assert 'DDI (MAJOR)' in transcript and 'coverage=PARTIAL' in transcript
+    # D8: structured fields from the CLI /json dump; display text carries the Vietnamese wording.
+    assert '"identification_status": "VERIFIED"' in transcript and '"mapping_status": "REVIEW_REQUIRED"' in transcript
+    assert '"finding_type": "DDI"' in transcript and '"severity": "MAJOR"' in transcript and '"coverage": "PARTIAL"' in transcript
     assert 'msa_ref.medications/' in transcript and 'msa.safety_findings/' in transcript
     assert 'module2.medication_identity.v1' in transcript
     assert count(repo, 'safety_assessments') == 1

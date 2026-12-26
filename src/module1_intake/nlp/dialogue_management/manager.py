@@ -1,6 +1,5 @@
 """Deterministic dialogue with immutable Core versions and exact displayed review."""
 from copy import deepcopy
-import json
 import re
 from uuid import UUID, uuid5
 
@@ -10,16 +9,42 @@ from ..models import DialogueAct, Intent, Medication, Reply, Understanding
 from ..integration.persistence import CoreStore, Repository, medication, input_payload, message_metadata, manual_selection
 from ..understanding.providers import InferenceError, Provider, understand
 from ..qa_pipeline.structured import APP_HELP, DEFERRED, SAFETY, Reference, reference_answer
-from ..understanding.routing import clarification_required, detect, requested_workflows
-from ..understanding.validation import fold
+from ..understanding.routing import clarification_required, complete_intents, detect, requested_workflows
+from ..understanding.validation import fold, slot_reply
 from .policy import CONTRACTS, dialogue_act, first_intake_blocker
 from ..qa_pipeline.pipeline import HybridQA, question_kind
+from ..presentation import messages_vi as M
+from ..presentation.renderer import render_review
+from ..understanding.providers import InferenceCategory
 from ..qa_pipeline.structured import CoreReferenceRetriever, RetrievalQuery
 
 
 TERMINAL = {"COMPLETED", "CANCELLED", "FAILED"}
 CONFIRM = {"xac nhan", "toi xac nhan"}
 UNKNOWN_FIELDS = {"khong ro", "khong biet", "khong nho"}
+
+
+class IdentityConflict(ValueError):
+    """G6.4: a named medication matches a draft entry but states a different strength or form."""
+    def __init__(self, question: str):
+        super().__init__(question)
+        self.question = question
+
+
+def name_key(value: str | None) -> str:
+    """Spelling key for one medication name: case, accents, spaces, hyphens/dots and the English final "e"
+    ("Amlodipine" / "Amlodipin") are ignored. Used only to find the SAME draft entry, never to identify a product."""
+    key = re.sub(r'[\W_]+', '', fold(value or ''))
+    return key[:-1] if len(key) > 4 and key.endswith('e') else key
+
+
+def _same_value(key: str, new: str, old: str) -> bool:
+    """The same strength (case/spacing aside: "5 mg" = "5mg", never "5mg" = "25mg"), or the same form, one
+    possibly refining the other by whole words ("viên" / "viên nén")."""
+    new, old = ' '.join(fold(new).split()), ' '.join(fold(old).split())
+    if key == 'strength_raw':
+        return new.replace(' ', '') == old.replace(' ', '')
+    return bool(re.search(rf'(?<!\w){re.escape(new)}(?!\w)', old) or re.search(rf'(?<!\w){re.escape(old)}(?!\w)', new))
 
 
 class Chatbot:
@@ -38,7 +63,7 @@ class Chatbot:
             ctx = deepcopy(workflow['context'])
             ctx['awaiting_purpose'] = True
             workflow = self._transition(workflow, 'COLLECTING', ctx)
-        return self._reply(workflow, "Bạn muốn nhập thuốc, tra cứu tham chiếu hay hỏi cách sử dụng?")
+        return self._reply(workflow, M.START)
 
     def _check(self, identity, revision: int) -> dict:
         workflow = self.store.workflow(identity)
@@ -51,8 +76,8 @@ class Chatbot:
         return self.repo.transition_workflow(workflow["id"], state,
                     expected_revision=workflow["revision"], context=context)
 
-    def _reply(self, workflow: dict, text: str, *, state=None, context=None, transition=True) -> Reply:
-        self.repo.append_message(workflow["conversation_id"], "ASSISTANT", text)
+    def _reply(self, workflow: dict, text: str, *, state=None, context=None, transition=True, metadata=None) -> Reply:
+        self.repo.append_message(workflow["conversation_id"], "ASSISTANT", text, metadata)
         if transition:
             ctx = deepcopy(context if context is not None else workflow['context'])
             ctx['assistant_message'] = text
@@ -74,7 +99,7 @@ class Chatbot:
                 self._accept_unknown(ctx, rows, target_id)
                 return self._intake_progress(workflow, ctx, rows)
             ctx['next_action'] = 'DEFERRED'
-            return self._reply(workflow, 'Chưa giải quyết được thông tin đang thiếu. Giữ trạng thái chưa rõ; bạn có thể nhập thủ công hoặc chọn tác vụ khác.',
+            return self._reply(workflow, M.BLOCKER_EXHAUSTED,
                                state='CLARIFYING', context=ctx)
         question = {"field_key": field_key, "question": text, 'attempt': count, 'blocker_key': key}
         if target_id is not None:
@@ -86,19 +111,12 @@ class Chatbot:
             return self._display(workflow, ctx, question=text)
         return self._reply(workflow, text, state="CLARIFYING", context=ctx)
 
-    def _display(self, workflow: dict, context: dict, *, question=None) -> Reply:
+    def _display(self, workflow: dict, context: dict, *, question=None, notice=None) -> Reply:
         rows = [self.repo._owned("medication_entry_versions", i) for i in context["entry_version_ids"]]
-        rendered = [f"{n}. " + json.dumps(row["medication_fields"], ensure_ascii=False, sort_keys=True)
-                    for n, row in enumerate(rows, 1)]
-        for n, row in enumerate(rows):
-            selection = manual_selection(self.repo, row)
-            if selection:
-                rendered[n] += '\nCatalog selection: ' + json.dumps(selection, ensure_ascii=False, sort_keys=True)
-        text = "\n".join(rendered) + ("\nMục null là chưa rõ; tên thuốc chưa được xác minh. "
-               "Kiểm tra từng mục, gõ 'xác nhận' để xác nhận đúng bản này, "
-               "hoặc 'sửa thuốc 1 ...' để sửa. Đây không phải xác nhận an toàn.")
-        if question:
-            text += '\n' + question
+        # Friendly review; the exact displayed entry digests below remain the confirmation basis.
+        text = render_review(rows, [manual_selection(self.repo, row) for row in rows], question)
+        if notice:
+            text = text + "\n" + notice
         display = self.repo.append_message(workflow["conversation_id"], "ASSISTANT", text)
         revision = workflow["revision"] + 1
         entries = [{"id": str(r["id"]), "content_digest": r["content_digest"]} for r in rows]
@@ -114,15 +132,18 @@ class Chatbot:
         return Reply(text=text, workflow_id=UUID(str(workflow["id"])), revision=workflow["revision"], state=workflow["state"])
 
     def _intake_progress(self, workflow, ctx, rows):
+        # G0.3: details refused by field-level validation are named once, never dropped silently.
+        notice = ctx.pop('validation_notice', None)
+        lead = notice + '\n' if notice else ''
         if ctx.get('awaiting_purpose'):
-            return self._questions(workflow, 'Bạn muốn lưu thông tin thuốc này, kiểm tra tương tác, hay hỏi thông tin?',
+            return self._questions(workflow, lead + M.PURPOSE,
                                    context=ctx, field_key='purpose')
         blocker = first_intake_blocker(rows, ctx.get('unknown_slots', []))
         if blocker:
             field, target, key, question = blocker
-            return self._questions(workflow, question + " Gõ 'không rõ' nếu chưa biết.", context=ctx,
+            return self._questions(workflow, lead + question + M.UNKNOWN_SUFFIX, context=ctx,
                                    field_key=field, target_id=target, blocker_key=key)
-        return self._display(workflow, ctx)
+        return self._display(workflow, ctx, notice=notice)
 
     @staticmethod
     def _accept_unknown(ctx, rows, target_id):
@@ -136,18 +157,53 @@ class Chatbot:
                 if not row['medication_fields'].get(field) and key not in waived:
                     waived.append(key)
 
+    @staticmethod
+    def _notice(ctx, decisions):
+        """G6.4: the review notice also names usage-status changes made while merging into a draft entry."""
+        notice = M.details_not_recorded(decisions)
+        if notice:
+            ctx['validation_notice'] = notice
+
+    @staticmethod
+    def _restatable(rows, pending):
+        """G6.2B: draft values a reply may restate (validation.drop_restated_values). When a question about
+        one entry is pending, only that entry; otherwise every draft entry of this intake."""
+        target = pending[0].get('target_id') if pending else None
+        chosen = [r for r in rows if str(r['id']) == str(target)] if target else rows
+        return [medication(r).model_dump() for r in chosen] or None
+
     def _targets(self, text: str, meds: list[Medication], rows: list[dict], *, pending_target=None) -> dict[int, Medication]:
         explicit = re.search(r"\bthuoc\s+(\d+)\b", fold(text))
-        correcting = re.search(r"\b(?:sua|dinh chinh|thay lai)\b", fold(text)) is not None
+        # G0.3: common correction wording ("nhầm, là …", "tên đúng là …", "không phải X mà là Y") also targets the
+        # single existing entry; with several entries the user is still asked which one.
+        # Bare "nham" also folds from "nhằm" (in order to), so it counts only as "ghi/nhập/gõ nhầm", "nhầm rồi" or
+        # a leading "nhầm".
+        correcting = re.search(r"\b(?:sua|dinh chinh|thay lai|(?:ghi|nhap|go|viet|noi|doc) nham|nham roi"
+                               r"|ten (?:thuoc )?dung la|dung ra la|chinh xac la|khong phai\b.{0,40}\bma la)\b"
+                               r"|^\W*nham\b", fold(text)) is not None
+        # G6.2B: "tên (thuốc) là X" answering a question about one entry names THAT entry when the entry only
+        # holds a description recorded before the name was known ("thuốc huyết áp", "viên trắng"). An entry
+        # that already has a medication name is never renamed this way (its strength, dose and timing would
+        # move to another medication); the explicit correction wording above still applies to it. Wording
+        # that introduces another medication ("thêm", "nữa", "khác", "còn") never takes this path.
+        naming = (re.search(r"\bten (?:thuoc )?(?:la|dung la)\b", fold(text)) is not None
+                  and re.search(r"\b(?:them|nua|khac|con)\b", fold(text)) is None)
+        described = {str(row['id']) for row in rows
+                     if re.match(r"(?:thuoc|vien|loai)\b", fold(row['medication_fields'].get('name_raw') or '').strip())}
         updates = {}
         for med in meds:
             named = [i for i, row in enumerate(rows) if med.name_raw and
                      fold(med.name_raw) == fold(row["medication_fields"].get("name_raw") or "")]
+            if not named and med.name_raw:
+                # G6.4: a spelling variant of a draft name is that entry, not a duplicate entry.
+                named = [i for i, row in enumerate(rows) if name_key(row["medication_fields"].get("name_raw"))
+                         and name_key(med.name_raw) == name_key(row["medication_fields"].get("name_raw"))]
             if explicit:
                 if len(meds) != 1 or not 1 <= int(explicit.group(1)) <= len(rows):
                     raise ValueError("Ambiguous correction target")
                 index = int(explicit.group(1)) - 1
-            elif pending_target and not correcting and not med.name_raw and len(meds) == 1:
+            elif pending_target and len(meds) == 1 and ((not correcting and not med.name_raw)
+                                                     or (naming and not named and str(pending_target) in described)):
                 matches = [i for i, row in enumerate(rows) if str(row['id']) == str(pending_target)]
                 if len(matches) != 1:
                     raise ValueError('Pending question target changed')
@@ -156,6 +212,15 @@ class Chatbot:
                 continue  # Explicitly adding another strength/form is not a correction.
             elif len(named) == 1:
                 index = named[0]
+                if not correcting:
+                    # G6.4: the same name with another strength or form may be another product or a correction;
+                    # neither is assumed (values of one medication are never moved onto another): ask.
+                    recorded = rows[index]["medication_fields"]
+                    for key in ('strength_raw', 'dosage_form_raw'):
+                        new, old = getattr(med, key), recorded.get(key)
+                        if new and old and not _same_value(key, new, old):
+                            raise IdentityConflict(M.SAME_OR_ANOTHER.format(
+                                name=med.name_raw, number=index + 1, field=M.FIELD_LABELS.get(key, key), old=old, new=new))
             elif len(named) > 1 and not re.search(r"\bthem thuoc\b", fold(text)):
                 raise ValueError("Repeated name requires an explicit medication number")
             elif rows and (not med.name_raw or correcting):
@@ -188,7 +253,7 @@ class Chatbot:
                 if _voice:
                     cancel_ctx.pop('voice_draft', None)
                 cancel_ctx.update(dialogue_act='CANCEL', next_action='DEFERRED', pending_questions=[], qa_results=[], error_code=None)
-                return self._reply(workflow, "Đã hủy yêu cầu; lịch sử được giữ lại.", state="CANCELLED", context=cancel_ctx)
+                return self._reply(workflow, M.CANCELLED, state="CANCELLED", context=cancel_ctx)
             rows = self.store.entries(workflow)
             ctx = deepcopy(workflow["context"])
             # Bound a legacy checkpoint's global waiver to its existing items.
@@ -203,17 +268,23 @@ class Chatbot:
                 suspended = ctx.pop('suspended_intake_question', None)
                 ctx['pending_questions'] = [suspended] if suspended else []
                 ctx['next_action'] = 'UNAVAILABLE'
-                return self._reply(workflow, 'Giữ thông tin là chưa rõ. Chưa thực hiện tác vụ; bạn có thể chọn yêu cầu khác hoặc nhập thủ công.', context=ctx)
+                return self._reply(workflow, M.UNKNOWN_KEPT, context=ctx)
             if rows and fold(text.strip()) in UNKNOWN_FIELDS and pending and pending[0].get('target_id'):
                 if _voice:
                     ctx.pop('voice_draft', None)
                 self._accept_unknown(ctx, rows, pending[0]['target_id'])
                 return self._intake_progress(workflow, ctx, rows)
+            decisions = []
+            # G6.4: a reply that is exactly the strength/form asked about needs no inference call (validation.slot_reply).
+            fast = (slot_reply(text, pending[0]['field_key']) if rows and pending and pending[0].get('target_id')
+                    and pending[0]['field_key'] in {'strength_raw', 'dosage_form_raw'} else None)
             try:
                 # Basic application help remains available even when Ollama is down.
-                value = Understanding() if detect(text, Understanding()) == [Intent.APP_HELP] else understand(
+                value = complete_intents(text, fast) if fast is not None else \
+                    Understanding() if detect(text, Understanding()) == [Intent.APP_HELP] else understand(
                     self.provider, text, {"entries": [medication(r).model_dump() for r in rows] or ctx.get('qa_targets', []),
-                                          'pending_question': pending[:1]})
+                                          'pending_question': pending[:1]}, report=decisions,
+                    recorded=self._restatable(rows, pending))
             except InferenceError as error:
                 inp = self.repo.record_input(workflow["intake_session_id"], "TEXT", text.encode("utf-8"),
                     payload=input_payload(text, message), message=message["id"])
@@ -222,12 +293,19 @@ class Chatbot:
                     status="FAILED", errors={"schema": "error.v4", "code": "UNTRUSTED_INFERENCE",
                                              "message": "Extraction unavailable or rejected by validation", "details": {'category': error.category.value}})
                 ctx['error_code'] = error.category.value
-                return self._questions(workflow, "Chưa trích xuất tin cậy. Nhập riêng từng thuốc thành một dòng, kèm lại thông tin dùng chung cho từng thuốc, hoặc dùng nhập thủ công.", context=ctx, field_key='inference')
+                unreachable = error.category in {InferenceCategory.CONNECTIVITY, InferenceCategory.TIMEOUT,
+                                                 InferenceCategory.HTTP_STATUS, InferenceCategory.PROVIDER}
+                return self._questions(workflow, M.PROVIDER_DOWN if unreachable else M.EXTRACTION_REJECTED,
+                                       context=ctx, field_key='inference')
             intents = detect(text, value)
             if _voice:
                 ctx.pop('voice_draft', None)
             ctx.pop('error_code', None)
             ctx.pop('exhausted_blocker', None)
+            ctx.pop('validation_notice', None)
+            notice = M.details_not_recorded(decisions)
+            if notice and value.medications:
+                ctx['validation_notice'] = notice
             if pending and pending[0]['field_key'] in {'interaction_target', 'medication_target'} and not any(
                     c.record_request_raw for c in value.intents):
                 target_intent = Intent.CHECK_INTERACTION if pending[0]['field_key'] == 'interaction_target' else Intent.MEDICATION_QA
@@ -266,20 +344,23 @@ class Chatbot:
                 if Intent.ADD_MEDICATION in intents and value.medications:
                     try:
                         updates = self._targets(text, value.medications, rows)
-                    except ValueError:
-                        return self._questions(workflow, 'Bạn muốn sửa thuốc số mấy?', context=ctx, field_key='target_entry')
-                    saved = self.store.save(workflow, text, message, value.medications, updates, self.provider.name)
+                    except ValueError as error:
+                        return self._questions(workflow, getattr(error, 'question', M.WHICH_ENTRY_TO_EDIT),
+                                               context=ctx, field_key='target_entry')
+                    saved = self.store.save(workflow, text, message, value.medications, updates, self.provider.name,
+                                            decisions=decisions)
+                    self._notice(ctx, decisions)
                     ctx['entry_version_ids'] = [str(row['id']) for row in saved]
                     ctx['resume_intake_after_qa'] = True
                 ctx['qa_targets'] = targets
                 ctx['qa_question'], ctx['qa_kind'] = text, question_kind(text)
-                return self._questions(workflow, 'Bạn muốn kiểm tra tương tác với thuốc nào khác?' if targets else
-                    'Bạn muốn kiểm tra tương tác giữa những thuốc nào?', context=ctx, field_key='interaction_target')
+                return self._questions(workflow, M.INTERACTION_TARGET_MORE if targets else
+                    M.INTERACTION_TARGET_ANY, context=ctx, field_key='interaction_target')
             if Intent.MEDICATION_QA in qa_intents and len(targets) != 1:
                 if pending and pending[0].get('target_id'):
                     ctx['suspended_intake_question'] = pending[0]
                 ctx['qa_question'], ctx['qa_kind'] = text, question_kind(text)
-                return self._questions(workflow, 'Bạn muốn hỏi thông tin về thuốc nào?', context=ctx, field_key='medication_target')
+                return self._questions(workflow, M.MEDICATION_TARGET, context=ctx, field_key='medication_target')
             if qa_intents:
                 if pending and pending[0]['field_key'] in {'interaction_target','medication_target'}:
                     suspended = ctx.pop('suspended_intake_question', None)
@@ -314,18 +395,21 @@ class Chatbot:
                     return self._reply(workflow, "\n".join(side), context=ctx)
                 self.repo.append_message(workflow["conversation_id"], "ASSISTANT", "\n".join(side))
             if clarification_required(intents, value):
-                return self._questions(workflow, "Bạn muốn nhập thuốc, tra cứu hay yêu cầu kiểm tra tương tác? Hãy nói rõ yêu cầu. Nếu có thông tin dùng chung, hãy ghi riêng từng thuốc thành một dòng kèm thông tin đó.", context=ctx, field_key='task_intent')
+                return self._questions(workflow, M.CLARIFY_TASK, context=ctx, field_key='task_intent')
             if not value.medications:
                 if rows and any(candidate.record_request_raw for candidate in value.intents):
                     return self._intake_progress(workflow, ctx, rows)
-                return self._questions(workflow, "Hãy cung cấp tên thuốc và nội dung trên nhãn/đơn. Chưa có dữ liệu để xác nhận.", context=ctx)
+                return self._questions(workflow, M.PROVIDE_MEDICATION, context=ctx)
             try:
                 pending_target = (pending[0].get('target_id') if pending and pending[0]['field_key'] in
                                   {'name_raw','strength_raw','dosage_form_raw'} else None)
                 updates = self._targets(text, value.medications, rows, pending_target=pending_target)
-            except ValueError:
-                return self._questions(workflow, "Bạn muốn sửa thuốc số mấy? Gửi lại 'sửa thuốc 1 ...' với thông tin cần sửa.", context=ctx, field_key='target_entry')
-            saved = self.store.save(workflow, text, message, value.medications, updates, self.provider.name)
+            except ValueError as error:
+                return self._questions(workflow, getattr(error, 'question', M.WHICH_ENTRY_TO_EDIT),
+                                       context=ctx, field_key='target_entry')
+            saved = self.store.save(workflow, text, message, value.medications, updates, self.provider.name,
+                                    decisions=decisions)
+            self._notice(ctx, decisions)
             ctx["entry_version_ids"] = [str(r["id"]) for r in saved]
             ctx["pending_confirmation"] = None
             return self._intake_progress(workflow, ctx, saved)
@@ -337,7 +421,7 @@ class Chatbot:
         with self.store.turn(identity):
             workflow = self.store.workflow(identity)
             if workflow["state"] == "COMPLETED" and workflow["context"].get("confirmation_request_key") == str(request_key):
-                return Reply(text="Đã xác nhận nội dung; chưa đánh giá an toàn.", workflow_id=UUID(str(identity)),
+                return Reply(text=M.CONFIRMED_REPEAT, workflow_id=UUID(str(identity)),
                     revision=workflow["revision"], state=workflow["state"], handoff=build_handoff(self.store, workflow))
             workflow = self._check(identity, expected_revision)
             ctx = deepcopy(workflow["context"])
@@ -369,7 +453,7 @@ class Chatbot:
             ctx['pending_questions'] = []
             ctx['qa_results'] = []
             ctx.pop('error_code', None)
-            ctx['assistant_message'] = "Đã xác nhận nội dung để chuyển Module 2. Chưa xác minh danh tính thuốc hoặc đánh giá tương tác."
+            ctx['assistant_message'] = M.CONFIRMED
             workflow = self._transition(workflow, "COMPLETED", ctx)
             result = self._reply(workflow, ctx['assistant_message'], transition=False)
             return result.model_copy(update={"handoff": build_handoff(self.store, workflow)})
@@ -388,4 +472,4 @@ class Chatbot:
             ctx.pop("confirmation_request_key", None)
             ctx.pop('error_code', None)
             ctx.pop('suspended_intake_question', None)
-            return self._reply(workflow, "Nhập 'sửa thuốc 1 ...'. Bản đã xác nhận được giữ nguyên trong lịch sử.", context=ctx)
+            return self._reply(workflow, M.REVISE, context=ctx)

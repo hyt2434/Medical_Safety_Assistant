@@ -28,6 +28,7 @@ from module1_intake.nlp.understanding.providers import OllamaProvider
 from shared.db.importer import read_ledger
 from tests.integration.test_module2_core import postgres_repo
 from tests.integration.test_module3_real_e2e import ddinter, findings
+from module1_intake.nlp.integration.persistence import manual_selection
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -76,6 +77,7 @@ def app_for(case):
     repo, build, _, dataset = case
     return ApplicationService(repo, OllamaProvider(
         os.environ.get('NLP_OLLAMA_MODEL', 'qwen3.5:9b'),
+        base_url=os.environ.get('NLP_OLLAMA_URL', 'http://127.0.0.1:11434'),
         timeout=float(os.environ.get('NLP_OLLAMA_TIMEOUT', '120'))),
         dataset_build=build, dataset=dataset, data_context='SYNTHETIC_TEST',
         composer=GroundedComposer())
@@ -263,7 +265,11 @@ def test_manual_selected_nonfirst_product_through_real_modules_1_2_3(case, monke
             evidence_text=f"{choice['brand_name']}, 2 viên mỗi sáng")
         current = app.save_manual(ManualInputRequest(workflow_id=current.workflow_id, revision=current.revision,
             source_medication_id=source_id, medication=form))
-        assert source_id in current.assistant_message and str(products[source_id]['id']) in current.assistant_message
+        # D8: the explicit catalog choice is persisted on the entry; the message names the chosen product.
+        pinned = [manual_selection(repo, repo._owned('medication_entry_versions', e.entry_version_id)) for e in current.entries]
+        assert any(p and p['source_medication_id'] == source_id and p['medication_id'] == str(products[source_id]['id'])
+                   for p in pinned)
+        assert choice['brand_name'] in current.assistant_message
         assert not any(counts(repo).values()) and not any(e.confirmed for e in current.entries)
         # Explicit form edit creates a new version and invalidates the old review.
         old = current
