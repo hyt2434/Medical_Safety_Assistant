@@ -107,6 +107,7 @@ In this mode, sign-in uses a small SQLite file that is created automatically, so
    - Backs up the database with `pg_dump`.
    - Creates the tables.
    - Imports the medication catalog.
+   - Creates the restricted database role the app uses.
    - Writes the remaining settings into `.env`.
 
    Details are in [db/README.md](db/README.md#unified-local-deployment).
@@ -115,7 +116,7 @@ In this mode, sign-in uses a small SQLite file that is created automatically, so
    .\.venv\Scripts\python.exe scripts\preview-ui.py
    ```
 
-The `postgres` superuser is acceptable for a local demo only. A deployed system must use a non-superuser role so that row-level security applies.
+`DB_USER` (usually `postgres`) is used only by this set-up command. The app signs in as the restricted role `msa_app`, which the command creates and saves in `.env` as `DB_APP_USER` and `DB_APP_PASSWORD`, so that row-level security applies. Databases set up before this change keep using `DB_USER` until you run the command again.
 
 ### Step 7. Optional AI and data parts
 

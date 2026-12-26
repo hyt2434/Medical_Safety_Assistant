@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import secrets
 import shutil
 import subprocess
 import sys
@@ -77,7 +78,48 @@ def install_core(db, csv_dir):
             'linked_accounts': db.execute('SELECT count(*) FROM public.users').fetchone()[0]}
 
 
+class RuntimeRole:
+    """The connection settings deploy/db_init.py needs to grant and check the application role."""
+    def __init__(self, dsn, app, password, build):
+        self.dsn, self.app, self.app_password, self.build = dsn, app, password, build
+
+    def conninfo(self, role):
+        return self.dsn if role != 'app' else make_conninfo(self.dsn, user=self.app, password=self.app_password)
+
+
+def install_runtime_role(db, dsn, build, *, name=None, password=None):
+    """Create (or verify) the restricted role the API uses and prove that row security applies to it."""
+    from psycopg import sql
+    from deploy.db_init import apply_grants, check_role, ensure_role, runtime_check
+    name = check_role('DB_APP_USER', name or 'msa_app')
+    if not db.execute('SELECT rolsuper FROM pg_roles WHERE rolname=current_user').fetchone()[0]:
+        raise RuntimeError('DB_USER must be a PostgreSQL administrator to create the application role')
+    if name == db.info.user:
+        raise RuntimeError('DB_APP_USER must differ from DB_USER')
+    if not password and db.execute('SELECT 1 FROM pg_roles WHERE rolname=%s', (name,)).fetchone():
+        raise RuntimeError(f'Role {name} already exists on this server. Set DB_APP_PASSWORD to its password, '
+                           'or set DB_APP_USER to a new role name, in apps/backend/.env')
+    role = RuntimeRole(dsn, name, password or secrets.token_urlsafe(24), build)
+    database = sql.Identifier(db.info.dbname)
+    with db.transaction():
+        status = ensure_role(db, name, role.app_password, bypassrls=False)
+        db.execute(sql.SQL('REVOKE ALL ON DATABASE {} FROM PUBLIC').format(database))
+        db.execute(sql.SQL('GRANT CONNECT ON DATABASE {} TO {}').format(database, sql.Identifier(name)))
+        db.execute('REVOKE CREATE ON SCHEMA public FROM PUBLIC')
+        apply_grants(db, role)
+    try:
+        check = runtime_check(role)
+    except BaseException:
+        if status == 'created':  # Its generated password was never saved, so do not leave it behind.
+            db.execute(sql.SQL('DROP OWNED BY {}').format(sql.Identifier(name)))
+            db.execute(sql.SQL('DROP ROLE {}').format(sql.Identifier(name)))
+        raise
+    return role, {'name': name, 'status': status, **check}
+
+
 def main():
+    # Setup needs the administrator (DB_USER), not the restricted application role.
+    app_user, app_password = os.environ.pop('DB_APP_USER', None), os.environ.pop('DB_APP_PASSWORD', None)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--apply', action='store_true')
     parser.add_argument('--csv-dir', type=Path, default=ROOT / 'data/datasets')
@@ -102,10 +144,14 @@ def main():
         print('Verified backup: ' + str(backup), flush=True)
         migrate_auth()
         result = install_core(db, args.csv_dir)
+        role, result['application_role'] = install_runtime_role(
+            db, dsn, result['dataset_build'], name=app_user, password=app_password)
     # Persist only after successful reconciliation. Existing DB_* credentials remain unchanged.
     env_path = BACKEND_ROOT / '.env'
     set_key(str(env_path), 'DATABASE_MODE', 'unified')
     set_key(str(env_path), 'CORE_REFERENCE_BUILD', result['dataset_build'])
+    set_key(str(env_path), 'DB_APP_USER', role.app)
+    set_key(str(env_path), 'DB_APP_PASSWORD', role.app_password)
     result['backup'] = str(backup)
     report = ROOT / 'artifacts/system-db/setup.json'
     report.write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')

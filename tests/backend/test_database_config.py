@@ -19,6 +19,16 @@ def test_split_postgres_settings_preserve_password(monkeypatch):
         database_url()
 
 
+def test_application_signs_in_with_the_restricted_role(monkeypatch):
+    for key in ("AUTH_DATABASE_URL", "AUTH_DB_PATH", "DATABASE_URL"):
+        monkeypatch.delenv(key, raising=False)
+    for key, value in {"DB_HOST": "127.0.0.1", "DB_NAME": "application", "DB_USER": "postgres",
+                       "DB_PASSWORD": "admin-only", "DB_APP_USER": "msa_app", "DB_APP_PASSWORD": "app-only"}.items():
+        monkeypatch.setenv(key, value)
+    url = make_url(database_url())
+    assert (url.username, url.password) == ("msa_app", "app-only")
+
+
 def test_shared_database_url(monkeypatch):
     monkeypatch.delenv("AUTH_DATABASE_URL", raising=False)
     monkeypatch.delenv("AUTH_DB_PATH", raising=False)

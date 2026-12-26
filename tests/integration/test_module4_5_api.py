@@ -1,10 +1,12 @@
 """Real PostgreSQL domain API flow; only server session and provider directory are injected.
 
-Requires an existing marked MODULE2_TEST_DSN with the current migrations. No reference
+Requires an existing marked MODULE2_TEST_DSN with the current migrations. Set
+MODULE2_APP_TEST_DSN as well to run the API as the restricted application role. No reference
 CSV or inference services are needed: the assessment is explicitly synthetic.
 """
 from contextlib import ExitStack
 from datetime import datetime, timezone, timedelta
+import os
 from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
@@ -30,7 +32,7 @@ def test_review_activation_doses_access_and_atomic_rollback(postgres_repo, monke
         app.dependency_overrides[deps.current_session] = session
         monkeypatch.setattr(deps, 'current_session', session)
         monkeypatch.setenv('AUTH_ALLOWED_ORIGINS', 'http://127.0.0.1:5173')
-        monkeypatch.setenv('CORE_DB_DSN', __import__('os').environ['MODULE2_TEST_DSN'])
+        monkeypatch.setenv('CORE_DB_DSN', os.environ.get('MODULE2_APP_TEST_DSN') or os.environ['MODULE2_TEST_DSN'])
         monkeypatch.setattr(HcpService, 'providers', lambda self, hcp_id=None: [{'id': str(hcp), 'full_name': 'Synthetic HCP'}])
         client = TestClient(app, headers={'origin': 'http://127.0.0.1:5173'})
         try:
