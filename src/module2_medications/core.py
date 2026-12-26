@@ -11,12 +11,21 @@ from shared.intake_contracts import Module2Handoff
 from shared.dav_import.normalize import parse_strength
 from module3_interactions.engine import valid_id
 
-from .product_index import ProductIndex, read_products, shared_index
+from .compatible import (bracketed_ingredient, compatible_form, compatible_strength, ingredient_key, ingredient_names,
+                         registered_doses, same_ingredients)
+from .product_index import ProductIndex, definition, read_products, shared_index
 from .text import (brand_key, clean, key, normalized_form, registration, strength_signature,
                    comparable_strength, complete_strength_signature, review_name_compatible, ocr_name_key,
                    split_name_strength, strength_numbers)
 
 STRENGTH_VARIANT = 'STRENGTH_VARIANT_REVIEW_ONLY'
+# G8.6B: found through a shorter description than the registered one. Always the user's choice, never automatic.
+COMPATIBLE = 'COMPATIBLE_FIELDS_REVIEW_ONLY'
+NAME_AND_INGREDIENT = 'NAME_WITH_INGREDIENT_REVIEW_ONLY'
+INGREDIENT_NAME = 'INGREDIENT_NAME_REVIEW_ONLY'
+TOO_MANY_BY_INGREDIENT = 'INGREDIENT_NAME_TOO_MANY_PRODUCTS_PROVIDE_BRAND_NAME'
+MATCHER_VERSION = 'module2-core-v4-normalized-v2'
+MAX_REVIEW_CANDIDATES = 20
 
 
 class CoreMedicationReference(CoreReferenceAdapter):
@@ -92,6 +101,56 @@ class CoreMedicationReference(CoreReferenceAdapter):
                        and b != base and review_name_compatible(base, b)),
                       key=lambda b: (-SequenceMatcher(None, base, b).ratio(), b))
 
+    def _bracketed(self, name, strength):
+        """G8.6B: "Panadol (paracetamol)" or "Paracetamol (Panadol)": the product, if it does contain that ingredient."""
+        parts = bracketed_ingredient(name)
+        for brand, ingredient in (parts, parts[::-1]) if parts else ():
+            names, doses = ingredient_names(ingredient), re.search(r'\d\s*(?:mg|mcg|g)\b', ingredient, re.I)
+            wanted = brand_key(brand)
+            rows = list(self.index.names.get(wanted, ()))
+            rows += self._strength_variants(wanted, strength, {str(r['id']) for r in rows})
+            found = [r for r in rows if names and same_ingredients(names[0], ingredient_names(definition(r).get('ingredients')))
+                     and not (doses and compatible_strength(ingredient, self._doses(r)) is False)]
+            if found:
+                return found
+        return []
+
+    def _by_ingredient(self, name):
+        parts = [ingredient_key(x) for x in re.split(r'[+/;,]|\bvà\b', name)]
+        return self.index.generics.get(frozenset(parts), ()) if all(len(p) >= 4 for p in parts) else ()
+
+    @staticmethod
+    def _doses(row):
+        stated = definition(row)
+        return registered_doses(stated.get('strength') if clean(stated.get('strength')) else stated.get('ingredients'))
+
+    def _strength_check(self, given, stated, row, kind):
+        """(verdict, exact) for one supplied strength: 'match', 'unresolved', 'missing' or 'conflict'.
+
+        ``exact`` is the comparison that may identify a product; everything else is a review candidate, or is
+        accepted for the one product the user explicitly chose.
+        """
+        registered, count = definition(row).get('strength'), row['component_count']
+        expected = self.index.source_strengths[str(row['id'])]
+        given = comparable_strength(given, definition(row).get('ingredients'), count)
+        comparable = clean(registered) and all(complete_strength_signature(s, count) for s in (expected, given))
+        if comparable and expected == given:
+            return 'match', True
+        if clean(registered) and key(stated) == key(registered):
+            return 'match', False  # The registered text itself, though its meaning cannot be compared.
+        doses = compatible_strength(stated, self._doses(row))
+        if doses is not None:
+            return ('match' if doses else 'conflict'), False
+        if comparable:
+            return 'conflict', False
+        if not clean(registered):
+            own = split_name_strength(brand_key(row['brand_name']))[1] if kind in {NAME_AND_INGREDIENT, INGREDIENT_NAME} else ()
+            return ('conflict' if own and strength_numbers(stated) != own else 'missing'), False
+        if kind in {STRENGTH_VARIANT, NAME_AND_INGREDIENT, INGREDIENT_NAME} \
+                and not strength_numbers(stated) <= strength_numbers(registered):
+            return 'conflict', False  # Not comparable exactly, and the amounts already disagree.
+        return 'unresolved', False
+
     def lookup(self, fields):
         if not isinstance(fields, dict):
             raise ValueError('Medication input must be an object')
@@ -126,6 +185,9 @@ class CoreMedicationReference(CoreReferenceAdapter):
             result['issues'].append('REGISTRATION_UNREADABLE')
             return result
         mode, variants = 'EXACT', []
+        stated = clean(fields.get('strength_raw')) or clean(fields.get('strength'))
+        stated_form = clean(fields.get('dosage_form_raw')) or clean(fields.get('dosage_form'))
+        by_name = 'name_raw' in supplied and 'registration_token' not in supplied
         if 'name_raw' not in supplied and 'registration_token' not in supplied:
             result['issues'].append('BRAND_OR_REGISTRATION_REQUIRED')
             if 'strength_raw' not in supplied or supplied['strength_raw'][0] == 'raw' or 'dosage_form_raw' not in supplied:
@@ -139,10 +201,8 @@ class CoreMedicationReference(CoreReferenceAdapter):
                 result['limitations'] = list(result['issues'])
                 return result
         else:
-            stated = clean(fields.get('strength_raw')) or clean(fields.get('strength'))
             rows = (self.index.names.get(supplied['name_raw'], []) if 'name_raw' in supplied else
                     self.index.registrations.get(supplied['registration_token'], []))
-            by_name = 'name_raw' in supplied and 'registration_token' not in supplied
             if by_name and not self.selected_product:
                 variants = self._strength_variants(supplied['name_raw'], stated, {str(r['id']) for r in rows})
             if not rows and by_name:
@@ -169,71 +229,95 @@ class CoreMedicationReference(CoreReferenceAdapter):
                     and str(r['id']) == self.selected_product['medication_id']]
             result['manual_selection'] = deepcopy(self.selected_product)
         attribute_matches = 0
-        for row, kind in [*((r, mode) for r in rows), *((r, STRENGTH_VARIANT) for r in variants)]:
+
+        def candidate(row, kind):
             details = row['product_details']
-            definition = details.get('source_identity_definition') or {}
-            actual = {'name_raw': row['brand_name'], 'strength_raw': definition.get('strength'),
+            identity = definition(row)
+            actual = {'name_raw': row['brand_name'], 'strength_raw': identity.get('strength'),
                       'dosage_form_raw': row.get('dosage_form'), 'route_raw': row.get('route'),
                       'registration_token': details.get('registration_token'),
                       'manufacturer': row.get('manufacturer')}
-            missing, unresolved, incompatible = [], [], False
+            missing, unresolved, compatible = [], [], []
             for primary, alias, normalize in specs:
                 if primary not in supplied:
                     continue
                 value = actual[primary]
-                if not clean(value):
+                if primary == 'strength_raw':
+                    verdict, exact = self._strength_check(supplied[primary], stated, row, kind)
+                    if verdict == 'conflict':
+                        return None
+                    if verdict != 'match':
+                        (missing if verdict == 'missing' else unresolved).append(primary)
+                    elif not exact:
+                        compatible.append(primary)
+                elif not clean(value):
                     missing.append(primary)
-                elif primary == 'name_raw' and kind in {'SIMILAR_NAME_REVIEW_ONLY', STRENGTH_VARIANT}:
+                elif primary == 'name_raw' and kind not in {'EXACT', 'ATTRIBUTES_REVIEW_ONLY'}:
                     unresolved.append(primary)
-                elif primary == 'strength_raw':
-                    expected = self.index.source_strengths[str(row['id'])]
-                    given = comparable_strength(supplied[primary], definition.get('ingredients'), row['component_count'])
-                    if (not complete_strength_signature(expected, row['component_count']) or
-                            not complete_strength_signature(given, row['component_count'])):
-                        if kind == STRENGTH_VARIANT and not strength_numbers(stated) <= strength_numbers(value):
-                            incompatible = True  # Not comparable exactly, and the amounts already disagree.
-                            break
-                        unresolved.append(primary)
-                    elif expected != given:
-                        incompatible = True
-                        break
                 elif normalize(value) != supplied[primary]:
-                    incompatible = True
-                    break
+                    if primary != 'dosage_form_raw' or not compatible_form(stated_form, value):
+                        return None
+                    compatible.append(primary)
             # A name/registration anchor must actually match, never match an unknown value.
-            anchors = [n for n in ('name_raw', 'registration_token') if n in supplied]
-            if incompatible or any(n in missing for n in anchors):
-                continue
-            if mode == 'ATTRIBUTES_REVIEW_ONLY':
-                attribute_matches += 1
-                if attribute_matches > 20:
-                    continue
-            product = {**deepcopy(definition), 'brand_name': row['brand_name'],
+            if any(n in missing for n in ('name_raw', 'registration_token') if n in supplied):
+                return None
+            product = {**deepcopy(identity), 'brand_name': row['brand_name'],
                        'dosage_form': row.get('dosage_form'), 'route': row.get('route'),
                        'manufacturer': row.get('manufacturer'),
                        'registration_number': details.get('registration_token')}
-            result['candidates'].append({
+            return {
                 'id': str(row['id']), 'candidate_key': str(row['id']),
                 'source_medication_id': row['source_medication_id'], 'dataset_build': self.build,
                 'product': product, 'product_details': deepcopy(details),
                 'component_count': row.get('component_count'), 'missing_qualifiers': missing,
-                'unresolved_qualifiers': unresolved, 'match_kind': kind,
+                'unresolved_qualifiers': unresolved, 'compatible_qualifiers': compatible,
+                'match_kind': COMPATIBLE if compatible and kind == 'EXACT' else kind,
                 'establishes_identity': False,
                 'source_locator': deepcopy(row['source_locator']),
                 'source_evidence': [deepcopy(row['source_locator'])],
-                'synthetic_fixture': bool(self.build_metadata.get('synthetic'))})
-        if mode == 'ATTRIBUTES_REVIEW_ONLY' and attribute_matches > 20:
+                'synthetic_fixture': bool(self.build_metadata.get('synthetic'))}
+
+        for row, kind in [*((r, mode) for r in rows), *((r, STRENGTH_VARIANT) for r in variants)]:
+            item = candidate(row, kind)
+            if item is None:
+                continue
+            if mode == 'ATTRIBUTES_REVIEW_ONLY':
+                attribute_matches += 1
+                if attribute_matches > MAX_REVIEW_CANDIDATES:
+                    continue
+            result['candidates'].append(item)
+        if mode == 'ATTRIBUTES_REVIEW_ONLY' and attribute_matches > MAX_REVIEW_CANDIDATES:
             result['review_candidate_count'] = attribute_matches
             result['candidates'] = []
             result['issues'].append('MISSING_ANCHOR_TOO_MANY_CANDIDATES_PROVIDE_NAME')
+        if not result['candidates'] and by_name and not self.selected_product:
+            # G8.6B: nothing under the name as written. Read it as "brand (ingredient)", then as an ingredient name.
+            name = clean(fields.get('name_raw')) or clean(fields.get('brand_name'))
+            for mode, found in ((NAME_AND_INGREDIENT, self._bracketed(name, stated)), (INGREDIENT_NAME, self._by_ingredient(name))):
+                items = [item for row in found if (item := candidate(row, mode))]
+                if mode == INGREDIENT_NAME and len(items) > MAX_REVIEW_CANDIDATES:
+                    result['review_candidate_count'] = len(items)
+                    result['issues'].append(TOO_MANY_BY_INGREDIENT)
+                    result['limitations'] = list(result['issues'])
+                    return result
+                if items:
+                    result['candidates'] = items
+                    break
         # G8.2: an exact name (if any) is listed first but is never chosen silently when another registered
-        # product differs from what was written only by its strength number.
-        review = [k for k in (mode, STRENGTH_VARIANT) if k != 'EXACT'
-                  and any(c['match_kind'] == k for c in result['candidates'])]
+        # product differs from what was written only by its strength number. G8.6B: nor when a product was
+        # found through a shorter form or strength than the registered one, even if it is the only one.
+        result['candidates'].sort(key=lambda c: c['match_kind'] != 'EXACT')
+        if self.selected_product:
+            kinds = set()  # The explicit choice settles a compatible (never a contradictory) description.
+            if mode not in {'EXACT', 'ATTRIBUTES_REVIEW_ONLY'} and result['candidates']:
+                kinds.add(mode)
+        else:
+            kinds = {c['match_kind'] for c in result['candidates']} - {'EXACT'}
+        review = [k for k in (mode, COMPATIBLE, STRENGTH_VARIANT) if k in kinds]
         if review:
             if not any(c['match_kind'] == 'EXACT' for c in result['candidates']):
                 result['lookup_method'] = 'CORE_V4_' + review[0]
-            result['issues'].extend(review)
+            result['issues'].extend(dict.fromkeys(review))
             result['suggestions'] = [{'candidate_key': c['candidate_key'], 'brand_name': c['product']['brand_name'],
                                      'status': 'REVIEW_REQUIRED', 'establishes_identity': False}
                                     for c in result['candidates']]
@@ -387,7 +471,7 @@ def identify_confirmed(repo, handoff: Module2Handoff, *, dataset_build):
         identity = identify(fields, reference)
         crosswalk = {c['candidate_key']: c['id'] for c in identity['candidates']}
         match, _ = run_identification(repo, row['id'], dataset_build=dataset_build,
-            reference=reference, accepted_source_crosswalk=crosswalk, matcher_version='module2-core-v4-normalized-v1')
+            reference=reference, accepted_source_crosswalk=crosswalk, matcher_version=MATCHER_VERSION)
         identity['confirmation_evidence'] = {'entry_version_id': str(row['id']),
                                               'content_digest': row['content_digest']}
         identity['input_evidence'] = input_evidence

@@ -114,3 +114,17 @@ def test_unnamed_dosage_question_routes_to_usage_limit():
 ])
 def test_dosage_cues_leave_other_routes_unchanged(text, mentions, route):
     assert decide(text, mentions).route == route
+
+
+@pytest.mark.parametrize('text', [
+    'Tôi còn uống Panadol Extra 500mg viên nén mỗi sáng 1 viên', 'Ngoài ra tôi còn dùng Panadol Extra 500mg mỗi tối',
+    'Mẹ tôi còn phải uống Panadol Extra 500mg', 'Bà còn đang dùng Panadol Extra 500mg'])
+def test_still_taking_a_medicine_is_a_report(text):
+    # G8.6B: "còn uống X" was read as the question "còn X?" and the medicine was never recorded.
+    assert decide(text, (PANADOL,)).route == router.LEGACY
+
+
+@pytest.mark.parametrize('text', ['Còn Panadol Extra thì sao', 'còn Panadol Extra?', 'Còn Panadol Extra',
+                                  'Panadol Extra còn dùng được không', 'Còn uống Panadol Extra thì sao'])
+def test_asking_about_another_medicine_stays_a_question(text):
+    assert decide(text, (PANADOL,)).read_only

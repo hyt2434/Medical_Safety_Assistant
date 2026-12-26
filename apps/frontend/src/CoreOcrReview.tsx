@@ -151,7 +151,9 @@ function IdentificationResults({ review, busy, onChoose }: { review: IntakeRevie
         ? "Đối chiếu nhãn rồi chọn sản phẩm bên dưới." : "Chọn “Sửa danh sách đã xác nhận” để chọn lại từ danh mục."}</Notice>
         {entry && candidates.length > 0 && <CandidateChoice ordinal={ordinal} name={String(entry.medication.name_raw || "chưa rõ tên")} candidates={candidates}
           value={chosen[id] || ""} disabled={busy} onChange={value => setChosen(previous => ({ ...previous, [id]: value }))} />}</>}
-      {result.core_match_status === "NO_MATCH" && <Notice tone="warning">Không tìm thấy thuốc khớp tên, hàm lượng và dạng đã ghi, nên thuốc này chưa được kiểm tra tương tác. Đối chiếu nhãn rồi chọn “Sửa danh sách đã xác nhận”.</Notice>}
+      {result.core_match_status === "NO_MATCH" && (result.issues as string[] | undefined)?.includes("INGREDIENT_NAME_TOO_MANY_PRODUCTS_PROVIDE_BRAND_NAME")
+        ? <Notice tone="warning">Đây là tên hoạt chất và có {String(result.review_candidate_count)} sản phẩm phù hợp, nên thuốc này chưa được kiểm tra tương tác. Chọn “Sửa danh sách đã xác nhận” rồi ghi tên thương mại in trên nhãn.</Notice>
+        : result.core_match_status === "NO_MATCH" && <Notice tone="warning">Không tìm thấy thuốc khớp tên, hàm lượng và dạng đã ghi, nên thuốc này chưa được kiểm tra tương tác. Đối chiếu nhãn rồi chọn “Sửa danh sách đã xác nhận”.</Notice>}
       {result.core_match_status === "SELECTED" && <IdentityDetails product={candidates.length === 1 ? candidates[0] : undefined} ingredients={(result.ingredients || []) as Ingredient[]} />}
     </section>)}
     {choosable && <div className="stack"><p className="next-step" role="status"><strong>Bước tiếp theo:</strong> {choices.length

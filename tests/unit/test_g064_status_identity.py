@@ -70,9 +70,18 @@ def test_separate_timing_spans_are_accepted_and_grounded_per_span(case):
 
 
 @pytest.mark.parametrize('case', FIXTURE['ungrounded_timing'], ids=lambda c: c['id'])
-def test_joined_or_invented_timing_is_refused(case):
-    with pytest.raises(EvidenceError):
-        _validate(case['text'], [case['output']])
+def test_joined_or_invented_timing_is_never_stored_and_is_asked_again(case):
+    # G8.6B (approved change): the whole message used to be refused. The ungrounded timing is still never
+    # stored; the medicine is kept and the user is told by name which detail to write again.
+    decisions = []
+    [med] = _validate(case['text'], [case['output']], decisions).medications
+    source = metrics.norm(case['text'])
+    assert med.name_raw == case['output']['name_raw']
+    kept = [med.frequency_raw, med.dose_raw, *(v for a in med.administrations for v in (a.timing_raw, a.dose_raw))]
+    assert all(metrics.norm(value) in source for value in kept if value)
+    dropped = [d for d in decisions if d['reason'] == 'not_in_source']
+    assert dropped and all(d['target'] == med.name_raw for d in dropped)
+    assert med.name_raw in M.details_not_recorded(decisions)
 
 
 def test_unsupported_facts_reports_an_ungrounded_stored_span():

@@ -12,10 +12,11 @@ from types import MappingProxyType
 
 from shared.resource_cache import ImmutableCache
 
+from .compatible import ingredient_key, ingredient_names
 from .text import (brand_key, comparable_strength, normalized_form, ocr_name_key, registration, split_name_strength,
                    strength_signature)
 
-INDEX_VERSION = 'product-index.v1'  # Part of the shared key: change it with the way the tables are built.
+INDEX_VERSION = 'product-index.v2'  # Part of the shared key: change it with the way the tables are built.
 UNUSED_COLUMNS = frozenset({'indications', 'priorities'})  # Large JSON columns no product lookup reads.
 
 
@@ -29,10 +30,10 @@ def _frozen(table, kind=tuple):
 
 class ProductIndex:
     __slots__ = ('products', 'names', 'registrations', 'strengths', 'forms', 'deletions', 'ocr_names',
-                 'source_strengths', 'bases')
+                 'source_strengths', 'bases', 'generics')
 
     def __init__(self, rows):
-        names, registrations, strengths, bases = (defaultdict(list) for _ in range(4))
+        names, registrations, strengths, bases, generics = (defaultdict(list) for _ in range(5))
         forms, deletions, ocr_names, source_strengths = defaultdict(set), defaultdict(set), defaultdict(set), {}
         products = tuple({k: v for k, v in row.items() if k not in UNUSED_COLUMNS} for row in rows)
         for row in products:
@@ -42,6 +43,9 @@ class ProductIndex:
             base, numbers = split_name_strength(name, stated.get('strength') or '')
             if base:
                 bases[base].append((row, frozenset(numbers)))  # G8.2: name without its strength number.
+            ingredients = frozenset(map(ingredient_key, ingredient_names(stated.get('ingredients'))))
+            if ingredients and len(ingredients) == row['component_count']:
+                generics[ingredients].append(row)  # G8.6B: products of exactly these ingredients, for review only.
             token = registration(row['product_details'].get('registration_token'))
             if token is not None:
                 registrations[token].append(row)
@@ -60,7 +64,8 @@ class ProductIndex:
                 for i in range(len(name)):
                     deletions[name[:i] + name[i + 1:]].add(name)
         self.products = products
-        self.names, self.registrations, self.strengths, self.bases = map(_frozen, (names, registrations, strengths, bases))
+        self.names, self.registrations, self.strengths, self.bases, self.generics = map(
+            _frozen, (names, registrations, strengths, bases, generics))
         self.forms, self.deletions, self.ocr_names = (_frozen(t, frozenset) for t in (forms, deletions, ocr_names))
         self.source_strengths = MappingProxyType(source_strengths)
 

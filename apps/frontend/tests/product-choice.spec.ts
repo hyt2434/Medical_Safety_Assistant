@@ -6,12 +6,12 @@ const build = 'b'.repeat(64);
 const candidate = (n: number, brand: string, strength: string) => ({ source_medication_id: `catalog-${n}`, dataset_build: build,
   product: { brand_name: brand, strength, dosage_form: 'Viên nang', manufacturer: `Nhà sản xuất ${n} (Địa chỉ dài)`, registration_number: `SDK-${n}` } });
 
-async function confirmed(page: import('@playwright/test').Page, medication: Record<string, unknown>, status: string, candidates: unknown[]) {
+async function confirmed(page: import('@playwright/test').Page, medication: Record<string, unknown>, status: string, candidates: unknown[], extra: Record<string, unknown> = {}) {
   const state = await fixture(page, { name_raw: 'Lenalimid', strength_raw: '5 mg', dosage_form_raw: 'Viên nang', ...medication });
   await page.route('**/api/v1/intake/actions', async route => {
     const review = state.review;
     review.identification_results = review.entries.filter(entry => !entry.medication.negation_raw).map(entry => ({
-      core_match_status: status, candidates, confirmation_evidence: { entry_version_id: entry.entry_version_id } }));
+      core_match_status: status, candidates, confirmation_evidence: { entry_version_id: entry.entry_version_id }, ...extra }));
     await route.fulfill({ json: review });
   });
   await login(page); await page.goto('/intake');
@@ -62,6 +62,27 @@ test('an unmatched medicine says it was not checked (HTTP fixtures)', async ({ p
   await expect(section).toContainText('Không tìm thấy');
   await expect(section).toContainText('chưa được kiểm tra tương tác');
   await expect(section.getByRole('radio')).toHaveCount(0);
+});
+
+test('an ingredient name with too many products asks for the brand name (HTTP fixtures)', async ({ page }) => {
+  await confirmed(page, {}, 'NO_MATCH', [], { issues: ['INGREDIENT_NAME_TOO_MANY_PRODUCTS_PROVIDE_BRAND_NAME'], review_candidate_count: 57 });
+  await confirmAndAssess(page);
+  const section = page.getByRole('region', { name: 'Nhận diện thuốc 1', exact: true });
+  await expect(section).toContainText('tên hoạt chất và có 57 sản phẩm phù hợp');
+  await expect(section).toContainText('chưa được kiểm tra tương tác');
+  await expect(section).not.toContainText('Không tìm thấy thuốc khớp');
+});
+
+test('one offered product still needs a choice and shows its registered form (HTTP fixtures)', async ({ page }) => {
+  const only = candidate(1, 'Lenalimid', '5 mg'); only.product.dosage_form = 'Viên nang cứng tan trong ruột';
+  const state = await confirmed(page, {}, 'AMBIGUOUS', [only], { issues: ['COMPATIBLE_FIELDS_REVIEW_ONLY'] });
+  await confirmAndAssess(page);
+  const section = page.getByRole('region', { name: 'Nhận diện thuốc 1', exact: true });
+  await expect(section.getByRole('radio')).toHaveCount(1);
+  await expect(section.locator('input:checked')).toHaveCount(0);
+  await expect(section).toContainText('Viên nang cứng tan trong ruột');
+  await expect(page.getByRole('button', { name: 'Dùng sản phẩm đã chọn và xác nhận lại', exact: true })).toBeDisabled();
+  expect(state.calls.filter(call => call.path.endsWith('/entries/edit'))).toHaveLength(0);
 });
 
 test('a stopped medicine stays visible as stopped before and after reload (HTTP fixtures)', async ({ page }) => {

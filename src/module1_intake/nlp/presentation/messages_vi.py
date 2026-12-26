@@ -264,21 +264,27 @@ PROVIDER_DOWN = ('Xin lỗi, mình đang gặp sự cố khi đọc tin nhắn n
 # certainty is not recorded, and the user is told which kind of detail to check before confirming.
 DETAIL_LABELS = {'strength_raw': 'hàm lượng', 'dosage_form_raw': 'dạng thuốc', 'dose_raw': 'liều mỗi lần',
                  'frequency_raw': 'số lần dùng', 'timing_raw': 'thời điểm dùng', 'duration_raw': 'thời gian dùng',
-                 'quantity_raw': 'số lượng được kê'}
+                 'quantity_raw': 'số lượng được kê', 'instructions_raw': 'hướng dẫn dùng'}
 DETAILS_NOT_RECORDED = ('Lưu ý: mình chưa ghi {details} vì chưa chắc chi tiết đó thuộc mục nào. '
                         'Bạn kiểm tra lại và bổ sung (hoặc sửa) trước khi xác nhận.')
+# G8.6B: the model reported a detail that is not in what the user wrote about that medicine.
+DETAILS_NOT_READ = ('Lưu ý: mình chưa đọc chắc được {details} của {name} nên chưa ghi. '
+                    'Bạn ghi lại chi tiết đó, hoặc bỏ qua nếu không có.')
 
 
 def details_not_recorded(decisions):
     """Notice for dropped details (field names only; never the value, which the user already typed)."""
-    labels = []
+    labels, unread = [], {}
     for decision in decisions or []:
         if decision.get('action') != 'dropped':
             continue
         label = DETAIL_LABELS.get(decision['field'].split('.')[-1])
-        if label and label not in labels:
-            labels.append(label)
+        group = unread.setdefault(decision.get('target') or 'thuốc này', []) \
+            if decision.get('reason') == 'not_in_source' else labels
+        if label and label not in group:
+            group.append(label)
     notices = [DETAILS_NOT_RECORDED.format(details=', '.join(labels))] if labels else []
+    notices += [DETAILS_NOT_READ.format(details=', '.join(group), name=name) for name, group in unread.items() if group]
     # G6.4: every unclear usage status is named (validation.usage_status_issue); an unnamed draft is "thuốc này".
     previous = list(dict.fromkeys(d.get('target') or 'thuốc này' for d in decisions or []
                                   if d.get('action') == 'flagged' and d.get('field') == 'negation_raw'))

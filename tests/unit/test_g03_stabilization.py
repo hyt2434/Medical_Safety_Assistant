@@ -188,12 +188,49 @@ def test_accented_copy_of_an_unaccented_span_is_rebound_to_the_users_text():
     assert ('dose_raw', 'rebound', 'source_spelling') in actions(decisions)
 
 
-@pytest.mark.parametrize('field, value', [('dose_raw', '2 viên'), ('name_raw', 'Beta'), ('strength_raw', '500 mg'),
-                                          ('frequency_raw', 'ngày 2 lần')])
+@pytest.mark.parametrize('field, value', [('name_raw', 'Beta'), ('strength_raw', '500 mg'), ('dosage_form_raw', 'viên nang'),
+                                          ('route_raw', 'uống')])
 def test_a_value_absent_from_the_source_still_rejects_the_extraction(field, value):
     text = 'Alpha 5mg, mỗi lần 1 viên'
     with pytest.raises(EvidenceError):
         check(Medication(**{'name_raw': 'Alpha', 'evidence_text': text, field: value}))
+
+
+@pytest.mark.parametrize('field, value, label', [
+    ('dose_raw', '2 viên', 'liều mỗi lần'), ('frequency_raw', 'ngày 2 lần', 'số lần dùng'),
+    ('duration_raw', '7 ngày', 'thời gian dùng'), ('quantity_raw', '3 hộp', 'số lượng được kê'),
+    ('instructions_raw', 'uống sau ăn', 'hướng dẫn dùng')])
+def test_an_optional_detail_absent_from_the_source_is_never_kept_but_keeps_the_medicine(field, value, label):
+    # G8.6B (approved change): these used to refuse the whole message. The invented value is still never stored.
+    text = 'Alpha 5mg, mỗi lần 1 viên'
+    med, decisions = check(Medication(**{'name_raw': 'Alpha', 'strength_raw': '5mg', 'evidence_text': text, field: value}))
+    assert (med.name_raw, med.strength_raw, getattr(med, field)) == ('Alpha', '5mg', None)
+    assert (field, 'dropped', 'not_in_source') in actions(decisions)
+    notice = M.details_not_recorded(decisions)
+    assert label in notice and 'Alpha' in notice and value not in notice
+
+
+def test_a_timing_absent_from_the_source_is_dropped_and_its_dose_is_not_moved_beside_another_timing():
+    text = 'Alpha 5mg sáng 1 viên'
+    med, decisions = check(Medication(name_raw='Alpha', strength_raw='5mg', evidence_text=text, administrations=[
+        Administration(timing_raw='sáng', dose_raw='1 viên'),
+        Administration(timing_raw='tối', dose_raw='1 viên', timing_slots_raw=['tối'])]))
+    assert [(a.timing_raw, a.dose_raw) for a in med.administrations] == [('sáng', '1 viên')]
+    assert ('administrations[1].timing_raw', 'dropped', 'not_in_source') in actions(decisions)
+    only, _ = check(Medication(name_raw='Alpha', evidence_text='Alpha 5mg', administrations=[
+        Administration(timing_raw='tối', dose_raw='2 viên')]))
+    assert only.administrations == [] and only.dose_raw is None and only.name_raw == 'Alpha'
+
+
+def test_an_optional_detail_of_another_medicine_is_not_borrowed():
+    text = 'Alpha 5mg; Beta 10mg tối 2 viên'
+    alpha = Medication(name_raw='Alpha', strength_raw='5mg', evidence_text='Alpha 5mg', dose_raw='2 viên',
+                       administrations=[Administration(timing_raw='tối', dose_raw='2 viên')])
+    beta = Medication(name_raw='Beta', strength_raw='10mg', evidence_text='Beta 10mg tối 2 viên',
+                      administrations=[Administration(timing_raw='tối', dose_raw='2 viên')])
+    value = validate_understanding(Understanding(medications=[alpha, beta]), text)
+    assert value.medications[0].dose_raw is None and value.medications[0].administrations == []
+    assert value.medications[1].administrations[0].timing_raw == 'tối'
 
 
 def test_a_dose_unit_is_not_a_dosage_form_but_a_stated_form_is():

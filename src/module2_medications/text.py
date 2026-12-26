@@ -56,6 +56,7 @@ def normalized_form(value):
         'injection, suspension': 'injection_suspension',
         'solution for injection in pre-filled pen': 'injection_solution_in_pre_filled_pen',
     }
+    value = clean(value).rstrip(' .`')  # Closing marks in some catalog cells are not part of the form.
     return aliases.get(key(value), form_key(value))
 
 
@@ -140,6 +141,7 @@ def _atomic_strength(value):
     value = re.sub(r'(?<![\w.,])\d{1,3}([.,])\d{3}(?:\1\d{3})+(?![\d.,])',
                    lambda m: m.group().replace(m[1], ''), value)
     value = re.sub(r'(?<=\d)\s*gam\b', ' g', value, flags=re.I)
+    value = re.sub(r'(?<=\d)\s*(?:miligam|milligam|miligram|milligram|mi-li-gam|mili gam)\b', ' mg', value, flags=re.I)
     # Explicit mega-IU only. Lowercase mIU is not silently treated as mega-IU.
     mega = re.fullmatch(r'(\d+(?:[.,]\d+)?)\s*(?:MIU|(?i:triệu\s+(?:IU|UI)))', value)
     if mega:
@@ -189,7 +191,9 @@ def comparable_strength(signature, ingredient, component_count):
     """Unwrap one explicit label only when the approved single component agrees."""
     if signature[0] == 'named' and component_count == 1 and len(signature[1]) == 1:
         label, dose = signature[1][0]
-        if label == key(ingredient):
+        stated = key(ingredient)
+        # Many cells repeat the dose in the ingredient text: "apixaban 5mg" beside "apixaban 5mg".
+        if label == stated or (stated.startswith(label + ' ') and _atomic_strength(stated[len(label):]) == dose):
             return (dose,)
     return signature
 

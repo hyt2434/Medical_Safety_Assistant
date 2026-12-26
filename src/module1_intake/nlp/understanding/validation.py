@@ -50,6 +50,11 @@ DURATION = re.compile(r'\b(?:trong|lien tuc)\s+\d+\s+(?:ngay|tuan|thang)\b')
 SHARED_SCOPE = re.compile(r'\b(?:ca (?:hai|ba|bon|\d+)|moi thuoc|tat ca (?:cac )?thuoc)\b')
 
 
+# G8.6B: details that help but do not identify a medicine. One that is not the user's text is left out and asked
+# again; name, strength, form, route and every negation/uncertainty qualifier still refuse the extraction.
+OPTIONAL_DETAILS = frozenset({'dose_raw', 'frequency_raw', 'duration_raw', 'quantity_raw', 'instructions_raw'})
+
+
 class EvidenceError(ValueError):
     pass
 
@@ -395,12 +400,14 @@ def validate_medication(med: Medication, source: str, decisions: list | None = N
     """Validate one medication field by field.
 
     Hard rejection (EvidenceError, the whole extraction is refused): evidence that is not the user's text,
-    a span absent from the evidence, an omitted or unsupported negation/uncertainty qualifier, grouped timing
+    an identity or qualifier span absent from the evidence, an omitted or unsupported negation/uncertainty qualifier, grouped timing
     split apart, unknown uncertain fields. These say the output as a whole cannot be trusted.
 
     Field-level (recorded in ``decisions``, never silent): a verbatim span in the WRONG role. It is moved
     to the role the contract gives it when that role is unambiguous and free (frequency, dose, quantity,
-    timing), and dropped otherwise. Nothing is ever moved INTO an identity field (name, strength, form):
+    timing), and dropped otherwise. G8.6B: a dose, schedule, duration, quantity or instruction that is absent
+    from this medication's evidence is dropped, reported with the medication's name and asked again; it is
+    never kept, and never taken from another part of the message. Nothing is ever moved INTO an identity field (name, strength, form):
     identity fields are only kept or dropped, and a dropped one is asked again by the intake policy.
     The result is still an unconfirmed draft; confirmation stays explicit.
     """
@@ -443,28 +450,36 @@ def validate_medication(med: Medication, source: str, decisions: list | None = N
     #    the exact source span; a qualifier the model paraphrased is rebound to the source qualifier.
     for key in [k for k in Medication.model_fields if k.endswith("_raw")]:
         value = getattr(med, key)
-        if value is None or value in evidence:
-            if value is not None and not value.strip():
-                raise EvidenceError(f"Unsupported source span: {key}")
+        if value is None or (value in evidence and value.strip()):
             continue
         span = _source_span(value, evidence) if value.strip() else None
         reason = 'source_spelling'
         if span is None and key in qualifiers:
             span, reason = qualifier_marker(evidence, key), 'source_qualifier'
+        if span is None and key in OPTIONAL_DETAILS:
+            setattr(med, key, None)
+            med.uncertain_fields = [f for f in med.uncertain_fields if f != key]
+            note(key, 'dropped', 'not_in_source', target=med.name_raw)
+            continue
         if span is None:
             raise EvidenceError(f"Unsupported source span: {key}")
         setattr(med, key, span)
         note(key, 'rebound', reason)
+    retimed = set()  # Administrations that lost their timing group.
     for n, admin in enumerate(med.administrations):
-        for key, label in (("timing_raw", "timing_raw"), ("dose_raw", "administration.dose_raw")):
+        for key in ("timing_raw", "dose_raw"):
             value = getattr(admin, key)
-            if value is None or value in evidence:
-                if value is not None and not value.strip():
-                    raise EvidenceError(f"Unsupported source span: {label}")
+            if value is None or (value in evidence and value.strip()):
                 continue
             span = _source_span(value, evidence) if value.strip() else None
             if span is None:
-                raise EvidenceError(f"Unsupported source span: {label}")
+                setattr(admin, key, None)
+                if key == 'timing_raw':
+                    admin.timing_slots_raw = []
+                if admin.timing_raw is None:
+                    retimed.add(n)
+                note(f'administrations[{n}].{key}', 'dropped', 'not_in_source', target=med.name_raw)
+                continue
             setattr(admin, key, span)
             note(f'administrations[{n}].{key}', 'rebound', 'source_spelling')
 
@@ -493,7 +508,6 @@ def validate_medication(med: Medication, source: str, decisions: list | None = N
         return True
 
     # 2. Administrations: WHEN (timing) and HOW MUCH (dose) stay grouped.
-    retimed = set()
     for n, admin in enumerate(med.administrations):
         if admin.timing_raw:
             folded = fold(admin.timing_raw).strip()

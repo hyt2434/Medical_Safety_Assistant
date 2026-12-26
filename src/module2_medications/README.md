@@ -34,9 +34,11 @@ orchestration now integrates this adapter as described below.
    handoff before matching any entry, rejects duplicate entries and skips negated
    exposures. Confirmation verifies transcription only.
 3. `core.CoreMedicationReference` extends the shared Core adapter. Its constructor
-   requires a published, explicitly pinned `dataset_build`. A build-scoped,
-   in-memory product cache supports normalized exact matching. It creates no
-   database, schema, persistent index or alternative reference dataset.
+   requires a published, explicitly pinned `dataset_build`. Normalized exact
+   matching reads `product_index.ProductIndex`, one read-only in-memory index per
+   database and build that all requests of the process share (G8.6D). It holds
+   published product rows only, never patient, session or query data, and it
+   creates no database, schema or alternative reference dataset.
 4. `service.identify` retains the existing v1 envelope. Core references supply
    relational components; legacy references retain the existing ingredient
    parser and `DirectDDInter` terminology path.
@@ -52,6 +54,19 @@ same confirmed DTO. The duplicated NLP matcher boundary has been removed.
 Application `/identify` and a separate `/assess` request display grounded results;
 existing Core/Module 3 adapters retain safety logic. See the
 [NLP application API](../module1_intake/nlp/API.md) for the complete flow.
+
+## Which products are selected, offered or refused (G8.6B)
+
+| What the user wrote | Result |
+|---|---|
+| Name, strength and form equal to one product (formatting, `mg`/`g`/`miligam` aside) | Selected |
+| A shorter form (`viên nén` for `Viên nén bao phim`), a bare number, one dose of a combination, or the dose of a labelled strength cell | Offered, even when it is the only product: the user chooses it with its registered form and strength in view |
+| `Brand (ingredient)` or `Ingredient (brand)` | Offered when the product does contain that ingredient, otherwise refused |
+| An ingredient name | Its products are offered; with more than 20 the brand name is asked for |
+| A strength, form, release or route that contradicts the registered one | Refused, also after an explicit choice |
+| A strength that cannot be compared (`mỗi 5ml chứa …`, `67,172mg`) | Shown for review; a choice settles it only when the text is the registered text |
+
+`compatible.py` holds these rules. They only widen what is shown for review; they never select a product.
 
 ## Source-independent Module 1 boundary
 

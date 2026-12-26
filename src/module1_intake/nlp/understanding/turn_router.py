@@ -70,7 +70,9 @@ KIND_CUES = [('ingredients', r'\b(?:hoat chat|thanh phan|chua (?:chat )?gi|co (?
              ('dosage_form', r'\b(?:dang (?:gi|bao che|thuoc|nao)|vien (?:gi|nen hay))\b'),
              ('registration', r'\b(?:so dang ky|so dk|ma so)\b'),
              ('manufacturer', r'\b(?:san xuat|hang nao|cong ty nao|nuoc nao)\b')]
-MED_QUESTION = re.compile(r'\b(?:la thuoc gi|la gi|thuoc gi|la thuoc nao|thi sao|con \w+|thong tin|tra cuu|cho (?:toi|minh) hoi'
+# G8.6B: "còn X (thì sao)?" asks about X, but "còn uống/dùng X" states that X is still taken, unless it asks.
+MED_QUESTION = re.compile(r'\b(?:la thuoc gi|la gi|thuoc gi|la thuoc nao|thi sao'
+                          r'|con (?!(?:dang |phai |co )*(?:uong|dung|xai)\b(?!.*\b(?:khong|chua|nua|thi sao|duoc)\b))\w+|thong tin|tra cuu|cho (?:toi|minh) hoi'
                           r'|hoat chat|thanh phan|ham luong|dang (?:gi|bao che)|so dang ky|san xuat)\b|\?')
 NAMED_MED_QUESTION = re.compile(r'\b(?:la thuoc gi|la thuoc nao|thuoc \S+ la gi|hoat chat|thanh phan|ham luong|dung de lam gi|tri benh gi|cong dung)\b')
 # Medication classes (not products). Answered with a template only: no class-level medical claims.
