@@ -147,6 +147,12 @@ def test_cabinet_separate_boxes_expiry_unknown_and_ownership(domain):
         c.insert('medication_cabinet_items', user_id=c.other, medication_name_raw='Forbidden')
     with denied(c.db):
         c.insert('medication_cabinet_items', user_id=c.owner, medication_name_raw='Wrong product', product_id=uuid4())
+    with denied(c.db):
+        c.insert('medication_cabinet_items', user_id=c.owner, medication_name_raw='Wrong status', use_status='EXPIRED')
+    assert rows[0]['use_status'] == 'UNKNOWN' and rows[0]['removed_at'] is None
+    c.db.execute('UPDATE msa.medication_cabinet_items SET removed_at=now() WHERE id=%s', (rows[0]['id'],))
+    with denied(c.db, 'Removed cabinet item'):
+        c.db.execute('UPDATE msa.medication_cabinet_items SET removed_at=NULL WHERE id=%s', (rows[0]['id'],))
 
 
 @pytest.mark.parametrize('details', [{}, {'schema': 'schedule.v1', 'times': [], 'dose_raw': 'one'},

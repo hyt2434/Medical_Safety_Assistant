@@ -112,6 +112,16 @@ export const profileApi = {
   save: (category: HealthCategory, body: { state: string; items: HealthItem[]; version: string | null; confirm: true }) =>
     api<HealthRecord>('/api/v1/profile/'+category,json('PUT',body)),
 };
+export type CabinetBody = { name: string; expires_on: string | null; use_status: 'CURRENT' | 'DISCONTINUED' | 'UNKNOWN';
+  product_id: string | null };
+export type CabinetItem = CabinetBody & { id: string; product_name: string | null; manufacturer: string | null;
+  expiry_status: 'EXPIRED' | 'EXPIRING' | 'VALID' | 'UNKNOWN' };
+export const cabinetApi = {
+  list: () => api<{items: CabinetItem[]}>('/api/v1/cabinet'),
+  add: (body: CabinetBody) => api<CabinetItem>('/api/v1/cabinet',json('POST',body)),
+  update: (id: string, body: CabinetBody) => api<CabinetItem>('/api/v1/cabinet/'+id,json('PUT',body)),
+  remove: (id: string) => api<void>('/api/v1/cabinet/'+id,{method:'DELETE'}),
+};
 export const hcpApi = {
   providers: () => api<HcpProvider[]>('/api/v1/hcp/providers'),
   cases: (mine=false) => api<HcpRecord[]>('/api/v1/hcp/cases'+(mine ? '/mine' : '')),

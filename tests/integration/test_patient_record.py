@@ -61,3 +61,29 @@ def test_profile_versions_are_retained_and_private(api):
     actor['id'] = other
     assert {record['state'] for record in client.get('/api/v1/profile').json().values()} == {'NOT_PROVIDED'}
     assert save('allergies', second['version'], state='UNKNOWN', items=[]).status_code == 409
+
+
+def test_cabinet_items_are_private_and_kept_after_removal(api, monkeypatch):
+    client, actor, other, core = api
+    product = core._one('SELECT id,dataset_build,brand_name FROM msa_ref.medications ORDER BY id LIMIT 1')
+    monkeypatch.setenv('CORE_REFERENCE_BUILD', product['dataset_build'])
+    url = '/api/v1/cabinet'
+    assert client.get(url).json() == {'items': []}
+    added = client.post(url, json={'name': 'Hộp thứ nhất', 'expires_on': '2020-01-01', 'product_id': str(product['id'])})
+    assert added.status_code == 201, added.text
+    item = added.json()
+    assert item['expiry_status'] == 'EXPIRED' and item['product_name'] == product['brand_name']
+    client.post(url, json={'name': 'Hộp không rõ hạn'})
+    changed = client.put(f"{url}/{item['id']}", json={'name': 'Hộp thứ nhất', 'expires_on': '2100-01-01', 'use_status': 'CURRENT'})
+    assert changed.json()['expiry_status'] == 'VALID' and changed.json()['product_id'] is None
+    assert [i['name'] for i in client.get(url).json()['items']] == ['Hộp thứ nhất', 'Hộp không rõ hạn']
+    actor['id'] = other
+    assert client.get(url).json() == {'items': []}
+    assert client.put(f"{url}/{item['id']}", json={'name': 'Của người khác'}).status_code == 403
+    assert client.delete(f"{url}/{item['id']}").status_code == 403
+    actor['id'] = core.owner
+    assert client.delete(f"{url}/{item['id']}").status_code == 204
+    assert client.delete(f"{url}/{item['id']}").status_code == 409
+    assert [i['name'] for i in client.get(url).json()['items']] == ['Hộp không rõ hạn']
+    kept = core._one('SELECT removed_at FROM msa.medication_cabinet_items WHERE id=%s', (item['id'],))
+    assert kept['removed_at'] is not None
