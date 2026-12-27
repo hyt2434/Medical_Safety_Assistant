@@ -14,9 +14,10 @@ C & Command-line tools for import, reference data and prescription images & 3,83
 D & Database and integration tests (server code called from a test process with a real PostgreSQL database; nine files use a stand-in for the language model) & 8,260 & 55.3\% & 61.0\% & 35.4\%\\ \hline
 \multicolumn{6}{|l|}{\textbf{Combined (a statement counts once)}}\\* \hline
 A & Web application only & 9,956 & 66.7\% & 76.5\% & 49.6\%\\ \hline
-A+B & Web application and first start & 10,266 & 68.8\% & 79.0\% & 51.3\%\\ \hline
+A+B & Web application, first start, creation and import of the databases & 10,266 & 68.8\% & 79.0\% & 51.3\%\\ \hline
 \textbf{A+B+C} & \textbf{System tests} & 12,291 & \textbf{82.3\%} & \textbf{89.7\%} & \textbf{67.0\%}\\ \hline
  & \emph{A+B+C with real services only (without prepared answers and simulated failures)} & 12,132 & 81.3\% & 88.3\% & 65.8\%\\ \hline
+ & \emph{A+B+C without the three command-line tests that call functions directly} & 12,115 & 81.2\% & 88.4\% & 65.6\%\\ \hline
 A+B+C+D & Extended suite: system, database and integration tests & 12,877 & 86.3\% & 93.8\% & 72.5\%\\ \hline
 \end{longtable}
 }

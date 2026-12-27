@@ -11,7 +11,7 @@ API scenario tests (added in PA5) & The same as the acceptance tests: real serve
 Model failure tests & Real server and database. A small stand-in server replaces the language model and simulates refusals, delays and damaged answers. & \texttt{tests/acceptance/} \texttt{test\_pa5\_faults.py} & pytest\\ \hline
 First-start tests & Real server with a real database, started without a usable document index. & \texttt{tests/acceptance/} \texttt{test\_pa5\_startup.py} & pytest\\ \hline
 Database and integration tests & Server code called from the test process with a real PostgreSQL database, including the restricted database role. Nine files use a stand-in for the language model; one suite uses the real model. & \texttt{tests/integration}, \texttt{db/run\_tests.py} & pytest\\ \hline
-Command-line tests & Data import, reference and image commands, from the arguments to the written files. The commands run inside the test process; a few helper functions are called directly. & \texttt{tests/integration/} \texttt{test\_command\_line\_tools.py}, \texttt{test\_image\_command.py} & pytest\\ \hline
+Command-line tests & Data import, reference and image commands, from the arguments to the written files. Each command runs as \texttt{python -m} would run it, but inside the test process. Three of the 14 tests in the first file call functions directly. & \texttt{tests/integration/} \texttt{test\_command\_line\_tools.py}, \texttt{test\_image\_command.py} & pytest\\ \hline
 \end{longtable}
 
 \subsection{Test Commands}

@@ -4,7 +4,7 @@ Tiểu Bạch is a web application that helps Vietnamese patients record the med
 
 It is a course prototype. A confirmed list means that the medicines were written down correctly. A result without warnings does not mean that the medicines are safe together. Use synthetic data only.
 
-**Version tested in PA5:** branch `dragon/chatbot-optimization`, commit `a1f7228` (called `pa5-checkpoint` in the reports). All results in this folder belong to this commit, not to the current state of `dev`.
+**Version tested in PA5:** branch `dragon/chatbot-optimization`, commit `a1f7228`. All results in this folder belong to this commit, not to the current state of `dev`.
 
 ## Documents in this folder
 
@@ -72,9 +72,9 @@ git clone -c core.longpaths=true -b dragon/chatbot-optimization https://github.c
 cd tb
 git switch --detach a1f7228            # the version that was tested in PA5
 
-# Interaction data: copy the delivered DDInter folder (17 files)
+# Interaction data: copy the 17 files of the DDInter package (see section 5)
 New-Item -ItemType Directory -Force .\data\DDInter | Out-Null
-Copy-Item "<folder you received>\*" .\data\DDInter\ -Force
+Copy-Item "<unzipped package>\DDInter\*" .\data\DDInter\ -Force
 (Get-ChildItem .\data\DDInter -File).Count     # 17
 (Get-FileHash .\data\DDInter\official.sqlite).Hash
 # 357C8F48681AEEA222F1085A2BE87D33099619F7B3403E459330788C799F3A8E
@@ -113,10 +113,26 @@ To save data you also need the database:
 |---|---|---|---|
 | Medicine catalogue (`data/datasets/`) | Yes | Comes with the clone | – |
 | Reference articles for answers (`data/rag/`) | Yes | Comes with the clone | – |
-| DDInter interaction index (`data/DDInter/`, 17 files) | No | Copy the folder delivered by the team (it is not public; ask Group 02 if it is missing) and check the hash as in section 3 | The safety check says it is unavailable |
+| DDInter interaction index (`data/DDInter/`, 17 files) | No | Use the separate package `PA5-Group02-DDInter-dataset.zip` of Group 02 (13 MB) as described below | The safety check says it is unavailable |
 | Language model `qwen3.5:9b` | No | `ollama pull qwen3.5:9b` | The chat asks the user to enter medicines by hand |
 | Speech model (faster-whisper `small`) | No | Downloaded on the first voice message, about 0.5 GB | Voice input reports that it is unavailable |
 | OCR models (Tesseract, Vietnamese and English) | Yes | Comes with the clone | – |
+
+### DDInter data
+
+- **Source:** [DDInter 2.0](https://ddinter2.scbdd.com/), downloaded on 13 October 2026 from its [download page](https://ddinter2.scbdd.com/download/).
+- **Licence:** [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), as stated on the terms page of DDInter. Sharing is allowed for non-commercial use, with attribution and under the same licence. Group 02 converted the CSV files into a search index and added a list of synonyms.
+- **How to get it:** the package is not in the repository. Ask Group 02 for access. Please do not use it for commercial or medical purposes.
+- **A new download is not enough.** The application checks the SHA-256 of every file and refuses a different copy. The tool that builds the index also needs records that are not in the repository.
+
+| Files (17) | Content |
+|---|---|
+| `ddinter_downloads_code_A.csv`, `_B`, `_D`, `_H`, `_L`, `_P`, `_R`, `_V` | Original downloads (8 files) |
+| `download.html`, `statistics.html`, `terms.html`, `DDInter20.html` | Saved pages that prove the source and the licence |
+| `ddinter_public_record.json`, `manifest.json` | Record of the download with the SHA-256 of each file |
+| `official.sqlite`, `official.manifest.json`, `official_synonyms.json` | Search index, its record and the synonyms, made by Group 02 |
+
+The package also contains `LICENSE-AND-SOURCE.txt` and `SHA256SUMS.txt`. Copy the files as in section 3, also for a native installation.
 
 ## 6. Starting and stopping
 
@@ -168,6 +184,8 @@ Do not copy the files over `dev`. They test the behaviour of `a1f7228`; [tests/p
 | Testing agents: generate, run and report the unit tests of each component | `.\.venv\Scripts\python.exe tests\unit\agents\agent.py --all` | Nothing else |
 | One testing agent | `.\.venv\Scripts\python.exe tests\unit\agents\agent.py A06` (`--list` shows all) | Nothing else |
 | **Browser tests with prepared answers** | `.\scripts\test-system.ps1` | Chrome or Edge |
+
+"Nothing else" means that no server, database or model is needed. Tests that read DDInter or local sample files are skipped with a reason when the files are missing. We checked this on a new clone without DDInter and without the OCR packages: 2,651 server tests passed, 36 were skipped, none failed, and the statement coverage was 81.9%. The official run with DDInter reached 82.5% (2,658 passed, 29 skipped).
 
 If only Edge or Chrome is installed, name the browser for the voice tests before `test-system.ps1`:
 
@@ -274,7 +292,7 @@ The last command prints the coverage of every layer and of their combinations, a
 | System tests: A, first start (B) and command line (C) | 82.3% (12,291 of 14,927) | 89.7% | 67.0% |
 | Extended suite: A, B, C and integration tests (D) | 86.3% (12,877 of 14,927) | 93.8% | 72.5% |
 
-The web application alone is below the 80% target. The Automated Testing Report explains the scopes and lists the files that `.coveragerc` excludes.
+The web application alone is below the 80% target. The value of 82.3% meets it only if the first start and the command-line tools count as part of the system. The Automated Testing Report explains the scopes and lists the files that `.coveragerc` excludes.
 
 ## 10. Known limitations and troubleshooting
 

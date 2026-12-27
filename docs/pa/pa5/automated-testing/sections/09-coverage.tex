@@ -10,13 +10,15 @@ module. These parts are tested on the system level.
 We measured the server in four layers. A statement that several layers execute counts once.
 \input{generated/tab-layers}
 \plot{chart-layers.pdf}{Statement coverage of the server when the layers are combined.}
-The table answers three different questions.
+The table answers these questions.
 \begin{itemize}
   \item \textbf{Web application only (A): \SAst{}.} The instrumented web application reached \SAst{} backend statement coverage. This application-only result is \textbf{below the 80\% target}.
         In the first measurement, before the additional scenarios, it was \SAold{} (57.0\% without the data file that we removed).
-  \item \textbf{System tests (A+B+C): \SBst{}.} This value adds the first start of the server, the creation of the databases, the import of the reference data and the command-line tools. All of them are entry points of the
-        product, and no integration test is included. This is the value that we compare with the target. Without the prepared answers and the simulated failures it is \SRst{}. If only the running web application counts as the system under test, the target is not reached.
-  \item \textbf{Extended suite (A+B+C+D): \SDst{}.} This value also contains the database and integration tests, which call the server code directly. We report it for information only.
+  \item \textbf{System tests (A+B+C): \SBst{}.} This value adds the first start of the server, the creation of the databases, the import of the reference data and the command-line tools. Each of them is a separate
+        entry point of the delivered software, and no integration test is included. The first start, the creation and the import add 2.1 percentage points; the command-line tools add 13.6 points. The command-line tools are used by the people who
+        maintain the data, not by patients or HCPs. If the system under test includes these tools, the target is reached; if only the running web application counts, it is \textbf{not reached}. We therefore always give both values.
+  \item \textbf{How stable is the second value?} It is \SRst{} without prepared answers and simulated failures, and \SCst{} without the three command-line tests that call functions directly (the other 11 were repeated on the same commit).
+  \item \textbf{Extended suite (A+B+C+D): \SDst{}.} This value also contains the integration tests. It is for information only.
 \end{itemize}
 \UnusedFiles{} files with \CliStatements{} statements contain commands for import, audit and evaluation or older functions. The web application did not call any function in them, so its own tests cannot reach them.
 The rest of the gap is mostly handling of rare model answers and unusual prescription layouts.

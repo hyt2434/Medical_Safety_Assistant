@@ -6,15 +6,15 @@
 \endfirsthead
 \hline \textbf{Agent} & \textbf{Component} & \textbf{Source files} & \textbf{Rules}\\ \hline
 \endhead
-A01 & Conversation and NLP & \path{src/module1_intake/nlp/*}, \path{src/shared/resource_cache.py} & 1 request bodies, 4 functions\\ \hline
+A01 & Conversation and NLP & \path{src/module1_intake/nlp/*}, \path{src/shared/resource_cache.py} & 1 request body, 4 functions\\ \hline
 A02 & OCR, manual entry and voice & \path{src/module1_intake/ocr/*}, \path{src/module1_intake/manual_input/*}, \path{src/module1_intake/voice/*}, \path{apps/backend/api/medication_spelling.py} & 0 request bodies, 6 functions\\ \hline
 A03 & Medication identification & \path{src/module2_medications/*} & 0 request bodies, 4 functions\\ \hline
 A04 & Interaction assessment (DDInter) & \path{src/module3_interactions/*} & 0 request bodies, 4 functions\\ \hline
 A05 & HCP review, support and reference review & \path{src/module4_hcp/*}, \path{src/support/*}, \path{src/reference_review/*}, \path{apps/backend/api/routes/hcp.py} and 2 more & 7 request bodies, 0 functions\\ \hline
 A06 & Reminders and adherence & \path{src/module5_reminders/*}, \path{apps/backend/api/routes/reminders.py} & 3 request bodies, 2 functions\\ \hline
-A07 & Patient record: profile, cabinet, history, summary, sharing & \path{src/patient_record/*}, \path{apps/backend/api/routes/profile.py}, \path{apps/backend/api/routes/cabinet.py}, \path{apps/backend/api/routes/history.py} and 2 more & 6 request bodies, 1 functions\\ \hline
+A07 & Patient record: profile, cabinet, history, summary, sharing & \path{src/patient_record/*}, \path{apps/backend/api/routes/profile.py}, \path{apps/backend/api/routes/cabinet.py}, \path{apps/backend/api/routes/history.py} and 2 more & 6 request bodies, 1 function\\ \hline
 A08 & Accounts, sessions and access control & \path{src/shared/auth/*}, \path{apps/backend/api/routes/auth.py}, \path{apps/backend/api/routes/admin.py} & 5 request bodies, 3 functions\\ \hline
-A09 & API gateway, database access and data import & \path{apps/backend/api/app.py}, \path{apps/backend/api/body_limit.py}, \path{apps/backend/api/deps.py}, \path{apps/backend/api/resources.py} and 4 more & 1 request bodies, 1 functions\\ \hline
+A09 & API gateway, database access and data import & \path{apps/backend/api/app.py}, \path{apps/backend/api/body_limit.py}, \path{apps/backend/api/deps.py}, \path{apps/backend/api/resources.py} and 4 more & 1 request body, 1 function\\ \hline
 A10 & Web client (React pages, state and API client) & \path{apps/frontend/src/**/*.ts}, \path{apps/frontend/src/**/*.tsx} & 0 request bodies, 3 functions\\ \hline
 \end{longtable}
 }

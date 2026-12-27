@@ -136,7 +136,7 @@
 \section{Introduction}
 \subsection{Purpose}
 This Iteration Test Plan describes how the Medication Safety Assistant is tested in the PA5 iteration. The version under
-test is commit \texttt{a1f7228} (tag \texttt{pa5-checkpoint}). The plan:
+test is commit \texttt{a1f7228}. The plan:
 \begin{itemize}
   \item identifies the items that the tests target (Section 3);
   \item explains why and in which areas we test (Sections 2 and 4);
@@ -293,8 +293,8 @@ before the case is executed. The main fault model is \textbf{unsafe silent succe
 reported as incomplete is accepted or shown as safe.
 
 All planned cases are executed by scripts, so that they can be repeated on every version. An AI coding assistant helped to
-write test cases, scripts and documents. A result is recorded only when a script really ran. The workbook names the tool, the run and the member
-who is responsible for the review (Section~\ref{sec:people}); the person who started a run is not recorded.
+write test cases, scripts and documents. A result is recorded only when a script really ran. The workbook names the tool, the run, the operator of the run
+and the member who is responsible for the review (Section~\ref{sec:people}).
 
 \subsection{Initial Test-Idea Catalogs and Other Reference Sources}
 \begin{itemize}
@@ -504,7 +504,7 @@ Isolated databases & Marked databases for the database, integration and restrict
 \section{Responsibilities, Staffing and Training Needs}
 \subsection{People and Roles}\label{sec:people}
 Each member is responsible for the review of the test cases, results and defects of the use cases in the table. The execution was automated: scripts executed
-all PA5 cases, and the operator of the runs was not recorded. The assignment does not state that a member executed a test or has finished the review.
+all PA5 cases. Cao Hoàng Long was the operator of the runs; an AI coding assistant started the commands in the session that the operator directed. The assignment does not state that a member executed a test or has finished the review.
 Each member confirms the finished review with its date in the review checklist of the team.
 \begin{longtable}{|L{3.4cm}|L{3.4cm}|L{8.7cm}|}
 \hline \textbf{Member} & \textbf{Planned role} & \textbf{Responsibility}\\ \hline \endhead
@@ -536,7 +536,7 @@ After submission & Correction of the open defects, beginning with B025, B022, B0
 The language model needs most of the memory of the computer & Risk & Run the suites one after the other with one browser; unload the model between suites; repeat an interrupted suite.\\ \hline
 Answers of the language model differ between runs & Risk & Check the required content (medicine, source, warning) instead of the exact text; keep the actual answer as evidence.\\ \hline
 Speech recognition does not answer with the default setting on the test computer & Risk & Use the CPU for speech recognition and record the behaviour as a defect.\\ \hline
-DDInter data are not in the repository & Dependency & Copy the delivered folder; report the check as unavailable when the data are missing.\\ \hline
+DDInter data are not in the repository & Dependency & Provide the separate data package (licence CC BY-NC-SA 4.0); report the check as unavailable when the data are missing.\\ \hline
 Archived research files are missing & Dependency & List the tests that need them as skipped or as setup errors.\\ \hline
 Limited time before the submission & Constraint & Execute the use-case tests first; generate the documents from the result files.\\ \hline
 Generated prescriptions and voices represent real input & Assumption & Use product names of the catalogue; do not claim accuracy for real photos and voices.\\ \hline
