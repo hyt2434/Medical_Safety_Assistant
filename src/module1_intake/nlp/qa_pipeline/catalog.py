@@ -16,6 +16,7 @@ and contraindications are never answered.
 from collections import defaultdict
 import csv
 from dataclasses import dataclass, field
+from functools import cached_property
 import hashlib
 import io
 import json
@@ -25,6 +26,7 @@ import re
 
 from ..presentation import messages_vi as M
 from ..presentation.renderer import chips_block, medication_card, render_answer, sources_block
+from ..understanding.medicine_names import asked_about, is_class_name, own_words, unknown_names
 from ..understanding.validation import fold
 from .contracts import Answer, EvidenceRef
 from shared.resource_cache import FileStateCache
@@ -39,7 +41,6 @@ ACCEPTED_STATE = 'SOURCE_REGISTERED_PRODUCT_ESTABLISHED'
 DISPLAYABLE = {'VERBATIM_LABEL_TEXT'}
 FAMILY_LIMIT = 30
 MAX_NAMED = 3  # Medications answered in one reply.
-LIST_WORDS = {'va', 'voi', 'hay', 'hoac', 'cung', 'thuoc'}
 # Passages are never shortened (that could drop conditions/qualifications); longer ones are withheld.
 MAX_INDICATION_CHARS = 3000
 # Folded words that must never be read as a drug name on their own.
@@ -313,6 +314,15 @@ class CatalogIndex:
                 found.append(match)
         return found
 
+    @cached_property
+    def ordinary_words(self):
+        """Words of makers, salts and forms: a Latin word that is not a product name of its own."""
+        return frozenset(word for p in self.products.values() for text in (p.manufacturer, p.ingredients, p.dosage_form)
+                         for word in key(text).split()) - set(self.by_first)
+
+    def unknown_names(self, text, mentions):
+        return unknown_names(text, mentions, ordinary=self.ordinary_words, is_class=is_class_name)
+
     def suggestions(self, text, limit=3):
         """Conservative one-edit suggestions for unknown Latin-script words; never auto-selected."""
         from module2_medications.text import review_name_compatible
@@ -373,6 +383,11 @@ class CatalogLookup:
 
     def suggestions(self, text):
         return self.index.suggestions(text)
+
+    def unknown_names(self, text, mentions):
+        return self.index.unknown_names(text, mentions)
+
+    asked = staticmethod(asked_about)
 
     # -- evidence ------------------------------------------------------------
     def _ref(self, product):
@@ -466,19 +481,36 @@ class CatalogLookup:
             lines.append(M.STRENGTH_MISMATCH.format(given=', '.join(given), catalog=product.strength))
         return lines
 
-    @staticmethod
-    def _listed(mentions, text):
-        """The first medication and those listed next to it ("A và B", "A, B").
+    def _several(self, mentions, text, unknown, answer_one, question):
+        """One reply for every medicine asked about; a name without an answer is said, never skipped (B023)."""
+        asked = self.asked(mentions, text)
+        several = len(asked) + len(unknown) > 1
+        answer = self._together([answer_one(m, own_words(m, mentions, text) if several else text) for m in asked[:MAX_NAMED]])
+        left = asked[MAX_NAMED:]
+        if not left and not unknown:
+            return answer
+        names = [self._name(m) for m in left]
+        notes, offered = self.unknown_notice(unknown)
+        chips = [f'{name} {question}' for name in [*names, *offered]]
+        facts = [*([{'kind': 'names_not_answered', 'names': list(unknown), 'reason': 'NOT_IN_CATALOG'}] if unknown else []),
+                 *([{'kind': 'names_not_answered', 'names': names, 'reason': 'LATER'}] if left else [])]
+        text = '\n\n'.join(filter(None, [notes, answer.text, M.NAMES_LEFT.format(count=MAX_NAMED, names=', '.join(names)) if left else '']))
+        blocks = [b for b in answer.display_blocks if b['type'] != 'chips']
+        chips += [o for b in answer.display_blocks if b['type'] == 'chips' for o in b['options']]
+        return answer.model_copy(update={'text': text, 'status': 'PARTIAL', 'facts': [*answer.facts, *facts],
+                                         'display_blocks': [*blocks, *(b for b in [chips_block(chips)] if b)]})
 
-        A name elsewhere in the sentence ("A có B không?") describes the question and is not asked about.
-        """
-        tokens, listed = key(text).split(), list(mentions[:1])
-        for mention in mentions[1:MAX_NAMED]:
-            end = listed[-1].start + len(listed[-1].key.split())
-            if mention.start < end or not set(tokens[end:mention.start]) <= LIST_WORDS:
-                break
-            listed.append(mention)
-        return listed
+    def _name(self, mention):
+        products, _ = self.resolve(mention)
+        return products[0].brand_name if mention.kind != 'ingredient' and len(products) == 1 else mention.surface
+
+    def unknown_notice(self, unknown):
+        """(text, names to offer) for names the catalogue does not know. An offered name is never chosen for the user."""
+        if not unknown:
+            return '', []
+        offered = list(dict.fromkeys(name for _, names in self.suggestions(' '.join(unknown)) for name in names))[:3]
+        text = M.NAMES_UNKNOWN.format(names=', '.join(f'"{name}"' for name in unknown))
+        return text + (' ' + M.NAMES_SUGGEST.format(names=', '.join(offered)) if offered else ''), offered
 
     @staticmethod
     def _together(answers):
@@ -498,10 +530,11 @@ class CatalogLookup:
                       display_blocks=[*(b for b in blocks if b['type'] not in ('chips', 'sources')),
                                       *(b for b in (chips_block(chips), sources_block(refs)) if b)])
 
-    def lookup(self, mentions, kind, text):
+    def lookup(self, mentions, kind, text, unknown=()):
         if not mentions:
             return self.not_found(None)
-        return self._together([self._lookup_one(m, kind, text) for m in self._listed(mentions, text)])
+        return self._several(mentions, text, unknown, lambda m, words: self._lookup_one(m, kind, words),
+                             'có hoạt chất gì?' if kind == 'ingredients' else 'là thuốc gì?')
 
     def _lookup_one(self, mention, kind, text):
         products, hidden = self.resolve(mention)
@@ -542,10 +575,10 @@ class CatalogLookup:
                           'displayed_partially': False, 'page': indication['page']})
         return lines, refs, facts
 
-    def usage(self, mentions, text):
+    def usage(self, mentions, text, unknown=()):
         if not mentions:
             return self.not_found(None)
-        return self._together([self._usage_one(m) for m in self._listed(mentions, text)])
+        return self._several(mentions, text, unknown, lambda m, _: self._usage_one(m), 'dùng để làm gì?')
 
     def _usage_one(self, mention):
         products, _ = self.resolve(mention)
@@ -582,35 +615,42 @@ class CatalogLookup:
                                    'withheld': [{'indication_id': i, 'reason': r} for i, r in product.withheld_indications],
                                    'guideline_documents': sorted(product.guideline_documents)}])
 
-    def limit(self, mentions, entry_line=None):
-        lines = [M.USAGE_LIMIT]
-        if entry_line:
-            lines.insert(0, entry_line)
-        products = []
-        if mentions:
-            products, _ = self.resolve(mentions[0])
-            if mentions[0].kind != 'ingredient' and len(products) == 1 and products[0].ingredients:
-                lines.append('• ' + M.INGREDIENTS_LINE.format(value=products[0].ingredients))
-            else:
-                products = []
-        return self._answer(lines, products=products, status='PARTIAL', coverage='USAGE_ADVICE_NOT_PROVIDED',
+    def limit(self, mentions, text='', unknown=()):
+        """No dose, maximum or side effect is ever given; the medicines asked about are named with their ingredients."""
+        lines, products = [M.USAGE_LIMIT], []
+        asked = self.asked(mentions, text)
+        for mention in asked:
+            found, _ = self.resolve(mention)
+            product = found[0] if mention.kind != 'ingredient' and len(found) == 1 and found[0].ingredients else None
+            if product:
+                products.append(product)
+            if len(asked) + len(unknown) > 1:
+                lines.append(f'• {self._name(mention)}' + (f': {product.ingredients}' if product else ''))
+            elif product:
+                lines.append('• ' + M.INGREDIENTS_LINE.format(value=product.ingredients))
+        notice, _ = self.unknown_notice(unknown)
+        return self._answer([*([notice] if notice else []), *lines], products=products, status='PARTIAL', coverage='USAGE_ADVICE_NOT_PROVIDED',
                             limitations=[M.USAGE_ADVICE_LIMITATION],
-                            facts=[{'kind': 'usage_advice_not_provided'}, *[self._fact(p) for p in products]])
+                            facts=[{'kind': 'usage_advice_not_provided'}, *[self._fact(p) for p in products],
+                                   *([{'kind': 'names_not_answered', 'names': list(unknown), 'reason': 'NOT_IN_CATALOG'}] if unknown else [])])
 
-    def interaction(self, mentions):
-        names = []
-        for mention in mentions:
-            products, _ = self.resolve(mention)
-            names.append(products[0].brand_name if mention.kind != 'ingredient' and len(products) == 1 else mention.surface)
-        names = list(dict.fromkeys(names))
+    def interaction(self, mentions, unknown=()):
+        names = list(dict.fromkeys(self._name(m) for m in mentions))
+        lines, chips = [], []
         if len(names) >= 2:
-            text = M.INTERACTION_NAMED.format(count=len(names), names=', '.join(names))
-            chips = ['Tôi đang dùng ' + ' và '.join(names)]
-        else:
-            text = M.INTERACTION_ONE.format(name=names[0])
-            chips = []
-        return Answer(text='\n'.join([text, M.INTERACTION_NOT_SAFE]), status='PARTIAL', coverage='INTERACTION_REQUIRES_CONFIRMED_LIST',
-                      facts=[{'kind': 'named_interaction_request', 'medications': names, 'assessed': False}],
+            lines, chips = [M.INTERACTION_NAMED.format(count=len(names), names=', '.join(names))], ['Tôi đang dùng ' + ' và '.join(names)]
+        elif not unknown:
+            lines = [M.INTERACTION_ONE.format(name=names[0])]
+        if unknown:
+            quoted = ', '.join(f'"{name}"' for name in unknown)
+            offered = self.unknown_notice(unknown)[1]
+            lines.append(M.INTERACTION_UNKNOWN.format(names=quoted, pair=('cặp ' if len(names) == len(unknown) == 1 else 'các cặp của ') + (
+                f'{names[0]} với {quoted}' if len(names) == len(unknown) == 1 else 'thuốc này')))
+            if offered:
+                lines.append(M.NAMES_SUGGEST.format(names=', '.join(offered)))
+        return Answer(text='\n'.join([*lines, M.INTERACTION_NOT_SAFE]), status='PARTIAL', coverage='INTERACTION_REQUIRES_CONFIRMED_LIST',
+                      facts=[{'kind': 'named_interaction_request', 'medications': names, 'assessed': False},
+                             *([{'kind': 'names_not_answered', 'names': list(unknown), 'reason': 'NOT_IN_CATALOG'}] if unknown else [])],
                       display_blocks=[b for b in [chips_block(chips)] if b])
 
 

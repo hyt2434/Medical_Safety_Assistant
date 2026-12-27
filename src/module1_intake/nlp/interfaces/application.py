@@ -387,26 +387,55 @@ class ApplicationService:
     # -- G1 routing / G3 deterministic answers ----------------------------------
     def _route(self, text, workflow, safety):
         ctx = workflow['context']
-        mentions, suggestions, failed = (), (), False
+        mentions, suggestions, unknown, failed = (), (), (), False
         if self.catalog is not None and not safety.emergency:
             try:
                 mentions = tuple(self.catalog.mentions(text))
                 suggestions = () if mentions else tuple(self.catalog.suggestions(text))
+                unknown = tuple(self.catalog.unknown_names(text, mentions))
             except Exception:  # Catalog unavailable: answer deterministically, never fall back to generation.
-                mentions, suggestions, failed = (), (), True
+                mentions, suggestions, unknown, failed = (), (), (), True
         pending = (ctx.get('pending_questions') or [{}])[0].get('field_key')
         return router.route(text, safety=safety, mentions=mentions, state=workflow['state'], pending_field=pending,
-                            has_entries=bool(ctx.get('entry_version_ids')), has_context=bool(ctx.get('catalog_context')),
+                            has_entries=bool(ctx.get('entry_version_ids')), has_context=bool(self._catalog_context(workflow).get('source_medication_ids')),
                             catalog_available=self.catalog is not None and not failed, catalog_failed=failed,
-                            document_question=document_question(text), suggestions=suggestions)
+                            document_question=document_question(text), suggestions=suggestions, unknown=unknown)
+
+    def _catalog_context(self, workflow):
+        """The medicine that "nó" / "thuốc này" can mean: the one the last answer was about (B026).
+
+        While a review is shown, and after confirmation, the workflow context is frozen, so the last answer itself keeps it."""
+        if workflow['state'] not in {'AWAITING_CONFIRMATION', 'COMPLETED'}:
+            return workflow['context'].get('catalog_context') or {}
+        last = next((m for m in reversed(self._messages(workflow)) if m['role'] == 'ASSISTANT'), None)
+        return ((last or {}).get('metadata') or {}).get('catalog_context') or {}
+
+    def _new_catalog_context(self, decision, text, answer):
+        """What a later "nó" refers to. Several medicines, or a name nobody knows, make it unclear: then it is asked."""
+        products = [f for f in answer.facts if f.get('kind') == 'catalog_product' and f.get('accepted_product')]
+        asked = list(self.catalog.asked(decision.mentions, text)) if self.catalog is not None and decision.mentions else []
+        if len(asked) + len(decision.unknown) + decision.follow_up > 1:
+            names = [m.surface for m in asked] or [f['brand_name'] for f in products]
+            return {'source_medication_ids': [], 'names': names}
+        if len(products) == 1:
+            return {'source_medication_ids': [products[0]['source_medication_id']],
+                    'surface': products[0]['brand_name'], 'key': products[0]['brand_name'].lower()}
+        if asked:
+            return {'source_medication_ids': list(asked[0].product_ids), 'surface': asked[0].surface, 'key': asked[0].key}
+        return {}
 
     def _context_mentions(self, workflow):
         from ..qa_pipeline.catalog import Mention
-        saved = workflow['context'].get('catalog_context') or {}
+        saved = self._catalog_context(workflow)
         if not saved.get('source_medication_ids'):
             return ()
         return (Mention(kind='product', key=saved.get('key', ''), surface=saved.get('surface', ''),
                         product_ids=tuple(saved['source_medication_ids'])),)
+
+    def _names_in_talk(self, workflow):
+        """Names to choose from when a question does not say which medicine: those just discussed, then the list."""
+        return list(dict.fromkeys([*(self._catalog_context(workflow).get('names') or []),
+                                   *(f['name_raw'] for f in self._entry_fields(workflow) if f.get('name_raw'))]))
 
     def _entry_fields(self, workflow):
         ids = workflow['context'].get('entry_version_ids') or []
@@ -479,7 +508,7 @@ class ApplicationService:
                           facts=[{'kind': 'medication_class_question', 'class_term': decision.kind, 'answered': False}],
                           display_blocks=[chips_block(['Panadol Extra dùng để làm gì?', 'Cách nhập toa thuốc?'])])
         if route in {router.CLARIFY, router.CLARIFY_MED}:
-            names = [f.get('name_raw') for f in self._entry_fields(workflow) if f.get('name_raw')]
+            names = self._names_in_talk(workflow)
             message = (M.CLARIFY_WHICH_MEDICATION if route == router.CLARIFY_MED else
                        M.CLARIFY_TOPIC if decision.kind == 'topic' else M.CLARIFY)
             options = [f'{n} dùng để làm gì?' for n in names] if route == router.CLARIFY_MED else [] if decision.kind == 'topic' else [
@@ -491,33 +520,36 @@ class ApplicationService:
         mentions = decision.mentions or (self._context_mentions(workflow) if decision.follow_up else ())
         if route == router.MED_LIMIT and not mentions:
             entries = self._entry_fields(workflow) if decision.follow_up else []
+            notice = self.catalog.unknown_notice(decision.unknown)[0] if decision.unknown else None
             line = (M.USAGE_ENTRY.format(name=entries[0].get('name_raw') or 'thuốc này', schedule=schedule(entries[0]) or
                     entry_summary(entries[0])) if len(entries) == 1 else None)
-            lines = [line, M.USAGE_LIMIT] if line else [M.USAGE_LIMIT]
+            lines = [*filter(None, [notice, line]), M.USAGE_LIMIT]
             return Answer(text='\n'.join(lines), status='PARTIAL', coverage='USAGE_ADVICE_NOT_PROVIDED',
                           limitations=[M.USAGE_ADVICE_LIMITATION], facts=[{'kind': 'usage_advice_not_provided'}])
         if self.catalog is None or decision.reason == 'catalog_unavailable':
             return Answer(text=M.LOOKUP_UNAVAILABLE, status='UNAVAILABLE', coverage='CATALOG_UNAVAILABLE')
         try:
             if route == router.INTERACTION:
-                return self.catalog.interaction(mentions)
+                return self.catalog.interaction(mentions, decision.unknown)
             if route == router.MED_LIMIT:
-                return self.catalog.limit(mentions)
+                return self.catalog.limit(mentions, text, decision.unknown)
             if not mentions:
                 suggestions = () if decision.follow_up else self.catalog.suggestions(text)
                 if suggestions:  # Offer, never auto-select, a spelling correction.
                     match = QUERY_NAME.search(text)
                     return self.catalog.not_found(match.group(1).strip(' "\'') if match else None, suggestions)
+                if decision.unknown:
+                    return self.catalog.not_found(', '.join(decision.unknown))
                 if decision.follow_up or route == router.MED_USAGE:
-                    names = [f.get('name_raw') for f in self._entry_fields(workflow) if f.get('name_raw')]
+                    names = self._names_in_talk(workflow)
                     return Answer(text=M.CLARIFY_WHICH_MEDICATION, status='PARTIAL', coverage='CLARIFICATION',
                                   facts=[{'kind': 'clarification', 'reason': 'no_medication_named'}],
                                   display_blocks=[b for b in [chips_block([f'{n} dùng để làm gì?' for n in names])] if b])
                 match = QUERY_NAME.search(text)
                 return self.catalog.not_found(match.group(1).strip(' "\'') if match else None)
             if route == router.MED_USAGE:
-                return self.catalog.usage(mentions, text)
-            return self.catalog.lookup(mentions, decision.kind, text)
+                return self.catalog.usage(mentions, text, decision.unknown)
+            return self.catalog.lookup(mentions, decision.kind, text, decision.unknown)
         except Exception:
             return self.catalog.unavailable() if hasattr(self.catalog, 'unavailable') else Answer(
                 text=M.LOOKUP_UNAVAILABLE, status='UNAVAILABLE', coverage='CATALOG_UNAVAILABLE')
@@ -567,6 +599,9 @@ class ApplicationService:
             if _voice and workflow['state'] == 'AWAITING_CONFIRMATION':
                 self._save_voice_draft(workflow, None)  # Sent: a transcript left behind would lock the conversation.
                 workflow = self.bot.store.workflow(request.workflow_id)
+            # Help, thanks and refusals leave the subject as it is; anything else sets it anew.
+            talk = (self._catalog_context(workflow) if decision.route in {router.APP_HELP, router.FAQ, router.REFUSE_SCOPE, router.EMERGENCY}
+                    else self._new_catalog_context(decision, request.text, answer))
             self.repo.append_message(workflow['conversation_id'], 'USER', request.text, message_metadata(_voice))
             if workflow['state'] == 'COMPLETED':
                 saved = self._saved_action(workflow)
@@ -576,7 +611,7 @@ class ApplicationService:
                 response.evidence_refs, response.executed_action = answer.evidence_refs, None
                 response.dialogue_act, response.active_intents = DialogueAct.ASK_QUESTION, [intent]
                 response.next_action, response.display_blocks = next_action, []
-                return self._retain_response(workflow, self._decorate(response, decision, answer=answer))
+                return self._retain_response(workflow, self._decorate(response, decision, answer=answer), catalog_context=talk)
             ctx = deepcopy(workflow['context'])
             pending = (ctx.get('pending_questions') or [{}])[0].get('question')
             text = answer.text
@@ -588,7 +623,8 @@ class ApplicationService:
             if workflow['state'] == 'AWAITING_CONFIRMATION':
                 # The displayed review and its digest stay exactly as confirmed-able.
                 self.repo.append_message(workflow['conversation_id'], 'ASSISTANT', text,
-                                         self._message_metadata(answer.display_blocks))
+                                         {**(self._message_metadata(answer.display_blocks) or {'schema': 'message.v4', 'content_refs': []}),
+                                          'catalog_context': talk})
                 response = self._response(Reply(text=text, workflow_id=workflow['id'], revision=workflow['revision'],
                                                 state=workflow['state']))
                 response.qa_results, response.evidence_refs = [answer], answer.evidence_refs
@@ -597,14 +633,7 @@ class ApplicationService:
                 return self._decorate(response, decision, answer=answer)
             if _voice:
                 ctx.pop('voice_draft', None)
-            products = [f for f in answer.facts if f.get('kind') == 'catalog_product' and f.get('accepted_product')]
-            if len(products) == 1:
-                ctx['catalog_context'] = {'source_medication_ids': [products[0]['source_medication_id']],
-                                          'surface': products[0]['brand_name'], 'key': products[0]['brand_name'].lower()}
-            elif decision.mentions:
-                mention = decision.mentions[0]
-                ctx['catalog_context'] = {'source_medication_ids': list(mention.product_ids),
-                                          'surface': mention.surface, 'key': mention.key}
+            ctx['catalog_context'] = talk
             ctx.update(qa_results=[answer.model_dump(mode='json')], dialogue_act='ASK_QUESTION',
                        active_intents=[intent.value], next_action=next_action)
             ctx.pop('error_code', None)
@@ -728,6 +757,7 @@ class ApplicationService:
                 response.display_blocks = []
                 return self._retain_response(workflow, self._decorate(response, decision))
             ctx = deepcopy(workflow['context'])
+            ctx.pop('catalog_context', None)  # The talk has moved on: a later "nó" is not the medicine from before.
             if _voice:
                 ctx.pop('voice_draft', None)
             ctx.update(qa_results=[answer.model_dump(mode='json')], dialogue_act='ASK_QUESTION',

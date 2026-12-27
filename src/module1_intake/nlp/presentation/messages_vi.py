@@ -172,6 +172,11 @@ LOOKUP_MORE = '…và {count} sản phẩm khác. Gõ tên ghi trên hộp để
 LOOKUP_PICK = 'Bạn đang dùng loại nào?'
 LOOKUP_NOT_FOUND = ('Mình chưa tìm thấy "{query}" trong danh mục thuốc đã đăng ký. '
                     'Bạn kiểm tra lại tên trên hộp thuốc, hoặc hỏi dược sĩ.')
+# G9 (B023): a name that gets no answer of its own is always said.
+NAMES_UNKNOWN = ('Mình chưa nhận ra {names} trong danh mục thuốc, nên phần này chưa có câu trả lời. '
+                 'Bạn kiểm tra lại tên trên hộp thuốc nhé.')
+NAMES_LEFT = 'Mỗi lần mình trả lời tối đa {count} thuốc. Chưa trả lời: {names}. Bạn hỏi tiếp về các thuốc này nhé.'
+NAMES_SUGGEST = 'Có phải ý bạn là: {names}? Mình không tự sửa tên thuốc.'
 LOOKUP_NO_NAME = 'Bạn hãy cho mình biết tên thuốc (như ghi trên hộp) để mình tra cứu nhé.'
 LOOKUP_SUGGEST = 'Mình chưa tìm thấy "{query}". Có phải ý bạn là: {names}? Mình không tự sửa tên thuốc, bạn chọn giúp mình nhé.'
 LOOKUP_UNVERIFIED = ('"{name}" có trong danh mục nhưng danh tính sản phẩm chưa được xác lập đầy đủ, '
@@ -219,6 +224,8 @@ INTERACTION_NAMED = ('Mình nhận ra {count} thuốc: {names}. Mình chỉ ki�
                      'Nếu bạn đang dùng các thuốc này, hãy thêm vào danh sách, gõ "xác nhận", rồi gõ "kiểm tra tương tác".')
 INTERACTION_ONE = ('Mình nhận ra {name}. Bạn muốn kiểm tra tương tác với thuốc nào khác? '
                    'Mình kiểm tra trên danh sách bạn đã xác nhận.')
+INTERACTION_UNKNOWN = ('Mình chưa nhận ra {names} trong danh mục thuốc, nên chưa kiểm tra được {pair}. '
+                       'Bạn kiểm tra lại tên trên hộp thuốc, hoặc hỏi dược sĩ.')
 INTERACTION_NOT_SAFE = 'Lưu ý: chưa kiểm tra không có nghĩa là an toàn khi dùng chung.'
 INTERACTION_CONFIRMED_ONLY = ('Kết quả đã lưu chỉ áp dụng cho đúng danh sách bạn đã xác nhận. '
                               'Muốn kiểm tra thuốc khác, hãy sửa danh sách và xác nhận lại.')

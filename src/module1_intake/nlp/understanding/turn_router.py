@@ -12,6 +12,7 @@ from ..models import Intent, Understanding
 from .routing import CUES, application_help, detect, explicit_backend_action, is_confirmation, thanks
 from .safety_gate import SafetyAssessment
 from .corrections import EDIT, parse_correction, parse_status
+from .medicine_names import SOURCE_NAMES, VI_SYLLABLE, names_no_other_subject
 from .validation import fold, record_request_marker
 
 EMERGENCY, WORKFLOW, LEGACY = 'EMERGENCY', 'WORKFLOW', 'LEGACY'
@@ -80,8 +81,9 @@ KIND_CUES = [('ingredients', r'\b(?:hoat chat|thanh phan|chua (?:chat )?gi|co (?
              ('registration', r'\b(?:so dang ky|so dk|ma so)\b'),
              ('manufacturer', r'\b(?:san xuat|hang nao|cong ty nao|nuoc nao)\b')]
 # G8.6B: "còn X (thì sao)?" asks about X, but "còn uống/dùng X" states that X is still taken, unless it asks.
+# So does "còn một thuốc khác tên là X" (G9).
 MED_QUESTION = re.compile(r'\b(?:la thuoc gi|la gi|thuoc gi|la thuoc nao|thi sao'
-                          r'|con (?!(?:dang |phai |co )*(?:uong|dung|xai)\b(?!.*\b(?:khong|chua|nua|thi sao|duoc)\b))\w+|thong tin|tra cuu|cho (?:toi|minh) hoi'
+                          r'|con (?!(?:(?:dang |phai |co )*(?:uong|dung|xai)|(?:mot |1 )?(?:loai )?thuoc (?:khac|nua))\b(?!.*\b(?:khong|chua|nua|thi sao|duoc)\b))\w+|thong tin|tra cuu|cho (?:toi|minh) hoi'
                           r'|hoat chat|thanh phan|ham luong|dang (?:gi|bao che)|so dang ky|san xuat)\b|\?')
 NAMED_MED_QUESTION = re.compile(r'\b(?:la thuoc gi|la thuoc nao|thuoc \S+ la gi|hoat chat|thanh phan|ham luong|dung de lam gi|tri benh gi|cong dung)\b')
 # Medication classes (not products). Answered with a template only: no class-level medical claims.
@@ -96,11 +98,6 @@ CLASS_QUESTION = re.compile(r'\b(?:la gi|la thuoc gi|dung de lam gi|de lam gi|ta
 CONDITION_CLASS_NAMES = frozenset({'huyet ap', 'ha huyet ap', 'tieu duong', 'ha duong huyet', 'da day', 'mo mau', 'ha mo mau'})
 DEICTIC = re.compile(r'\b(?:thuoc|loai|san pham) (?:nay|kia|do|ay|tren|vua roi|vua nay|o tren)\b|\bno\b|\bthuoc (?:so )?\d\b')
 MEDICAL_WORDS = re.compile(r'\b(?:thuoc|vien|uong|dung|mg|ml|toa|don|benh|sot|ho|dau|om|mang thai|tre|be|tuong tac|lieu|nhac|lich su|danh sach)\b|\d')
-# Document sources users may name; not medication products.
-SOURCE_NAMES = {'who', 'medlineplus', 'nccih', 'mothertobaby', 'otis', 'ndss', 'ukhsa', 'hcdc', 'cdc', 'radiologyinfo'}
-# One unaccented Vietnamese syllable (onset, 1-3 vowels, coda). Product names such as
-# "Wegovy" or "Zentrivox" are not syllables, while "gung", "tra", "hoa", "theo" are.
-VI_SYLLABLE = re.compile(r'^(?:ngh|ng|nh|ch|gh|gi|kh|ph|qu|th|tr|[bcdghklmnprstvx])?[aeiouy]{1,3}(?:ng|nh|ch|[cmnpt])?$')
 # "Bệnh này / cái đó / tài liệu này ...": the chatbot keeps no document topic between turns, so
 # such a knowledge question cannot be resolved; retrieval would match only its generic words.
 AMBIGUOUS_TOPIC = re.compile(r'\b(?:benh|cai|van de|chuyen|tinh trang|trieu chung|chu de|tai lieu|bai) (?:nay|do|kia|ay)\b')
@@ -132,6 +129,7 @@ class RouteDecision:
     safety: SafetyAssessment = field(default_factory=SafetyAssessment)
     refusal: str | None = None
     follow_up: bool = False
+    unknown: tuple = ()  # Names in the message that the catalogue does not know, as written (medicine_names).
 
     @property
     def read_only(self):
@@ -186,14 +184,15 @@ def procedure_question(text):
 
 
 def route(text, *, safety, mentions=(), state='COLLECTING', pending_field=None, has_entries=False,
-          has_context=False, catalog_available=True, document_question=False, suggestions=(), catalog_failed=False):
-    """Pure routing decision. ``mentions`` are catalog matches from the caller.
+          has_context=False, catalog_available=True, document_question=False, suggestions=(), catalog_failed=False,
+          unknown=()):
+    """Pure routing decision. ``mentions`` are catalog matches from the caller, ``unknown`` the other names in the message.
 
     ``catalog_failed`` means a configured catalog raised: named-medication questions then get a
     deterministic "lookup unavailable" answer instead of falling through to generation/RAG."""
     value = normalize(text)
     stripped = value.rstrip('.!? ')
-    mentions = tuple(mentions)
+    mentions, unknown = tuple(mentions), tuple(unknown)
     if safety.emergency:
         return RouteDecision(EMERGENCY, reason='safety_gate', safety=safety)
     if stripped in CONTROL or is_confirmation(text) or CORRECTION.match(stripped) or explicit_backend_action(text):
@@ -218,7 +217,7 @@ def route(text, *, safety, mentions=(), state='COLLECTING', pending_field=None, 
     if slot_pending and not (asks and (mentions or not report)) and not application_help(text):
         return RouteDecision(LEGACY, reason='pending_answer', safety=safety)
     if mentions and catalog_available and interaction and not report:
-        return RouteDecision(INTERACTION, reason='named_interaction', mentions=mentions, safety=safety)
+        return RouteDecision(INTERACTION, reason='named_interaction', mentions=mentions, safety=safety, unknown=unknown)
     for name, pattern in REFUSALS:
         if re.search(pattern, value):
             if name == 'prescribing' and mentions and limit:
@@ -250,28 +249,36 @@ def route(text, *, safety, mentions=(), state='COLLECTING', pending_field=None, 
         return RouteDecision(MED_LOOKUP, kind=kind, reason='catalog_unavailable', safety=safety)
     if mentions and catalog_available and not report:
         if limit:
-            return RouteDecision(MED_LIMIT, kind=kind, reason='usage_limit', mentions=mentions, safety=safety)
+            return RouteDecision(MED_LIMIT, kind=kind, reason='usage_limit', mentions=mentions, safety=safety, unknown=unknown)
         if usage:
-            return RouteDecision(MED_USAGE, kind='indication', reason='indication', mentions=mentions, safety=safety)
+            return RouteDecision(MED_USAGE, kind='indication', reason='indication', mentions=mentions, safety=safety, unknown=unknown)
         if asks or safety.level == 'CAUTION':
-            return RouteDecision(MED_LOOKUP, kind=kind, reason='named_lookup', mentions=mentions, safety=safety)
-    if not mentions and not report and catalog_available and (DEICTIC.search(value) or (has_context and (usage or limit or kind != 'general'))):
+            return RouteDecision(MED_LOOKUP, kind=kind, reason='named_lookup', mentions=mentions, safety=safety, unknown=unknown)
+    # G9 (B026): the medicine of an earlier turn answers only a turn about it: one that points back ("nó", "thuốc này")
+    # without naming something else first, or one that names no subject at all.
+    pointer = DEICTIC.search(value)
+    renamed = bool(unknown) and (pointer is None or any(value.find(normalize(name)) < pointer.start() for name in unknown))
+    about_context = has_context and (usage or limit or kind != 'general') and names_no_other_subject(value)
+    if not mentions and not report and catalog_available and not renamed and (pointer or about_context):
         if has_context or has_entries:
-            target = MED_LIMIT if limit else MED_USAGE if usage else MED_LOOKUP
-            return RouteDecision(target, kind=kind, reason='context_follow_up', safety=safety, follow_up=True)
+            target = INTERACTION if interaction and unknown and has_context else MED_LIMIT if limit else MED_USAGE if usage else MED_LOOKUP
+            return RouteDecision(target, kind=kind, reason='context_follow_up', safety=safety, follow_up=True, unknown=unknown)
         if not interaction:
             return RouteDecision(CLARIFY_MED, reason='follow_up_without_context', safety=safety)
     # "… dùng được không?" about a document passage keeps the RAG population/applicability checks.
     applicability_only = limit and APPLICABILITY_CUE.search(value) and not LIMIT_CUE.search(APPLICABILITY_CUE.sub(' ', value))
     if not mentions and not report and (limit or usage) and not interaction and not procedure \
             and not (document_question and (applicability_only or not limit)):
-        return RouteDecision(MED_LIMIT if limit else MED_USAGE, kind=kind, reason='unnamed_usage', safety=safety)
+        return RouteDecision(MED_LIMIT if limit else MED_USAGE, kind=kind, reason='unnamed_usage', safety=safety, unknown=unknown)
     if not mentions and not report and catalog_available and not procedure and (suggestions or NAMED_MED_QUESTION.search(value)) and not interaction:
-        return RouteDecision(MED_LOOKUP, kind=kind, reason='unknown_name', safety=safety)
+        return RouteDecision(MED_LOOKUP, kind=kind, reason='unknown_name', safety=safety, unknown=unknown)
     if unknown_product and not report and not interaction:
         # Approval restrictions cannot be bypassed through documents (G5): without a catalog
         # match this stays a deterministic lookup answer, whatever the corpus says.
-        return RouteDecision(MED_LOOKUP, kind=kind, reason='unknown_name', safety=safety)
+        return RouteDecision(MED_LOOKUP, kind=kind, reason='unknown_name', safety=safety, unknown=unknown)
+    what_about = re.search(r'\bcon \w.*\bthi sao\b', value)
+    if unknown and asks and catalog_available and (what_about or not document_question) and not mentions and not report and not interaction and not procedure:
+        return RouteDecision(MED_LOOKUP, kind=kind, reason='unknown_name', safety=safety, unknown=unknown)
     if document_question and not mentions and not interaction and AMBIGUOUS_TOPIC.search(value):
         return RouteDecision(CLARIFY, kind='topic', reason='ambiguous_reference', safety=safety)
     if document_question and not mentions and not interaction:
