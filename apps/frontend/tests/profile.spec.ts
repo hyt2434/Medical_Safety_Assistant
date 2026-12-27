@@ -119,6 +119,7 @@ test("a late reminder never interrupts typing and is shown on the next page", as
   await page.request.post("/api/auth/login", { data: { email: "mai.demo@example.com", password: "Mai-patient-2026" } });
   await page.goto("/intake?mode=manual");
   const search = page.getByLabel("Tìm thuốc trong danh mục", { exact: true });
+  await expect(search).toBeEnabled(); // The form is locked until the saved list has loaded.
   await search.pressSequentially("Klar");
   const loaded = page.waitForResponse("**/api/v1/profile");
   release();
