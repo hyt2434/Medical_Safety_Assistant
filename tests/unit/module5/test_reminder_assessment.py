@@ -71,3 +71,19 @@ def test_replaced_schedule_cannot_be_enabled_but_can_be_disabled():
     repo.set_reminder.assert_not_called()
     ReminderService(repo).reminder('schedule', False)
     assert repo.set_reminder.call_args.kwargs['enabled'] is False
+
+
+def test_a_medicine_without_a_completed_check_cannot_get_a_reminder():
+    repo = repository('PATIENT_CONFIRMED')
+    repo._one.return_value = None
+    with pytest.raises(ValueError, match='Complete a safety assessment'):
+        ReminderService(repo).reminder('schedule', True)
+    repo.set_reminder.assert_not_called()
+
+
+def test_a_patient_confirmed_reminder_keeps_the_check_it_relies_on():
+    repo = repository('PATIENT_CONFIRMED')
+    repo._one.side_effect = [None, {'id': 'completed-check'}]
+    ReminderService(repo).reminder('schedule', True)
+    assert repo._one.call_args.args[1] == ('owner', 'entry')
+    assert repo.set_reminder.call_args.kwargs['assessment'] == 'completed-check'

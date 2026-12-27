@@ -248,3 +248,11 @@ def test_listing_leaves_out_withdrawn_proposals():
     source[1]['review_status'] = 'CANCELLED'
     [row] = current_schedule_listing(source)
     assert row['id'] == 'old' and 'pending_proposal' not in row
+
+
+def test_only_a_proposed_change_can_be_activated():
+    repo = ActivationRepo()
+    repo.schedule['schedule_origin'] = 'PRESCRIPTION_TRANSCRIPTION'
+    with pytest.raises(ValueError, match='reviewed schedule revision'):
+        ReminderService(repo).activate('new')
+    assert repo.events == [] and not repo.enabled

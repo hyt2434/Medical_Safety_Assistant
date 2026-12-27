@@ -6,6 +6,7 @@ import pytest
 
 from module5_reminders.calculations import occurrences, verified_schedule_periods
 from module5_reminders.service import ReminderService
+from shared.db.errors import DomainConflict
 from tests.unit.module5.test_service import schedules, at
 
 
@@ -103,3 +104,58 @@ def test_schedule_creation_accepts_confirmed_latest_entry_without_existing_sched
     ReminderService(repo).create('entry', ['08:00'], 'one', 'UTC', True)
     repo.save_schedule.assert_called_once()
     repo.confirm_schedule.assert_called_once()
+
+
+def dose_service(monkeypatch, now):
+    """A service with one schedule at 08:00 and 20:00 UTC, whose clock shows the given time."""
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now
+    monkeypatch.setattr('module5_reminders.service.datetime', Clock)
+    repo = Mock(owner='owner')
+    repo.domain_transaction = nullcontext
+    repo._all.return_value = schedules()
+    return ReminderService(repo), repo
+
+
+@pytest.mark.parametrize('now,allowed', [(at(7).replace(minute=59, second=59), False), (at(8), True), (at(8).replace(second=1), True)])
+def test_a_dose_can_be_recorded_from_its_minute_on(monkeypatch, now, allowed):
+    service, repo = dose_service(monkeypatch, now)
+    if allowed:
+        service.dose('old', at(8), 'TAKEN')
+    else:
+        with pytest.raises(ValueError, match='future dose'):
+            service.dose('old', at(8), 'TAKEN')
+    assert repo.record_dose.called is allowed
+
+
+def test_a_dose_time_without_a_zone_is_refused(monkeypatch):
+    service, repo = dose_service(monkeypatch, at(21))
+    with pytest.raises(ValueError, match='timezone'):
+        service.dose('old', at(8).replace(tzinfo=None), 'TAKEN')
+    repo.record_dose.assert_not_called()
+
+
+def test_a_dose_of_another_patient_is_refused(monkeypatch):
+    service, repo = dose_service(monkeypatch, at(21))
+    repo._owned.side_effect = PermissionError('Resource access denied')
+    with pytest.raises(PermissionError):
+        service.dose('old', at(8), 'TAKEN')
+    repo.record_dose.assert_not_called()
+
+
+def test_a_second_record_of_the_same_dose_reports_the_conflict(monkeypatch):
+    service, repo = dose_service(monkeypatch, at(21))
+    repo.record_dose.side_effect = [{'id': 'first'}, DomainConflict('Dose already recorded')]
+    assert service.dose('old', at(8), 'TAKEN') == {'id': 'first'}
+    with pytest.raises(DomainConflict, match='already recorded'):
+        service.dose('old', at(8), 'SKIPPED')
+
+
+@pytest.mark.parametrize('confirm', [False, None, 'true', 1])
+def test_a_schedule_needs_an_explicit_confirmation(confirm):
+    repo = Mock()
+    with pytest.raises(ValueError, match='Explicit confirmation'):
+        ReminderService(repo).create('entry', ['08:00'], 'one', 'UTC', confirm)
+    assert repo.mock_calls == []
