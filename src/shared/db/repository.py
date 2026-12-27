@@ -81,6 +81,14 @@ class CoreRepository:
             finally:
                 self._intake_stack = None
 
+    def intake_checkpoint(self):
+        """Commit what this request wrote so far. Later writes of the same request open the next transaction.
+
+        A confirmation must be stored before the assessment of the confirmed list, which owns its transactions."""
+        if self._intake_stack is None:
+            raise RuntimeError("No intake unit to commit")
+        self._intake_stack.pop_all().close()
+
     @contextmanager
     def _intake_write(self):
         if self._intake_stack is None:

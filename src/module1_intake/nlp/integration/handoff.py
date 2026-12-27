@@ -20,6 +20,20 @@ def identify_confirmed(repo, handoff: Module2Handoff, *, dataset_build: str) -> 
     return identify_medications(repo, handoff, dataset_build=dataset_build)
 
 
+def identity_lookup(repo, dataset_build):
+    """``lookup(fields, selection)`` of Module 2 for text that is not confirmed yet. It stores and decides nothing: the
+    identity used by a check is always the one ``identify_confirmed`` records for the confirmed entry."""
+    reference = None
+
+    def lookup(fields, selection=None):
+        nonlocal reference
+        if reference is None:
+            from module2_medications.core import CoreMedicationReference
+            reference = CoreMedicationReference(repo, dataset_build, shared=True)
+        return (reference.selecting(selection) if selection else reference).lookup(fields)
+    return lookup
+
+
 def create_safety_snapshot(repo, matches, *, data_context='PATIENT', action=None):
     """Create the existing Core snapshot from explicitly identified handoff targets."""
     entries = [(match['entry_version_id'], match['id']) for match, result in matches]

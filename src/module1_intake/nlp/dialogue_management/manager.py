@@ -14,13 +14,14 @@ from ..understanding.routing import clarification_required, complete_intents, de
 from ..understanding.brand_names import restore_brand_names
 from ..understanding.medicine_names import class_phrase, is_class_name
 from ..understanding.per_medication import is_written_again, merge_waiting, unread_names, validate_each
+from ..understanding import check_talk
 from ..understanding.corrections import ADVICE, SEVERAL_ENTRIES, parse_correction, parse_status
 from ..understanding.validation import (EvidenceError, fold, negation_marker, slot_reply, states_current_use,
                                         validate_understanding)
-from .policy import CONTRACTS, dialogue_act, first_intake_blocker
+from .policy import CONTRACTS, SLOT_QUESTIONS, dialogue_act, first_intake_blocker
 from ..qa_pipeline.pipeline import HybridQA, question_kind
 from ..presentation import messages_vi as M
-from ..presentation.renderer import render_review
+from ..presentation.renderer import chips_block, render_review
 from ..understanding.providers import InferenceCategory
 from ..qa_pipeline.structured import CoreReferenceRetriever, RetrievalQuery
 
@@ -30,6 +31,8 @@ UNKNOWN_FIELDS = {"khong ro", "khong biet", "khong nho"}
 # G8.6 B1: "bỏ qua" settles an unread medicine only while that is what is being asked (or its retry was not read).
 # G8.8: with several waiting, only after the question that names the one to leave out.
 SKIP_UNREAD = {fold(M.SKIP_UNREAD), "bo qua", "bo qua phan nay", "khong can ghi"}
+# Lookup results under the name the user wrote; similar names are only suggestions.
+OWN_NAME = frozenset({'EXACT', 'COMPATIBLE_FIELDS_REVIEW_ONLY', 'STRENGTH_VARIANT_REVIEW_ONLY'})
 ASKING_UNREAD = {"unread_medication", "inference", "clarification", "target_entry"}
 
 
@@ -87,10 +90,13 @@ def _same_value(key: str, new: str, old: str) -> bool:
 class Chatbot:
     """Use a trusted server-owned repository/connection per request, never an LLM owner."""
     def __init__(self, repo: Repository, provider: Provider, *, reference: Reference | None = None, qa: HybridQA | None = None,
-                 catalog=None):
+                 catalog=None, identity=None):
         self.store, self.repo, self.provider, self.reference = CoreStore(repo), repo, provider, reference
         self.qa = qa or HybridQA(medication=CoreReferenceRetriever(reference) if reference else None)
         self.catalog = catalog  # Optional read-only name index (G8.2 brand spans only; never selects a product).
+        # Module 2's own lookup of one entry's raw fields (G9.4), read-only. Given only when a check can really be run;
+        # without it the dialogue never announces one.
+        self.identity = identity
 
     def _known_brand(self, text: str) -> bool:
         from ..qa_pipeline.catalog import key
@@ -151,15 +157,27 @@ class Chatbot:
         return self.repo.transition_workflow(workflow["id"], state,
                     expected_revision=workflow["revision"], context=context)
 
-    def _reply(self, workflow: dict, text: str, *, state=None, context=None, transition=True, metadata=None) -> Reply:
-        self.repo.append_message(workflow["conversation_id"], "ASSISTANT", text, metadata)
+    def _reply(self, workflow: dict, text: str, *, state=None, context=None, transition=True, metadata=None, chips=()) -> Reply:
+        self.repo.append_message(workflow["conversation_id"], "ASSISTANT", text, metadata or self._chips_metadata(chips))
         if transition:
             ctx = deepcopy(context if context is not None else workflow['context'])
             ctx['assistant_message'] = text
+            self._set_chips(ctx, chips)
             workflow = self._transition(workflow, state or workflow["state"], ctx)
         return Reply(text=text, workflow_id=UUID(str(workflow["id"])), revision=workflow["revision"], state=workflow["state"])
 
-    def _questions(self, workflow: dict, text: str, *, context=None, field_key='clarification', target_id=None, blocker_key=None) -> Reply:
+    @staticmethod
+    def _chips_metadata(chips):
+        block = chips_block(chips)
+        return {'schema': 'message.v4', 'content_refs': [], 'display_blocks': [block]} if block else None
+
+    @staticmethod
+    def _set_chips(ctx, chips):
+        ctx.pop('reply_chips', None)
+        if chips:
+            ctx['reply_chips'] = list(chips)
+
+    def _questions(self, workflow: dict, text: str, *, context=None, field_key='clarification', target_id=None, blocker_key=None, chips=()) -> Reply:
         ctx = deepcopy(context if context is not None else workflow["context"])
         key = blocker_key or field_key
         history = ctx.setdefault('question_attempts', {})
@@ -185,20 +203,30 @@ class Chatbot:
         if workflow['state'] == 'AWAITING_CONFIRMATION' and not ctx.get('unread_medications') and field_key in {
                 'interaction_target', 'medication_target', 'correction_target', 'usage_status'}:
             return self._display(workflow, ctx, question=text)
-        return self._reply(workflow, text, state="CLARIFYING", context=ctx)
+        return self._reply(workflow, text, state="CLARIFYING", context=ctx, chips=chips)
 
     def _display(self, workflow: dict, context: dict, *, question=None, notice=None) -> Reply:
         rows = [self.repo._owned("medication_entry_versions", i) for i in context["entry_version_ids"]]
         if context.get('unread_medications'):  # G8.8: no path shows a confirmable list while a medicine is missing.
             return self._intake_progress(workflow, deepcopy(context), rows)
         # Friendly review; the exact displayed entry digests below remain the confirmation basis.
-        text = render_review(rows, [manual_selection(self.repo, row) for row in rows], question)
-        if notice:
-            text = text + "\n" + notice
-        display = self.repo.append_message(workflow["conversation_id"], "ASSISTANT", text)
+        ctx = deepcopy(context)
+        lead, chips, notes, footer = ctx.pop('review_lead', None), [], None, None
+        if ctx.get('check_requested'):
+            # G9.4: one explicit "xác nhận" covers the list on screen and the check that was asked for.
+            notes = [self._match_note(row, manual_selection(self.repo, row)) for row in rows]
+            active = [row for row in rows if not row['medication_fields'].get('negation_raw')]
+            if len(active) >= 2:
+                footer = M.CHECK_AFTER_CONFIRM.format(name=active[-1]['medication_fields'].get('name_raw') or 'tên thuốc')
+                chips = [] if question else [M.CHIP_CONFIRM_CHECK]
+            else:
+                footer = M.CHECK_NEEDS_ANOTHER + '\n' + M.REVIEW_FOOTER
+        text = render_review(rows, [manual_selection(self.repo, row) for row in rows], question, notes=notes, footer=footer)
+        text = '\n'.join(filter(None, (lead, text, notice)))
+        display = self.repo.append_message(workflow["conversation_id"], "ASSISTANT", text, self._chips_metadata(chips))
         revision = workflow["revision"] + 1
         entries = [{"id": str(r["id"]), "content_digest": r["content_digest"]} for r in rows]
-        ctx = deepcopy(context)
+        self._set_chips(ctx, chips)
         if not question:
             ctx["pending_questions"] = []
         ctx['next_action'] = 'ASK_CLARIFICATION' if question else 'SHOW_REVIEW'
@@ -222,9 +250,9 @@ class Chatbot:
         # G0.3: details refused by field-level validation are named once, never dropped silently.
         notice = ctx.pop('validation_notice', None)
         lead = notice + '\n' if notice else ''
-        if ctx.get('awaiting_purpose'):
-            return self._questions(workflow, lead + M.PURPOSE,
-                                   context=ctx, field_key='purpose')
+        if ctx.get('awaiting_purpose') and not ctx.get('unread_medications'):  # A vague medicine is asked about first (V05).
+            return self._questions(workflow, lead + M.PURPOSE, context=ctx, field_key='purpose',
+                                   chips=['Lưu thông tin thuốc này', 'Kiểm tra tương tác'] if rows else ())
         # G8.8: a correction by chat or form may have made a recorded medicine the one that was waiting.
         self.settle_unread(ctx, [medication(r) for r in rows], [])
         if ctx.get('unread_medications'):
@@ -234,15 +262,208 @@ class Chatbot:
             question = (M.UNREAD_UNKNOWN if not text else M.VAGUE_MEDICATION.format(lead=M.VAGUE_LEAD if rows else '', text=text)
                         if self._is_class(text) else M.UNREAD_MEDICATION.format(text=text) if rows else
                         M.UNREAD_NOTHING.format(texts=', '.join(f'"{t}"' for t in ctx['unread_medications'] if t), text=text))
+            if ctx.get('review_lead'):
+                question = ctx.pop('review_lead') + '\n' + question
             return self._questions(workflow, lead + question, context=ctx, field_key='unread_medication')
+        if not rows and ctx.get('check_requested'):
+            told, talked = ctx.pop('review_lead', None), (ctx.get('catalog_context') or {}).get('names') or []
+            return self._questions(workflow, lead + '\n'.join(filter(None, (told, M.CHECK_WHICH_MEDICINES))), context=ctx, field_key='check_medicines',
+                                   chips=[M.CHIP_USING.format(names=' và '.join(talked))] if 2 <= len(talked) <= 4 else ())
         if not rows:  # Every medicine of the first message was left out by the user.
             return self._questions(workflow, lead + M.PROVIDE_MEDICATION, context=ctx)
-        blocker = first_intake_blocker(rows, ctx.get('unknown_slots', []))
+        blocker, options = first_intake_blocker(rows, ctx.get('unknown_slots', [])), ()
+        if ctx.get('check_requested') and self.identity is not None:
+            blocker, options = self._check_blocker(ctx, rows)
         if blocker:
             field, target, key, question = blocker
             return self._questions(workflow, lead + question + M.UNKNOWN_SUFFIX, context=ctx,
-                                   field_key=field, target_id=target, blocker_key=key)
+                                   field_key=field, target_id=target, blocker_key=key, chips=options)
         return self._display(workflow, ctx, notice=notice)
+
+    # -- G9.4: only what the check needs is asked -------------------------------
+    def _lookup(self, row, selection=None):
+        """Module 2's own reading of the entry, or ``None``. It only tells what is still open; it stores nothing."""
+        if self.identity is None or not row['medication_fields'].get('name_raw'):
+            return None
+        try:
+            return self.identity(row['medication_fields'], selection)
+        except (OSError, ValueError, KeyError):
+            return None
+
+    def _check_blocker(self, ctx, rows):
+        """((field, entry, key, question), options) for the first detail that decides which product it is.
+
+        A name that Module 2 identifies on its own needs no strength or form, and one the catalogue does not know gains
+        nothing from them. What was matched is shown in the review, so the explicit confirmation covers it."""
+        waived = ctx.get('unknown_slots', [])
+        for number, row in enumerate(rows, 1):
+            fields = row['medication_fields']
+            if not fields.get('name_raw'):
+                blocker = first_intake_blocker([row], waived)
+                if blocker:
+                    return (*blocker[:3], SLOT_QUESTIONS[blocker[0]].format(number=number)), ()
+                continue
+            if fields.get('negation_raw'):
+                continue
+            found = self._lookup(row, manual_selection(self.repo, row))
+            if found is None:
+                blocker = first_intake_blocker([row], waived)
+                if blocker:
+                    return (*blocker[:3], SLOT_QUESTIONS[blocker[0]].format(number=number)), ()
+                continue
+            candidates = [] if found['complete_identity'] else [c for c in found['candidates'] if c['match_kind'] in OWN_NAME]
+            for field, source in (('strength_raw', 'strength'), ('dosage_form_raw', 'dosage_form')):
+                key = f"slot:{row['item_id']}:{field}"
+                options = list(dict.fromkeys(c['product'][source] for c in candidates if c['product'].get(source)))
+                open_ = not fields.get(field) and len(options) > 1 or any(field in c['compatible_qualifiers'] for c in candidates)
+                if open_ and key not in waived and (not fields.get(field) or f'{key}:asked' not in waived):
+                    if fields.get(field):  # Written, but not as registered: asked once, then left as the user wrote it.
+                        ctx.setdefault('unknown_slots', []).append(f'{key}:asked')
+                    return (field, row['id'], key, SLOT_QUESTIONS[field].format(number=f"{number} ({fields['name_raw']})")), options[:6]
+        return None, ()
+
+    def _match_note(self, row, selection):
+        """What the confirmation also covers: the product this entry will be checked as, or that it cannot be checked."""
+        fields = row['medication_fields']
+        if fields.get('negation_raw'):
+            return ''  # Not part of the check: nothing about it is missing.
+        found = None if selection else self._lookup(row)
+        if found is None:
+            return None
+        label = lambda c: ', '.join(filter(None, (c['product']['brand_name'], c['product'].get('strength'), c['product'].get('dosage_form'))))
+        if found['complete_identity']:
+            missing = not fields.get('strength_raw') or not fields.get('dosage_form_raw')
+            return M.REVIEW_MATCHED.format(product=label(found['candidates'][0])) if missing else None
+        own = [c for c in found['candidates'] if c['match_kind'] in OWN_NAME]
+        if own:
+            return M.REVIEW_CLOSE.format(product=label(own[0])) if len(own) == 1 else \
+                M.REVIEW_SEVERAL.format(products='; '.join(label(c) for c in own[:4]))
+        if not found['candidates'] and (fields.get('strength_raw') or fields.get('dosage_form_raw')):
+            # The name is registered, with another strength or form: a slip in either one, so both are shown.
+            other = self._lookup({'medication_fields': {**fields, 'strength_raw': None, 'dosage_form_raw': None}})
+            own = [c for c in (other or found)['candidates'] if c['match_kind'] in OWN_NAME]
+            if own:
+                return M.REVIEW_OTHER.format(products='; '.join(label(c) for c in own[:4]))
+        names = list(dict.fromkeys(c['product']['brand_name'] for c in found['candidates']))[:3]
+        return M.REVIEW_SIMILAR.format(names=', '.join(names)) if names else M.REVIEW_NOT_FOUND
+
+    def read_turn(self, text, rows):
+        """The turn as the check conversation reads it: recorded names first, then names of the catalogue."""
+        try:
+            mentions = tuple(self.catalog.mentions(text)) if self.catalog is not None else ()
+        except Exception:  # Catalogue unavailable: only the recorded names are known.
+            mentions = ()
+        return check_talk.read(text, [r['medication_fields'].get('name_raw') for r in rows], mentions)
+
+    def _check_talk(self, workflow, ctx, rows, turn, message, pending):
+        """G9.4: a request for the check and complete changes of the list need no model. ``None`` for anything else.
+
+        The list is only changed as stated, and always shown again for explicit confirmation."""
+        text = turn.text
+        new_list = check_talk.starts_new_list(text) and bool(ctx.get('reopened_list') or ctx.get('check_requested'))
+        added_words = re.search(r'\b(?:con|them|nua|ca|bo sung|kem)\b', turn.words)
+        replaces = bool(ctx.get('reopened_list') and turn.others and not added_words
+                        and all(c.kind == check_talk.ADD for c in check_talk.changes(turn) or []))
+        if new_list or replaces:
+            # An earlier list was only a proposal: naming the medicines in use replaces it.
+            rows[:] = [r for i, r in enumerate(rows) if i in turn.entries]
+            ctx['entry_version_ids'] = [str(r['id']) for r in rows]
+            workflow['context']['entry_version_ids'] = list(ctx['entry_version_ids'])  # What a save in this turn builds on.
+            turn = self.read_turn(text, rows)
+            ctx['reopened_list'] = False
+            if new_list:
+                ctx.update(pending_confirmation=None, pending_questions=[])
+                return self._intake_progress(workflow, ctx, rows)
+            ctx['review_lead'] = M.LIST_REPLACED
+        if self.identity is not None:
+            if check_talk.only_asks_check(turn) and not turn.others:
+                self._checking(ctx)
+                return self._intake_progress(workflow, ctx, rows)
+            if check_talk.asks_check(turn) and not turn.named and (vague := check_talk.class_names(text)):
+                self._checking(ctx)
+                ctx['unread_medications'] = merge_waiting([*(ctx.get('unread_medications') or []), *vague])
+                return self._intake_progress(workflow, ctx, rows)
+            if check_talk.asks_check(turn) or check_talk.wants_check(turn) and (check_talk.states_use(turn) or (
+                    pending and pending[0]['field_key'] in {'purpose', 'check_medicines'})):
+                self._checking(ctx)
+            if vague := check_talk.adds_unnamed(turn):
+                ctx['unread_medications'] = merge_waiting([*(ctx.get('unread_medications') or []), *vague])
+                return self._intake_progress(workflow, ctx, rows)
+        found = check_talk.changes(turn) if rows else None
+        if not found:
+            return None
+        adds = [c for c in found if c.kind == check_talk.ADD]
+        if any(c.named.entry is not None for c in adds):
+            return None  # Naming a recorded medicine again may be a correction: the existing rules ask.
+        removed = [c.named.entry for c in found if c.kind == check_talk.REMOVE]
+        meds, updates = [], {}
+        for change in found:
+            if change.kind == check_talk.REMOVE:
+                continue
+            med = (Medication(negation_raw=negation_marker(text), evidence_text=text) if change.kind == check_talk.STOP else
+                   Medication(strength_raw=change.strength, evidence_text=text) if change.kind == check_talk.STRENGTH_IS else
+                   Medication(name_raw=change.named.name, strength_raw=change.named.strength, dosage_form_raw=change.named.form,
+                              evidence_text=change.written))
+            meds.append(med)
+            if change.kind != check_talk.ADD:
+                updates[change.named.entry] = med
+        if adds and len(adds) < len(found) and any(c.kind == check_talk.STOP for c in found) and len(turn.named) != len(found):
+            return None
+        try:
+            for med in meds:
+                # Each clause was read on its own: "tôi ngừng A, giờ uống B" says nothing negative about B.
+                validate_understanding(Understanding(medications=[med]), med.evidence_text, [])
+        except EvidenceError:
+            return None
+        for key in ('error_code', 'exhausted_blocker', 'validation_notice'):
+            ctx.pop(key, None)
+        decisions, saved = [], rows
+        if meds:
+            saved = self.store.save(workflow, text, message, meds, updates, 'deterministic-turn', decisions=decisions)
+            self._notice(ctx, decisions)
+        for index in updates:
+            self._name_notice(ctx, index, rows, saved)
+        if removed:
+            names = ', '.join(rows[i]['medication_fields'].get('name_raw') or f'thuốc số {i + 1}' for i in removed)
+            note = M.LIST_REMOVED.format(names=names) + (M.LIST_REMOVED_SAVED if any(rows[i]['confirmed_at'] for i in removed) else '')
+            ctx['review_lead'] = '\n'.join(filter(None, (ctx.get('review_lead'), note)))
+            saved = [r for i, r in enumerate(saved) if i not in removed]
+        self.settle_unread(ctx, [m for m in meds if m.name_raw], pending, text)
+        ctx.update(entry_version_ids=[str(r['id']) for r in saved], pending_confirmation=None, pending_questions=[], awaiting_purpose=False,
+                   reopened_list=False, active_intents=[Intent.ADD_MEDICATION.value],
+                   dialogue_act=(DialogueAct.PROVIDE_INFO if len(adds) == len(found) else DialogueAct.CORRECT).value)
+        return self._intake_progress(workflow, ctx, saved)
+
+    @staticmethod
+    def _recorded_so(med, row):
+        """The medicine as named says nothing that the recorded entry does not say already."""
+        known = row['medication_fields']
+        return not known.get('negation_raw') and not known.get('uncertain_fields') and all(
+            getattr(med, key) is None or fold(getattr(med, key)).split() == fold(known.get(key) or '').split() for key in ('strength_raw', 'dosage_form_raw'))
+
+    @staticmethod
+    def _checking(ctx):
+        ctx.update(check_requested=True, awaiting_purpose=False, dialogue_act=DialogueAct.REQUEST_ACTION.value,
+                   active_intents=[Intent.CHECK_INTERACTION.value])
+
+    def ask_for_check(self, identity, text, *, expected_revision, lead, _voice=None):
+        """A question about a result that does not (or no longer) exist: say so, and continue to the confirmation."""
+        with self.store.turn(identity):
+            workflow = self._check(identity, expected_revision)
+            self.store.user_message(workflow, text, _voice)
+            ctx, rows = deepcopy(workflow['context']), self.store.entries(workflow)
+            if _voice:
+                ctx.pop('voice_draft', None)
+            self._checking(ctx)
+            ctx['qa_results'] = []
+            if lead:
+                ctx['review_lead'] = lead
+            pending = ctx.get('pending_questions') or []
+            if pending and pending[0]['field_key'] not in {'strength_raw', 'dosage_form_raw', 'name_raw'}:
+                ctx['pending_questions'] = []
+            if pending and not ctx.get('unread_medications') and pending[0].get('blocker_key'):
+                ctx.get('question_attempts', {}).pop(pending[0]['blocker_key'], None)  # Asked again, not refused again.
+            return self._intake_progress(workflow, ctx, rows)
 
     @staticmethod
     def _accept_unknown(ctx, rows, target_id):
@@ -542,7 +763,7 @@ class Chatbot:
                     self._accept_unknown(ctx, rows, row['id'])
             ctx['qa_results'] = []
             pending = ctx.get('pending_questions', [])
-            if _is_unknown(text) and pending and pending[0]['field_key'] in {'purpose','interaction_target','medication_target'}:
+            if _is_unknown(text) and pending and pending[0]['field_key'] in {'purpose','interaction_target','medication_target','check_medicines'}:
                 if _voice:
                     ctx.pop('voice_draft', None)
                 suspended = ctx.pop('suspended_intake_question', None)
@@ -571,10 +792,28 @@ class Chatbot:
             stated = self._stated_directly(workflow, ctx, rows, text, message, pending)
             if stated is not None:
                 return stated
+            turn = self.read_turn(text, rows)
+            if _voice:
+                ctx.pop('voice_draft', None)
+            talked = self._check_talk(workflow, ctx, rows, turn, message, pending)
+            if talked is not None:
+                return talked
+            turn = self.read_turn(text, rows)  # The list may have been replaced: its numbers are the current ones.
+            if _voice:
+                ctx['voice_draft'] = workflow['context'].get('voice_draft')
             decisions = []
             # G6.4: a reply that is exactly the strength/form asked about needs no inference call (validation.slot_reply).
             fast = (slot_reply(text, pending[0]['field_key']) if rows and pending and pending[0].get('target_id')
                     and pending[0]['field_key'] in {'strength_raw', 'dosage_form_raw'} else None)
+            # G9.4: a message that only lists known names, with strengths and forms, is read without the model.
+            listed = check_talk.medicines(turn) if fast is None and self.catalog is not None else None
+            if listed and rows and not ctx.get('unread_medications') and not re.search(r'\b(?:them|nua|moi|hai|2)\b', turn.words):
+                # A recorded medicine named again without anything new stays as it is: no needless new version.
+                new = [m for n, m in zip(turn.named, listed.medications) if n.entry is None or not self._recorded_so(m, rows[n.entry])]
+                if not new:
+                    return self._intake_progress(workflow, ctx, rows)
+                listed = listed.model_copy(update={'medications': new})
+            fast, extractor = fast or listed, 'deterministic-turn' if listed else self.provider.name
             try:
                 # Basic application help remains available even when Ollama is down.
                 value = complete_intents(text, fast) if fast is not None else \
@@ -605,6 +844,9 @@ class Chatbot:
                                            '\n' + M.UNREAD_STILL.format(texts=', '.join(waiting)) if waiting else ''),
                                        context=ctx, field_key='inference')
             value = self._as_written(value, text, decisions)
+            value = value.model_copy(update={'medications': [
+                m.model_copy(update={'negation_raw': None}) if m.negation_raw and m.name_raw and check_talk.stop_of_another(turn, m.name_raw) else m
+                for m in value.medications]})
             intents = detect(text, value)
             if _voice:
                 ctx.pop('voice_draft', None)
@@ -629,8 +871,10 @@ class Chatbot:
             if any(c.record_request_raw for c in value.intents):
                 ctx['awaiting_purpose'] = False
             vague = []
-            if Intent.ADD_MEDICATION in intents:
+            if Intent.ADD_MEDICATION in intents or ctx.get('check_requested'):
                 value, vague = self._named_only(value, rows)
+                # The model may drop a medicine that has only a class: the check would silently miss it.
+                vague = merge_waiting([*vague, *check_talk.also_unnamed(turn)])
             if vague and pending and pending[0]['field_key'] == 'name_raw' and not value.medications:
                 ctx['validation_notice'] = M.VAGUE_NAME.format(text=vague[0])
                 return self._intake_progress(workflow, ctx, rows)
@@ -639,6 +883,10 @@ class Chatbot:
                 if not value.medications and '?' not in text:
                     ctx['awaiting_purpose'] = False  # The answer to this question is a medicine to record.
                     return self._intake_progress(workflow, ctx, rows)
+            if ctx.get('check_requested') and (value.medications or vague or rows and Intent.CHECK_INTERACTION in intents):
+                # G9.4: the medicines are recorded first; the check runs once, on the confirmed list.
+                intents = [Intent.ADD_MEDICATION, *(i for i in intents if i not in {Intent.CHECK_INTERACTION, Intent.ADD_MEDICATION, Intent.UNKNOWN}
+                                                    and not (i == Intent.MEDICATION_QA and not re.search(r'\b(?:hoat chat|thanh phan|tra cuu)\b', fold(text))))]
             routes = requested_workflows(intents)
             ctx["requested_workflows"] = list(dict.fromkeys(ctx.get("requested_workflows", []) + routes))
             self.repo.append_message(workflow["conversation_id"], "SYSTEM", "NLP routing",
@@ -735,8 +983,12 @@ class Chatbot:
                 self._unread_beside_question(ctx, error, value.medications, rows)
                 return self._questions(workflow, getattr(error, 'question', M.WHICH_ENTRY_TO_EDIT),
                                        context=ctx, field_key='target_entry')
-            saved = self.store.save(workflow, text, message, value.medications, updates, self.provider.name,
+            saved = self.store.save(workflow, text, message, value.medications, updates, extractor,
                                     decisions=decisions)
+            open_ = [rows[i]['medication_fields'].get('name_raw') for i in check_talk.maybe_stopped(turn)
+                     if i < len(saved) and not saved[i]['medication_fields'].get('negation_raw')]
+            if open_ and self.identity is not None:  # A stop that was not recorded is asked about, never passed over.
+                ctx['review_lead'] = '\n'.join(filter(None, (ctx.get('review_lead'), M.STILL_TAKING.format(names=', '.join(open_), first=open_[0]))))
             self._notice(ctx, decisions)
             self._unread(ctx, decisions, pending, text, value.medications, rows, len(saved) > len(rows))
             ctx["entry_version_ids"] = [str(r["id"]) for r in saved]
@@ -748,8 +1000,29 @@ class Chatbot:
                 return asked
             return self._intake_progress(workflow, ctx, saved)
 
+    def confirmable(self, workflow, *, _voice=None):
+        """(context, entries) of the review on screen when it can be confirmed exactly as shown; raises otherwise."""
+        ctx = deepcopy(workflow["context"])
+        if _voice:
+            ctx.pop('voice_draft', None)  # The reviewed transcript is this confirmation.
+        elif ctx.get('voice_draft'):
+            raise ValueError('Review, submit or discard the pending voice draft before medication confirmation')
+        pending, draft = ctx.get("pending_confirmation"), ctx.get("draft")
+        if workflow["state"] != "AWAITING_CONFIRMATION" or not pending or not draft:
+            raise ValueError("Display a review before confirming")
+        if ctx.get('unread_medications'):
+            raise ValueError("A medicine of the user's message is still unread; settle it before confirming")
+        rows = self.store.entries(workflow)
+        actual = [{"id": str(r["id"]), "content_digest": r["content_digest"]} for r in rows]
+        if (actual != draft["entries"] or self.repo.digest(actual) != pending["payload_digest"] or
+                pending["draft_revision"] != workflow["revision"]):
+            raise ValueError("Displayed confirmation is stale")
+        for row in rows:
+            self.store.assert_latest(row)
+        return ctx, rows
+
     def confirm(self, identity, *, expected_revision: int, request_key: UUID,
-                explicit_confirmation: bool, _voice=None) -> Reply:
+                explicit_confirmation: bool, _voice=None, checking=False) -> Reply:
         if explicit_confirmation is not True:
             raise ValueError("Explicit authenticated-owner confirmation required")
         with self.store.turn(identity):
@@ -758,26 +1031,11 @@ class Chatbot:
                 return Reply(text=M.CONFIRMED_REPEAT, workflow_id=UUID(str(identity)),
                     revision=workflow["revision"], state=workflow["state"], handoff=build_handoff(self.store, workflow))
             workflow = self._check(identity, expected_revision)
-            ctx = deepcopy(workflow["context"])
-            if _voice:
-                ctx.pop('voice_draft', None)  # The reviewed transcript is this confirmation.
-            elif ctx.get('voice_draft'):
-                raise ValueError('Review, submit or discard the pending voice draft before medication confirmation')
-            pending, draft = ctx.get("pending_confirmation"), ctx.get("draft")
-            if workflow["state"] != "AWAITING_CONFIRMATION" or not pending or not draft:
-                raise ValueError("Display a review before confirming")
-            if ctx.get('unread_medications'):
-                raise ValueError("A medicine of the user's message is still unread; settle it before confirming")
-            rows = self.store.entries(workflow)
-            actual = [{"id": str(r["id"]), "content_digest": r["content_digest"]} for r in rows]
-            if (actual != draft["entries"] or self.repo.digest(actual) != pending["payload_digest"] or
-                    pending["draft_revision"] != expected_revision):
-                raise ValueError("Displayed confirmation is stale")
-            for row in rows:
-                self.store.assert_latest(row)
-            self.repo.append_message(workflow["conversation_id"], "USER", "xác nhận",
-                {**(message_metadata(_voice)),
-                 "confirmation_request_key": str(request_key)})
+            ctx, rows = self.confirmable(workflow, _voice=_voice)
+            if not checking:  # Otherwise the user's own message is already stored with the check it asks for.
+                self.repo.append_message(workflow["conversation_id"], "USER", "xác nhận",
+                    {**(message_metadata(_voice)),
+                     "confirmation_request_key": str(request_key)})
             for row in rows:
                 if row["confirmed_at"] is not None:
                     # An unchanged item in a revised multi-drug workflow keeps its
@@ -792,12 +1050,18 @@ class Chatbot:
             ctx['pending_questions'] = []
             ctx['qa_results'] = []
             ctx.pop('error_code', None)
-            ctx['assistant_message'] = M.CONFIRMED
+            active = sum(not r['medication_fields'].get('negation_raw') for r in rows)
+            ctx['assistant_message'] = M.CONFIRMED_ONE if active < 2 and self.identity is not None else M.CONFIRMED
+            for key in ('check_requested', 'reopened_list', 'outdated_result', 'review_lead', 'reply_chips'):
+                ctx.pop(key, None)
+            chips = [M.CHIP_CHECK] if active >= 2 and self.identity is not None else []
+            self._set_chips(ctx, chips)
             workflow = self._transition(workflow, "COMPLETED", ctx)
-            result = self._reply(workflow, ctx['assistant_message'], transition=False)
+            result = Reply(text=M.CONFIRMED, workflow_id=UUID(str(identity)), revision=workflow['revision'], state=workflow['state']) if checking \
+                else self._reply(workflow, ctx['assistant_message'], transition=False, chips=chips)
             return result.model_copy(update={"handoff": build_handoff(self.store, workflow)})
 
-    def revise(self, identity) -> Reply:
+    def revise(self, identity, *, quiet=False, **context) -> Reply:
         """Start a fresh workflow over the same items; future changes append versions."""
         with self.store.turn(identity):
             old = self.store.workflow(identity)
@@ -811,4 +1075,9 @@ class Chatbot:
             ctx.pop("confirmation_request_key", None)
             ctx.pop('error_code', None)
             ctx.pop('suspended_intake_question', None)
+            ctx.pop('reply_chips', None)
+            ctx.update(context)
+            if quiet:  # The change was stated in the chat already: nothing to ask first.
+                workflow = self._transition(workflow, workflow['state'], ctx)
+                return Reply(text='', workflow_id=UUID(str(workflow['id'])), revision=workflow['revision'], state=workflow['state'])
             return self._reply(workflow, M.REVISE, context=ctx)

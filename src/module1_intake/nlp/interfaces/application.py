@@ -16,8 +16,9 @@ from pydantic import Field
 from ..dialogue_management.manager import Chatbot
 from ..integration.handoff import (
     assessment_query, assess_confirmed_snapshot, build_handoff,
-    create_safety_snapshot, identify_confirmed,
+    create_safety_snapshot, identify_confirmed, identity_lookup,
 )
+from ..qa_pipeline import assessment_view
 from ..qa_pipeline.pipeline import Answer, GroundedComposer, HybridQA, document_question
 from ..qa_pipeline.rag.documents import LocalDocumentRetriever
 from ..qa_pipeline.contracts import RetrievalQuery
@@ -31,13 +32,13 @@ from ..understanding.routing import detect, explicit_backend_action, is_confirma
 from ..qa_pipeline.structured import CoreRecords, entry_view, CoreAssessmentRetriever, CoreReferenceRetriever, EvidenceRef, RetrievalResult, VerifiedFact, identification_result
 from ..understanding.corrections import EDIT, parse_correction
 from ..understanding.validation import fold
-from ..understanding import turn_router as router
+from ..understanding import check_talk, turn_router as router
 from ..understanding.safety_gate import (
     CLINICAL_REVIEW_STATUS, VOCABULARY_VERSION, assess as assess_safety,
 )
-from ..presentation import messages_vi as M
+from ..presentation import check_answers, messages_vi as M
 from ..presentation.findings import with_medicines
-from ..presentation.renderer import chips_block, entry_summary, schedule, warning_block
+from ..presentation.renderer import chips_block, entry_summary, render_answer, schedule, warning_block
 
 
 # Deterministic (read-only) routes recorded under the existing intent vocabulary.
@@ -188,8 +189,9 @@ def _stored_blocks(metadata):
     return metadata.get('display_blocks') or (metadata.get('application_response') or {}).get('display_blocks') or []
 
 
-def _action_text(answers, matches, assessment_id):
-    """What the patient reads after an action: an assessment comes before the identity check (G9.2).
+def _action_text(answers, matches, assessment_id, view=None):
+    """What the patient reads after an action: an assessment comes before the identity check (G9.2), in the words and the
+    order of the results page (G9.4).
 
     Identity lines are left out only when every medicine is fully identified without any issue; anything
     incomplete stays visible. qa_results always keeps every answer and its evidence.
@@ -197,6 +199,9 @@ def _action_text(answers, matches, assessment_id):
     if not assessment_id:
         return '\n\n'.join(a.text for a in answers)
     identity, *results = answers
+    if view is not None:
+        text = render_answer(check_answers.summary(view), [], results[0].evidence_refs)
+        results = [Answer(text=text, status='WORKING', coverage='ASSESSMENT_SCOPED')]
     clear = all(result['ready_for_identifier_handoff'] and not result.get('issues')
                 and not result.get('ingredient_extraction', {}).get('issues')
                 and not any(i.get('unresolved_reason') for i in result['ingredients']) for _, result in matches)
@@ -207,6 +212,10 @@ def _help_ref(template):
     """Provenance of fixed application-help text (same source as the Layer 1 APP_HELP fact)."""
     return EvidenceRef(source_id='module1-help-v2', locator='module1_intake.nlp.presentation.messages_vi.' + template,
                        scope='Implemented application behavior, not clinical guidance')
+
+
+# The list on screen is refused or put off: nothing is stored, and it stays on screen.
+_NOT_YET = re.compile(r'(?:(?:u|da|a|o|vang|nhung|ma|,|\.) )*(?:(?:chua|khong) (?:dung|phai)(?: (?:dau|lam|roi|the))?|sai(?: roi| mat)?|khoan(?: da)?|doi (?:chut|ti|xiu|da)|tu tu(?: da)?|chua(?: dau)?)(?: (?:a|nhe|da|ban|\.|!))*')
 
 
 class ApplicationService:
@@ -224,7 +233,9 @@ class ApplicationService:
         self.qa = HybridQA(medication=medication_retriever or (CoreReferenceRetriever(reference) if reference else None),
             safety=CoreAssessmentRetriever(repo), records=self.records,
             composer=composer, documents=documents if documents is not None else LocalDocumentRetriever(provider=composer.provider))
-        self.bot = Chatbot(repo, provider, reference=reference, qa=self.qa, catalog=catalog)
+        # G9.4: the dialogue announces a check only when one can be run (a published build and the Module 3 dataset).
+        self.bot = Chatbot(repo, provider, reference=reference, qa=self.qa, catalog=catalog,
+                           identity=identity_lookup(repo, self.dataset_build) if self.dataset_build and dataset is not None else None)
 
     def capabilities(self):
         return {'extraction': 'WORKING', 'dialogue': 'WORKING', 'application_help': 'WORKING',
@@ -246,6 +257,7 @@ class ApplicationService:
         ctx = workflow['context']
         rows = self.bot.store.entries(workflow)
         answers = [Answer.model_validate(a) for a in ctx.get('qa_results', [])]
+        chips = chips_block(ctx.get('reply_chips') or [])
         return ApplicationResponse(assistant_message=reply.text, workflow_id=reply.workflow_id,
             revision=reply.revision, state=reply.state,
             next_action=ctx.get('next_action', 'SHOW_REVIEW' if reply.state == 'AWAITING_CONFIRMATION' else 'ASK_CLARIFICATION'),
@@ -257,7 +269,7 @@ class ApplicationService:
             action_authorized=reply.state == 'COMPLETED' and bool(rows) and all(r['confirmed_at'] is not None for r in rows),
             authorization_scope='TRANSCRIPTION_ONLY' if reply.state == 'COMPLETED' and rows and all(r['confirmed_at'] is not None for r in rows) else 'NONE',
             error_code=ctx.get('error_code'),
-            display_blocks=list({json.dumps(b, sort_keys=True): b for a in answers for b in a.display_blocks}.values()))
+            display_blocks=[*{json.dumps(b, sort_keys=True): b for a in answers for b in a.display_blocks}.values(), *([chips] if chips else [])])
 
     def start(self, *, conversation_id=None, task=None):
         return self._response(self.bot.start(conversation_id=conversation_id, task=task))
@@ -303,14 +315,20 @@ class ApplicationService:
                         return self._finish_turn(workflow, key, digest, result)
                 if pending['text_content'] != request.text:
                     raise TurnConflict('TURN_KEY_CONFLICT', 'Message key reused for different text')
-                if request.revision != meta['turn_revision'] or workflow['revision'] != request.revision:
+                confirmed = (workflow['state'] == 'COMPLETED' and meta.get('confirmation_request_key') and request.revision == meta['turn_revision']
+                             and workflow['context'].get('confirmation_request_key') == meta['confirmation_request_key'])
+                if not confirmed and (request.revision != meta['turn_revision'] or workflow['revision'] != request.revision):
                     raise recovery_required()
             elif rows:
                 raise recovery_required()
+            else:
+                confirmed = False
             with turn_request_key(key, workflow['id']):
                 store.origin, store.received = workflow['id'], pending
                 try:
-                    result = self._send(request, _voice=_voice)
+                    # The confirmation of this very turn was stored and only its check is missing: finish that.
+                    result = (self._check_confirmed(workflow, request.revision, request.text, self._check_decision(assess_safety(request.text)))
+                              if confirmed else self._send(request, _voice=_voice))
                     return self._finish_turn(workflow, key, digest, result)
                 finally:
                     store.origin = store.received = None
@@ -348,6 +366,10 @@ class ApplicationService:
         if workflow['context'].get('voice_draft') and _voice is None and not safety.emergency:
             raise ValueError('Review, edit, submit or discard the pending voice draft first')
         decision = self._route(request.text, workflow, safety)
+        if self.bot.identity is not None and decision.route != router.EMERGENCY:
+            talked = (self._completed_talk if workflow['state'] == 'COMPLETED' else self._draft_talk)(request, workflow, decision, _voice)
+            if talked is not None:
+                return talked
         if self.bot.store.received and workflow['state'] != 'COMPLETED':
             # Do not silently reroute a durable intake input into a second USER.
             if decision.read_only or decision.route == router.DOC_RAG:
@@ -369,6 +391,255 @@ class ApplicationService:
         response = self._decorate(self._response(self.bot.send(request.workflow_id, request.text,
                                                                expected_revision=request.revision, _voice=_voice)), decision)
         return self._persist_caution(response, decision)
+
+    # -- G9.4: the safety check inside the conversation ---------------------------
+    @staticmethod
+    def _check_decision(safety, route=router.LEGACY, **values):
+        return router.RouteDecision(route, **{'reason': 'check_request', 'safety': safety, **values})
+
+    def _refuse_stopping(self, request, decision, _voice):
+        return self._deterministic_turn(request, self._check_decision(decision.safety, router.REFUSE_SCOPE, reason='stop_medication',
+                                                                      refusal='stop_medication'), _voice=_voice)
+
+    def _draft_talk(self, request, workflow, decision, _voice):
+        """A turn about the check while the list is not confirmed yet. ``None``: the existing routes answer."""
+        text, ctx, state = request.text, workflow['context'], workflow['state']
+        if state in {'CANCELLED', 'FAILED'}:
+            return None
+        rows = self.bot.store.entries(workflow)
+        active = [r for r in rows if not r['medication_fields'].get('negation_raw')]
+        turn, wanted = self.bot.read_turn(text, rows), bool(ctx.get('check_requested'))
+        legacy = self._check_decision(decision.safety)
+        both = check_talk.confirms_and_checks(text)
+        if state == 'AWAITING_CONFIRMATION' and len(active) >= 2 and (both or wanted and is_confirmation(text)):
+            return self._confirm_and_check(request, workflow, legacy, _voice)
+        if check_talk.asks_to_stop(turn):
+            return None if self.bot.store.received else self._refuse_stopping(request, decision, _voice)
+        ask = lambda lead=None: self._persist_caution(self._decorate(self._response(self.bot.ask_for_check(
+            request.workflow_id, text, expected_revision=request.revision, lead=lead, _voice=_voice)), legacy), legacy)
+        if both:
+            return ask()
+        if wanted and state == 'AWAITING_CONFIRMATION' and _NOT_YET.fullmatch(turn.words):
+            return ask(M.NOT_SAVED)
+        only = check_talk.only_asks_check(turn) and not turn.others
+        if only and not rows and not ctx.get('unread_medications') and not self.bot.store.received:
+            reopened = self._reopen(request, workflow, legacy, _voice)
+            if reopened is not None:
+                return reopened
+        named = bool(turn.named or decision.unknown or check_talk.class_names(text))
+        reported = check_talk.wants_check(turn) and check_talk.states_use(turn) and named
+        asked = check_talk.asks_check(turn) and (named or rows) and (reported or not check_talk.other_subject(turn))
+        if only or asked or reported or rows and check_talk.changes(turn) or (wanted or ctx.get('reopened_list')) and check_talk.starts_new_list(text):
+            return self._intake_turn(request, legacy, _voice)
+        kind = check_talk.question(turn)
+        if kind is None or turn.others or decision.unknown:
+            return None
+        if not turn.named and kind in {check_talk.NEXT, check_talk.EXPLAIN} and self._last_emergency(workflow):
+            return None  # "Tôi phải làm gì bây giờ?" right after an emergency answer repeats that answer.
+        several = check_talk.points_to(turn) not in {None, 1} or len(turn.entries) > 1
+        about_pair = kind in {check_talk.DANGER, check_talk.WHY, check_talk.WHICH, check_talk.WORST, check_talk.SPACING}
+        about_result = not rows and kind != check_talk.EXPLAIN and re.search(r'\bket qua\b', turn.words)
+        if about_result or about_pair and (several or len(active) >= 2 and len(turn.words.split()) > 3) or wanted and rows:
+            return ask(M.CHECK_OUTDATED if ctx.get('outdated_result') else M.CHECK_LIST_FIRST)
+        return None
+
+    def _confirm_and_check(self, request, workflow, decision, _voice):
+        """One explicit confirmation of the list on screen, then the check that this turn asks for.
+
+        The two are stored one after the other. If the check fails, the list stays confirmed and the same message can be
+        sent again: it finishes the check and confirms nothing twice."""
+        store = self.bot.store
+        with store.turn(workflow['id']):
+            self.bot.confirmable(workflow, _voice=_voice)  # Refused before anything is written.
+            key = uuid5(request.workflow_id, f'confirm:{request.revision}')
+            if not store.received:
+                metadata = message_metadata(_voice)
+                metadata.update(action_request_key=str(self._check_key(workflow, request.revision)), action_kind='ASSESS',
+                                action_configuration=self._action_configuration('ASSESS'), workflow_id=str(workflow['id']),
+                                confirmation_request_key=str(key))
+                if current_turn_request_key():
+                    metadata.update(turn_pending=str(workflow['id']), turn_revision=workflow['revision'])
+                self.repo.receive_turn(workflow['conversation_id'], request.text, metadata)
+            self.bot.confirm(request.workflow_id, expected_revision=request.revision, request_key=key,
+                             explicit_confirmation=True, _voice=_voice, checking=True)
+            self.repo.intake_checkpoint()
+            return self._check_confirmed(store.workflow(workflow['id']), request.revision, request.text, decision)
+
+    @staticmethod
+    def _check_key(workflow, revision):
+        return uuid5(UUID(str(workflow['id'])), f'confirm-check:{revision}')
+
+    def _check_confirmed(self, workflow, revision, text, decision):
+        return self.execute(WorkflowActionRequest(workflow_id=workflow['id'], revision=workflow['revision'], action='ASSESS',
+            request_key=self._check_key(workflow, revision), explicit_request=True), _decision=decision, _chat_text=text, _lead=M.CHECK_SAVED)
+
+    def _reopen(self, request, workflow, decision, _voice):
+        """"Kiểm tra tương tác giúp tôi" in a new conversation: the list confirmed last is shown again, for confirmation.
+
+        The same entries are used, nothing is copied. ``None`` when there is no such list that is still current."""
+        from datetime import timedelta, timezone
+        for old in self.repo._all("""SELECT * FROM msa.workflow_instances WHERE user_id=%s AND workflow_type='MEDICATION_INTAKE'
+                AND state='COMPLETED' ORDER BY updated_at DESC LIMIT 5""", (self.repo.owner,)):
+            try:
+                entries = build_handoff(self.bot.store, old).entries
+            except ValueError:
+                continue  # Edited since: a newer list exists, or its change is not confirmed yet.
+            if sum(not e.medication.negation_raw for e in entries) < 2:
+                continue
+            with self.bot.store.turn(request.workflow_id):
+                if _voice:
+                    self._save_voice_draft(workflow, None)
+                day = max(r['confirmed_at'] for r in self.bot.store.entries(old)).astimezone(timezone(timedelta(hours=7)))
+                child = self.bot.revise(old['id'], quiet=True, reopened_list=True)
+                reply = self.bot.ask_for_check(child.workflow_id, request.text, expected_revision=child.revision,
+                                               lead=M.LIST_REOPENED.format(day=f'{day:%d/%m/%Y}'))
+                return self._persist_caution(self._decorate(self._response(reply), decision), decision)
+        return None
+
+    def _changed_context(self, workflow):
+        """What a changed copy of a confirmed list must know: a result of the old list no longer applies."""
+        return dict(check_requested=True, outdated_result=True, review_lead=M.CHECK_OUTDATED) if self._last_check(workflow) else {}
+
+    def _completed_talk(self, request, workflow, decision, _voice):
+        """A turn about the confirmed list: run the check, answer about its result, or continue with a changed copy."""
+        text, rows = request.text, self.bot.store.entries(workflow)
+        turn, legacy = self.bot.read_turn(text, rows), self._check_decision(decision.safety)
+        if check_talk.asks_to_stop(turn):
+            return self._refuse_stopping(request, decision, _voice)
+        if check_talk.only_asks_check(turn) and not turn.others or check_talk.confirms_and_checks(text):
+            return self._run_check(request, workflow, rows, legacy)
+        new = bool(turn.others or decision.unknown)
+        reported = check_talk.states_use(turn) and new or check_talk.mentions_new(turn)
+        asked = check_talk.asks_check(turn) and new and not check_talk.other_subject(turn)
+        if check_talk.changes(turn) or reported or asked or check_talk.starts_change(turn) and (turn.named or new or check_talk.class_names(text)):
+            context = self._changed_context(workflow)
+            if asked or reported and check_talk.wants_check(turn):
+                context['check_requested'] = True
+            child = self.bot.revise(workflow['id'], quiet=True, **context)
+            response = self._decorate(self._response(self.bot.send(child.workflow_id, text, expected_revision=child.revision)), legacy)
+            return self._persist_caution(response, legacy)
+        kind = check_talk.question(turn)
+        if kind is None or decision.unknown:
+            return None
+        if len(turn.named) == 1 and turn.others and decision.route in {router.MED_LOOKUP, router.MED_USAGE, router.MED_LIMIT}:
+            return None  # A question about one other medicine, not about the list.
+        if not turn.named and kind in {check_talk.NEXT, check_talk.EXPLAIN} and self._last_emergency(workflow):
+            return None
+        answer, talk = self._check_answer(workflow, kind, turn)
+        return self._deterministic_turn(request, self._check_decision(decision.safety, router.INTERACTION, kind=kind, reason='check_question'),
+                                        answer=answer, talk=talk)
+
+    def _run_check(self, request, workflow, rows, decision):
+        if sum(not r['medication_fields'].get('negation_raw') for r in rows) < 2:
+            child = self.bot.revise(workflow['id'], quiet=True)
+            return self._decorate(self._response(self.bot.ask_for_check(child.workflow_id, request.text, expected_revision=child.revision,
+                                                                        lead=None)), decision)
+        try:
+            self.handoff(workflow['id'])
+        except ValueError:
+            return self._deterministic_turn(request, self._check_decision(decision.safety, router.INTERACTION), answer=self._not_answered(
+                M.CHECK_EDITED_ELSEWHERE, 'LIST_EDITED_ELSEWHERE'), talk={})
+        key = uuid5(request.workflow_id, f'chat:{request.request_key}:ASSESS') if request.request_key else uuid4()
+        return self.execute(WorkflowActionRequest(workflow_id=request.workflow_id, revision=request.revision, request_key=key,
+                                                  action='ASSESS', explicit_request=True), _decision=decision, _chat_text=request.text)
+
+    @staticmethod
+    def _not_answered(text, reason, chips=()):
+        return Answer(text=text, status='PARTIAL', coverage='CLARIFICATION' if reason == 'WHICH_MEDICINES' else 'ASSESSMENT_NOT_APPLICABLE',
+                      facts=[{'kind': 'check_question', 'answered': False, 'reason': reason}],
+                      display_blocks=[b for b in [chips_block(chips)] if b])
+
+    def _last_check(self, workflow):
+        """The retained message of the last assessment of exactly this confirmed list, or ``None``."""
+        rows = self.repo._all("""SELECT metadata FROM msa.conversation_messages
+            WHERE conversation_id=%s AND user_id=%s AND role='ASSISTANT' AND metadata->>'workflow_id'=%s
+            AND metadata->>'action_kind'='ASSESS' AND metadata ? 'application_response'
+            AND metadata->'application_response'->>'assessment_id' IS NOT NULL
+            ORDER BY sequence_no DESC LIMIT 1""", (workflow['conversation_id'], self.repo.owner, str(workflow['id'])))
+        found = rows[0]['metadata'] if rows else None
+        return found if found and found['application_response'].get('assessment_id') else None
+
+    def _check_answer(self, workflow, kind, turn=None):
+        """(answer, what was talked about) from the stored Module 3 result of this list. No model, no new assessment."""
+        rows = self.bot.store.entries(workflow)
+        numbered = {index: str(row['id']) for index, row in enumerate(rows)}
+        name = lambda index: rows[index]['medication_fields'].get('name_raw') or f'thuốc số {index + 1}'
+        others = [n.name for n in turn.others] if turn else []
+        if others:
+            return self._not_answered(M.NOT_IN_LIST.format(names=', '.join(others), first=others[0]), 'NOT_IN_LIST',
+                                      [f'Thêm {n} vào danh sách' for n in others]), {}
+        stopped = [i for i in (turn.entries if turn else ()) if rows[i]['medication_fields'].get('negation_raw')]
+        if stopped:
+            return self._not_answered(M.CHECK_STOPPED.format(names=', '.join(map(name, stopped))), 'RECORDED_AS_STOPPED'), {}
+        if sum(not r['medication_fields'].get('negation_raw') for r in rows) < 2:
+            return self._not_answered(M.CHECK_NEEDS_ANOTHER, 'ONE_MEDICINE'), {}
+        saved = self._last_check(workflow)
+        if saved is None:
+            return self._not_answered(M.CHECK_FIRST, 'NOT_CHECKED', [M.CHIP_CHECK]), {}
+        try:
+            view = assessment_view.load(self.repo, self.handoff(workflow['id']), saved['application_response']['assessment_id'])
+        except ValueError:
+            view = None
+        if view is None:
+            return self._not_answered(M.CHECK_EDITED_ELSEWHERE, 'LIST_EDITED_ELSEWHERE'), {}
+        ids = [numbered[i] for i in turn.entries] if turn else []
+        talked = [i for i in self._catalog_context(workflow).get('entries') or [] if i in view.names]
+        points, everything, choices = check_talk.points_to(turn) if turn else None, list(view.names), None
+        if ids and points == 1 and len(talked) == 1 and talked != ids and len(ids) == 1:
+            ids = [*talked, *ids]  # "Còn thuốc này với X?"
+        elif not ids and points == 1:
+            ids = talked if len(talked) == 1 else []
+            if not ids:
+                return self._not_answered(M.WHICH_ONE.format(names=', '.join(view.names.values())), 'WHICH_MEDICINES',
+                                          [f'{n} có cảnh báo gì không?' for n in view.names.values()]), {
+                                              'entries': everything, 'names': list(view.names.values()), 'source_medication_ids': []}
+        elif not ids and points == 2 and len(everything) > 2:
+            warned = list({frozenset(view.ids(f)) for f in view.warnings})
+            if len(talked) == 2:
+                ids = talked
+            elif kind == check_talk.WHY and len(warned) == 1:
+                ids = [i for i in everything if i in warned[0]]
+            else:
+                choices = view.pairs_of(everything)
+        elif not ids and (points is None or points == 0 and len(talked) > 1 and not re.search(r'\b(?:tat ca|toan bo)\b', turn.words if turn else '')):
+            ids = talked  # "Các thuốc này" right after an answer about two of them.
+        ids = [i for i in everything if i in ids] or everything
+        if kind in {check_talk.NEXT, check_talk.COMPLETE, check_talk.EXPLAIN}:
+            ids = everything  # Always about the whole list.
+        elif kind == check_talk.WORST and view.warnings:  # A following "Tại sao?" means the pair just named.
+            top = {i for f in check_answers.top(view) for i in view.ids(f)}
+            ids = [i for i in everything if i in top]
+        names = [view.names[i] for i in ids]
+        findings = view.about(ids)
+        if choices is not None:
+            lines = check_answers.choose(view, choices)
+            ask = 'Tại sao {} và {} tương tác?' if kind == check_talk.WHY else '{} và {} có sao không?'
+            first = [frozenset(view.ids(f)) for f in view.warnings if len(view.ids(f)) == 2]
+            chips = [ask.format(*(view.names[i] for i in everything if i in pair)) for pair in dict.fromkeys([*first, *choices])]
+        else:
+            lines = {check_talk.DANGER: lambda: check_answers.danger(view, ids), check_talk.WHY: lambda: check_answers.why(view, ids),
+                     check_talk.WHICH: lambda: check_answers.which(view, findings), check_talk.WORST: lambda: check_answers.worst(view),
+                     check_talk.NEXT: lambda: check_answers.next_steps(view), check_talk.SPACING: lambda: check_answers.spacing(view, ids),
+                     check_talk.COMPLETE: lambda: check_answers.complete(view)}.get(kind, lambda: check_answers.summary(view))()
+            chips = [c for c, asked in ((M.CHIP_WHY if view.warnings else None, check_talk.WHY), (M.CHIP_NEXT, check_talk.NEXT)) if asked != kind]
+        if saved.get('action_configuration') != self._action_configuration('ASSESS'):
+            lines, chips = [M.CHECK_OLD_DATA, *lines], [M.CHIP_CHECK]
+        from patient_record.profile import PROFILE_CHANGED
+        if self.repo._one(f'SELECT {PROFILE_CHANGED} AS changed FROM msa.safety_assessments a WHERE a.id=%s', (view.assessment['id'],))['changed']:
+            lines = [*lines, M.CHECK_PROFILE_CHANGED]
+        shown = findings if choices is None and kind in {check_talk.DANGER, check_talk.WHY, check_talk.WHICH, check_talk.SPACING} else view.warnings
+        refs = [EvidenceRef(source_id=str(f['id']), locator='msa.safety_findings/' + str(f['id']),
+                            scope='Source-backed finding for the retained snapshot only') for f in shown]
+        refs.append(EvidenceRef(source_id=str(view.assessment['id']), locator='msa.safety_assessments/' + str(view.assessment['id']),
+                                sha256=view.assessment.get('result_digest'),
+                                scope='Exact retained assessment and snapshot; never a general statement of safety'))
+        complete = not view.gaps and not view.interrupted
+        return Answer(text=render_answer(lines, [], refs), status='WORKING' if complete and choices is None else 'PARTIAL',
+                      coverage='CLARIFICATION' if choices is not None else 'ASSESSMENT_SCOPED', evidence_refs=refs,
+                      facts=[{'kind': 'check_question', 'question': kind, 'answered': choices is None, 'medicines': names,
+                              'assessment_id': str(view.assessment['id']), 'finding_ids': [str(f['id']) for f in shown]}],
+                      display_blocks=[b for b in [chips_block(chips)] if b]), {
+                          'entries': ids if choices is None else [], 'names': names, 'source_medication_ids': []}
 
     @staticmethod
     def _message_metadata(blocks):
@@ -511,10 +782,8 @@ class ApplicationService:
                                                        'Panadol Extra có hoạt chất gì?', 'Cách nhập toa thuốc?'])])
         if route == router.FAQ:
             if decision.kind == 'explain_result':
-                saved = self._saved_action(workflow) if workflow['state'] == 'COMPLETED' else None
-                assessment_id = (saved or {}).get('application_response', {}).get('assessment_id')
-                if assessment_id:
-                    return self.answer_assessment(workflow['id'], UUID(str(assessment_id)), text)
+                if workflow['state'] == 'COMPLETED' and self._last_check(workflow):
+                    return self._check_answer(workflow, check_talk.EXPLAIN)[0]
                 return Answer(text=M.FAQ_EXPLAIN_NO_RESULT, status='PARTIAL', coverage='APPLICATION_FUNCTIONALITY',
                               facts=[{'kind': 'no_assessment_result'}])
             return Answer(text=M.FAQ_SOURCES, status='WORKING', coverage='APPLICATION_FUNCTIONALITY',
@@ -528,7 +797,7 @@ class ApplicationService:
                           display_blocks=[chips_block(['Panadol Extra dùng để làm gì?', 'Cách nhập toa thuốc?'])])
         if route in {router.CLARIFY, router.CLARIFY_MED}:
             names = self._names_in_talk(workflow)
-            message = (M.CLARIFY_WHICH_MEDICATION if route == router.CLARIFY_MED else
+            message = ((M.CLARIFY_AMONG.format(names=', '.join(names)) if names else M.CLARIFY_WHICH_MEDICATION) if route == router.CLARIFY_MED else
                        M.CLARIFY_TOPIC if decision.kind == 'topic' else M.CLARIFY)
             options = [f'{n} dùng để làm gì?' for n in names] if route == router.CLARIFY_MED else [] if decision.kind == 'topic' else [
                 'Tôi đang uống Panadol 500mg mỗi sáng', 'Panadol Extra có hoạt chất gì?', 'Cách nhập toa thuốc?']
@@ -561,7 +830,8 @@ class ApplicationService:
                     return self.catalog.not_found(', '.join(decision.unknown))
                 if decision.follow_up or route == router.MED_USAGE:
                     names = self._names_in_talk(workflow)
-                    return Answer(text=M.CLARIFY_WHICH_MEDICATION, status='PARTIAL', coverage='CLARIFICATION',
+                    return Answer(text=M.CLARIFY_AMONG.format(names=', '.join(names)) if names else M.CLARIFY_WHICH_MEDICATION,
+                                  status='PARTIAL', coverage='CLARIFICATION',
                                   facts=[{'kind': 'clarification', 'reason': 'no_medication_named'}],
                                   display_blocks=[b for b in [chips_block([f'{n} dùng để làm gì?' for n in names])] if b])
                 match = QUERY_NAME.search(text)
@@ -604,13 +874,13 @@ class ApplicationService:
         response.display_blocks = [*response.display_blocks, *[b for b in blocks if b not in response.display_blocks]]
         return response
 
-    def _deterministic_turn(self, request, decision, *, _voice=None):
+    def _deterministic_turn(self, request, decision, *, _voice=None, answer=None, talk=None):
         """Read-only answer: no extraction, no entry writes, no confirmation or revision change of a review."""
         with self.bot.store.turn(request.workflow_id):
             workflow = self.bot._check(request.workflow_id, request.revision)
             if workflow['state'] in {'CANCELLED', 'FAILED'}:
                 raise ValueError('Terminal workflow; start a new dialogue')
-            answer = self._with_caution(self._deterministic_answer(decision, request.text, workflow),
+            answer = self._with_caution(answer or self._deterministic_answer(decision, request.text, workflow),
                                         decision.safety, decision.route)
             intent = ROUTE_INTENT[decision.route]
             next_action = ('SEEK_EMERGENCY_CARE' if answer.coverage == 'SAFETY_ESCALATION' else 'ASK_CLARIFICATION'
@@ -619,7 +889,7 @@ class ApplicationService:
                 self._save_voice_draft(workflow, None)  # Sent: a transcript left behind would lock the conversation.
                 workflow = self.bot.store.workflow(request.workflow_id)
             # Help, thanks and refusals leave the subject as it is; anything else sets it anew.
-            talk = (self._catalog_context(workflow) if decision.route in {router.APP_HELP, router.FAQ, router.REFUSE_SCOPE, router.EMERGENCY}
+            talk = (talk if talk is not None else self._catalog_context(workflow) if decision.route in {router.APP_HELP, router.FAQ, router.REFUSE_SCOPE, router.EMERGENCY}
                     else self._new_catalog_context(decision, request.text, answer))
             self.repo.append_message(workflow['conversation_id'], 'USER', request.text, message_metadata(_voice))
             if workflow['state'] == 'COMPLETED':
@@ -640,7 +910,10 @@ class ApplicationService:
                 elif pending:
                     text += '\n\n' + M.PENDING_REMINDER.format(question=pending)
             if workflow['state'] == 'AWAITING_CONFIRMATION':
-                # The displayed review and its digest stay exactly as confirmed-able.
+                # The displayed review and its digest stay exactly as confirmed-able, and so do its quick replies.
+                chips = chips_block(workflow['context'].get('reply_chips') or [])
+                if chips and answer.coverage != 'SAFETY_ESCALATION' and not any(b.get('type') == 'chips' for b in answer.display_blocks):
+                    answer = answer.model_copy(update={'display_blocks': [*answer.display_blocks, chips]})
                 self.repo.append_message(workflow['conversation_id'], 'ASSISTANT', text,
                                          {**(self._message_metadata(answer.display_blocks) or {'schema': 'message.v4', 'content_refs': []}),
                                           'catalog_context': talk})
@@ -648,7 +921,7 @@ class ApplicationService:
                                                 state=workflow['state']))
                 response.qa_results, response.evidence_refs = [answer], answer.evidence_refs
                 response.dialogue_act, response.active_intents = DialogueAct.ASK_QUESTION, [intent]
-                response.next_action = next_action
+                response.next_action, response.display_blocks = next_action, []
                 return self._decorate(response, decision, answer=answer)
             if _voice:
                 ctx.pop('voice_draft', None)
@@ -1040,7 +1313,7 @@ class ApplicationService:
         return {'build': self.dataset_build, 'data_context': self.data_context,
                 'coverage': deepcopy(self.dataset.coverage) if action == 'ASSESS' and self.dataset else None}
 
-    def execute(self, request: WorkflowActionRequest, *, _decision=None, _chat_text=None):
+    def execute(self, request: WorkflowActionRequest, *, _decision=None, _chat_text=None, _lead=None):
         """Explicit owner request only; models cannot call this through tool output."""
         if request.explicit_request is not True:
             raise ValueError('Explicit medication identification or assessment request required')
@@ -1073,7 +1346,8 @@ class ApplicationService:
                 self.repo.receive_turn(workflow['conversation_id'], _chat_text or request.action, metadata)
             response = self._response(Reply(text='', workflow_id=request.workflow_id,
                                            revision=workflow['revision'], state=workflow['state']))
-            matches, answers, snapshot_id, assessment_id = [], [], None, None
+            response.display_blocks = []
+            matches, answers, snapshot_id, assessment_id, view = [], [], None, None, None
             if not self.dataset_build or (request.action == 'ASSESS' and self.dataset is None):
                 answers.append(self.qa.composer.compose(request.action, RetrievalResult(
                     limitations=['UNAVAILABLE: a published Core build and, for assessment, an existing Module 3 dataset are required.'])))
@@ -1094,12 +1368,18 @@ class ApplicationService:
                                                                  request_key=request.request_key)
                         assessment_id = assessment['id']
                         answers.append(self.answer_assessment(request.workflow_id, assessment_id, 'Kết quả đánh giá tương tác có nguồn là gì?'))
+                        view = assessment_view.load(self.repo, handoff, assessment_id)
             response.identification_results = [{**result, 'core_match_id': str(match['id']),
                                                 'core_match_status': match['match_status']} for match, result in matches]
             response.missing_blockers = self._identification_blockers(matches)
             response.qa_results = answers
             response.evidence_refs = [ref for answer in answers for ref in answer.evidence_refs]
-            response.assistant_message = _action_text(answers, matches, assessment_id)
+            if _lead and (view is None or not view.warnings and check_answers.nothing_checked(view)):
+                _lead = M.CHECK_SAVED_ONLY
+            response.assistant_message = '\n'.join(filter(None, (_lead, _action_text(answers, matches, assessment_id, view))))
+            if view is not None:
+                chips = chips_block([M.CHIP_WHY if view.warnings else None, M.CHIP_NEXT])
+                response.display_blocks = [chips] if self.bot.identity is not None else []
             response.assessment_id, response.snapshot_id = assessment_id, snapshot_id
             response.executed_action = 'ASSESS' if assessment_id else 'IDENTIFY' if matches else None
             response.dialogue_act = DialogueAct.REQUEST_ACTION
@@ -1108,7 +1388,13 @@ class ApplicationService:
             if response.missing_blockers:
                 response.assistant_message += '\n' + response.missing_blockers[0]['question']
             return self._retain_response(workflow, self._decorate(response, _decision), action_request_key=str(request.request_key),
-                                         action_kind=request.action, action_configuration=configuration)
+                                         action_kind=request.action, action_configuration=configuration,
+                                         **({'catalog_context': {'entries': list(view.names), 'names': list(view.names.values()),
+                                                                 'source_medication_ids': []}} if view is not None else {}))
+
+    def _names_another(self, workflow, medicines):
+        known = {fold(r['medication_fields'].get('name_raw') or '') for r in self.bot.store.entries(workflow)}
+        return any(m.name_raw and fold(m.name_raw) not in known for m in medicines)
 
     def _completed_turn(self, request, workflow, decision=None):
         normalized = fold(request.text.strip())
@@ -1128,7 +1414,7 @@ class ApplicationService:
         correction = correction or (direct is not None and direct.kind == EDIT)
         read_intents = detect(request.text, Understanding())
         if correction or (blockers and not action and read_intents == [Intent.UNKNOWN]):
-            reply = self.bot.revise(workflow['id'])
+            reply = self.bot.revise(workflow['id'], quiet=bool(correction), **self._changed_context(workflow))
             if blockers:
                 revised = self.bot.store.workflow(reply.workflow_id)
                 ctx = deepcopy(revised['context'])
@@ -1148,6 +1434,11 @@ class ApplicationService:
             if expected in intents:
                 return self.execute(WorkflowActionRequest(workflow_id=request.workflow_id, revision=request.revision,
                     request_key=action_key, action=action, explicit_request=True), _decision=decision, _chat_text=request.text)
+        if value is not None and not action and '?' not in request.text and self.bot.identity is not None \
+                and Intent.ADD_MEDICATION in detect(request.text, value) and self._names_another(workflow, value.medications):
+            # A medicine that is not on the confirmed list was reported: never answered from the old list (G9.4).
+            child = self.bot.revise(workflow['id'], quiet=True, **self._changed_context(workflow))
+            return self._decorate(self._response(self.bot.send(child.workflow_id, request.text, expected_revision=child.revision)), decision)
         response = previous or self._response(Reply(text='', workflow_id=request.workflow_id,
                                                     revision=request.revision, state=workflow['state']))
         self.handoff(workflow['id'])

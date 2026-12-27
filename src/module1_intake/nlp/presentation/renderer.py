@@ -106,7 +106,7 @@ def schedule(fields):
     return ', '.join(parts)
 
 
-def entry_line(number, fields, *, missing=(), selection=None):
+def entry_line(number, fields, *, missing=(), selection=None, note=None):
     name = _value(fields.get('name_raw')) or f'Thuốc {number} (chưa rõ tên)'
     head = ' '.join(p for p in (name, _value(fields.get('strength_raw'))) if p)
     details = [p for p in (_value(fields.get('dosage_form_raw')), schedule(fields)) if p]
@@ -127,17 +127,20 @@ def entry_line(number, fields, *, missing=(), selection=None):
     if selection and selection.get('brand_name'):
         notes.append(M.REVIEW_CATALOG.format(name=selection['brand_name'] +
                                              (f" ({selection['dosage_form']})" if selection.get('dosage_form') else '')))
-    return line + ''.join('\n   ' + note for note in notes)
+    if note:
+        notes.append(note)
+    return line + ''.join('\n   ' + text for text in notes)
 
 
-def render_review(rows, selections, question=None):
+def render_review(rows, selections, question=None, *, notes=None, footer=None):
     count = len(rows)
     lines = [M.REVIEW_HEADER_ONE if count == 1 else M.REVIEW_HEADER_MANY.format(count=count)]
     for number, (row, selection) in enumerate(zip(rows, selections), 1):
         fields = row['medication_fields']
         missing = [f for f in ('strength_raw', 'dosage_form_raw') if not _value(fields.get(f))]
-        lines.append(entry_line(number, fields, missing=missing, selection=selection))
-    lines.append(M.REVIEW_FOOTER)
+        note = notes[number - 1] if notes else None
+        lines.append(entry_line(number, fields, missing=() if note is not None else missing, selection=selection, note=note))
+    lines.append(footer or M.REVIEW_FOOTER)
     if question:
         lines.append(question)
     return '\n'.join(lines)

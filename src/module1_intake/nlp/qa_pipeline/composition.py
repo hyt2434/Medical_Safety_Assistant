@@ -152,7 +152,9 @@ class GroundedComposer:
         facts = {fact.fact_id: fact for fact in result.facts[:16]}
         selected = list(facts)
         composition = 'TEMPLATE'
-        if self.provider is not None and facts and result.coverage != 'APPLICATION_FUNCTIONALITY':
+        # G9.4: when every fact must be shown anyway (identity lines, stored findings) there is nothing for a model to choose.
+        if (self.provider is not None and result.coverage != 'APPLICATION_FUNCTIONALITY'
+                and not all(fact.required for fact in result.facts)):
             try:
                 schema = GroundedPlan.model_json_schema()
                 schema['properties']['fact_ids']['items']['enum'] = list(facts)

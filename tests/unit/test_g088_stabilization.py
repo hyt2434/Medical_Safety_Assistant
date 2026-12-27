@@ -90,7 +90,8 @@ def test_a_conflict_with_the_list_does_not_lose_the_other_medicines_of_the_messa
 
 
 def conflict(*outputs):
-    repo, bot, start = dialogue(one('Alphaxon', '20mg'), one('Alphaxon', '10mg'), *outputs)
+    # G9.4: the second message only repeats a recorded name with a strength and a form, so no model output is needed for it.
+    repo, bot, start = dialogue(one('Alphaxon', '20mg'), *outputs)
     reply = send(bot, send(bot, start, 'Alphaxon 20mg viên nén'), 'Alphaxon 10mg viên nén')
     assert reply.state == 'CLARIFYING' and waiting(bot, reply) == ['Alphaxon 10mg viên nén']
     return repo, bot, reply

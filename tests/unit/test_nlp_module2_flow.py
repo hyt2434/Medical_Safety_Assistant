@@ -289,11 +289,11 @@ def test_followup_question_uses_retained_backend_identities_without_rerunning():
 def test_grounded_selection_cannot_hide_identity_mapping_or_candidates():
     class SelectingProvider:
         def generate_structured(self, system, payload, schema):
-            return json.dumps({'fact_ids': [payload['facts'][0]['fact_id']]})
+            raise AssertionError('Every identity fact is required, so there is nothing for a model to select (G9.4)')
     repo, service, r = confirmed_service(multiple_targets=True, composer=GroundedComposer(SelectingProvider()))
     r = action(service, r)
-    assert r.qa_results[0].composition == 'QWEN_GROUNDED_SELECTION'
-    # Required identity, mapping and candidate facts stay visible even when the model selects one fact.
+    assert r.qa_results[0].composition == 'TEMPLATE'
+    # Required identity, mapping and candidate facts stay visible whatever a model would select.
     assert M.MAPPING_STATUS['REVIEW_REQUIRED'] in r.assistant_message and 'Có thể là' in r.assistant_message
     ingredient = next(f for f in r.qa_results[0].facts if f['kind'] == 'ingredient')
     assert ingredient['mapping_status'] == 'REVIEW_REQUIRED' and ingredient['mapping_rows'] == 2 and r.evidence_refs
