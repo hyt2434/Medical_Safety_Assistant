@@ -260,6 +260,6 @@ A few things to know:
   ```
 - Tests that write to a database only run against a database that is explicitly marked as an isolated test database.
 - Never commit `.env` files, passwords, connection strings, local datasets or files under `artifacts/`.
-- Only the six approved CSV files in `data/datasets/` are versioned. Other datasets stay on your machine.
+- Only the six approved CSV files in `data/datasets/`, their approval overlays and the approved DDInter supplement are versioned. Other datasets stay on your machine.
 - The current database design (Core V4) is in `db/`. The older 35- and 64-table diagrams in `docs/` describe earlier designs. `src/shared/schema.sql` is a separate SQLite schema, used only to stage imports of DAV (Drug Administration of Vietnam) data.
 - Repository clean-up notes and known blockers are in [docs/management/repository-cleanup-2026-11-10.md](docs/management/repository-cleanup-2026-11-10.md).

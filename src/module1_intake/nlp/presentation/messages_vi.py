@@ -87,10 +87,41 @@ CLARIFY_TOPIC = ('Bạn đang hỏi về bệnh hay chủ đề nào? Hãy nêu 
 CLARIFY_WHICH_MEDICATION = 'Bạn đang hỏi về thuốc nào? Hãy chọn một thuốc bên dưới hoặc gõ tên thuốc.'
 CLARIFY_TASK = ('Bạn muốn ghi lại thuốc, tra cứu thông tin thuốc hay kiểm tra tương tác? Hãy nói rõ giúp mình nhé. '
                 'Nếu nhiều thuốc có thông tin dùng chung, hãy ghi riêng từng thuốc một dòng kèm thông tin đó.')
+# G8.6 B1: one medicine of a message could not be read. The list cannot be confirmed before this is settled.
+SKIP_UNREAD = 'bỏ qua thuốc này'
+UNREAD_MEDICATION = ('Mình đã ghi các thuốc đọc được, nhưng chưa ghi được phần này: "{text}". '
+                     'Bạn viết lại riêng thuốc đó (tên, hàm lượng, dạng thuốc). Nếu không cần ghi, gõ "' + SKIP_UNREAD + '".')
+UNREAD_NOTHING = ('Mình chưa ghi được thuốc nào trong tin nhắn này: {texts}. Bạn viết lại từng thuốc một, bắt đầu với "{text}" '
+                  '(tên, hàm lượng, dạng thuốc). Nếu không cần ghi thuốc đó, gõ "' + SKIP_UNREAD + '".')
+UNREAD_BLOCKER = 'Chưa ghi được: "{text}". Viết lại thuốc này, hoặc gõ "' + SKIP_UNREAD + '" khi được hỏi.'
+UNREAD_STILL = 'Chưa ghi được: {texts}.'
+UNREAD_UNKNOWN = ('Mình đã ghi các thuốc đọc được, nhưng tin nhắn có thể còn một thuốc mình chưa đọc được. '
+                  'Bạn đối chiếu danh sách rồi viết lại thuốc còn thiếu. Nếu đã đủ, gõ "' + SKIP_UNREAD + '".')
 PROVIDE_MEDICATION = 'Bạn hãy cho mình biết tên thuốc và thông tin trên nhãn hoặc đơn (hàm lượng, dạng thuốc, cách dùng).'
 WHICH_ENTRY_TO_EDIT = 'Bạn muốn sửa thuốc số mấy? Hãy gõ ví dụ: "sửa thuốc 1 thành 250mg".'
 SAME_OR_ANOTHER = ('Thuốc số {number} ({name}) đang ghi {field} là {old}, còn tin nhắn mới ghi {new}. '
                    'Nếu là sửa, gõ "sửa thuốc {number} thành {new}". Nếu là một thuốc khác, gõ "thêm thuốc {name} {new}".')
+# G8.2: deterministic corrections. Every message says that the recorded information stays unchanged.
+NOTHING_TO_EDIT = 'Danh sách chưa có thuốc nào để sửa. ' + PROVIDE_MEDICATION
+EDIT_NO_SUCH_ENTRY = 'Danh sách hiện có {count} thuốc, không có thuốc số {number}. ' + WHICH_ENTRY_TO_EDIT
+EDIT_NAME_NOT_FOUND = 'Mình không tìm thấy đúng một thuốc có tên đó trong danh sách, nên chưa sửa gì. ' + WHICH_ENTRY_TO_EDIT
+EDIT_ONE_AT_A_TIME = 'Mỗi tin nhắn mình chỉ sửa một thuốc, nên chưa sửa gì. ' + WHICH_ENTRY_TO_EDIT
+EDIT_PROBLEMS = {
+    'NO_UNIT': 'Hàm lượng cần có đơn vị (mg, g, ml…), nên mình chưa sửa gì.',
+    'NOT_A_VALUE': 'Mình chưa đọc được hàm lượng hoặc dạng thuốc mới, nên chưa sửa gì.',
+    'SEVERAL_VALUES': 'Bạn đang ghi nhiều hàm lượng, nên mình chưa sửa gì.',
+    'UNSURE': 'Bạn chưa chắc về thông tin mới, nên mình chưa sửa gì. Hãy đối chiếu với nhãn thuốc.',
+}
+EDIT_ASK_VALUE = '{problem} {field} đúng của thuốc số {number} ({name}) trên nhãn hoặc đơn là gì?'
+EDIT_PREVIOUS_DIFFERS = ('Thuốc số {number} ({name}) đang ghi hàm lượng là {old}, không phải {given}, nên mình chưa sửa gì. '
+                         'Nếu đúng là thuốc này, gõ "sửa thuốc {number} thành {new}".')
+EDIT_OR_ADVICE = ('Bạn muốn sửa thông tin đã ghi hay muốn thay đổi thuốc đang dùng? Mình chưa sửa gì. '
+                  'Nếu thông tin đã ghi bị sai so với nhãn hoặc đơn, gõ "{example}". ' + REFUSE['dose_change'])
+NAME_HAS_OTHER_STRENGTH = ('Lưu ý: tên thuốc số {number} vẫn ghi "{name}", có thể không khớp hàm lượng mới {strength}. '
+                           'Bạn kiểm tra lại tên trên nhãn.')
+# G8.2: usage status questions (which entry, or an unclear status of a recorded entry).
+WHICH_ENTRY_STATUS = 'Bạn đang nói về thuốc nào? {options}. Hãy gõ ví dụ: "đã ngừng thuốc 1" hoặc "vẫn đang dùng thuốc 1".'
+STATUS_CLARIFY = 'Hiện bạn còn dùng thuốc số {number} ({name}) không? Hãy gõ "vẫn đang dùng" hoặc "đã ngừng".'
 INTERACTION_TARGET_MORE = 'Bạn muốn kiểm tra tương tác với thuốc nào khác?'
 INTERACTION_TARGET_ANY = 'Bạn muốn kiểm tra tương tác giữa những thuốc nào?'
 MEDICATION_TARGET = 'Bạn muốn hỏi thông tin về thuốc nào?'
@@ -189,9 +220,17 @@ ASSESSMENT_STATUS = {
     'ASSESSED': 'đã kiểm tra đầy đủ', 'PARTIAL': 'mới kiểm tra được một phần', 'UNASSESSED': 'chưa kiểm tra được',
     'NOT_APPLICABLE': 'không áp dụng', 'NOT_STARTED': 'chưa thực hiện',
 }
-FINDING = '⚠️ {kind} (mức độ: {severity}): {explanation}'
+# G8.3: a finding names its medicines. Severity words follow the level stored by Module 3 (DDInter).
+FINDING = '⚠️ Tương tác thuốc giữa {medicines}. Mức độ theo DDInter: {severity}.'
+FINDING_DUPLICATE = '⚠️ Trùng hoạt chất giữa {medicines}. Hệ thống chưa tính tổng lượng hoạt chất bạn dùng.'
+FINDING_CONFLICT = '⚠️ Nguồn dữ liệu mâu thuẫn về mức độ tương tác giữa {medicines}. Hệ thống không tự chọn một mức.'
+FINDING_UNRESOLVED = 'Chưa kiểm tra đủ thuốc {medicines}: thiếu thông tin nhận diện hoặc dữ liệu tương tác.'
+FINDING_OTHER = '⚠️ Phát hiện cần xem lại: {medicines}. Mức độ: {severity}.'
+FINDING_JOIN = ' và '
+ASSESSMENT_NOT_COVERED = 'Kết quả này chưa xét dị ứng, việc mang thai hoặc cho con bú, và bệnh nền của bạn.'
+FINDING_MEDICINE_UNKNOWN = 'thuốc chưa rõ tên'
 FINDING_KINDS = {'DDI': 'Tương tác thuốc', 'DUPLICATE_INGREDIENT': 'Trùng hoạt chất', 'SOURCE_CONFLICT': 'Nguồn dữ liệu mâu thuẫn'}
-SEVERITY = {'MAJOR': 'nghiêm trọng (MAJOR)', 'MODERATE': 'trung bình (MODERATE)', 'MINOR': 'nhẹ (MINOR)',
+SEVERITY = {'CONTRAINDICATED': 'chống chỉ định', 'MAJOR': 'nghiêm trọng', 'MODERATE': 'trung bình', 'MINOR': 'nhẹ',
             'UNKNOWN': 'chưa rõ', 'INFO': 'thông tin'}
 
 # --- Identification (Module 2) ---------------------------------------------
@@ -201,7 +240,7 @@ MAPPING_STATUS = {'VERIFIED': 'đã có dữ liệu để kiểm tra tương tá
                   'UNRESOLVED': 'chưa có dữ liệu tương tác', 'NOT_ATTEMPTED': 'chưa đối chiếu dữ liệu tương tác'}
 IDENTITY_LINE = 'Thuốc {number} ({name}): {identity}; {mapping}.'
 CANDIDATE_LINE = '• Có thể là: {name}{detail}'
-INGREDIENT_RESULT_LINE = '• Thành phần: {name}{strength}'
+INGREDIENT_RESULT_LINE = '• Thành phần: {name}'
 IDENTIFY_BLOCKER = ('Hãy đối chiếu tên đầy đủ, hàm lượng và dạng thuốc trên nhãn hoặc đơn; '
                     'bổ sung hoặc sửa cho đúng thuốc, rồi xác nhận lại.')
 ACTION_UNAVAILABLE = 'Hiện chưa thể thực hiện việc này vì dữ liệu tham chiếu chưa sẵn sàng. Bạn thử lại sau nhé.'
@@ -233,23 +272,29 @@ PROVIDER_DOWN = ('Xin lỗi, mình đang gặp sự cố khi đọc tin nhắn n
                  'Bạn thử lại sau ít phút, hoặc nhập thủ công từng thuốc (mỗi thuốc một dòng).')
 # G0.3 field-level validation: a detail the user typed but that could not be placed in its role with
 # certainty is not recorded, and the user is told which kind of detail to check before confirming.
-DETAIL_LABELS = {'strength_raw': 'hàm lượng', 'dosage_form_raw': 'dạng thuốc', 'dose_raw': 'liều mỗi lần',
+DETAIL_LABELS = {'strength_raw': 'hàm lượng', 'dosage_form_raw': 'dạng thuốc', 'route_raw': 'đường dùng', 'dose_raw': 'liều mỗi lần',
                  'frequency_raw': 'số lần dùng', 'timing_raw': 'thời điểm dùng', 'duration_raw': 'thời gian dùng',
-                 'quantity_raw': 'số lượng được kê'}
+                 'quantity_raw': 'số lượng được kê', 'instructions_raw': 'hướng dẫn dùng'}
 DETAILS_NOT_RECORDED = ('Lưu ý: mình chưa ghi {details} vì chưa chắc chi tiết đó thuộc mục nào. '
                         'Bạn kiểm tra lại và bổ sung (hoặc sửa) trước khi xác nhận.')
+# G8.6B: the model reported a detail that is not in what the user wrote about that medicine.
+DETAILS_NOT_READ = ('Lưu ý: mình chưa đọc chắc được {details} của {name} nên chưa ghi. '
+                    'Bạn ghi lại chi tiết đó, hoặc bỏ qua nếu không có.')
 
 
 def details_not_recorded(decisions):
     """Notice for dropped details (field names only; never the value, which the user already typed)."""
-    labels = []
+    labels, unread = [], {}
     for decision in decisions or []:
         if decision.get('action') != 'dropped':
             continue
         label = DETAIL_LABELS.get(decision['field'].split('.')[-1])
-        if label and label not in labels:
-            labels.append(label)
+        group = unread.setdefault(decision.get('target') or 'thuốc này', []) \
+            if decision.get('reason') == 'not_in_source' else labels
+        if label and label not in group:
+            group.append(label)
     notices = [DETAILS_NOT_RECORDED.format(details=', '.join(labels))] if labels else []
+    notices += [DETAILS_NOT_READ.format(details=', '.join(group), name=name) for name, group in unread.items() if group]
     # G6.4: every unclear usage status is named (validation.usage_status_issue); an unnamed draft is "thuốc này".
     previous = list(dict.fromkeys(d.get('target') or 'thuốc này' for d in decisions or []
                                   if d.get('action') == 'flagged' and d.get('field') == 'negation_raw'))
@@ -287,6 +332,12 @@ LIMITATIONS = {
     'UNAVAILABLE: a published Core build and, for assessment, an existing Module 3 dataset are required.': ACTION_UNAVAILABLE,
     'Request unclear or inference unavailable; use /identify or /assess for the exact confirmed list, or revise and reconfirm medication details.': COMPLETED_UNCLEAR,
     'Use the exact confirmed list for retained safety results; different targets require revision and fresh confirmation.': INTERACTION_CONFIRMED_ONLY,
+    'Loaded interaction coverage is not exhaustive': 'Dữ liệu DDInter đang dùng chưa bao gồm mọi tương tác thuốc.',
+    'NO_MAPPING_RECORD_FOR_COMPONENT': 'Có hoạt chất chưa có dữ liệu tương tác để kiểm tra.',
+    'MULTIPLE_APPROVED_TARGETS_APPLICABILITY_NOT_DISAMBIGUATED': 'Có hoạt chất ứng với nhiều mục trong DDInter nên chưa kiểm tra chắc chắn được.',
+    'MAPPING_TARGET_MISSING_OR_OUTSIDE_LOADED_IDENTITY_SCOPE': 'Có hoạt chất nằm ngoài dữ liệu DDInter đang dùng.',
+    'A processing error interrupted this attempt; committed findings remain available':
+        'Lần kiểm tra này bị gián đoạn nên có thể còn thiếu cảnh báo. Các cảnh báo đã tìm được vẫn được giữ.',
     'No applicable Module 3 assessment is available.': 'Chưa có kết quả kiểm tra tương tác cho các thuốc này.',
     'Assessment targets differ from the current request.': 'Kết quả đã lưu không áp dụng cho các thuốc trong câu hỏi này.',
     'Confirmation verifies transcription only.': 'Xác nhận chỉ là xác nhận nội dung bạn nhập.',

@@ -97,7 +97,7 @@ test('persisted OCR edits, revision and confirmation precede explicit safety req
   expect(state.calls.filter(c=>c.path.endsWith('/confirm'))).toHaveLength(1);
   expect(state.calls.filter(c=>c.path.endsWith('/actions'))).toHaveLength(0);
   await page.getByRole('button',{name:'Nhận diện và đánh giá tương tác',exact:true}).click();
-  await expect(page.getByRole('region',{name:'Kết quả tương tác thực tế'})).toContainText('PARTIAL');
+  await expect(page.getByRole('region',{name:'Kết quả tương tác thực tế'})).toContainText('Kiểm tra chưa đầy đủ');
   await expect(page.getByRole('region',{name:'Kết quả tương tác thực tế'})).toContainText('không có nghĩa là an toàn');
   await page.getByRole('button',{name:'Sửa danh sách đã xác nhận',exact:true}).click();
   await expect(page.getByRole('region',{name:'Kết quả tương tác thực tế'})).toHaveCount(0);
@@ -146,7 +146,7 @@ test('Voice retains editable transcript after invalid audio and submits the revi
   await page.getByLabel('Bản chép lời để gửi',{exact:true}).fill('Panadol 500 mg, hai viên');
   await page.getByLabel('Tải âm thanh',{exact:true}).setInputFiles({name:'empty.wav',mimeType:'audio/wav',buffer:Buffer.alloc(0)});
   await page.getByRole('button',{name:'Chuyển thành văn bản',exact:true}).click();
-  await expect(page.getByRole('alert')).toContainText('INVALID_AUDIO');
+  await expect(page.getByRole('alert')).toContainText('Không đọc được tệp âm thanh này');
   await expect(page.getByLabel('Bản chép lời để gửi',{exact:true})).toHaveValue('Panadol 500 mg, hai viên');
   await page.getByRole('button',{name:'Xác nhận và gửi',exact:true}).dblclick();
   await expect(page.getByLabel('Bản chép lời để gửi',{exact:true})).toHaveCount(0);
@@ -160,7 +160,8 @@ test('chat renders backend QA and does not create a local medication draft; expi
   const state=await fixture(page);await login(page);await page.goto('/chat');
   await page.getByLabel('Tin nhắn',{exact:true}).fill('Thuốc X có hàm lượng bao nhiêu?');
   await page.getByRole('button',{name:'Gửi tin nhắn',exact:true}).click();
-  await expect(page.getByRole('region',{name:'Câu trả lời có nguồn'})).toContainText('UNASSESSED');
+  await expect(page.getByRole('region',{name:'Câu trả lời có nguồn'})).toContainText('Phạm vi dữ liệu: Chưa đánh giá');
+  await expect(page.getByRole('region',{name:'Câu trả lời có nguồn'})).not.toContainText(/UNASSESSED|UNAVAILABLE/);
   await expect(page.getByLabel('Tên thuốc #1',{exact:true})).toHaveCount(0);
   expect(state.review.entries).toHaveLength(0);
   await page.route('**/api/v1/intake/messages',route=>route.fulfill({status:401,json:{error:{message:'Phiên đã hết hạn'}}}));

@@ -6,9 +6,10 @@ accepts an owner/user ID. CLI identity selection is development-only.
 from copy import deepcopy
 import hashlib
 import json
+import logging
 import re
 from typing import Literal
-from uuid import UUID, uuid4
+from uuid import UUID, uuid4, uuid5
 
 from pydantic import Field
 
@@ -22,18 +23,20 @@ from ..qa_pipeline.rag.documents import LocalDocumentRetriever
 from ..qa_pipeline.contracts import RetrievalQuery
 from ..models import EntryView, DialogueAct, Intent, Medication, Reply, StrictModel, Understanding
 from ..integration.persistence import medication, message_metadata, extraction, fields
-from ..integration.persistence import current_turn_request_key, turn_request_key
+from ..integration.persistence import current_turn_request_key, turn_request_key, recovery_required, TurnConflict
 from ..integration.persistence import manual_selection
 from ..understanding.providers import OllamaProvider
 from ..understanding.providers import InferenceError, understand
 from ..understanding.routing import detect, explicit_backend_action
 from ..qa_pipeline.structured import CoreRecords, entry_view, CoreAssessmentRetriever, CoreReferenceRetriever, EvidenceRef, RetrievalResult, VerifiedFact, identification_result
+from ..understanding.corrections import EDIT, parse_correction
 from ..understanding.validation import fold
 from ..understanding import turn_router as router
 from ..understanding.safety_gate import (
     ACUTE_CATEGORIES, CLINICAL_REVIEW_STATUS, VOCABULARY_VERSION, assess as assess_safety,
 )
 from ..presentation import messages_vi as M
+from ..presentation.findings import with_medicines
 from ..presentation.renderer import chips_block, entry_summary, schedule, warning_block
 
 
@@ -124,12 +127,23 @@ class VoiceDraft(StrictModel):
     text: str = Field(min_length=1, max_length=12000)
     confidence_score: float | None = Field(default=None, ge=0, le=1)
     language: str
+    unsure_numbers: list[str] = Field(default_factory=list)  # Heard differently in two readings of the audio (G8.4).
+
+
+class VoiceHint(StrictModel):
+    """A place in the transcript the user should check. Options are offered only; nothing is replaced for the user."""
+    kind: Literal['NAME', 'COMMAND']
+    heard: str
+    in_catalog: bool = False
+    options: list[str] = Field(default_factory=list)
 
 
 class VoicePreview(StrictModel):
     workflow_id: UUID
     revision: int
     draft: VoiceDraft | None
+    hints: list[VoiceHint] = Field(default_factory=list)  # Additive (G8.4); recomputed, never stored.
+    emergency_text: str | None = None  # Shown at once: help must not wait for the transcript to be sent.
     error_code: str | None = None
     retry_allowed: bool = True
     next_action: str = 'REVIEW_VOICE_DRAFT'
@@ -188,13 +202,22 @@ class ApplicationService:
         self.qa = HybridQA(medication=medication_retriever or (CoreReferenceRetriever(reference) if reference else None),
             safety=CoreAssessmentRetriever(repo), records=self.records,
             composer=composer, documents=documents if documents is not None else LocalDocumentRetriever(provider=composer.provider))
-        self.bot = Chatbot(repo, provider, reference=reference, qa=self.qa)
+        self.bot = Chatbot(repo, provider, reference=reference, qa=self.qa, catalog=catalog)
 
     def capabilities(self):
         return {'extraction': 'WORKING', 'dialogue': 'WORKING', 'application_help': 'WORKING',
                 'medication_identification': 'PARTIAL' if self.dataset_build else 'UNAVAILABLE',
                 'medication_reference': 'PARTIAL' if self.qa.medication or self.catalog else 'UNAVAILABLE',
                 'safety': 'PARTIAL', 'owner_records': 'WORKING', 'reminders': 'UNAVAILABLE', 'document_rag': 'PARTIAL'}
+
+    @staticmethod
+    def _blockers(ctx):
+        """The question being asked, then every other medicine still waiting (G8.8): a reload shows them all."""
+        pending = ctx.get('pending_questions', [])
+        waiting = ctx.get('unread_medications') or []
+        asked = waiting[:1] if pending and pending[0]['field_key'] == 'unread_medication' else []
+        return pending + [{'field_key': 'unread_medication', 'question': M.UNREAD_BLOCKER.format(text=text)}
+                          for text in waiting[len(asked):] if text]
 
     def _response(self, reply):
         workflow = self.bot.store.workflow(reply.workflow_id)
@@ -206,7 +229,7 @@ class ApplicationService:
             next_action=ctx.get('next_action', 'SHOW_REVIEW' if reply.state == 'AWAITING_CONFIRMATION' else 'ASK_CLARIFICATION'),
             dialogue_act=DialogueAct(ctx.get('dialogue_act', 'UNKNOWN')),
             active_intents=[Intent(i) for i in ctx.get('active_intents', [])],
-            missing_blockers=ctx.get('pending_questions', []), entries=[entry_view(row) for row in rows],
+            missing_blockers=self._blockers(ctx), entries=[entry_view(row) for row in rows],
             capability_status=self.capabilities(), qa_results=answers,
             evidence_refs=[ref for answer in answers for ref in answer.evidence_refs],
             action_authorized=reply.state == 'COMPLETED' and bool(rows) and all(r['confirmed_at'] is not None for r in rows),
@@ -217,33 +240,97 @@ class ApplicationService:
     def start(self, *, conversation_id=None, task=None):
         return self._response(self.bot.start(conversation_id=conversation_id, task=task))
 
-    def send(self, request: TurnRequest, *, _voice=None):
-        if request.request_key is None:
-            return self._send(request, _voice=_voice)
-        # The replay check and the turn run under one (re-entrant, session-level) turn lock, so a retry
-        # racing the original either sees its stored user message or is refused as "in progress".
-        with self.bot.store.turn(request.workflow_id):
-            if self._turn_processed(request):
-                return self.resume(request.workflow_id)  # No second user message, answer or LLM call.
-            with turn_request_key(request.request_key):
-                return self._send(request, _voice=_voice)
+    def send(self, request: TurnRequest, *, _voice=None, emergency_only=False):
+        store = self.bot.store
+        with store.turn(request.workflow_id, inspect_pending=True):
+            workflow = store.workflow(request.workflow_id)
+            key = request.request_key
+            rows = store.turn_records(workflow, key) if key else []
+            digest = hashlib.sha256(request.text.encode('utf-8')).hexdigest()
+            for row in rows:
+                meta = row['metadata']
+                if not meta.get('turn_workflow'):
+                    raise recovery_required()  # pre-protocol history has no proof of completion
+                if meta.get('turn_done'):
+                    if meta['turn_digest'] != digest:
+                        raise TurnConflict('TURN_KEY_CONFLICT', 'Message key reused for different text')
+                    saved = ApplicationResponse.model_validate_json(json.dumps(meta['turn_result']))
+                    target = store.workflow(saved.workflow_id)
+                    if target['revision'] != saved.revision:
+                        raise TurnConflict('TURN_SUPERSEDED', 'Message completed. Reload current review.')
+                    if saved.state == 'COMPLETED':
+                        self.handoff(saved.workflow_id)
+                        action = next((r['metadata'] for r in rows if r['metadata'].get('action_kind')), None)
+                        if action and action.get('action_configuration') != self._action_configuration(action['action_kind']):
+                            raise TurnConflict('TURN_SUPERSEDED', 'Action dependencies changed. Reload current review.')
+                    return saved
 
-    def _turn_processed(self, request):
-        workflow = self.bot.store.workflow(request.workflow_id)
-        return bool(self.repo._all(
-            """SELECT id FROM msa.conversation_messages WHERE conversation_id=%s AND user_id=%s
-               AND role='USER' AND metadata->>'request_key'=%s LIMIT 1""",
-            (workflow['conversation_id'], self.repo.owner, str(request.request_key))))
+            if emergency_only and not assess_safety(request.text).emergency:
+                raise recovery_required()
+            pending = store.pending(workflow)
+            if pending:
+                meta = pending['metadata']
+                if not key or meta.get('request_key') != str(key) or not meta.get('turn_pending'):
+                    # Never withhold emergency advice or move the pending review's revision.
+                    safety = self._assess_spoken(request.text) if _voice else assess_safety(request.text)
+                    if not safety.emergency:
+                        raise recovery_required()
+                    # A second, emergency-only turn must not replace the pending input.
+                    with turn_request_key(key, workflow['id']):
+                        result = self._emergency_while_pending(request, workflow, safety)
+                        return self._finish_turn(workflow, key, digest, result)
+                if pending['text_content'] != request.text:
+                    raise TurnConflict('TURN_KEY_CONFLICT', 'Message key reused for different text')
+                if request.revision != meta['turn_revision'] or workflow['revision'] != request.revision:
+                    raise recovery_required()
+            elif rows:
+                raise recovery_required()
+            with turn_request_key(key, workflow['id']):
+                store.origin, store.received = workflow['id'], pending
+                try:
+                    result = self._send(request, _voice=_voice)
+                    return self._finish_turn(workflow, key, digest, result)
+                finally:
+                    store.origin = store.received = None
+
+    def _finish_turn(self, workflow, key, digest, result):
+        if key:
+            # Same commit as the workflow, medication versions and assistant response.
+            self.repo.append_message(workflow['conversation_id'], 'SYSTEM', 'Turn completed',
+                {'schema': 'message.v4', 'content_refs': [], 'turn_done': str(key),
+                 'turn_workflow': str(workflow['id']), 'turn_digest': digest,
+                 'turn_result': result.model_dump(mode='json')})
+        return result
+
+    def _emergency_while_pending(self, request, workflow, safety):
+        decision = self._route(request.text, workflow, safety)
+        answer = self._deterministic_answer(decision, request.text, workflow)
+        response = self._response(Reply(text=answer.text, workflow_id=workflow['id'],
+                                        revision=workflow['revision'], state=workflow['state']))
+        response.next_action = 'SEEK_EMERGENCY_CARE'
+        response.qa_results = [answer]
+        result = self._decorate(response, decision, answer=answer)
+        self.repo.append_message(workflow['conversation_id'], 'USER', request.text, message_metadata())
+        metadata = self._message_metadata(result.display_blocks) or {'schema': 'message.v4', 'content_refs': []}
+        metadata['pending_emergency'] = True
+        self.repo.append_message(workflow['conversation_id'], 'ASSISTANT', result.assistant_message, metadata)
+        return result
 
     def _send(self, request: TurnRequest, *, _voice=None):
         if not request.text.strip():
             raise ValueError('Message must contain 1–12000 characters')
         workflow = self.bot._check(request.workflow_id, request.revision)
-        if workflow['context'].get('voice_draft') and _voice is None:
-            raise ValueError('Review, edit, submit or discard the pending voice draft first')
         # G1: safety gate first, then a pure route decision; read-only routes never extract or save.
-        safety = assess_safety(request.text)
+        safety = self._assess_spoken(request.text) if _voice else assess_safety(request.text)
+        # An unsent transcript never holds back emergency guidance; the transcript itself stays for review.
+        if workflow['context'].get('voice_draft') and _voice is None and not safety.emergency:
+            raise ValueError('Review, edit, submit or discard the pending voice draft first')
         decision = self._route(request.text, workflow, safety)
+        if self.bot.store.received and workflow['state'] != 'COMPLETED':
+            # Do not silently reroute a durable intake input into a second USER.
+            if decision.read_only or decision.route == router.DOC_RAG:
+                raise recovery_required()
+            return self._intake_turn(request, decision, _voice)
         if decision.read_only and not (decision.route == router.INTERACTION and workflow['state'] == 'COMPLETED'):
             return self._deterministic_turn(request, decision, _voice=_voice)
         if decision.route == router.DOC_RAG or (decision.route == router.LEGACY and decision.reason != 'workflow_control'
@@ -254,6 +341,9 @@ class ApplicationService:
         if workflow['state'] == 'COMPLETED' and fold(request.text.strip().rstrip('.!')) not in {'xac nhan', 'toi xac nhan'}:
             workflow = self.bot._check(request.workflow_id, request.revision)
             return self._completed_turn(request, workflow, decision=decision)  # Retained text already holds the notice.
+        return self._intake_turn(request, decision, _voice)
+
+    def _intake_turn(self, request, decision, _voice):
         response = self._decorate(self._response(self.bot.send(request.workflow_id, request.text,
                                                                expected_revision=request.revision, _voice=_voice)), decision)
         return self._persist_caution(response, decision)
@@ -303,16 +393,27 @@ class ApplicationService:
         ids = workflow['context'].get('entry_version_ids') or []
         return [self.repo._owned('medication_entry_versions', i)['medication_fields'] for i in ids]
 
+    @staticmethod
+    def _assess_spoken(text):
+        """A misheard sign ("co dật" for "co giật") still counts; the ordinary reading is never lowered."""
+        safety = assess_safety(text)
+        if safety.emergency:
+            return safety
+        from ...voice.name_hints import emergency_spelling
+        spoken = assess_safety(emergency_spelling(text))
+        return spoken if spoken.emergency else safety
+
+    @staticmethod
+    def _emergency_message(safety):
+        categories = set(safety.categories)
+        if 'self_harm' in categories:
+            return M.EMERGENCY_SELF_HARM
+        return M.EMERGENCY_ACUTE if categories and categories <= ACUTE_CATEGORIES else M.EMERGENCY
+
     def _deterministic_answer(self, decision, text, workflow):
         route = decision.route
         if route == router.EMERGENCY:
-            categories = set(decision.safety.categories)
-            if 'self_harm' in categories:
-                message = M.EMERGENCY_SELF_HARM
-            elif categories and categories <= ACUTE_CATEGORIES:
-                message = M.EMERGENCY_ACUTE
-            else:
-                message = M.EMERGENCY
+            message = self._emergency_message(decision.safety)
             return Answer(text=message, status='WORKING', coverage='SAFETY_ESCALATION',
                           facts=[{'kind': 'safety_escalation', 'level': 'EMERGENCY',
                                   'categories': list(decision.safety.categories),
@@ -431,6 +532,9 @@ class ApplicationService:
             intent = ROUTE_INTENT[decision.route]
             next_action = ('SEEK_EMERGENCY_CARE' if decision.route == router.EMERGENCY else 'ASK_CLARIFICATION'
                            if answer.coverage == 'CLARIFICATION' else 'SHOW_ANSWER')
+            if _voice and workflow['state'] == 'AWAITING_CONFIRMATION':
+                self._save_voice_draft(workflow, None)  # Sent: a transcript left behind would lock the conversation.
+                workflow = self.bot.store.workflow(request.workflow_id)
             self.repo.append_message(workflow['conversation_id'], 'USER', request.text, message_metadata(_voice))
             if workflow['state'] == 'COMPLETED':
                 saved = self._saved_action(workflow)
@@ -450,7 +554,7 @@ class ApplicationService:
                 elif pending:
                     text += '\n\n' + M.PENDING_REMINDER.format(question=pending)
             if workflow['state'] == 'AWAITING_CONFIRMATION':
-                # No transition: the displayed review, its digest and the revision stay exactly as confirmed-able.
+                # The displayed review and its digest stay exactly as confirmed-able.
                 self.repo.append_message(workflow['conversation_id'], 'ASSISTANT', text,
                                          self._message_metadata(answer.display_blocks))
                 response = self._response(Reply(text=text, workflow_id=workflow['id'], revision=workflow['revision'],
@@ -478,10 +582,28 @@ class ApplicationService:
     def resume_voice(self, workflow_id):
         workflow = self.bot.store.workflow(workflow_id)
         raw = workflow['context'].get('voice_draft')
+        safety = self._assess_spoken(raw['text']) if raw else None
         return VoicePreview(workflow_id=workflow['id'], revision=workflow['revision'],
             draft=VoiceDraft.model_validate_json(json.dumps(raw)) if raw else None,
+            hints=self._voice_hints(raw['text']) if raw and not safety.emergency else [],
+            emergency_text=self._emergency_message(safety) if raw and safety.emergency else None,
             retry_allowed=workflow['state'] not in {'COMPLETED', 'CANCELLED', 'FAILED'},
             next_action='REVIEW_VOICE_DRAFT' if raw else 'TYPE_OR_RECORD')
+
+    def _voice_hints(self, text):
+        """Registered names that sound like the ones heard. Help only: any failure leaves the transcript as it is."""
+        try:
+            from ...voice.name_hints import catalog_names, name_hints, spoken_command
+            command = spoken_command(text)
+            if command:
+                return [VoiceHint(kind='COMMAND', heard=text, options=[command])]
+            if self.catalog is None:
+                return []
+            return [VoiceHint(kind='NAME', heard=h.heard, in_catalog=h.in_catalog, options=list(h.options))
+                    for h in name_hints(text, catalog_names(self.catalog.index))]
+        except Exception as error:
+            logging.getLogger(__name__).warning('Voice name hints unavailable: %s', type(error).__name__)
+            return []
 
     def _save_voice_draft(self, workflow, draft):
         ctx = deepcopy(workflow['context'])
@@ -490,9 +612,7 @@ class ApplicationService:
         else:
             ctx['voice_draft'] = draft.model_dump(mode='json')
         if workflow['state'] == 'AWAITING_CONFIRMATION':
-            # Refresh the existing medication review/digest at the new revision.
-            question = (ctx.get('pending_questions') or [{}])[0].get('question')
-            self.bot._display(workflow, ctx, question=question)
+            self.bot.keep_review(workflow, ctx)  # The medication review on screen stays valid at the new revision.
         else:
             self.bot._transition(workflow, workflow['state'], ctx)
         return self.resume_voice(workflow['id'])
@@ -500,6 +620,7 @@ class ApplicationService:
     def preview_voice(self, request: VoiceRequest):
         from ... import api as intake_api
         from ...voice.asr import VoiceInputError, _to_bytes
+        from ...voice.name_hints import separate_repeated_number
 
         with self.bot.store.turn(request.workflow_id):
             workflow = self.bot._check(request.workflow_id, request.revision)
@@ -522,8 +643,9 @@ class ApplicationService:
                          'audio_retained': False, 'audio_sha256': hashlib.sha256(audio).hexdigest(),
                          'language': request.language, 'confidence_score': result['confidence_score']})
             draft = VoiceDraft(draft_id=uuid4(), audio_input_id=inp['id'],
-                raw_transcript=result['raw_transcript'], text=result['raw_transcript'],
-                confidence_score=result['confidence_score'], language=request.language)
+                raw_transcript=result['raw_transcript'], text=separate_repeated_number(result['raw_transcript']),
+                confidence_score=result['confidence_score'], language=request.language,
+                unsure_numbers=result.get('unsure_numbers', []))
             return self._save_voice_draft(workflow, draft)
 
     def _voice_draft(self, request):
@@ -654,11 +776,13 @@ class ApplicationService:
             inp = self.repo.record_input(workflow['intake_session_id'], 'MANUAL', text.encode('utf-8'),
                 payload=payload, content_type='application/json; charset=utf-8', message=message['id'])
             attempt = self.repo.record_extraction(inp['id'], 'manual-form', 'manual-form-v1', extraction([med]))
+            ctx = deepcopy(workflow['context'])
             if index is None:
                 rows.append(self.repo.create_item(attempt['id'], 1, fields(med)))
+                # G8.8: a medicine added by hand settles only the unread one it is, never another.
+                self.bot.settle_unread(ctx, [med], ctx.get('pending_questions') or [])
             else:
                 rows[index] = self.repo.correct_entry(rows[index]['id'], fields(med), source_extraction=attempt['id'])
-            ctx = deepcopy(workflow['context'])
             ctx.update(entry_version_ids=[str(row['id']) for row in rows], pending_confirmation=None,
                 awaiting_purpose=False, active_intents=[Intent.ADD_MEDICATION.value],
                 dialogue_act='CORRECT' if index is not None else 'PROVIDE_INFO', qa_results=[])
@@ -710,8 +834,24 @@ class ApplicationService:
                        active_intents=['ADD_MEDICATION'], dialogue_act='CORRECT', qa_results=[])
             return self._response(self.bot._intake_progress(workflow, ctx, rows))
 
-    def details(self, workflow_id):
+    def details(self, workflow_id, request_key=None):
         """Owner-only UI projection, never a client-supplied identity or selection."""
+        with self.repo.intake_snapshot():
+            turn = None
+            if request_key:
+                # A revision child may already have superseded the parent's handoff.
+                source = self.bot.store.workflow(workflow_id)
+                records = self.bot.store.turn_records(source, request_key)
+                done = next((r['metadata']['turn_result'] for r in records if r['metadata'].get('turn_done')), None)
+                turn = {'key': str(request_key), 'status': 'completed' if done else 'pending' if records else 'unknown',
+                        'workflow_id': done['workflow_id'] if done else None,
+                        'revision': done['revision'] if done else None,
+                        'error_code': done.get('error_code') if done else None}
+                if done:
+                    workflow_id = UUID(done['workflow_id'])
+            return self._details(workflow_id, turn)
+
+    def _details(self, workflow_id, turn):
         review = self.resume(workflow_id)
         workflow = self.bot.store.workflow(workflow_id)
         sources = {}
@@ -722,10 +862,11 @@ class ApplicationService:
                                        'selected_product': manual_selection(self.repo, row)}
         messages = self.repo._all('''SELECT id,role,text_content,metadata,created_at FROM (
             SELECT id,role,text_content,metadata,created_at,sequence_no FROM msa.conversation_messages
-            WHERE conversation_id=%s AND user_id=%s ORDER BY sequence_no DESC LIMIT 100
+            WHERE conversation_id=%s AND user_id=%s AND NOT metadata ? 'turn_done'
+            AND NOT metadata ? 'snapshot_action' ORDER BY sequence_no DESC LIMIT 100
             ) m ORDER BY sequence_no''', (workflow['conversation_id'], self.repo.owner))
         for message in messages:
-            source = message['metadata'].get('input_source', 'TEXT')
+            source = (message['metadata'] or {}).get('input_source', 'TEXT')
             if source == 'MANUAL' or source.endswith('_REVIEW'):
                 message['text_content'] = 'Đã lưu thông tin người dùng xem/sửa. Xem bản nháp hiện tại bên dưới.'
             message['input_source'] = source
@@ -735,10 +876,15 @@ class ApplicationService:
         assessment = None
         if review.assessment_id:
             row = self.repo._owned('safety_assessments', review.assessment_id)
-            findings = self.repo._all('SELECT finding_type,severity,source_severity,explanation,evidence FROM msa.safety_findings WHERE assessment_id=%s AND user_id=%s ORDER BY recorded_at,id',
+            findings = self.repo._all('SELECT id,finding_type,severity,source_severity,explanation,evidence FROM msa.safety_findings WHERE assessment_id=%s AND user_id=%s ORDER BY recorded_at,id',
                                      (row['id'], self.repo.owner))
-            assessment = {'execution_status': row['execution_status'], 'check_results': row['check_results'], 'findings': findings}
+            assessment = {'execution_status': row['execution_status'], 'check_results': row['check_results'],
+                          'findings': with_medicines(self.repo, findings)}
+        pending = self.bot.store.pending(workflow)
         return {'review': review.model_dump(mode='json'), 'conversation_id': workflow['conversation_id'],
+                'pending_turn': pending['metadata'].get('request_key') if pending else None, 'turn': turn,
+                'pending_message': ({'text': pending['text_content'], 'revision': pending['metadata']['turn_revision']}
+                                    if pending and pending['metadata'].get('turn_pending') else None),
                 'messages': messages, 'entry_sources': sources, 'assessment': assessment}
 
     def handoff(self, workflow_id):
@@ -799,22 +945,41 @@ class ApplicationService:
                 'attempt': 1, 'blocker_key': f"identity:{match['entry_version_id']}:{field}"})
         return blockers
 
-    def execute(self, request: WorkflowActionRequest, *, _decision=None):
+    def _action_configuration(self, action):
+        return {'build': self.dataset_build, 'data_context': self.data_context,
+                'coverage': deepcopy(self.dataset.coverage) if action == 'ASSESS' and self.dataset else None}
+
+    def execute(self, request: WorkflowActionRequest, *, _decision=None, _chat_text=None):
         """Explicit owner request only; models cannot call this through tool output."""
         if request.explicit_request is not True:
             raise ValueError('Explicit medication identification or assessment request required')
         with self.bot.store.turn(request.workflow_id):
             workflow = self.bot._check(request.workflow_id, request.revision)
             handoff = self.handoff(request.workflow_id)
-            configuration = {'build': self.dataset_build, 'data_context': self.data_context,
-                             'coverage': deepcopy(self.dataset.coverage) if request.action == 'ASSESS' and self.dataset else None}
+            configuration = self._action_configuration(request.action)
             retained = self._saved_action(workflow, request.request_key)
             if retained:
                 if retained.get('action_kind') != request.action or retained.get('action_configuration') != configuration:
                     raise ValueError('Action request key reused for different dependencies')
                 return ApplicationResponse.model_validate_json(json.dumps(retained['application_response']))
-            self.repo.append_message(workflow['conversation_id'], 'USER', request.action,
-                {'schema': 'message.v4', 'content_refs': [], 'action_request_key': str(request.request_key)})
+            # The action can commit independent warnings before its answer. Reuse
+            # its durable input even if the process died before _retain_response.
+            existing = self.repo._all("""SELECT metadata FROM msa.conversation_messages
+                WHERE conversation_id=%s AND user_id=%s AND role='USER'
+                AND metadata->>'action_request_key'=%s LIMIT 1""",
+                (workflow['conversation_id'], self.repo.owner, str(request.request_key)))
+            if existing:
+                source = existing[0]['metadata']
+                if (source.get('action_kind') != request.action or source.get('action_configuration') != configuration
+                        or source.get('workflow_id') != str(workflow['id'])):
+                    raise recovery_required()
+            else:
+                metadata = message_metadata()
+                metadata.update(action_request_key=str(request.request_key), action_kind=request.action,
+                                action_configuration=configuration, workflow_id=str(workflow['id']))
+                if current_turn_request_key():
+                    metadata.update(turn_pending=str(workflow['id']), turn_revision=workflow['revision'])
+                self.repo.receive_turn(workflow['conversation_id'], _chat_text or request.action, metadata)
             response = self._response(Reply(text='', workflow_id=request.workflow_id,
                                            revision=workflow['revision'], state=workflow['state']))
             matches, answers, snapshot_id, assessment_id = [], [], None, None
@@ -832,7 +997,8 @@ class ApplicationService:
                         previous = self.repo._one('SELECT * FROM msa.safety_assessments WHERE user_id=%s AND request_key=%s',
                                                  (self.repo.owner, request.request_key))
                         snapshot_id = previous['snapshot_id'] if previous else create_safety_snapshot(
-                            self.repo, matches, data_context=self.data_context)['id']
+                            self.repo, matches, data_context=self.data_context,
+                            action=(workflow['id'], request.request_key))['id']
                         assessment, _ = assess_confirmed_snapshot(self.repo, handoff, snapshot_id, self.dataset,
                                                                  request_key=request.request_key)
                         assessment_id = assessment['id']
@@ -856,10 +1022,19 @@ class ApplicationService:
     def _completed_turn(self, request, workflow, decision=None):
         normalized = fold(request.text.strip())
         action = explicit_backend_action(request.text)
+        if action and request.request_key:
+            action_key = uuid5(request.workflow_id, f'chat:{request.request_key}:{action}')
+            if self.bot.store.received:
+                return self.execute(WorkflowActionRequest(workflow_id=request.workflow_id, revision=request.revision,
+                    request_key=action_key, action=action, explicit_request=True), _decision=decision, _chat_text=request.text)
+        else:
+            action_key = uuid4()
         retained = self._saved_action(workflow)
         previous = ApplicationResponse.model_validate_json(json.dumps(retained['application_response'])) if retained else None
         blockers = previous.missing_blockers if previous else []
         correction = re.match(r'(?:(?:vui long|toi muon|hay)\s+)?(?:sua|dinh chinh|thay lai)\b', normalized)
+        direct = parse_correction(request.text)  # G8.2: "đổi hàm lượng thuốc 2 thành …" is a correction too.
+        correction = correction or (direct is not None and direct.kind == EDIT)
         read_intents = detect(request.text, Understanding())
         if correction or (blockers and not action and read_intents == [Intent.UNKNOWN]):
             reply = self.bot.revise(workflow['id'])
@@ -881,7 +1056,7 @@ class ApplicationService:
             expected = Intent.MEDICATION_QA if action == 'IDENTIFY' else Intent.CHECK_INTERACTION
             if expected in intents:
                 return self.execute(WorkflowActionRequest(workflow_id=request.workflow_id, revision=request.revision,
-                    request_key=uuid4(), action=action, explicit_request=True), _decision=decision)
+                    request_key=action_key, action=action, explicit_request=True), _decision=decision, _chat_text=request.text)
         response = previous or self._response(Reply(text='', workflow_id=request.workflow_id,
                                                     revision=request.revision, state=workflow['state']))
         self.handoff(workflow['id'])

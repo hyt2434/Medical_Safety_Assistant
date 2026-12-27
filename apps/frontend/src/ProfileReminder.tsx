@@ -18,14 +18,17 @@ export function ProfileReminder() {
     if (authStatus !== "ready") setDismissed(null);
   }, [authStatus]);
   useEffect(() => {
-    if (!id || dismissed === id || context !== "MISSING") {
+    // Never on /results: the dialog would cover safety warnings.
+    if (!id || pathname === "/results" || dismissed === id || context !== "MISSING") {
       setOpen(false);
       return;
     }
+    // The profile loads after the page: never take the focus from someone who is typing. Ask on the next page.
+    if (document.activeElement?.matches("input, textarea, select")) return;
     let until = 0;
     try { until = Number(localStorage.getItem(`profile-reminder:${id}`)) || 0; } catch { /* Memory dismissal still works when storage is blocked. */ }
     setOpen(Date.now() >= until);
-  }, [id, context, dismissed]);
+  }, [id, pathname, context, dismissed]);
   function snooze() {
     if (id) {
       try { localStorage.setItem(`profile-reminder:${id}`, String(Date.now() + 7 * 86400000)); } catch { /* Keep dismissal for this visit. */ }
@@ -35,7 +38,7 @@ export function ProfileReminder() {
   }
   if (!open) return null;
   return <Modal title="Hoàn thiện hồ sơ của bạn" onClose={snooze}>
-    <p>Bổ sung dị ứng và bệnh nền để các cảnh báo thuốc đầy đủ hơn. Nếu chưa biết, bạn có thể chọn Chưa rõ.</p>
+    <p>Ghi lại dị ứng và bệnh nền để trao đổi với bác sĩ hoặc dược sĩ. Hệ thống chưa dùng thông tin này khi kiểm tra tương tác thuốc. Nếu chưa biết, bạn có thể chọn Chưa rõ.</p>
     <div className="form-footer">
       <button className="button secondary" onClick={snooze}>Nhắc lại sau 7 ngày</button>
       <button className="button" onClick={() => { setOpen(false); navigate("/profile"); }}>Điền hồ sơ</button>

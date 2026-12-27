@@ -1,0 +1,36 @@
+{
+ "schema": "ddinter-mapping-approval.v1",
+ "recorded_on": "2026-12-26",
+ "approval_status": "APPROVED_OWNER_CONFIRMED_EXPERT_REVIEW",
+ "basis": "Project owner confirmed that qualified experts reviewed and approved all 5,675 existing DDInter mappings and all 661 mapping candidates of the review set",
+ "reviewer_identity": "NOT_PROVIDED",
+ "review_date": "NOT_PROVIDED",
+ "signed_evidence": "NOT_PROVIDED",
+ "independent_verification": "NOT_PERFORMED",
+ "files": {
+  "ddinter_mappings.csv": {
+   "sha256": "b20b0247b26bf1d7467ede728931b63e8e5be215549c24f044e3f21ce4129be1",
+   "records": 5675
+  },
+  "ddinter_mapping_review.csv": {
+   "sha256": "c998ae312133cb9dc64422d173d097ca97b83d79224a99c1580408cd93ae70ad",
+   "records": 661
+  },
+  "ddinter_mappings_supplement.csv": {
+   "sha256": "cd199ff6d80a8222f4bb7d53d4f115057be842aabab16e228087db6286500062",
+   "records": 3354
+  }
+ },
+ "reconciliation": "ddinter_mappings.csv keeps its historical columns status, accepted=false, operative=false and unresolved_reason. They record how the rows were retrieved, before review, and are provenance only. This record is the current approval of every row of that exact file.",
+ "quarantine": {
+  "file": "ddinter_mapping_quarantine.csv",
+  "not_activated": 5,
+  "active_but_flagged": 88,
+  "reasons": {
+   "ACTIVE_FLAGGED:DDINTER_HAS_AN_ENTRY_FOR_THIS_ROUTE": 88,
+   "QUARANTINED:DDINTER_HAS_AN_ENTRY_FOR_THIS_ROUTE": 1,
+   "QUARANTINED:TARGET_ROUTE_DIFFERS_FROM_PRODUCT": 4
+  }
+ },
+ "scope": "Which DDInter entry an ingredient is. Interactions, severities and coverage come from DDInter only."
+}

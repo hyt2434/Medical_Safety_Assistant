@@ -1,5 +1,5 @@
 """V4 transactional persistence. authenticated_owner must come from trusted server identity."""
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from copy import deepcopy
 from datetime import datetime, timezone
 import hashlib
@@ -28,6 +28,7 @@ class CoreRepository:
     def __init__(self, connection, *, authenticated_owner):
         self.db = connection
         self.owner = UUID(str(authenticated_owner))
+        self._intake_stack = None
         if not connection.autocommit:
             raise ValueError("Autocommit connection required; public operations own independent transactions")
 
@@ -48,14 +49,48 @@ class CoreRepository:
             return cursor.fetchall()
 
     @contextmanager
-    def transaction(self):
+    def transaction(self, *, read_snapshot=False):
         if self.db.info.transaction_status != TransactionStatus.IDLE:
             raise RuntimeError("Do not wrap Core public operations in an outer transaction; warnings must commit independently")
         # Establish a harmless session baseline before SET LOCAL. A reused pool
         # connection must not inherit an older request's identity/permissions.
         self.db.execute("SELECT set_config('msa.authenticated_owner','',false),set_config('msa.authenticated_permissions','[]',false)")
         with self.db.transaction():
+            if read_snapshot:
+                self.db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
             self.db.execute("SELECT set_config('msa.authenticated_owner',%s,true),set_config('msa.authenticated_permissions','[]',true),set_config('TimeZone','UTC',true)", (str(self.owner),))
+            yield
+
+    def intake_snapshot(self):
+        """Project the review, source rows, transcript and receipt at one commit."""
+        return self.transaction(read_snapshot=True)
+
+    @contextmanager
+    def intake_unit(self):
+        """One request-local Module 1 write set. No transaction during initial inference.
+
+        Only the explicitly opted-in intake methods below join this unit. In particular
+        assessments and findings retain their independent transaction boundaries.
+        """
+        if self._intake_stack is not None or self.db.info.transaction_status != TransactionStatus.IDLE:
+            raise RuntimeError("Intake unit requires an idle request connection")
+        with ExitStack() as stack:
+            self._intake_stack = stack
+            try:
+                yield
+            finally:
+                self._intake_stack = None
+
+    @contextmanager
+    def _intake_write(self):
+        if self._intake_stack is None:
+            with self.transaction():
+                yield
+        else:
+            if self.db.info.transaction_status == TransactionStatus.IDLE:
+                self._intake_stack.enter_context(self.transaction())
+            elif self.db.info.transaction_status != TransactionStatus.INTRANS:
+                raise RuntimeError("Interrupted intake transaction")
             yield
 
     def _insert(self, table, **values):
@@ -89,8 +124,13 @@ class CoreRepository:
                             metadata=metadata or {"schema": "message.v4", "content_refs": []})
 
     def append_message(self, conversation, role, body, metadata=None):
-        with self.transaction():
+        with self._intake_write():
             return self._message(conversation, role, body, metadata)
+
+    def receive_turn(self, conversation, body, metadata):
+        """Durable inbox before inference. Never start it mid-write."""
+        with self.transaction():
+            return self._message(conversation, "USER", body, metadata)
 
     def create_intake(self, conversation=None, *, purpose="MEDICATION_COLLECTION"):
         with self.transaction():
@@ -99,14 +139,14 @@ class CoreRepository:
             return self._insert("msa.intake_sessions", user_id=self.owner, conversation_id=conversation, purpose=purpose)
 
     def create_workflow(self, conversation, workflow_type, *, intake=None, origin_message=None):
-        with self.transaction():
+        with self._intake_write():
             self._owned("conversation_sessions", conversation)
             return self._insert("msa.workflow_instances", user_id=self.owner, conversation_id=conversation,
                                 intake_session_id=intake, origin_message_id=origin_message, workflow_type=workflow_type,
                                 fsm_version="core-workflow-v4")
 
     def transition_workflow(self, workflow, state, *, expected_revision, context=None):
-        with self.transaction():
+        with self._intake_write():
             row = self._owned("workflow_instances", workflow, lock=True)
             if row["revision"] != expected_revision:
                 raise DomainConflict("Stale workflow revision")
@@ -119,14 +159,14 @@ class CoreRepository:
                              (state, Jsonb(next_context), workflow))
 
     def record_input(self, intake, modality, original_bytes, *, payload, content_type=None, message=None):
-        with self.transaction():
+        with self._intake_write():
             self._owned("intake_sessions", intake, lock=True)
             return self._insert("msa.intake_inputs", user_id=self.owner, session_id=intake,
                                 message_id=message, modality=modality, content_type=content_type,
                                 payload_or_locator=payload, input_digest=hashlib.sha256(original_bytes).hexdigest())
 
     def record_extraction(self, input_id, extractor_name, extractor_version, result, *, status="SUCCEEDED", errors=None):
-        with self.transaction():
+        with self._intake_write():
             self._owned("intake_inputs", input_id, lock=True)
             n = self._one("SELECT coalesce(max(attempt_no),0)+1 AS n FROM msa.intake_extractions WHERE input_id=%s", (input_id,))["n"]
             return self._insert("msa.intake_extractions", user_id=self.owner, input_id=input_id, attempt_no=n,
@@ -134,7 +174,7 @@ class CoreRepository:
                                 status=status, result=result, errors=errors)
 
     def create_item(self, extraction, ordinal, medication_fields, *, locator=None):
-        with self.transaction():
+        with self._intake_write():
             parent = self._owned("intake_extractions", extraction)
             evidence = {"schema": "item-origin.v4", "input_id": str(parent["input_id"]),
                         "extraction_id": str(extraction), "item_ordinal": ordinal,
@@ -145,7 +185,7 @@ class CoreRepository:
                                 source_extraction_id=extraction, medication_fields=medication_fields)
 
     def correct_entry(self, entry, medication_fields, *, source_extraction=None):
-        with self.transaction():
+        with self._intake_write():
             prior = self._owned("medication_entry_versions", entry)
             self._owned("intake_items", prior["item_id"], lock=True)
             return self._insert("msa.medication_entry_versions", user_id=self.owner, item_id=prior["item_id"],
@@ -155,7 +195,7 @@ class CoreRepository:
     def confirm_entry(self, entry, displayed_digest, request_key, *, explicit_confirmation):
         if explicit_confirmation is not True:
             raise DomainConflict("Explicit authenticated-owner action required")
-        with self.transaction():
+        with self._intake_write():
             current = self._owned("medication_entry_versions", entry)
             self._owned("intake_items", current["item_id"], lock=True)
             saved = self._one("SELECT * FROM msa.medication_entry_versions WHERE user_id=%s AND confirmation_key=%s",
@@ -191,8 +231,27 @@ class CoreRepository:
                                 matcher_version=matcher_version, confidence=confidence, match_evidence=basis)
 
     def create_snapshot(self, entries, *, context_key="CURRENT_MEDICATIONS", data_context="PATIENT",
-                        as_of=None, supersedes=None):
+                        as_of=None, supersedes=None, action=None):
         with self.transaction():
+            # The assessment itself commits independently. Keep its sealed snapshot
+            # recoverable even if the process dies before start_assessment().
+            if action:
+                workflow_id, request_key = action
+                workflow = self._owned("workflow_instances", workflow_id, lock=True)
+                if workflow["state"] != "COMPLETED":
+                    raise DomainConflict("Confirmed workflow required")
+                conversation = workflow["conversation_id"]
+                retained = self._one("""SELECT metadata FROM msa.conversation_messages
+                    WHERE conversation_id=%s AND user_id=%s AND role='SYSTEM'
+                    AND metadata->>'snapshot_action'=%s AND metadata->>'workflow_id'=%s LIMIT 1""",
+                    (conversation, self.owner, str(request_key), str(workflow_id)))
+                if retained:
+                    saved = self._owned("medication_list_snapshots", retained["metadata"]["snapshot_id"])
+                    targets = {r["entry_version_id"] for r in self.snapshot_context(saved["id"])}
+                    if (saved["data_context"] != data_context or saved["context_key"] != context_key or
+                            targets != {entry_id for entry_id, _ in entries}):
+                        raise DomainConflict("Snapshot request reused for different targets")
+                    return saved
             snap = self._insert("msa.medication_list_snapshots", user_id=self.owner, context_key=context_key,
                                 data_context=data_context, as_of_at=as_of or now(), supersedes_snapshot_id=supersedes)
             for entry_id, match_id in entries:
@@ -218,7 +277,12 @@ class CoreRepository:
                     context["limitations"].append("Product identity is unresolved or not attempted")
                 self._insert("msa.snapshot_entries", snapshot_id=snap["id"], entry_version_id=entry_id,
                              user_id=self.owner, entry_match_id=match_id, component_context=context)
-            return self._one("UPDATE msa.medication_list_snapshots SET status='SEALED' WHERE id=%s RETURNING *", (snap["id"],))
+            sealed = self._one("UPDATE msa.medication_list_snapshots SET status='SEALED' WHERE id=%s RETURNING *", (snap["id"],))
+            if action:
+                self._message(conversation, "SYSTEM", "Assessment snapshot",
+                              {"schema": "message.v4", "content_refs": [], "workflow_id": str(workflow_id),
+                               "snapshot_action": str(request_key), "snapshot_id": str(sealed["id"])})
+            return sealed
 
     def snapshot_context(self, snapshot):
         self._owned("medication_list_snapshots", snapshot)

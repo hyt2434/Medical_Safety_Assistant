@@ -15,7 +15,8 @@ from pydantic import ValidationError
 
 from ..models import Administration, Medication, Understanding
 from .routing import complete_intents
-from .validation import EvidenceError, STRENGTH, align_medication_evidence, drop_restated_values, validate_understanding
+from .validation import (EvidenceError, STRENGTH, align_medication_evidence, drop_restated_values,
+                         validate_understanding, widen_status_evidence)
 
 
 class Provider(Protocol):
@@ -360,11 +361,13 @@ def _extraction_schema() -> dict[str, Any]:
 
 
 def understand(provider: Provider, text: str, context: dict[str, Any], *, attempts: int = 2,
-               report: list | None = None, recorded: list[dict] | None = None) -> Understanding:
+               report: list | None = None, recorded: list[dict] | None = None, each=None) -> Understanding:
     """Structured extraction with grounding. ``report`` (optional) receives the field-level validation
     decisions of the accepted output (see validation.validate_medication); it never holds source text.
     ``recorded`` (optional, never sent to the provider) holds the draft entries a reply may restate;
-    see validation.drop_restated_values."""
+    see validation.drop_restated_values. ``each`` (optional, G8.6 B1) is per_medication.validate_each or a
+    partial of it: medicines that can be read are then kept when another one in the message cannot, and the
+    report names the ones left out (action ``unread``). Callers that cannot ask about them must not pass it."""
     if not 1 <= attempts <= 3:
         raise ValueError("Inference attempts must be between 1 and 3")
     diagnostics = []
@@ -380,7 +383,8 @@ def understand(provider: Provider, text: str, context: dict[str, Any], *, attemp
             decisions = []
             value = drop_restated_values(Understanding.model_validate_json(raw), text, recorded, decisions)
             value = align_medication_evidence(value, text)
-            value = validate_understanding(value, text, decisions)
+            value = widen_status_evidence(value, text, context.get('entries'))
+            value = (each or validate_understanding)(value, text, decisions)
             if report is not None:
                 report.extend(decisions)
             return complete_intents(text, value)

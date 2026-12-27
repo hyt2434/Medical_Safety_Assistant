@@ -32,7 +32,7 @@ from shared.resource_cache import FileStateCache
 ROOT = Path(__file__).resolve().parents[4]
 DATASETS = ROOT / 'data/datasets'
 MANIFESTS = ROOT / 'artifacts/core_db_v4/manifests'
-DEFAULT_BUILD = '463cd6c56dc5476fcabf5ad13405a909f3d0254a0043c3d5509140fb92ba1ab9'
+DEFAULT_BUILD = '7152caa91a77734080ad9d25d1807a6f156fa642135a100debabd2749d70ac23'
 ACCEPTED_STATE = 'SOURCE_REGISTERED_PRODUCT_ESTABLISHED'
 # Owner decision (G3 stabilization): only complete verbatim label passages are shown; passages flagged
 # as possibly incomplete stay in the dataset/overlay but are temporarily withheld from answers.

@@ -34,9 +34,11 @@ orchestration now integrates this adapter as described below.
    handoff before matching any entry, rejects duplicate entries and skips negated
    exposures. Confirmation verifies transcription only.
 3. `core.CoreMedicationReference` extends the shared Core adapter. Its constructor
-   requires a published, explicitly pinned `dataset_build`. A build-scoped,
-   in-memory product cache supports normalized exact matching. It creates no
-   database, schema, persistent index or alternative reference dataset.
+   requires a published, explicitly pinned `dataset_build`. Normalized exact
+   matching reads `product_index.ProductIndex`, one read-only in-memory index per
+   database and build that all requests of the process share (G8.6D). It holds
+   published product rows only, never patient, session or query data, and it
+   creates no database, schema or alternative reference dataset.
 4. `service.identify` retains the existing v1 envelope. Core references supply
    relational components; legacy references retain the existing ingredient
    parser and `DirectDDInter` terminology path.
@@ -52,6 +54,22 @@ same confirmed DTO. The duplicated NLP matcher boundary has been removed.
 Application `/identify` and a separate `/assess` request display grounded results;
 existing Core/Module 3 adapters retain safety logic. See the
 [NLP application API](../module1_intake/nlp/API.md) for the complete flow.
+
+## Which products are selected, offered or refused (G8.6B)
+
+| What the user wrote | Result |
+|---|---|
+| Name, strength and form equal to one product (formatting, `mg`/`g`/`miligam` aside) | Selected |
+| A shorter form (`viên nén` for `Viên nén bao phim`), a bare number, one dose of a combination, or the dose of a labelled strength cell | Offered, even when it is the only product: the user chooses it with its registered form and strength in view |
+| `Brand (ingredient)` or `Ingredient (brand)` | Offered when the product does contain that ingredient, otherwise refused |
+| An ingredient name | Its products are offered; with more than 20 the brand name is asked for |
+| A name that is both a brand and an ingredient (`Paracetamol 500mg` is also a registered brand), even with the exact strength and form | Offered next to the other products of that ingredient, never selected: the user may mean the ingredient |
+| A route (`uống`, `nhỏ mắt`) equal to the registered one (`ORAL`, `OPHTHALMIC`) | Counts as the same value |
+| A route when none is registered (87% of the products), and the registered form agrees with it | Offered; the choice settles it. A form that says nothing about the route never settles it |
+| A strength, form, release or route that contradicts the registered one | Refused, also after an explicit choice |
+| A strength that cannot be compared (`mỗi 5ml chứa …`, `67,172mg`) | Shown for review; a choice settles it only when the text is the registered text |
+
+`compatible.py` holds these rules. They only widen what is shown for review; they never select a product.
 
 ## Source-independent Module 1 boundary
 
@@ -246,9 +264,16 @@ or frontend was created or modified for this work.
   withheld with a count and a request for a name. A unique attribute-only result
   still requires review. Known strength/form conflicts eliminate candidates;
   unsupported strength semantics retain anchored candidates for review.
+- Products whose names differ only by their own registered strength (`Hatacil 500`
+  for `Hatacil` + `500mg`) are offered as `STRENGTH_VARIANT_REVIEW_ONLY`. Only the
+  registered strength is ignored in the comparison: other numbers, release labels
+  and combination amounts still distinguish products, and a conflicting strength
+  or form offers nothing. If such variants exist beside an exact name, neither is
+  selected; the user chooses. An explicit product choice or registration number
+  skips this step.
 
-Candidate `match_kind` distinguishes `EXACT`, `SIMILAR_NAME_REVIEW_ONLY` and
-`ATTRIBUTES_REVIEW_ONLY`; `unresolved_qualifiers` records unsupported constraints.
+Candidate `match_kind` distinguishes `EXACT`, `SIMILAR_NAME_REVIEW_ONLY`,
+`STRENGTH_VARIANT_REVIEW_ONLY` and `ATTRIBUTES_REVIEW_ONLY`; `unresolved_qualifiers` records unsupported constraints.
 `establishes_identity` is false for every review proposal. Ingredient/DDInter
 evidence for a unique proposal describes that candidate, not a confirmed patient
 identity. Core persists it as `AMBIGUOUS`, without selecting a product. Correct
@@ -380,6 +405,8 @@ controls. These figures do not establish clinical false-positive rates.
   nullable ingredient links were consistent; 662 components legitimately lack a
   canonical ingredient ID. All component sets and every mapping row survived the
   Module 2 projection unchanged. These are consistency results, not accuracy labels.
+- *Previous build. The current build `7152caa9…` (G8.6C) maps 9,029 components (70.0%) and 7,451 products completely;
+  see `data/Data-Overview.md`, section 9.4.*
 - **5,675 / 12,899 components (44.00%)** have an approved DDInter mapping; **7,224
   (56.00%)** have none. All retained targets are syntactically valid, with catalog
   hashes/retrieval evidence. There are **481 distinct target IDs**. This real

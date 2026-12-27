@@ -192,8 +192,23 @@ Contradictory form attributes still require review. A later typed correction
 does not inherit an old selection as authority. UI integration remains pending.
 
 Pending voice drafts block ordinary text submission and medication confirmation;
-the client must submit or discard them first. Transcript agreement never confirms
-medication entries. Completed workflows require the existing `revise()` or a new
+the client must submit or discard them first. Two exceptions (G8.4): emergency text
+is always answered and leaves the draft for review, and a submitted transcript that
+says "Xác nhận" confirms the medicines on screen exactly as typing it does.
+Agreeing to a transcript never confirms medication entries by itself.
+
+`VoicePreview` also returns help for checking the transcript. Nothing in it changes
+the text; only the user does.
+
+- `hints`: `NAME` (words that look like a medicine name, `in_catalog`, and up to
+  three registered names with a similar sound) or `COMMAND` (a short phrase that
+  sounds like "Xác nhận" or "Hủy yêu cầu"). Options never contain a strength.
+- `emergency_text`: emergency guidance to show before the transcript is sent.
+- `draft.unsure_numbers`: numbers on which two readings of the audio (with and
+  without the Vietnamese prompt) disagree. The client must ask the user to check them.
+
+`draft.raw_transcript` keeps what was recognized. `draft.text` differs from it only
+by "400-400mg" becoming "400, 400mg". Completed workflows require the existing `revise()` or a new
 workflow before another voice draft. No new DB schema, HTTP server or browser
 microphone UI is introduced. The existing application CLI supports `/voice WAV`,
 `/voice-draft`, `/voice-edit TEXT`, `/voice-send` and `/voice-cancel`.

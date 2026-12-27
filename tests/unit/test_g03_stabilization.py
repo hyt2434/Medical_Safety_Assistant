@@ -188,12 +188,49 @@ def test_accented_copy_of_an_unaccented_span_is_rebound_to_the_users_text():
     assert ('dose_raw', 'rebound', 'source_spelling') in actions(decisions)
 
 
-@pytest.mark.parametrize('field, value', [('dose_raw', '2 viên'), ('name_raw', 'Beta'), ('strength_raw', '500 mg'),
-                                          ('frequency_raw', 'ngày 2 lần')])
+@pytest.mark.parametrize('field, value', [('name_raw', 'Beta'), ('strength_raw', '500 mg'), ('dosage_form_raw', 'viên nang'),
+                                          ('route_raw', 'uống')])
 def test_a_value_absent_from_the_source_still_rejects_the_extraction(field, value):
     text = 'Alpha 5mg, mỗi lần 1 viên'
     with pytest.raises(EvidenceError):
         check(Medication(**{'name_raw': 'Alpha', 'evidence_text': text, field: value}))
+
+
+@pytest.mark.parametrize('field, value, label', [
+    ('dose_raw', '2 viên', 'liều mỗi lần'), ('frequency_raw', 'ngày 2 lần', 'số lần dùng'),
+    ('duration_raw', '7 ngày', 'thời gian dùng'), ('quantity_raw', '3 hộp', 'số lượng được kê'),
+    ('instructions_raw', 'uống sau ăn', 'hướng dẫn dùng')])
+def test_an_optional_detail_absent_from_the_source_is_never_kept_but_keeps_the_medicine(field, value, label):
+    # G8.6B (approved change): these used to refuse the whole message. The invented value is still never stored.
+    text = 'Alpha 5mg, mỗi lần 1 viên'
+    med, decisions = check(Medication(**{'name_raw': 'Alpha', 'strength_raw': '5mg', 'evidence_text': text, field: value}))
+    assert (med.name_raw, med.strength_raw, getattr(med, field)) == ('Alpha', '5mg', None)
+    assert (field, 'dropped', 'not_in_source') in actions(decisions)
+    notice = M.details_not_recorded(decisions)
+    assert label in notice and 'Alpha' in notice and value not in notice
+
+
+def test_a_timing_absent_from_the_source_is_dropped_and_its_dose_is_not_moved_beside_another_timing():
+    text = 'Alpha 5mg sáng 1 viên'
+    med, decisions = check(Medication(name_raw='Alpha', strength_raw='5mg', evidence_text=text, administrations=[
+        Administration(timing_raw='sáng', dose_raw='1 viên'),
+        Administration(timing_raw='tối', dose_raw='1 viên', timing_slots_raw=['tối'])]))
+    assert [(a.timing_raw, a.dose_raw) for a in med.administrations] == [('sáng', '1 viên')]
+    assert ('administrations[1].timing_raw', 'dropped', 'not_in_source') in actions(decisions)
+    only, _ = check(Medication(name_raw='Alpha', evidence_text='Alpha 5mg', administrations=[
+        Administration(timing_raw='tối', dose_raw='2 viên')]))
+    assert only.administrations == [] and only.dose_raw is None and only.name_raw == 'Alpha'
+
+
+def test_an_optional_detail_of_another_medicine_is_not_borrowed():
+    text = 'Alpha 5mg; Beta 10mg tối 2 viên'
+    alpha = Medication(name_raw='Alpha', strength_raw='5mg', evidence_text='Alpha 5mg', dose_raw='2 viên',
+                       administrations=[Administration(timing_raw='tối', dose_raw='2 viên')])
+    beta = Medication(name_raw='Beta', strength_raw='10mg', evidence_text='Beta 10mg tối 2 viên',
+                      administrations=[Administration(timing_raw='tối', dose_raw='2 viên')])
+    value = validate_understanding(Understanding(medications=[alpha, beta]), text)
+    assert value.medications[0].dose_raw is None and value.medications[0].administrations == []
+    assert value.medications[1].administrations[0].timing_raw == 'tối'
 
 
 def test_a_dose_unit_is_not_a_dosage_form_but_a_stated_form_is():
@@ -623,3 +660,28 @@ def test_correction_wording_targets_the_single_entry_only_when_it_is_a_correctio
     rows = [{'id': 'r1', 'medication_fields': {'name_raw': 'Alpha'}}]
     updates = Chatbot._targets(None, text, [Medication(name_raw='Gamma', evidence_text='Gamma')], rows)
     assert (updates == {0: updates.get(0)} and 0 in updates) is corrects
+
+
+def _chained(source, *spans):
+    return Understanding(medications=[Medication(name_raw=n, strength_raw=s, dose_raw='1 viên', evidence_text=e)
+                                      for n, s, e in spans])
+
+
+def test_three_medicines_quoted_as_a_chain_each_keep_only_their_own_words():
+    """G8.6B: 'A, B' + 'B và C' + 'C'. The recorded R21 refusal: freeing B is what makes A separable."""
+    source = 'Tôi đang uống Clopida 75mg sáng 1 viên, Ometift 20mg tối 1 viên và Norvasc 5mg sáng 1 viên'
+    value = _chained(source, ('Clopida', '75mg', 'Tôi đang uống Clopida 75mg sáng 1 viên, Ometift 20mg tối 1 viên'),
+                     ('Ometift', '20mg', 'Ometift 20mg tối 1 viên và Norvasc 5mg sáng 1 viên'),
+                     ('Norvasc', '5mg', 'Norvasc 5mg sáng 1 viên'))
+    kept = validate_understanding(align_medication_evidence(value, source), source).medications
+    assert [m.evidence_text for m in kept] == ['Tôi đang uống Clopida 75mg sáng 1 viên', 'Ometift 20mg tối 1 viên',
+                                               'Norvasc 5mg sáng 1 viên']
+
+
+def test_a_chain_with_a_value_from_another_medicine_is_still_refused():
+    source = 'Tôi đang uống Clopida 75mg sáng 1 viên, Ometift 20mg tối 1 viên và Norvasc 5mg sáng 1 viên'
+    value = _chained(source, ('Clopida', '20mg', 'Tôi đang uống Clopida 75mg sáng 1 viên, Ometift 20mg tối 1 viên'),
+                     ('Ometift', '20mg', 'Ometift 20mg tối 1 viên và Norvasc 5mg sáng 1 viên'),
+                     ('Norvasc', '5mg', 'Norvasc 5mg sáng 1 viên'))
+    with pytest.raises(EvidenceError):
+        validate_understanding(align_medication_evidence(value, source), source)

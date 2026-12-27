@@ -81,6 +81,10 @@ type GuardAllow =
 function Guard({ allow }: { allow?: GuardAllow }) {
   const { state, authStatus } = useDemo();
   const location = useLocation();
+  if (authStatus === "recovering") {
+    return <main><p role="status">Chưa kiểm tra được phiên. Đang kết nối lại…</p>
+      <button className="button" onClick={() => window.dispatchEvent(new Event("auth:refresh"))}>Thử lại</button></main>;
+  }
   if (authStatus === "loading") {
     return <p role="status">Đang kiểm tra phiên</p>;
   }

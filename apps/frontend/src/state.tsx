@@ -1,4 +1,6 @@
-import { api, ApiError } from "./api";
+import { api, invalidateRequests } from "./api";
+import { clearChat } from "./chatRecovery";
+import { watchSession } from "./sessionRecovery";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
@@ -345,7 +347,7 @@ type DemoContext = {
   updateDataReview: (id: string, patch: Partial<DataReviewItem>) => void;
   reset: () => void;
   storageAvailable: boolean;
-  authStatus: "loading" | "anonymous" | "signed-out" | "ready";
+  authStatus: "loading" | "recovering" | "anonymous" | "signed-out" | "ready";
   login: (email: string, password: string) => Promise<{
     roles: RoleCode[];
   }>;
@@ -410,7 +412,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const hasServerSession = useRef(false);
   const [storageAvailable, setStorageAvailable] = useState(true);
   const [authStatus, setAuthStatus] = useState<
-    "loading" | "anonymous" | "signed-out" | "ready"
+    "loading" | "recovering" | "anonymous" | "signed-out" | "ready"
   >("loading");
   function persist(next: DemoState) {
     try {
@@ -555,7 +557,14 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     );
   }
   type SessionPayload = Parameters<typeof withSession>[1];
+  const identity = useRef<string | null>(null);
   function applySession(payload: SessionPayload) {
+    const next = payload.account.id + ":" + payload.activeContext;
+    if (identity.current !== next) {
+      invalidateRequests();
+      clearChat();
+      identity.current = next;
+    }
     hasServerSession.current = true;
     authRevision.current += 1;
     setState((previous) => persist(withSession(previous, payload)));
@@ -563,6 +572,9 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     setAuthError("");
   }
   function clearAuth(explicitLogout = false) {
+    identity.current = null;
+    invalidateRequests();
+    clearChat();
     hasServerSession.current = false;
     authRevision.current += 1;
     setState((previous) => persist({ ...previous, accountId: null, activeContext: null,
@@ -596,44 +608,24 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       throw error;
     }
   }
-  useEffect(() => {
-    let cancelled = false;
-    let refreshing = false;
-    async function refresh() {
-      if (refreshing) return;
-      refreshing = true;
-      const revision = authRevision.current;
-      try {
-        const payload = await api<SessionPayload>("/api/auth/me");
-        if (!cancelled && revision === authRevision.current) applySession(payload);
-      } catch (error) {
-        if (!cancelled && revision === authRevision.current) {
-          clearAuth();
-          if (!(error instanceof ApiError && error.status === 401))
-            setAuthError("Không kết nối được máy chủ. Vui lòng thử đăng nhập lại.");
-        }
-      } finally { refreshing = false; }
-    }
-    function expired() {
+  useEffect(() => watchSession({
+    active: () => hasServerSession.current,
+    revision: () => authRevision.current,
+    async check() {
+      const value = await api<SessionPayload>("/api/auth/me", { timeoutMs: 8000 });
+      if (!value?.account?.id || !Array.isArray(value.roles)) throw new TypeError("Invalid session response");
+      return value;
+    },
+    ready: applySession,
+    expired(notify) {
       clearAuth();
-      setAuthError("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
-    }
-    function refreshActiveSession() {
-      if (hasServerSession.current) void refresh();
-    }
-    void refresh();
-    window.addEventListener("auth:expired", expired);
-    window.addEventListener("auth:refresh", refresh);
-    window.addEventListener("focus", refreshActiveSession);
-    const interval = window.setInterval(refreshActiveSession, 30000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(interval);
-      window.removeEventListener("auth:expired", expired);
-      window.removeEventListener("auth:refresh", refresh);
-      window.removeEventListener("focus", refreshActiveSession);
-    };
-  }, []);
+      if (notify) setAuthError("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+    },
+    offline() {
+      setAuthStatus("recovering");
+      setAuthError("Chưa kiểm tra được phiên. Đang kết nối lại…");
+    },
+  }), []);
   return (
     <Context.Provider
       value={{

@@ -5,6 +5,7 @@ from typing import Protocol
 from ..models import EntryView, Intent, Medication, StrictModel
 from ..integration.persistence import medication
 from ..presentation import messages_vi as M
+from ..presentation.findings import finding_text, with_medicines
 from ..presentation.renderer import entry_summary, issue_text
 from ..understanding.validation import fold
 from .contracts import EvidenceRef, RetrievalQuery, RetrievalResult, VerifiedFact
@@ -104,7 +105,19 @@ class CoreAssessmentRetriever:
         if set(query.entry_ids) != {r['entry_version_id'] for r in rows}:
             return RetrievalResult(limitations=['Assessment targets differ from the current request.'])
         checks = assessment['check_results']
-        facts, data = [], []
+        facts, data = [], []  # Findings come first in the text, then how complete the checks were.
+        findings = self.repo._all('SELECT * FROM msa.safety_findings WHERE assessment_id=%s AND user_id=%s ORDER BY recorded_at,id',
+                                  (assessment['id'], self.repo.owner))
+        for number, finding in enumerate(with_medicines(self.repo, findings)):
+            if not finding.get('evidence'):
+                continue
+            data.append({'fact_id': f'finding:{number}', 'kind': 'finding', 'finding_type': finding['finding_type'],
+                         'severity': finding['severity'], 'explanation': finding['explanation'], 'finding_id': str(finding['id'])})
+            facts.append(VerifiedFact(fact_id=f'finding:{number}',
+                required=True,
+                text=finding_text(finding),
+                source=EvidenceRef(source_id=str(finding['id']), locator='msa.safety_findings/' + str(finding['id']),
+                                   scope='Source-backed finding for the retained snapshot only')))
         for key in ('ddi', 'duplicate_ingredient'):
             check = checks.get(key, {})
             execution, coverage = check.get('execution', 'NOT_STARTED'), check.get('coverage', 'UNASSESSED')
@@ -117,26 +130,21 @@ class CoreAssessmentRetriever:
                 source_id=str(assessment['id']), locator='msa.safety_assessments/' + str(assessment['id']),
                 sha256=assessment.get('result_digest'),
                 scope='Exact retained assessment and snapshot; never a general statement of safety')))
-        findings = self.repo._all('SELECT * FROM msa.safety_findings WHERE assessment_id=%s AND user_id=%s ORDER BY recorded_at,id',
-                                  (assessment['id'], self.repo.owner))
-        for number, finding in enumerate(findings):
-            if not finding.get('evidence'):
-                continue
-            data.append({'fact_id': f'finding:{number}', 'kind': 'finding', 'finding_type': finding['finding_type'],
-                         'severity': finding['severity'], 'explanation': finding['explanation'], 'finding_id': str(finding['id'])})
-            facts.append(VerifiedFact(fact_id=f'finding:{number}',
-                required=True,
-                text=M.FINDING.format(kind=M.FINDING_KINDS.get(finding['finding_type'], 'Phát hiện'),
-                                      severity=M.SEVERITY.get(str(finding['severity']).upper(), str(finding['severity'])),
-                                      explanation=finding['explanation']),
-                source=EvidenceRef(source_id=str(finding['id']), locator='msa.safety_findings/' + str(finding['id']),
-                                   scope='Source-backed finding for the retained snapshot only')))
         complete = assessment['execution_status'] == 'COMPLETED' and all(
             checks.get(key, {}).get('coverage') in {'ASSESSED', 'NOT_APPLICABLE'} for key in ('ddi', 'duplicate_ingredient'))
         return RetrievalResult(status='WORKING' if complete else 'PARTIAL', coverage='ASSESSMENT_SCOPED', facts=facts, data=data,
             limitations=list(dict.fromkeys([
                 'Missing findings or incomplete coverage never establish safety. Do not change treatment without qualified review.',
+                M.ASSESSMENT_NOT_COVERED,
                 *[reason for key in ('ddi', 'duplicate_ingredient') for reason in checks.get(key, {}).get('limitations', [])]])))
+
+
+def _ingredient_label(ingredient):
+    """The catalog often repeats the name in the strength column ("Clarithromycin 500mg"); show it once."""
+    name, strength = ingredient['normalized_ingredient'], ingredient.get('strength_raw')
+    if not strength:
+        return name
+    return strength if fold(strength).startswith(fold(str(name))) else f'{name} {strength}'
 
 
 def identification_result(matches):
@@ -186,8 +194,7 @@ def identification_result(matches):
                          'mapping_rows': len(ingredient.get('ddinter_mappings', [])),
                          'component_id': ingredient.get('component_id')})
             facts.append(VerifiedFact(fact_id=f'ingredient:{number}:{index}', required=True,
-                text=M.INGREDIENT_RESULT_LINE.format(name=ingredient['normalized_ingredient'],
-                    strength=f" {ingredient['strength_raw']}" if ingredient.get('strength_raw') else ''),
+                text=M.INGREDIENT_RESULT_LINE.format(name=_ingredient_label(ingredient)),
                 source=EvidenceRef(source_id=ingredient.get('component_id') or str(match['id']),
                     locator='msa_ref.medication_ingredients/' + str(ingredient.get('component_id')),
                     sha256=loc.get('artifact_sha256'), scope='Retained component and approved mapping evidence; alternatives are not disambiguated')))

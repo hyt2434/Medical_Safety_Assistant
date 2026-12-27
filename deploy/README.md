@@ -142,10 +142,15 @@ To restore a backup file (this replaces all current data in the database):
 ```powershell
 docker compose stop frontend backend
 docker compose cp "$env:USERPROFILE\tieubach-backups\<file>.dump" postgres:/tmp/restore.dump
-docker compose exec postgres pg_restore -U postgres -d msa --clean --if-exists --single-transaction /tmp/restore.dump
-docker compose exec postgres rm /tmp/restore.dump
+docker compose exec postgres pg_restore --clean --if-exists -f /tmp/restore.sql /tmp/restore.dump
+docker compose exec postgres psql -U postgres -d msa -q -1 -v ON_ERROR_STOP=1 -c "DROP SCHEMA IF EXISTS msa, msa_ref, identity CASCADE" -f /tmp/restore.sql
+docker compose exec postgres rm /tmp/restore.dump /tmp/restore.sql
 docker compose up -d
 ```
+
+`NOTICE` lines are normal. The schemas are dropped first because a backup made before a migration does not know the
+functions that migration added. Everything runs in one transaction: if a line starts with `ERROR`, nothing was changed.
+The last command applies the newer migrations again. To stay on the older version, check out its code first.
 
 To list the initializer's automatic backups, run `docker compose run --rm db-init ls -l /var/backups/msa`.
 
@@ -185,6 +190,35 @@ docker builder prune              # frees the build cache only
 `docker system prune --volumes` unless you mean to delete all data and backups. The data lives in the
 volumes `tieubach_pgdata`, `tieubach_db_backups`, `tieubach_ddinter`, `tieubach_user_files`,
 `tieubach_artifacts`, `tieubach_rag_index` and `tieubach_cache` (`docker volume ls`).
+
+## 10. A separate demo beside an existing installation
+
+Use this to try a new version or new reference data without touching the database you already use. The demo has
+its own project name, passwords, port and volumes. Nothing below reads or changes the normal stack, its `.env`
+or a native database in `apps/backend/.env`. Put DDInter in place first (section 3).
+
+```powershell
+python deploy\make_env.py --demo --output .env.demo     # random passwords, demo accounts; Git ignores the file
+(Get-Content .env.demo) -replace '^TIEUBACH_HTTP_PORT=.*','TIEUBACH_HTTP_PORT=18090' `
+  -replace '^AUTH_ALLOWED_ORIGINS=.*','AUTH_ALLOWED_ORIGINS=http://127.0.0.1:18090' `
+  -replace '^MSA_DDINTER_REQUIRED=.*','MSA_DDINTER_REQUIRED=1' `
+  -replace '^TIEUBACH_IMAGE_TAG=.*','TIEUBACH_IMAGE_TAG=demo' | Set-Content .env.demo -Encoding ascii
+
+docker compose -p tieubach_demo --env-file .env.demo up -d --build --wait
+docker compose -p tieubach_demo --env-file .env.demo logs db-init     # "ready: build 7152caa91a77 ... DDInter READY"
+```
+
+Check the imported data and two known interactions, then open <http://127.0.0.1:18090>:
+
+```powershell
+docker compose -p tieubach_demo --env-file .env.demo exec postgres psql -U postgres -d msa -Atc "select (select count(*) from msa_ref.medications), (select count(*) from msa_ref.medication_ingredients), (select count(*) from msa_ref.ingredients), (select count(*) from msa_ref.ddinter_mappings)"
+# 10670|12899|1940|9029
+python deploy\check_demo.py http://127.0.0.1:18090       # three lines starting with OK
+```
+
+Stop it with `docker compose -p tieubach_demo --env-file .env.demo stop`. To delete the demo **and its data**, run
+`docker compose -p tieubach_demo --env-file .env.demo down -v`. Always include `-p tieubach_demo`: without it the
+command deletes the data of the normal stack.
 
 ## Reference: what runs
 
@@ -229,4 +263,7 @@ Exit codes: 0 ready, 2 configuration error, 3 refused, 1 other failure.
 - **Password change** (rarely needed): run `docker compose exec postgres psql -U postgres -d msa -c "\password msa_app"`.
   Type the new password twice, put it in `.env` as `MSA_DB_APP_PASSWORD`, and run `docker compose up -d`.
 - **New datasets:** after review, set the new `CORE_REFERENCE_BUILD` in `.env` and run `docker compose up -d`.
+- **From build `463cd6c5…` to `7152caa9…` (G8.6C, more DDInter mappings):** the old build keeps working until you
+  change `CORE_REFERENCE_BUILD`. After the change, `docker compose up -d` imports the new build beside the old one
+  and backs up the database first. Unconfirmed drafts with a product picked from the old build must pick it again.
 - **New DDInter release:** replace the files in `data\DDInter` (or `MSA_DDINTER_SOURCE_DIR`) and run `docker compose up -d`.

@@ -60,13 +60,13 @@ def backup_database(dsn, folder):
     return target
 
 
-def install_core(db, csv_dir):
+def install_core(db, csv_dir, *, build=None):
     """Caller has migrated Auth and deliberately selected a single DB deployment."""
     if db.execute("SELECT to_regclass('public.auth_alembic_version')").fetchone()[0] is None:
         raise RuntimeError('Migrate Auth before installing the unified system.')
     registry = provision_identity_registry(db, unified=True)
     schema = migrate(db)
-    reference = import_datasets(db, csv_dir)
+    reference = import_datasets(db, csv_dir, build=build)
     with db.transaction():
         db.execute((ROOT / 'db/unified_identity.sql').read_text(encoding='utf-8'))
         missing = db.execute('SELECT count(*) FROM public.users u LEFT JOIN identity.users i ON i.id=u.user_id WHERE i.id IS NULL').fetchone()[0]

@@ -56,6 +56,7 @@ def normalized_form(value):
         'injection, suspension': 'injection_suspension',
         'solution for injection in pre-filled pen': 'injection_solution_in_pre_filled_pen',
     }
+    value = clean(value).rstrip(' .`')  # Closing marks in some catalog cells are not part of the form.
     return aliases.get(key(value), form_key(value))
 
 
@@ -140,6 +141,7 @@ def _atomic_strength(value):
     value = re.sub(r'(?<![\w.,])\d{1,3}([.,])\d{3}(?:\1\d{3})+(?![\d.,])',
                    lambda m: m.group().replace(m[1], ''), value)
     value = re.sub(r'(?<=\d)\s*gam\b', ' g', value, flags=re.I)
+    value = re.sub(r'(?<=\d)\s*(?:miligam|milligam|miligram|milligram|mi-li-gam|mili gam)\b', ' mg', value, flags=re.I)
     # Explicit mega-IU only. Lowercase mIU is not silently treated as mega-IU.
     mega = re.fullmatch(r'(\d+(?:[.,]\d+)?)\s*(?:MIU|(?i:triệu\s+(?:IU|UI)))', value)
     if mega:
@@ -189,7 +191,9 @@ def comparable_strength(signature, ingredient, component_count):
     """Unwrap one explicit label only when the approved single component agrees."""
     if signature[0] == 'named' and component_count == 1 and len(signature[1]) == 1:
         label, dose = signature[1][0]
-        if label == key(ingredient):
+        stated = key(ingredient)
+        # Many cells repeat the dose in the ingredient text: "apixaban 5mg" beside "apixaban 5mg".
+        if label == stated or (stated.startswith(label + ' ') and _atomic_strength(stated[len(label):]) == dose):
             return (dose,)
     return signature
 
@@ -199,6 +203,46 @@ def complete_strength_signature(signature, component_count):
         return False
     # New labelled profiles cannot conceal an unquantified component.
     return signature[0] != 'named' or len(signature[1]) == component_count
+
+
+# G8.2: an amount standing alone in a brand name: "500", "20 mg", or a combination "50mg/850mg", "10/160/12.5".
+_NAME_UNIT = r'(?:mg|mcg|µg|μg|g|ml|iu|ui|%)'
+_NAME_AMOUNT = rf'\d+(?:[.,]\d+)?(?:\s*{_NAME_UNIT})?'
+_NAME_NUMBER = re.compile(rf'(?<![\w.,/+]){_NAME_AMOUNT}(?:\s*[/+]\s*{_NAME_AMOUNT})*(?!\w)')
+
+
+def strength_numbers(strength):
+    """Every amount stated in a strength or name ("875mg; 125mg") as comparable keys; grams are read as mg."""
+    keys = set()
+    for number, unit in re.findall(rf'(\d+(?:[.,]\d+)?)\s*({_NAME_UNIT}(?!\w))?', key(strength)):
+        if re.fullmatch(r'\d{1,3}[.,]\d{3}', number):
+            keys.add(number)  # "1.000" may be a thousand or one: compared as written, never interpreted.
+        else:
+            keys.add(Fraction(number.replace(',', '.')) * (1000 if unit == 'g' else 1))
+    return keys
+
+
+def split_name_strength(name, strength=None):
+    """(name without its strength numbers, those numbers), from a brand_key.
+
+    With ``strength`` (catalog rows) only numbers that ARE that product's registered strength are removed, so
+    "Vitamin B 12" or a pack/series number stays part of the name; when no strength is registered, only amounts
+    written with a unit count. Without it (user text) every standalone number is reported and must be matched by
+    the candidate. Words are never removed: release and variant words ("XR", "Plus", "Extra") keep products
+    apart. Candidate retrieval only, never an identity.
+    """
+    registered = None if strength is None else strength_numbers(strength)
+    found = set()
+
+    def remove(match):
+        numbers = strength_numbers(match.group())
+        if registered and not numbers <= registered:
+            return match.group()
+        if registered == set() and not re.search(rf'\d\s*{_NAME_UNIT}(?!\w)', match.group()):
+            return match.group()
+        found.update(numbers)
+        return ' '
+    return ' '.join(_NAME_NUMBER.sub(remove, name).split()), frozenset(found)
 
 
 def ocr_name_key(value):

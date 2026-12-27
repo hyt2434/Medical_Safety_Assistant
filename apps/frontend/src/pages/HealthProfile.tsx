@@ -171,6 +171,7 @@ function HealthRecords() {
   return (
     <Card>
       <CardHeading title="Thông tin sức khỏe" detail="Thông tin bạn tự khai, chưa được bác sĩ xác minh." />
+      <p className="field-hint">Hệ thống chưa dùng thông tin này khi kiểm tra tương tác thuốc. Hãy nói trực tiếp với bác sĩ hoặc dược sĩ về dị ứng, bệnh nền và việc mang thai.</p>
       {error && (
         <Notice tone="warning">
           {error} <button className="text-button" onClick={() => setAttempt(attempt + 1)}>Thử lại</button>

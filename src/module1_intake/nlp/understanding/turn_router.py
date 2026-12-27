@@ -11,6 +11,7 @@ import re
 from ..models import Intent, Understanding
 from .routing import CUES, application_help, detect, explicit_backend_action
 from .safety_gate import SafetyAssessment
+from .corrections import EDIT, parse_correction, parse_status
 from .validation import fold, record_request_marker
 
 EMERGENCY, WORKFLOW, LEGACY = 'EMERGENCY', 'WORKFLOW', 'LEGACY'
@@ -69,7 +70,9 @@ KIND_CUES = [('ingredients', r'\b(?:hoat chat|thanh phan|chua (?:chat )?gi|co (?
              ('dosage_form', r'\b(?:dang (?:gi|bao che|thuoc|nao)|vien (?:gi|nen hay))\b'),
              ('registration', r'\b(?:so dang ky|so dk|ma so)\b'),
              ('manufacturer', r'\b(?:san xuat|hang nao|cong ty nao|nuoc nao)\b')]
-MED_QUESTION = re.compile(r'\b(?:la thuoc gi|la gi|thuoc gi|la thuoc nao|thi sao|con \w+|thong tin|tra cuu|cho (?:toi|minh) hoi'
+# G8.6B: "còn X (thì sao)?" asks about X, but "còn uống/dùng X" states that X is still taken, unless it asks.
+MED_QUESTION = re.compile(r'\b(?:la thuoc gi|la gi|thuoc gi|la thuoc nao|thi sao'
+                          r'|con (?!(?:dang |phai |co )*(?:uong|dung|xai)\b(?!.*\b(?:khong|chua|nua|thi sao|duoc)\b))\w+|thong tin|tra cuu|cho (?:toi|minh) hoi'
                           r'|hoat chat|thanh phan|ham luong|dang (?:gi|bao che)|so dang ky|san xuat)\b|\?')
 NAMED_MED_QUESTION = re.compile(r'\b(?:la thuoc gi|la thuoc nao|thuoc \S+ la gi|hoat chat|thanh phan|ham luong|dung de lam gi|tri benh gi|cong dung)\b')
 # Medication classes (not products). Answered with a template only: no class-level medical claims.
@@ -186,12 +189,21 @@ def route(text, *, safety, mentions=(), state='COLLECTING', pending_field=None, 
         return RouteDecision(EMERGENCY, reason='safety_gate', safety=safety)
     if stripped in CONTROL or CORRECTION.match(stripped) or explicit_backend_action(text):
         return RouteDecision(LEGACY, reason='workflow_control', safety=safety)
+    direct = parse_correction(text)
+    if direct is not None and (has_entries or direct.kind == EDIT):
+        # G8.2: a complete correction of recorded information, or one that must be told apart from a wish to
+        # change treatment. After confirmation that wish has no draft to correct, so it is refused as advice.
+        if direct.kind != EDIT and state == 'COMPLETED':
+            return RouteDecision(REFUSE_SCOPE, reason='dose_change', refusal='dose_change', safety=safety)
+        return RouteDecision(LEGACY, reason='workflow_control', safety=safety)
+    if has_entries and state != 'COMPLETED' and parse_status(text) is not None:
+        return RouteDecision(LEGACY, reason='pending_answer', safety=safety)
     report = bool(REPORT_CUE.search(value) or record_request_marker(text))
     interaction = bool(INTERACTION_CUE.search(value))
     limit, usage = bool(LIMIT_CUE.search(value)), bool(USAGE_CUE.search(value))
     asks = bool(MED_QUESTION.search(value) or usage or limit or interaction)
     slot_pending = pending_field in {'name_raw', 'strength_raw', 'dosage_form_raw', 'purpose', 'target_entry',
-                                     'interaction_target', 'medication_target', 'inference'}
+                                     'interaction_target', 'medication_target', 'inference', 'usage_status', 'unread_medication'}
     if slot_pending and not (asks and (mentions or not report)) and not application_help(text):
         return RouteDecision(LEGACY, reason='pending_answer', safety=safety)
     if mentions and catalog_available and interaction and not report:

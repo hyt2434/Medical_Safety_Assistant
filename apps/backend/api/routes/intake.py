@@ -20,6 +20,7 @@ from module1_intake.nlp.interfaces.application import (
     VoiceRequest, VoiceEditRequest, VoiceSubmitRequest, VoiceDraftRequest, ManualInputRequest, ManualEditRequest, EntryEditRequest,
 )
 from module1_intake.nlp.models import Intent
+from module1_intake.nlp.integration.persistence import TurnConflict
 from module1_intake.nlp.qa_pipeline.composition import GroundedComposer
 from module1_intake.nlp.qa_pipeline.catalog import snapshot_lookup
 from apps.backend.api import resources
@@ -111,6 +112,8 @@ def current_application(session=Depends(require_permission('patient.workspace'))
                 catalog=snapshot_lookup(build))
     except PermissionError:
         raise HTTPException(404, 'Không tìm thấy tài nguyên của tài khoản') from None
+    except TurnConflict as error:
+        raise HTTPException(409, {'code': error.code, 'message': str(error)}) from None
     except (ValueError, OcrError) as error:
         raise HTTPException(409, str(error)) from None
     except psycopg.Error:
@@ -132,13 +135,13 @@ def resume(workflow_id: UUID, app=Depends(current_application)):
 
 
 @router.post('/messages')
-def message(request: HttpTurn, app=Depends(current_application)):
-    return app.send(request)
+def message(request: HttpTurn, app=Depends(current_application), emergency_only: bool = False):
+    return app.send(request, emergency_only=True) if emergency_only else app.send(request)
 
 
 @router.get('/workflows/{workflow_id}/details')
-def details(workflow_id: UUID, app=Depends(current_application)):
-    return app.details(workflow_id)
+def details(workflow_id: UUID, app=Depends(current_application), request_key: UUID | None = None):
+    return app.details(workflow_id, request_key)
 
 
 class RevisionRequest(BaseModel):

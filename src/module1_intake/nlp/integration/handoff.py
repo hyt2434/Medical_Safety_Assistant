@@ -20,12 +20,12 @@ def identify_confirmed(repo, handoff: Module2Handoff, *, dataset_build: str) -> 
     return identify_medications(repo, handoff, dataset_build=dataset_build)
 
 
-def create_safety_snapshot(repo, matches, *, data_context='PATIENT'):
+def create_safety_snapshot(repo, matches, *, data_context='PATIENT', action=None):
     """Create the existing Core snapshot from explicitly identified handoff targets."""
     entries = [(match['entry_version_id'], match['id']) for match, result in matches]
     if len(entries) < 2:
         raise ValueError('Two non-negated confirmed targets are required')
-    return repo.create_snapshot(entries, data_context=data_context)
+    return repo.create_snapshot(entries, data_context=data_context, **({'action': action} if action else {}))
 
 
 def assess_confirmed_snapshot(repo, handoff, snapshot_id, dataset, *, request_key):

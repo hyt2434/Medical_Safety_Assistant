@@ -38,6 +38,24 @@ Root compatibility modules have been removed; shared NLP DTOs remain in
 `shared.intake_contracts`. See the migration table in
 [ARCHITECTURE.md](ARCHITECTURE.md#canonical-imports-and-public-boundaries).
 
+## Several medicines in one message (G8.6 B1)
+
+The strict evidence rules check the whole extraction first. When they refuse it, the
+message is checked again one medicine at a time (`understanding/per_medication.py`):
+
+- a medicine whose details are all in the user's words is kept as it is;
+- a detail that is not is left empty and named in the reply, so the user can add it;
+- a medicine that cannot be read at all is not dropped: its words are kept in the
+  workflow context (`unread_medications`) and the user is asked about it. The list
+  cannot be confirmed until they write it again, add it by hand, or answer
+  `bỏ qua thuốc này`.
+- If the model reads no medicine at all, registered names that stand before a strength in the
+  message are named and asked for one by one, in the same way.
+
+Nothing is filled in from the model alone. Sentences with stopped, former, doubtful or
+alternative medicines are not divided, and a question whose medicines cannot all be read
+is refused as a whole: one left out would change the answer.
+
 ## Run
 
 Stateless real-Qwen extraction:

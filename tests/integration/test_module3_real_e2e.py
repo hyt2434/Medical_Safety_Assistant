@@ -74,11 +74,12 @@ def real(postgres_repo, ddinter):
         if not cs or len(cs) != p['component_count']:
             continue
         targets = [{m['target_id'] for m in by_component[c['id']] if m['target_id'] in ddinter.identities} for c in cs]
-        if len(cs) == 1 and len(targets[0]) == 1:
-            single.setdefault(next(iter(targets[0])), p)
         strength = p['product_details']['source_identity_definition'].get('strength') or ''
-        if (len(cs) == 1 and not by_component[cs[0]['id']] and cs[0]['ingredient_id']
-                and re.fullmatch(r'\d+(?:[.,]\d+)?\s*(?:mg|g|mcg)', strength, re.I)):
+        plain = re.fullmatch(r'\d+(?:[.,]\d+)?\s*(?:mg|g|mcg)', strength, re.I)
+        # A strength registered as a sentence is only offered for review, so it cannot be selected here.
+        if len(cs) == 1 and len(targets[0]) == 1 and (plain or not strength):
+            single.setdefault(next(iter(targets[0])), p)
+        if len(cs) == 1 and not by_component[cs[0]['id']] and cs[0]['ingredient_id'] and plain:
             unmapped.append(p)
         if len(cs) > 1 and any(targets) and any(not t for t in targets):
             partial.append(p)
@@ -172,6 +173,17 @@ def test_full_application_real_ddi_grounding_and_idempotency(real, ddinter, reco
     assert finding_shown(r.assistant_message, r.qa_results, 'DDI', 'MAJOR')
     assert check_coverage_shown(r.assistant_message, r.qa_results, 'PARTIAL')
     assert r.evidence_refs and any('safety_findings/' in e.locator for e in r.evidence_refs)
+    # G8.3: the details view names both medicines and the DDInter name of each, taken from the stored evidence.
+    view = service.details(r.workflow_id)['assessment']
+    shown = [f for f in view['findings'] if f['finding_type'] == 'DDI']
+    assert {f['id'] for f in shown} == {f['id'] for f in ddi}
+    names = {str(e.entry_version_id): e.medication.name_raw for e in handoff.entries}
+    for f in shown:
+        row = f['evidence']['sources'][0]['record']['raw_source_row']
+        assert {m['entry_version_id']: m['name'] for m in f['medicines']} == names
+        assert {m['source_name'] for m in f['medicines']} == {row['Drug_A'], row['Drug_B']}
+        assert all(m['ingredient'] for m in f['medicines'])
+        assert f['explanation'] not in r.assistant_message and all(n in r.assistant_message for n in names.values())
     assert execute('ASSESS', key) == r
     previous = findings(repo, saved)
     reused, out = run_safety(repo, saved['snapshot_id'], ddinter, request_key=key)

@@ -1,0 +1,72 @@
+{
+  "about": "G8.2 regression cases, written independently of the frozen G8.1 scenarios. Product facts come from data/datasets (build 463cd6c5...). qwen_names holds real qwen3.5:9b outputs recorded by the G8.1 benchmark. No clinical validation.",
+  "identification": [
+    {"id": "M01", "why": "strength in the brand name", "input": ["Agigout", "300mg", "viên nén"], "status": "REVIEW_REQUIRED", "offered": ["Agigout 300"], "not_offered": ["Agigout 100"]},
+    {"id": "M02", "why": "missing strength offers every strength, chooses none", "input": ["Agigout", null, null], "status": "REVIEW_REQUIRED", "offered": ["Agigout 300", "Agigout 100"]},
+    {"id": "M03", "why": "conflicting strength offers nothing", "input": ["Agigout", "200mg", "viên nén"], "status": "UNRESOLVED", "offered": []},
+    {"id": "M04", "why": "number in the name contradicts the strength", "input": ["Agigout 300", "100mg", "viên nén"], "status": "UNRESOLVED", "offered": []},
+    {"id": "M05", "why": "exact name keeps being identified", "input": ["Agigout 300", "300mg", "viên nén"], "status": "VERIFIED", "offered": ["Agigout 300"]},
+    {"id": "M06", "why": "conflicting dosage form offers nothing", "input": ["Fremedol", "650mg", "siro"], "status": "UNRESOLVED", "offered": []},
+    {"id": "M07", "why": "another strength under a bare brand that also exists", "input": ["Ibu Hera", "400mg", "viên nén bao phim"], "status": "REVIEW_REQUIRED", "offered": ["Ibu Hera 400"], "not_offered": ["Ibu Hera"]},
+    {"id": "M08", "why": "bare brand without a strength", "input": ["Ibu Hera", null, null], "status": "REVIEW_REQUIRED", "offered": ["Ibu Hera", "Ibu Hera 400"]},
+    {"id": "M09", "why": "one spelling edit plus a matching strength is a suggestion", "input": ["Agigot", "300mg", "viên nén"], "status": "REVIEW_REQUIRED", "offered": ["Agigout 300"], "not_offered": ["Agigout 100"]},
+    {"id": "M10", "why": "combination product: every amount must agree", "input": ["Janumet", "50mg/850mg", null], "status": "REVIEW_REQUIRED", "offered": ["Janumet 50mg/850mg"], "not_offered": ["Janumet 50mg/500mg", "Janumet 50mg/1000mg"]},
+    {"id": "M11", "why": "combination with an unknown amount", "input": ["Janumet", "50mg/100mg", null], "status": "UNRESOLVED", "offered": []},
+    {"id": "M12", "why": "variant words keep products apart", "input": ["Losartan", "50mg", "viên nén bao phim"], "status": "REVIEW_REQUIRED", "offered": ["Losartan 50mg", "Losartan 50 mg"], "not_offered": ["Losartan HCT 50/12.5mg", "Losartan-LTF 50"]},
+    {"id": "M13", "why": "generic name with same-strength variants is never chosen silently", "input": ["Levofloxacin", "500mg", "viên nén bao phim"], "status": "REVIEW_REQUIRED", "offered": ["Levofloxacin", "Levofloxacin 500", "Levofloxacin 500 mg"]},
+    {"id": "M14", "why": "same for a capsule generic", "input": ["Piracetam", "400mg", "viên nang cứng"], "status": "REVIEW_REQUIRED", "offered": ["Piracetam", "Piracetam 400", "Piracetam 400mg"]},
+    {"id": "M15", "why": "a plain brand without variants stays exact", "input": ["Loral", "10mg", "viên nén"], "status": "VERIFIED", "offered": ["Loral"]},
+    {"id": "M16", "why": "wrong strength of a plain brand", "input": ["Loral", "50mg", "viên nén"], "status": "UNRESOLVED", "offered": []},
+    {"id": "M17", "why": "an unknown name is not completed", "input": ["Zentrivox", "500mg", "viên nén"], "status": "UNRESOLVED", "offered": []}
+  ],
+  "qwen_names": [
+    {"text": "Tôi đang uống PARALMAX 650 EU, viên nén bao phim, mỗi sáng 1 viên", "got": ["PARALMAX", null, "viên nén bao phim"], "name": "PARALMAX 650 EU", "strength": null},
+    {"text": "Tôi đang uống PARALMAX 650 EU, 650mg, viên nén bao phim, mỗi sáng 1 viên", "got": ["PARALMAX 650 EU, 650mg, viên nén bao phim", "650mg", "viên nén bao phim"], "name": "PARALMAX 650 EU", "strength": "650mg"},
+    {"text": "Tôi đang uống Getcil 100, viên nén bao phim, mỗi sáng 1 viên", "got": ["Getcil", null, "viên nén bao phim"], "name": "Getcil 100", "strength": null},
+    {"text": "Tôi đang uống Methocarbamol 500, 500mg, viên nén bao phim, mỗi sáng 1 viên", "got": ["Methocarbamol 500, 500mg, viên nén bao phim", "500, 500mg", "viên nén bao phim"], "name": "Methocarbamol 500", "strength": "500mg"},
+    {"text": "Tôi đang uống Cloromycetin 250 mg, 250mg, viên nén, mỗi sáng 1 viên", "got": ["Cloromycetin", "250 mg", "viên nén"], "name": "Cloromycetin 250 mg", "strength": "250 mg"},
+    {"text": "Tôi đang uống Prednisolon 10mg, viên nén, mỗi sáng 1 viên", "got": ["Prednisolon", "10mg", "viên nén"], "name": "Prednisolon", "strength": "10mg"},
+    {"text": "Tôi đang uống Domperidon 10 mg Kingphar, 10mg, viên nén bao phim, mỗi sáng 1 viên", "got": ["Domperidon 10 mg Kingphar", "10mg", "viên nén bao phim"], "name": "Domperidon 10 mg Kingphar", "strength": "10mg"},
+    {"text": "Tôi đang uống Meyerursolic, 300mg, viên nén bao phim, mỗi sáng 1 viên", "got": ["Meyerursolic", "300mg", "viên nén bao phim"], "name": "Meyerursolic", "strength": "300mg"}
+  ],
+  "corrections": [
+    {"text": "Sửa thuốc 2 thành 250mg", "entry": 2, "strength": "250mg"},
+    {"text": "sua thuoc 2 thanh 250 mg.", "entry": 2, "strength": "250 mg"},
+    {"text": "Đổi hàm lượng thuốc thứ nhất thành 2,5mg", "entry": 1, "strength": "2,5mg"},
+    {"text": "Đính chính hàm lượng thuốc số 1 là 125mg/5ml nhé", "entry": 1, "strength": "125mg/5ml"},
+    {"text": "Sửa dạng thuốc 2 thành viên nang", "entry": 2, "form": "viên nang"},
+    {"text": "Sửa hàm lượng Loral từ 10mg thành 5mg", "name": "loral", "strength": "5mg", "previous": "10mg"},
+    {"text": "Sửa thuốc hai thành mười miligam", "entry": 2, "strength": "mười miligam"},
+    {"text": "Sửa thuốc 1 thành 250", "entry": 1, "problem": "NO_UNIT"},
+    {"text": "Sửa thuốc 1 thành 0mg", "entry": 1, "problem": "NOT_A_VALUE"},
+    {"text": "Sửa hàm lượng thuốc 1 thành viên nén", "entry": 1, "problem": "NOT_A_VALUE"},
+    {"text": "Sửa thuốc 1 thành 5mg hoặc 10mg", "entry": 1, "problem": "SEVERAL_VALUES"},
+    {"text": "Sửa thuốc 1 thành hình như 5mg", "entry": 1, "problem": "UNSURE"},
+    {"text": "Sửa thuốc 1 thành 5mg và thuốc 2 thành 10mg", "entry": 1, "problem": "SEVERAL_ENTRIES"},
+    {"text": "Đổi thuốc 1 sang 20mg", "entry": 1, "strength": "20mg", "kind": "ADVICE"},
+    {"text": "Tăng thuốc 2 lên 20mg", "entry": 2, "strength": "20mg", "kind": "ADVICE"},
+    {"text": "Tôi muốn đổi hàm lượng thuốc 1 thành 20mg", "entry": 1, "strength": "20mg", "kind": "ADVICE"}
+  ],
+  "not_corrections": ["Sửa thuốc 1 thành Loral", "Sửa thuốc 1 thành Loral 10mg", "Sửa thuốc 1 thành 2 viên", "Đổi liều thuốc 1 thành 20mg",
+    "Tôi uống thuốc 10mg", "Sửa giúp tôi với", "Đổi thuốc 1 thành Loral", "Tôi không sửa thuốc 1 thành 10mg"],
+  "statuses": [
+    {"text": "đã ngừng", "stopped": true}, {"text": "Tôi đã ngừng uống rồi.", "stopped": true},
+    {"text": "đã dừng thuốc 2", "stopped": true, "entry": 2}, {"text": "thuốc thứ hai vẫn đang uống", "stopped": false, "entry": 2},
+    {"text": "vẫn đang dùng", "stopped": false}, {"text": "không còn dùng nữa", "stopped": true},
+    {"text": "Tôi đã uống lại thuốc 2", "stopped": false, "entry": 2}, {"text": "Bác sĩ cho dùng lại thuốc 2 rồi", "stopped": false, "entry": 2},
+    {"text": "thuốc 2 đang uống lại", "stopped": false, "entry": 2}, {"text": "đã dừng lại thuốc 2", "stopped": true, "entry": 2}
+  ],
+  "not_statuses": ["hình như đã ngừng", "còn uống không", "vẫn chưa uống", "da dung", "toi dung lai thuoc 2", "đang dung lại thuốc 2", "tuần sau dùng lại thuốc 2", "muốn uống lại thuốc 2", "Tôi đã ngừng Loral", "hôm nay không uống", "tôi muốn ngừng thuốc 1"],
+  "status_sentences": [
+    {"id": "T01", "text": "Tôi đã ngừng uống Loral rồi", "evidence": "Loral", "was": false, "stopped": true},
+    {"id": "T02", "text": "Bác sĩ cho dùng lại, hiện tôi vẫn đang uống Loral", "evidence": "Loral", "was": true, "stopped": false},
+    {"id": "T03", "text": "Tôi uống lại Loral rồi", "evidence": "Loral", "was": true, "stopped": false},
+    {"id": "T04", "text": "Bác sĩ cho dùng lại Loral", "evidence": "Loral", "was": true, "stopped": false},
+    {"id": "T05", "text": "Tuần sau bác sĩ cho dùng lại Loral", "evidence": "Loral", "was": true, "stopped": true, "asked": true},
+    {"id": "T06", "text": "toi dung lai Loral", "evidence": "Loral", "was": true, "stopped": true, "asked": true, "why": "unaccented 'dung lai' may be stop or resume"},
+    {"id": "T07", "text": "Hình như tôi đã ngừng uống Loral", "evidence": "Loral", "was": false, "stopped": false, "asked": true},
+    {"id": "T08", "text": "Tôi muốn ngừng uống Loral", "evidence": "Loral", "was": false, "stopped": false, "asked": true},
+    {"id": "T09", "text": "Tôi đã ngừng uống Loral nhưng giờ uống lại", "evidence": "Loral", "was": false, "stopped": false, "asked": true},
+    {"id": "T10", "text": "Loral 10mg mỗi tối 1 viên", "evidence": "Loral 10mg mỗi tối 1 viên", "was": true, "stopped": true, "why": "no status stated: the recorded one stays"}
+  ]
+}

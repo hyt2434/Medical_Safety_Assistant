@@ -1,4 +1,5 @@
 """Offline NLP regression cases; FakeCore is a test double, never runtime storage."""
+from contextlib import contextmanager, nullcontext
 from copy import deepcopy
 from datetime import datetime, timezone
 import hashlib
@@ -22,6 +23,25 @@ class FakeCore:
         self.tables = {}
         self.keys = {}
 
+    def intake_snapshot(self):
+        return nullcontext()
+
+    @contextmanager
+    def intake_unit(self):
+        self.before = deepcopy((self.tables, self.keys))
+        try:
+            yield
+        except BaseException:
+            self.tables, self.keys = self.before
+            raise
+        finally:
+            del self.before
+
+    def receive_turn(self, conversation, body, metadata):
+        message = self.append_message(conversation, 'USER', body, metadata)
+        self.before = deepcopy((self.tables, self.keys))
+        return message
+
     def put(self, table, **values):
         row = dict(id=uuid4(), user_id=self.owner, **values)
         self.tables.setdefault(table, {})[str(row['id'])] = row
@@ -41,10 +61,31 @@ class FakeCore:
         raise AssertionError(query)
 
     def _all(self, query, params=()):
-        if "metadata->>'request_key'" in query:  # ApplicationService._turn_processed
-            return [{'id': r['id']} for r in self.tables.get('conversation_messages', {}).values()
-                    if r['conversation_id'] == params[0] and r['user_id'] == params[1] and r['role'] == 'USER'
-                    and (r.get('metadata') or {}).get('request_key') == params[2]][:1]
+        if 'FROM msa.conversation_messages' in query:
+            history = [r for r in self.tables.get('conversation_messages', {}).values()
+                       if r['conversation_id'] == params[0] and r['user_id'] == params[1]]
+            if "m.metadata->>'turn_pending'" in query:
+                for index, row in enumerate(history):
+                    meta = row.get('metadata') or {}
+                    if row['role'] != 'USER':
+                        continue
+                    orphan = ('request_key' in meta and 'turn_workflow' not in meta
+                              and not any(r['role'] == 'ASSISTANT' for r in history[index+1:]))
+                    if (meta.get('turn_pending') == params[2] or orphan) and not any(
+                        (r.get('metadata') or {}).get('turn_done') == meta['request_key'] and
+                        r['metadata'].get('turn_workflow') == meta.get('turn_workflow') for r in history):
+                        return [deepcopy(row)]
+                return []
+            if "metadata->>'turn_done'" in query:
+                return deepcopy([r for r in history if r['role'] in ('USER', 'SYSTEM') and
+                    (r.get('metadata') or {}).get('turn_workflow', params[4]) == params[4] and
+                    ((r.get('metadata') or {}).get('request_key') == params[2] or
+                     (r.get('metadata') or {}).get('turn_done') == params[3])])
+            if "role='USER'" in query and 'action_request_key' in query:
+                return deepcopy([r for r in history if r['role'] == 'USER' and
+                    (r.get('metadata') or {}).get('action_request_key') == params[2]])
+            if "LIMIT 100" in query:
+                return deepcopy([r for r in history if not (r.get('metadata') or {}).get('turn_done')][-100:])
         if 'FROM msa.conversation_messages' in query:
             rows = [r for r in self.tables.get('conversation_messages', {}).values()
                     if r['conversation_id'] == params[0] and r['user_id'] == params[1]
@@ -93,6 +134,7 @@ class FakeCore:
 
     def record_input(self, intake, modality, original_bytes, **kw):
         assert modality == 'TEXT'
+        kw.setdefault('payload_or_locator', kw.get('payload', {}))
         self._owned('intake_sessions', intake)
         return self.put('intake_inputs', session_id=intake, modality=modality,
                         input_digest=hashlib.sha256(original_bytes).hexdigest(), **kw)

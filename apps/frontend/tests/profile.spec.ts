@@ -1,5 +1,5 @@
 import { test, expect } from "./coverage";
-import { login } from "./intake-fixture";
+import { fixture, login } from "./intake-fixture";
 import { profileFixture, record } from "./profile-fixture";
 
 test("patient declares an allergy with its source and sees it after reloading", async ({ page }) => {
@@ -97,6 +97,8 @@ test("the reminder appears only while allergies or conditions are not declared",
   await page.request.post("/api/auth/login", { data: { email: "mai.demo@example.com", password: "Mai-patient-2026" } });
   await page.goto("/dashboard");
   const reminder = page.getByRole("dialog", { name: "Hoàn thiện hồ sơ của bạn" });
+  // Never promise a better drug check: the check does not read the profile.
+  await expect(reminder).toContainText("Hệ thống chưa dùng thông tin này khi kiểm tra tương tác thuốc");
   await expect(reminder).toBeVisible();
   await page.getByRole("button", { name: "Điền hồ sơ" }).click();
   await expect(page).toHaveURL("/profile");
@@ -106,6 +108,27 @@ test("the reminder appears only while allergies or conditions are not declared",
   await answered;
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(reminder).toHaveCount(0);
+});
+
+test("a late reminder never interrupts typing and is shown on the next page", async ({ page }) => {
+  await fixture(page);
+  await profileFixture(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/api/v1/profile", async (route) => { await held; await route.fallback(); });
+  await page.request.post("/api/auth/login", { data: { email: "mai.demo@example.com", password: "Mai-patient-2026" } });
+  await page.goto("/intake?mode=manual");
+  const search = page.getByLabel("Tìm thuốc trong danh mục", { exact: true });
+  await search.pressSequentially("Klar");
+  const loaded = page.waitForResponse("**/api/v1/profile");
+  release();
+  await loaded;
+  await search.pressSequentially(" 500");
+  await expect(search).toHaveValue("Klar 500");
+  const reminder = page.getByRole("dialog", { name: "Hoàn thiện hồ sơ của bạn" });
+  await expect(reminder).toHaveCount(0);
+  await page.getByRole("navigation", { name: "Điều hướng chính" }).getByRole("link", { name: "Tổng quan" }).click();
+  await expect(reminder).toBeVisible();
 });
 
 for (const width of [375, 1440])

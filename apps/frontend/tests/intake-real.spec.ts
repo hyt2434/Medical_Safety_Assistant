@@ -69,8 +69,8 @@ async function confirmAndAssess(page:Page,review:{workflow_id:string},baseline:u
   const actual=oracle(review.workflow_id,control?result.assessment_id:undefined);
   if(control) {
     expect(actual.assessment.control_level).toBe('Moderate');expect(actual.assessment.checks.ddi.coverage).toBe('PARTIAL');
-    await expect(page.getByRole('region',{name:'Kết quả tương tác thực tế'})).toContainText('Moderate');
-    await expect(page.getByRole('region',{name:'Kết quả tương tác thực tế'})).toContainText('PARTIAL');
+    await expect(page.getByRole('region',{name:'Kết quả tương tác thực tế'})).toContainText('Trung bình');
+    await expect(page.getByRole('region',{name:'Kết quả tương tác thực tế'})).toContainText('Kiểm tra chưa đầy đủ');
     expect(actual.matches.filter((r:{status:string})=>r.status==='SELECTED').map((r:{source_id:string})=>r.source_id)).toEqual(expect.arrayContaining([panadol,alltrex]));
   }
   trace('PRECONFIRM_COUNTS_UNCHANGED',before.counts);return {result,actual};

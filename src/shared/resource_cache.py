@@ -7,6 +7,7 @@ first callers for one key wait for a single build. Build failures are cached for
 state, so a missing or mismatched file is not re-read on every request.
 """
 from collections import OrderedDict
+from copy import copy
 import os
 from pathlib import Path
 import threading
@@ -30,6 +31,16 @@ def file_state(paths):
         except OSError:
             state.append((str(path), None, None))
     return tuple(sorted(state))
+
+
+def _bare(error):
+    """The same error without traceback, context or cause."""
+    try:
+        fresh = copy(error)
+    except Exception:  # An exception class that cannot be copied.
+        fresh = ValueError(str(error))
+    fresh.__traceback__ = fresh.__context__ = fresh.__cause__ = None
+    return fresh
 
 
 class FileStateCache:
@@ -56,7 +67,7 @@ class FileStateCache:
             try:
                 entry = (state, build(), False)
             except errors as error:
-                entry = (state, error, True)
+                entry = (state, _bare(error), True)  # No traceback: its frames hold the caller's request data.
             with self._lock:
                 self.builds += 1
                 self._entries[key] = entry
@@ -76,11 +87,60 @@ class FileStateCache:
     @staticmethod
     def _unwrap(entry):
         if entry[2]:
-            # Reset the traceback: re-raising one cached exception must not accumulate frames.
-            raise entry[1].with_traceback(None)
+            raise _bare(entry[1])  # A new exception each time: raising the stored one would attach frames to it.
         return entry[1]
 
     def clear(self):
         with self._lock:
             self._entries.clear()
             self._building.clear()
+
+
+class ImmutableCache:
+    """Small LRU of immutable values whose key already identifies their content (for example a hash-named build).
+
+    Same patient-free rule as FileStateCache. One caller builds a key while the others wait for it, and other
+    keys are not blocked. A failed build is raised to its own caller and never stored, so nothing keeps a
+    request's traceback alive and the next request tries again.
+    """
+
+    def __init__(self, maxsize=2):
+        self.maxsize = maxsize
+        self._entries = OrderedDict()
+        self._lock = threading.Lock()
+        self._building = {}  # key -> [lock, number of callers using it]
+        self.builds = 0
+
+    def get(self, key, build):
+        with self._lock:
+            if key in self._entries:
+                self._entries.move_to_end(key)
+                return self._entries[key]
+            slot = self._building.setdefault(key, [threading.Lock(), 0])
+            slot[1] += 1
+        try:
+            with slot[0]:
+                with self._lock:
+                    if key in self._entries:
+                        self._entries.move_to_end(key)
+                        return self._entries[key]
+                value = build()
+                with self._lock:
+                    self.builds += 1
+                    self._entries[key] = value
+                    while len(self._entries) > self.maxsize:
+                        self._entries.popitem(last=False)
+                return value
+        finally:
+            with self._lock:
+                slot[1] -= 1
+                if not slot[1] and self._building.get(key) is slot:
+                    del self._building[key]
+
+    def __len__(self):
+        with self._lock:
+            return len(self._entries)
+
+    def clear(self):
+        with self._lock:
+            self._entries.clear()

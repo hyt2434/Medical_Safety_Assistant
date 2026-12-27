@@ -1,8 +1,8 @@
 """Process-wide, patient-free resources for the intake API (G4).
 
 Shared here: the hash-verified DDInter dataset, the Ollama provider (pooled HTTP client) and the
-local RAG corpus. The catalog index is cached by catalog.load_index per build. Repositories,
-services, workflows, conversations and any owner data are created per request and never cached.
+local RAG corpus. The catalog index is cached by catalog.load_index per build, and the Module 2 product
+tables by module2_medications.product_index per published build. Repositories, services, workflows, conversations and any owner data are created per request and never cached.
 
 Each resource is rebuilt only when its source files change (shared.resource_cache), and concurrent
 first requests share one initialization. Optional warm-up (NLP_WARMUP=1) runs in background threads:
@@ -105,6 +105,32 @@ def _warm_corpus():
     chat_resources()[1]._load()
 
 
+def _warm_products():
+    """Build the Module 2 product tables on a separate read-only connection, closed before use."""
+    from shared.auth.settings import core_database_dsn
+    build, dsn = os.environ.get('CORE_REFERENCE_BUILD'), core_database_dsn()
+    if not build or not dsn:
+        return
+    import psycopg
+    from psycopg.rows import dict_row
+    from module2_medications.core import CoreMedicationReference
+    with psycopg.connect(dsn, row_factory=dict_row, autocommit=True,
+                         options='-c default_transaction_read_only=on') as connection:
+        CoreMedicationReference(_ReferenceReader(connection), build, shared=True).index
+
+
+class _ReferenceReader:
+    """The two read helpers the reference needs, without an owner."""
+    def __init__(self, connection):
+        self.db = connection
+
+    def _one(self, query, params=()):
+        return self.db.execute(query, params).fetchone()
+
+    def _all(self, query, params=()):
+        return self.db.execute(query, params).fetchall()
+
+
 def _run_warmup():
     started = time.perf_counter()
     components = {}
@@ -113,7 +139,8 @@ def _run_warmup():
     model = threading.Thread(target=_timed, args=(components, 'model', lambda: provider().warm_up()),
                              name='nlp-warmup-model', daemon=True)
     model.start()
-    for name, operation in (('catalog', _warm_catalog), ('dataset', reference_dataset), ('corpus', _warm_corpus)):
+    for name, operation in (('catalog', _warm_catalog), ('dataset', reference_dataset), ('corpus', _warm_corpus),
+                            ('products', _warm_products)):
         _timed(components, name, operation)
     model.join()
     with _WARMUP_LOCK:
@@ -165,6 +192,8 @@ def clear_caches():
     with _PROVIDERS_LOCK:
         _PROVIDERS.clear()
     _RESOURCES.clear()
+    from module2_medications.product_index import clear_shared
+    clear_shared()
     with _WARMUP_LOCK:
         _WARMUP.clear()
         _WARMUP.update(state='disabled')

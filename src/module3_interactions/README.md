@@ -112,6 +112,9 @@ Pinned index SHA-256:
 Collection-manifest SHA-256:
 `dfcc7b75f59e464e28f3b4cc3cf72e075c95dfb7b10341e7dffb914423899bd0`.
 
+**Current build (G8.6C, `7152caa9…`):** 9,029 of 12,899 components have an approved mapping, reaching 600 targets;
+3,870 have none and are reported as not checked. The figures below describe the previous build.
+
 The existing real Core fixture has 12,899 components: 12,237 retain local ingredient
 IDs; 5,675 have approved DDInter mappings, reaching 481 distinct targets, all present
 in the loaded dictionary. **7,224 components lack DDInter targets.** These are

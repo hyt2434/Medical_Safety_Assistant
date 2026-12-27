@@ -51,7 +51,7 @@ The six unchanged CSVs in `data/datasets/` produce one atomic immutable build:
 | medications | 10,670 relational rows |
 | ingredients | 1,940 relational rows |
 | medication_ingredients | 12,899 relational rows |
-| ddinter_mappings | 5,675 relational rows |
+| ddinter_mappings | 9,029 relational rows: 5,675 original and 3,354 from the approved supplement (G8.6C) |
 | medication_indications | 5,614 JSONB elements on medications |
 | medication_priorities | 6,105 JSONB elements on medications |
 

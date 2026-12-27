@@ -125,7 +125,7 @@ def test_postgres_migration_sessions_and_concurrent_grants(monkeypatch):
                 from tests.db_cleanup import isolated_core_owner
                 from shared.auth.core_owner import provision_core_identity
                 monkeypatch.setenv('CORE_DB_DSN',os.environ['SYSTEM_TEST_DSN'])
-                monkeypatch.setenv('CORE_REFERENCE_BUILD','463cd6c56dc5476fcabf5ad13405a909f3d0254a0043c3d5509140fb92ba1ab9')
+                monkeypatch.setenv('CORE_REFERENCE_BUILD','7152caa91a77734080ad9d25d1807a6f156fa642135a100debabd2749d70ac23')
                 monkeypatch.setenv('CORE_USER_BINDINGS','{}')
                 assert client.get('/api/v1/intake/capabilities').json()['persistent_intake'] is False
                 for number, body in enumerate(({}, {'actor':admin_id, 'owner':other_patient,
