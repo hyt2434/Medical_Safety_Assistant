@@ -142,6 +142,32 @@ export const cabinetApi = {
   update: (id: string, body: CabinetBody) => api<CabinetItem>('/api/v1/cabinet/'+id,json('PUT',body)),
   remove: (id: string) => api<void>('/api/v1/cabinet/'+id,{method:'DELETE'}),
 };
+export type HistoryItem = { kind: 'MEDICATION' | 'ASSESSMENT' | 'REVIEW'; id: string; at: string; names: string[]; status: string;
+  outdated: boolean; finding_count: number | null; severity: string | null; notes: string | null; case_type: string | null; assessment_id: string | null; coverage: string | null };
+export type HistoryPage = { items: HistoryItem[]; total: number; page: number; page_size: number };
+export type MedicationVersions = { versions: { id: string; confirmed_at: string; outdated: boolean; name: string | null;
+  strength: string | null; dose: string | null; instructions: string | null }[] };
+export type AssessmentHistory = { id: string; at: string; status: string; names: string[]; outdated: boolean;
+  checks: Record<string, { execution: string; coverage: string; limitations: string[] }>;
+  findings: { id: string; finding_type: string; severity: string; source_severity: string | null; explanation: string; names: string[] }[];
+  reviews: { id: string; case_type: string; status: string; created_at: string; decision: string | null; notes: string | null; reviewed_at: string | null }[] };
+export const historyApi = {
+  list: (filters: Record<string, string>) =>
+    api<HistoryPage>('/api/v1/history?'+new URLSearchParams(Object.entries(filters).filter(([, value]) => value))),
+  medication: (id: string) => api<MedicationVersions>('/api/v1/history/medications/'+id),
+  assessment: (id: string) => api<AssessmentHistory>('/api/v1/history/assessments/'+id),
+};
+export type SummaryContent = { as_of: string; gaps: string[]; sections: { key: string; title: string; lines: string[] }[] };
+export type Summary = SummaryContent & { id: string; version: number; confirmed_at: string };
+export type SummaryDraft = SummaryContent & { workflow_id: string; draft_revision: number; digest: string; generated_at: string };
+export type SummaryOverview = { latest: Summary | null; outdated: boolean; versions: { id: string; version: number; confirmed_at: string }[] };
+export const summaryApi = {
+  overview: () => api<SummaryOverview>('/api/v1/summaries'),
+  get: (id: string) => api<Summary>('/api/v1/summaries/'+id),
+  draft: () => api<SummaryDraft>('/api/v1/summaries/draft',{method:'POST'}),
+  confirm: (body: Pick<SummaryDraft, 'workflow_id' | 'draft_revision' | 'digest'> & { request_key: string; confirm: true }) =>
+    api<Summary>('/api/v1/summaries/confirm',json('POST',body)),
+};
 export const hcpApi = {
   providers: () => api<HcpProvider[]>('/api/v1/hcp/providers'),
   cases: (mine=false) => api<HcpRecord[]>('/api/v1/hcp/cases'+(mine ? '/mine' : '')),
