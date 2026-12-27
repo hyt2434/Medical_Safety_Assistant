@@ -3,7 +3,7 @@
 .overview-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
 .role-overview .metric { height: 100%; padding: 20px; }
 .overview-list { display: grid; gap: 4px; margin-bottom: 16px; }
-.overview-row { display: flex; align-items: center; gap: 16px; padding: 16px 12px; border-radius: 12px; color: var(--color-ink); text-decoration: none; min-width: 0; }
+.overview-row { display: flex; align-items: center; gap: 16px; padding: 16px 12px; border-radius: var(--radius-md); color: var(--color-ink); text-decoration: none; min-width: 0; }
 .overview-row:hover { background: var(--color-teal-soft); }
 .overview-row > div { flex: 1; min-width: 0; }
 .overview-row strong, .overview-row span { overflow-wrap: anywhere; }

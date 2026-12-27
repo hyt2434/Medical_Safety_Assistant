@@ -287,10 +287,9 @@ function Shell() {
       {patient && !notifications && <DoseAlert alerts={alerts} />}
       {patient && notifications && <DoseNotifications alerts={alerts} onClose={() => setNotifications(false)} />}
       {logoutOpen && (
-        <Modal title="Đăng xuất bản mẫu?" onClose={() => setLogoutOpen(false)}>
+        <Modal title="Đăng xuất?" onClose={() => setLogoutOpen(false)}>
           <p>
-            Dữ liệu mô phỏng được giữ trong phiên trình duyệt này. Bạn có thể
-            xóa dữ liệu tại trang đăng nhập.
+            Bạn cần đăng nhập lại để xem lịch nhắc và hồ sơ của mình.
           </p>
           <div className="actions">
             <button
@@ -334,7 +333,7 @@ export function Footer() {
       <div className="footer-bottom">
         <p>
           Tiểu Bạch hỗ trợ trình bày thông tin, không thay thế bác sĩ hoặc dược
-          sĩ. Không tự thay đổi thuốc theo nội dung mô phỏng.
+          sĩ. Không tự thay đổi thuốc khi chưa hỏi chuyên gia.
         </p>
         <span>© 2026 Tiểu Bạch</span>
       </div>

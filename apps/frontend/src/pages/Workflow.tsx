@@ -267,7 +267,7 @@ function DemoResults() {
       ],
     });
     setStatus(
-      "Đã tạo lịch trong bản mẫu sau xác nhận lịch HCP và lựa chọn của bạn. Chưa có thông báo nền hoặc chỉ định điều trị thực tế.",
+      "Đã tạo lịch theo xác nhận của chuyên gia và lựa chọn của bạn. Đây không phải chỉ định điều trị.",
     );
   }
   return (
