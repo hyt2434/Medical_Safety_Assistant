@@ -37,6 +37,7 @@ class CapturedProjection(ReferenceRows):
     def __init__(self):
         super().__init__([])
         self.tables = {}
+        self.by_medication = defaultdict(lambda: ([], []))
         self.ledger = {'schema': 'ref-build-ledger.v4', 'builds': {}}
 
     def transaction(self):
@@ -69,6 +70,18 @@ class CapturedProjection(ReferenceRows):
         assert 'obj_description' in query
         return {'ledger': json.dumps(self.ledger)}
 
+    def _all(self, query, params=()):
+        """The same filters as ReferenceRows on the rows of one medicine only: the whole catalog is read here."""
+        if len(params) != 2:
+            return super()._all(query, params)
+        if not self.by_medication:
+            owner = {c['id']: c['medication_id'] for c in self.components}
+            for component in self.components:
+                self.by_medication[component['medication_id']][0].append(component)
+            for mapping in self.mappings:
+                self.by_medication[owner[mapping['component_id']]][1].append(mapping)
+        return ReferenceRows([], *self.by_medication[params[0]])._all(query, params)
+
 
 @pytest.fixture(scope='module')
 def approved_projection():
@@ -97,16 +110,18 @@ def test_approved_projection_preserves_every_mapping_and_build(approved_projecti
     by_product = defaultdict(list)
     for comp in repo.components:
         by_product[comp['medication_id']].append(comp)
+    by_component = defaultdict(list)
+    for mapping in repo.mappings:
+        by_component[mapping['component_id']].append(mapping)
     names = Counter(p['brand_name'] for p in repo.products)
     # Include every product with mapping rows, including historical review flags and multi-target sets.
-    mapped_components = {m['component_id'] for m in repo.mappings}
     for med in repo.products:
         comps = by_product[med['id']]
-        if not any(c['id'] in mapped_components for c in comps):
+        if not any(c['id'] in by_component for c in comps):
             continue
         candidate = {'id': med['id'], 'component_count': med['component_count']}
         ingredients, extraction = ref.mapped_ingredients(candidate)
-        wanted = [m for m in repo.mappings if m['component_id'] in {c['id'] for c in comps}]
+        wanted = [m for c in comps for m in by_component[c['id']]]
         actual = [m for i in ingredients for m in i['ddinter_mappings']]
         assert sorted(actual, key=lambda m: m['id']) == sorted(wanted, key=lambda m: m['id'])
         assert all(i['dataset_build'] == build for i in ingredients)

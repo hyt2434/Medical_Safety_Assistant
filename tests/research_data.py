@@ -16,6 +16,10 @@ DDINTER = PROJECT_ROOT / 'data/DDInter/official.manifest.json'
 # Bounded ten-row DDInter sample with its provenance (module 3 engine tests).
 DDINTER_SAMPLE = PROJECT_ROOT / 'data/reference/provenance/module2_api_quicktest/ingredient_ddinter_poc/evidence/csv_first10_inspection.json'
 
+# Curated product facts of the module 2/3 regression tests.
+CURATED_FACTS = (PROJECT_ROOT / 'data/reference/provenance/real_medication_e2e/runs/integration_fix_20261013_001'
+                 / 'curated_product_facts.json')
+
 
 def missing(path):
     """The skip reason when path is absent and absence is allowed, else None."""

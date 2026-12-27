@@ -3,6 +3,7 @@
 #
 # Both jobs call the same scripts a developer runs locally (README "Run the tests"):
 #   scripts/test-unit.ps1    unit tests with coverage (pytest, vitest)
+#   scripts/test_database.py tests of the SQL and the API on PostgreSQL, with coverage
 #   scripts/test-system.ps1  Playwright system tests with browser and API coverage
 # Nothing here needs Ollama/Qwen, Whisper models or the research datasets: the interface
 # tests start their own API on a throwaway SQLite auth database, the scenarios in
@@ -35,6 +36,15 @@ jobs:
     name: Backend unit tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: system-test  # a throwaway database server, reachable from this job only
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      SYSTEM_TEST_ADMIN_DSN: host=127.0.0.1 port=5432 user=postgres password=system-test
     steps:
       - uses: actions/checkout@v7
 
@@ -66,6 +76,9 @@ jobs:
         shell: pwsh
         run: ./scripts/test-unit.ps1 -BackendOnly
 
+      - name: Run the tests on PostgreSQL with coverage
+        run: .venv/bin/python scripts/test_database.py
+
       - name: Publish the coverage table
         if: always()
         run: |
@@ -84,8 +97,11 @@ jobs:
           path: |
             artifacts/agents/
             artifacts/coverage/backend/
+            artifacts/coverage/backend-database/
+            artifacts/coverage/backend-combined/
             artifacts/coverage/summary.*
             artifacts/test-results/backend-unit.*
+            artifacts/test-results/database-*
           if-no-files-found: warn
           retention-days: 14
 

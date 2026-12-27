@@ -26,10 +26,12 @@ from module3_interactions.engine import BoundedDataset, HEADERS
 from module3_interactions.official_ddinter.dataset import OfficialDataset
 from shared.db.safety_adapter import run_safety
 from shared.db.importer import read_ledger
+from tests.research_data import DDINTER, require
 
 
 @pytest.fixture(scope='module')
 def ddinter():
+    require(DDINTER)
     return OfficialDataset()
 
 
