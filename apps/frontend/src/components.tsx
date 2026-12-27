@@ -33,7 +33,7 @@ export function Brand({
             ? "ĐỐI SOÁT DỮ LIỆU"
             : hcp
               ? "CỔNG DƯỢC SĨ & BÁC SĨ"
-              : "MEDSAFETY • Y TẾ GIA ĐÌNH"}
+              : "Y TẾ GIA ĐÌNH"}
         </small>
       </span>
     </Link>

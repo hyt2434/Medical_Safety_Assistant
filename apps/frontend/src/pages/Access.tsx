@@ -203,7 +203,7 @@ export function AdminAccounts() {
 
   const account = directory.find((item) => item.id === selected);
   const permissionHint = Object.fromEntries(
-    catalog.map((item) => [item.code, item.permissions.join(" · ")]),
+    catalog.map((item) => [item.code, item.permissions.join(", ")]),
   );
 
   return (

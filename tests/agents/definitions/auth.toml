@@ -1,0 +1,28 @@
+title = "Sign-in, roles and account administration"
+runner = "pytest"
+
+# The code this agent is responsible for: its coverage is measured on these files.
+sources = [
+    "src/shared/auth/*.py",
+    "apps/backend/api/routes/auth.py",
+    "apps/backend/api/routes/admin.py",
+]
+tests = [
+    "tests/backend/test_accounts.py",
+    "tests/backend/test_architecture.py",
+    "tests/backend/test_auth.py",
+    "tests/backend/test_auth_storage_v2.py",
+    "tests/backend/test_database_config.py",
+    "tests/backend/test_database_isolation.py",
+    "tests/backend/test_rbac*.py",
+    "tests/backend/test_security_audit.py",
+    "tests/backend/test_unified_config.py",
+]
+
+# Added to prompt.md when tests are generated.
+focus = """
+Use FastAPI TestClient with a temporary SQLite Auth database. Never reuse a real account.
+Normal: sign in, sign out, change role, create and lock an account.
+Boundary: shortest and longest password, the last allowed attempt before throttling, the second a session or a grant expires, the last administrator.
+Error: wrong password, locked account, missing CSRF or origin, a role that may not call the route, a revoked grant used again.
+"""

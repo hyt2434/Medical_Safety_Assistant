@@ -57,7 +57,7 @@ async function openChat(page: Page) {
   return log;
 }
 
-test('pending reply, stop waiting, single submission and preserved history', async ({ page }) => {
+test('pending reply, stop waiting, single submission and preserved history', { tag: ["@UC-11", "@F-11.0"] }, async ({ page }) => {
   let release: (() => void) | null = null;
   const mock = await mockChat(page, async (route, text, call) => {
     if (call === 1) {  // Never answered: the user stops waiting.
@@ -98,7 +98,7 @@ test('pending reply, stop waiting, single submission and preserved history', asy
   expect(mock.state.posts).toEqual(['Ibuprofen với aspirin có tương tác không?', 'Dotidin 10 có hoạt chất gì?']);
 });
 
-test('provider failure is explained in Vietnamese and the question stays editable', async ({ page }) => {
+test('provider failure is explained in Vietnamese and the question stays editable', { tag: ["@UC-11"] }, async ({ page }) => {
   const mock = await mockChat(page, route => route.fulfill({ status: 503, json: { detail: 'Core hiện chưa sẵn sàng' } }), 'ready');
   const log = await openChat(page);
   const input = page.getByLabel('Tin nhắn', { exact: true });
@@ -111,7 +111,7 @@ test('provider failure is explained in Vietnamese and the question stays editabl
   expect(mock.state.posts).toHaveLength(1);
 });
 
-test('cancel then resend the same question returns the late server answer once (same request key)', async ({ page }) => {
+test('cancel then resend the same question returns the late server answer once (same request key)', { tag: ["@UC-11"] }, async ({ page }) => {
   let finish: (() => void) | null = null;
   const processed = new Set<string>();
   const mock = await mockChat(page, async (route, text, call) => {
@@ -153,7 +153,7 @@ test('cancel then resend the same question returns the late server answer once (
   expect(new Set(mock.state.keys).size).toBe(2);  // A different question is a new submission.
 });
 
-test('a deterministic answer does not report the model as ready', async ({ page }) => {
+test('a deterministic answer does not report the model as ready', { tag: ["@UC-11", "@F-11.0"] }, async ({ page }) => {
   const mock = await mockChat(page, async (route, text, call) => {
     if (call === 2) await new Promise(resolve => setTimeout(resolve, 1500));
     return route.fulfill({ json: mock.reply(text, 'Xin chào, mình là Tiểu Bạch.') });
@@ -172,7 +172,7 @@ test('a deterministic answer does not report the model as ready', async ({ page 
 
 
 // G8.6A. Drive the real Guard, session refresh timer and chat component with API failures.
-test('35 s outage preserves a verified unsent draft without a login redirect or automatic POST', async ({ page }) => {
+test('35 s outage preserves a verified unsent draft without a login redirect or automatic POST', { tag: ["@UC-11"] }, async ({ page }) => {
   const mock = await mockChat(page, route => route.abort());
   await login(page);
   await page.clock.install();
@@ -207,7 +207,7 @@ test('35 s outage preserves a verified unsent draft without a login redirect or 
   expect(mock.state.posts).toHaveLength(0);
 });
 
-test('initial network loss retries session validation, real expiry purges the draft', async ({ page }) => {
+test('initial network loss retries session validation, real expiry purges the draft', { tag: ["@UC-11"] }, async ({ page }) => {
   await mockChat(page, route => route.abort());
   await login(page);
   let state = 'offline';
@@ -230,7 +230,7 @@ test('initial network loss retries session validation, real expiry purges the dr
 });
 
 for (const failure of ['details', 'voice']) {
-  test('POST committed but GET ' + failure + ' fails: reload uses GET only', async ({ page }) => {
+  test('POST committed but GET ' + failure + ' fails: reload uses GET only', { tag: ["@UC-11"] }, async ({ page }) => {
     const mock = await mockChat(page, async (route, text) =>
       route.fulfill({json: mock.reply(text, 'Đã nhận thông tin')}));
     await openChat(page);
@@ -254,7 +254,7 @@ for (const failure of ['details', 'voice']) {
 }
 
 for (const status of [500, 502, 503, 504, 200]) {
-  test('ambiguous ' + status + ' keeps the same key through remount and unrelated messages', async ({ page }) => {
+  test('ambiguous ' + status + ' keeps the same key through remount and unrelated messages', { tag: ["@UC-11"] }, async ({ page }) => {
     const mock = await mockChat(page, async (route, text, call) => {
       if (call === 1) {
         mock.state.messages.push({id:'orphan', role:'USER', text_content:text, input_source:'TEXT'});
@@ -284,7 +284,7 @@ for (const status of [500, 502, 503, 504, 200]) {
 }
 
 
-test('reload recovers the durable pending message and reuses the original key', async ({page}) => {
+test('reload recovers the durable pending message and reuses the original key', { tag: ["@UC-11"] }, async ({page}) => {
   const text = 'Tôi đang uống Panadol 500 mg dạng viên nén';
   const mock = await mockChat(page, async (route, body, attempt) => {
     if (attempt === 1) return route.fulfill({status: 503, json:{detail:'offline'}});
@@ -311,7 +311,7 @@ test('reload recovers the durable pending message and reuses the original key', 
   expect(mock.state.keys).toEqual([mock.state.keys[0],mock.state.keys[0]]);
 });
 
-test('retry capabilities, secondary chat form and cancel use keyed submissions', async ({page}) => {
+test('retry capabilities, secondary chat form and cancel use keyed submissions', { tag: ["@UC-11"] }, async ({page}) => {
   const mock = await mockChat(page, async (route,text) => route.fulfill({json:mock.reply(text,'Đã nhận')}));
   await login(page);
   await page.route('**/api/v1/intake/capabilities', route => route.fulfill({json:{persistent_intake:false}}), {times:1});

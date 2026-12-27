@@ -1,0 +1,26 @@
+title = "Core database access and saved interaction mappings"
+runner = "pytest"
+
+# The code this agent is responsible for: its coverage is measured on these files.
+sources = [
+    "src/shared/db/*.py",
+]
+exclude = [
+    "src/shared/db/safety_adapter.py",
+]  # Owned by another agent.
+tests = [
+    "tests/unit/test_g086_ddinter_supplement.py",
+    "tests/unit/test_g086_g2_recovery.py",
+    "tests/unit/test_g089_quarantine_integrity.py",
+    "tests/unit/shared/test_identification_adapter.py",
+    "tests/unit/test_indication_approvals.py",
+]
+note = "Most of this component is SQL. It is tested against PostgreSQL by tests/integration and db/tests (scripts/test_database.py), which this unit run does not start; their coverage together is in artifacts/coverage/backend-combined."
+
+# Added to prompt.md when tests are generated.
+focus = """
+Mock the psycopg connection and check the statement order and the parameters, not the SQL text.
+Normal: write inside one transaction, read only the owner's rows.
+Boundary: empty result, first and next version, repeated request key.
+Error: another owner's row, a stale revision, a failure between two writes that must roll back.
+"""

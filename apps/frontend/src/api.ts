@@ -93,7 +93,7 @@ export type IntakeDetails = {
   review: IntakeReview; conversation_id: string;
   messages: { id: string; role: string; text_content: string | null; input_source: string; display_blocks?: DisplayBlock[] }[];
   entry_sources: Record<string, EntrySource>;
-  assessment: { execution_status: string; check_results: Record<string, {
+  assessment: { execution_status: string; profile_changed?: boolean; check_results: Record<string, {
     execution: string; coverage: string; limitations?: string[];
     pair_results?: { entry_version_ids: string[]; status: string }[];
   }>; findings: SafetyFinding[] } | null;
@@ -112,11 +112,11 @@ export type HcpRecord = {
   latest_outcome?: ReviewOutcome | null; schedule?: MedicationSchedule | null;
   assessment?: { check_results: Record<string, unknown>; execution_status: string } | null;
   medications?: { id: string; medication_fields: MedicationFields }[];
-  findings?: { id: string; severity: string; explanation: string }[];
+  findings?: { id: string; finding_type: string; severity: string; explanation: string; medicines: (string | null)[] }[];
   messages?: { id: string; sender_user_id: string; content: string; sent_at: string }[];
   outcomes?: ReviewOutcome[];
 };
-export type MedicationSchedule = { id: string; entry_version_id: string; name: string; timezone: string;
+export type MedicationSchedule = { id: string; entry_version_id: string; item_id: string; name: string; timezone: string;
   schedule_details: { times: string[]; dose_raw: string }; verification_status: string;
   reminder_enabled: boolean; review_decision?: string | null; pending_proposal?: MedicationSchedule };
 export type DoseOccurrence = { schedule_id: string; name: string; time: string; dose_raw?: string | null; scheduled_for: string;
@@ -145,11 +145,12 @@ export const cabinetApi = {
   remove: (id: string) => api<void>('/api/v1/cabinet/'+id,{method:'DELETE'}),
 };
 export type HistoryItem = { kind: 'MEDICATION' | 'ASSESSMENT' | 'REVIEW'; id: string; at: string; names: string[]; status: string;
-  outdated: boolean; finding_count: number | null; severity: string | null; notes: string | null; case_type: string | null; assessment_id: string | null; coverage: string | null };
+  outdated: boolean; finding_count: number | null; severity: string | null; notes: string | null; case_type: string | null; assessment_id: string | null; coverage: string | null;
+  profile_changed: boolean };
 export type HistoryPage = { items: HistoryItem[]; total: number; page: number; page_size: number };
 export type MedicationVersions = { versions: { id: string; confirmed_at: string; outdated: boolean; name: string | null;
   strength: string | null; dose: string | null; instructions: string | null }[] };
-export type AssessmentHistory = { id: string; at: string; status: string; names: string[]; outdated: boolean;
+export type AssessmentHistory = { id: string; at: string; status: string; names: string[]; outdated: boolean; profile_changed: boolean;
   checks: Record<string, { execution: string; coverage: string; limitations: string[] }>;
   findings: { id: string; finding_type: string; severity: string; source_severity: string | null; explanation: string; names: string[] }[];
   reviews: { id: string; case_type: string; status: string; created_at: string; decision: string | null; notes: string | null; reviewed_at: string | null }[] };
@@ -243,7 +244,7 @@ export const hcpApi = {
   review: (id: string, decision: string, notes: string) => api<ReviewOutcome>('/api/v1/hcp/cases/'+id+'/review',json('POST',{decision,notes})),
 };
 export const remindersApi = {
-  entries: () => api<{id: string; name: string; medication_fields: MedicationFields}[]>('/api/v1/reminders/entries'),
+  entries: () => api<{id: string; item_id: string; name: string; medication_fields: MedicationFields}[]>('/api/v1/reminders/entries'),
   schedules: () => api<MedicationSchedule[]>('/api/v1/reminders/schedules'),
   create: (body: {entry_version_id: string; times: string[]; dose_raw: string; timezone: string; confirm: true}) =>
     api<MedicationSchedule>('/api/v1/reminders/schedules',json('POST',body)),

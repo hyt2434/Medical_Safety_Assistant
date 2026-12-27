@@ -254,7 +254,6 @@ export function SupportDashboard() {
 
 function AssignRow({ ticket, staff, onSaved }: { ticket: SupportTicket; staff: SupportAssignments["staff"]; onSaved: (ticket: SupportTicket) => void }) {
   const [person, setPerson] = useState(ticket.assignee_id ?? "");
-  const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const missing = ticket.assignee_id && !staff.some((row) => row.id === ticket.assignee_id);
@@ -263,11 +262,8 @@ function AssignRow({ ticket, staff, onSaved }: { ticket: SupportTicket; staff: S
       e.preventDefault();
       setBusy(true);
       setError("");
-      setNote("");
       try {
-        const saved = await supportApi.assign(ticket.id, person);
-        onSaved(saved);
-        setNote(`Đã giao cho ${saved.assignee}.`);
+        onSaved(await supportApi.assign(ticket.id, person));
       } catch (reason) {
         setError(message(reason));
       }
@@ -288,13 +284,14 @@ function AssignRow({ ticket, staff, onSaved }: { ticket: SupportTicket; staff: S
           <button className="button secondary" disabled={busy || !person || person === ticket.assignee_id} aria-label={`Giao ${ticket.code}`}>Giao</button>
         </div>
       )}
-      {note && <p role="status">{note}</p>}
       {error && <p role="alert">{error}</p>}
     </form>
   );
 }
 
 export function TicketAssignments() {
+  // Kept here: the assigned row leaves the default list, and its own message would leave with it.
+  const [note, setNote] = useState("");
   const { data, setData, state } = useLoad(supportApi.assignments);
   const [filter, setFilter] = useState("WAITING");
   const visible = data?.tickets.filter((ticket) => filter === "ALL" || (filter === "WAITING" ? !ticket.assignee_id && ticket.status !== "CLOSED" : !isDone(ticket)));
@@ -314,11 +311,14 @@ export function TicketAssignments() {
             </Field>
           </div>
           {!data.staff.length && <Notice tone="warning">Chưa có nhân viên hỗ trợ nào đang hoạt động.</Notice>}
+          {note && <p role="status">{note}</p>}
           {visible.length ? (
             <Card>
               {visible.map((ticket) => (
-                <AssignRow key={ticket.id} ticket={ticket} staff={data.staff} onSaved={(saved) =>
-                  setData({ ...data, tickets: data.tickets.map((row) => (row.id === saved.id ? saved : row)) })} />
+                <AssignRow key={ticket.id} ticket={ticket} staff={data.staff} onSaved={(saved) => {
+                  setData({ ...data, tickets: data.tickets.map((row) => (row.id === saved.id ? saved : row)) });
+                  setNote(`Đã giao ${saved.code} cho ${saved.assignee}.`);
+                }} />
               ))}
             </Card>
           ) : <EmptyState title="Không có yêu cầu nào" description="" />}

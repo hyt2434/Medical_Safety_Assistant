@@ -27,7 +27,7 @@ def record(state='NOT_PROVIDED', items=(), updated_at=None):
 
 
 def assessment(**changes):
-    return {'finished_at': AT, 'execution_status': 'COMPLETED', 'coverage': 'ASSESSED', 'outdated': False, **changes}
+    return {'finished_at': AT, 'execution_status': 'COMPLETED', 'coverage': 'ASSESSED', 'outdated': False, 'profile_changed': False, **changes}
 
 
 def saved(**changes):
@@ -73,6 +73,7 @@ def test_profile_lines_keep_source_uncertainty_and_missing_answers():
     ({'coverage': 'UNASSESSED'}, [], 'Chưa kiểm tra đủ do thiếu dữ liệu'),
     ({'execution_status': 'FAILED', 'coverage': 'PARTIAL'}, [], 'Lần kiểm tra bị lỗi, kết quả chưa đầy đủ'),
     ({'outdated': True}, [], 'Danh sách thuốc đã thay đổi sau lần kiểm tra này'),
+    ({'profile_changed': True}, [], 'Thông tin sức khỏe đã thay đổi sau lần kiểm tra này'),
     ({}, ['Panadol'], 'Chưa được kiểm tra: Panadol')])
 def test_safety_lines_never_hide_a_limit(changes, missing, expected):
     lines = summary._safety_lines(assessment(**changes), [], missing)

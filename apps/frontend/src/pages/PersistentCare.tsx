@@ -1,8 +1,25 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Card, Field, Notice, PageHeading } from "../components";
+import { Badge, Card, Field, Notice, PageHeading } from "../components";
+import {
+  caseStatuses,
+  caseTypes,
+  checkNames,
+  coverage,
+  decisions,
+  doseStatuses,
+  findingTypes,
+  severities,
+  verifications,
+  type Label,
+} from "../careLabels";
+import { gapReasons } from "../SafetyResults";
 import { api, ApiError, hcpApi, remindersApi } from "../api";
-import { announceDoseChange, askForNotifications, onDoseChange } from "../doseAlerts";
+import {
+  announceDoseChange,
+  askForNotifications,
+  onDoseChange,
+} from "../doseAlerts";
 import type {
   HcpRecord,
   HcpProvider,
@@ -38,10 +55,46 @@ const message = (e: unknown) =>
   e instanceof Error ? e.message : "Không thể tải dữ liệu";
 
 function parseTimes(text: string) {
-  const times = text.split(",").map((t) => t.trim()).filter(Boolean);
-  if (!times.length || times.some((t) => !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t)))
+  const times = text
+    .split(",")
+    .map((t) => t.trim())
+    .filter(Boolean);
+  if (
+    !times.length ||
+    times.some((t) => !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t))
+  )
     throw new Error("Giờ dùng phải có định dạng HH:MM (00:00–23:59).");
   return times;
+}
+
+function Status({
+  of,
+  code,
+}: {
+  of: Record<string, Label>;
+  code?: string | null;
+}) {
+  if (!code) return null;
+  const { label, tone } = of[code] ?? {
+    label: "Chưa rõ trạng thái",
+    tone: "neutral" as const,
+  };
+  return <Badge tone={tone}>{label}</Badge>;
+}
+function ScheduleFacts({
+  schedule: { schedule_details: details, timezone },
+}: {
+  schedule: MedicationSchedule;
+}) {
+  return (
+    <>
+      <p>Liều: {details.dose_raw}</p>
+      <p>
+        Giờ dùng: {details.times.join(", ")}
+        {timezone !== "Asia/Ho_Chi_Minh" && ` (múi giờ ${timezone})`}
+      </p>
+    </>
+  );
 }
 
 export function SendToHcp({
@@ -56,7 +109,9 @@ export function SendToHcp({
   const [providers, setProviders] = useState<HcpProvider[]>([]),
     [provider, setProvider] = useState(""),
     [consent, setConsent] = useState(false),
-    [times, setTimes] = useState(schedule?.schedule_details.times.join(", ") ?? ""),
+    [times, setTimes] = useState(
+      schedule?.schedule_details.times.join(", ") ?? "",
+    ),
     [dose, setDose] = useState(schedule?.schedule_details.dose_raw ?? ""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
@@ -151,7 +206,7 @@ export function SendToHcp({
     </form>
   );
 }
-export function LiveHcpQueue({assessment = false}: {assessment?: boolean}) {
+export function LiveHcpQueue({ assessment = false }: { assessment?: boolean }) {
   const [rows, setRows] = useState<HcpRecord[] | null>(null),
     [error, setError] = useState("");
   useEffect(() => {
@@ -168,30 +223,29 @@ export function LiveHcpQueue({assessment = false}: {assessment?: boolean}) {
       active = false;
     };
   }, []);
-  const visibleRows = rows?.filter(r => !assessment || r.case_type === 'SAFETY');
+  const visibleRows = rows?.filter(
+    (r) => !assessment || r.case_type === "SAFETY",
+  );
   return (
-    <>
+    <div className="stack">
       <PageHeading title="Hàng đợi chuyên gia" />
       {error && <Notice tone="warning">{error}</Notice>}
       {!rows && !error && <p role="status">Đang tải ca…</p>}
       {visibleRows?.length === 0 && <p>Chưa có ca được phân công.</p>}
       {visibleRows?.map((r) => (
         <Card key={r.id}>
-          <h2>
-            {r.case_type === "SCHEDULE"
-              ? "Rà soát lịch dùng thuốc"
-              : "Đánh giá an toàn"}
-          </h2>
+          <h2>{caseTypes[r.case_type]}</h2>
+          <p>Gửi lúc {new Date(r.created_at).toLocaleString("vi-VN")}</p>
           <p>
-            {r.status} · {new Date(r.created_at).toLocaleString("vi-VN")}
+            <Status of={caseStatuses} code={r.status} />{" "}
+            <Status of={decisions} code={r.latest_outcome?.decision} />
           </p>
-          <p>{r.latest_outcome?.decision}</p>
           <Link className="button" to={"/hcp/case/" + r.id}>
             Mở ca
           </Link>
         </Card>
       ))}
-    </>
+    </div>
   );
 }
 export function LiveHcpCase() {
@@ -235,31 +289,46 @@ export function LiveHcpCase() {
     }
   }
   return (
-    <>
+    <div className="stack">
       <PageHeading title="Chi tiết ca chuyên gia" />
       {error && <Notice tone="warning">{error}</Notice>}
       {!row && !error && <p role="status">Đang tải ca…</p>}
       {row && (
         <>
           <Card>
-            <h2>
-              {row.case_type} · {row.status}
-            </h2>
+            <h2>{caseTypes[row.case_type]}</h2>
+            <p>
+              <Status of={caseStatuses} code={row.status} />
+            </p>
             {row.schedule && (
-              <p>
-                {row.schedule.name} · {row.schedule.schedule_details.dose_raw} ·{" "}
-                {row.schedule.schedule_details.times.join(", ")} ·{" "}
-                {row.schedule.timezone}
-              </p>
+              <>
+                <h3>{row.schedule.name}</h3>
+                <ScheduleFacts schedule={row.schedule} />
+              </>
             )}
+            {!!row.medications?.length && <h3>Thuốc trong ca</h3>}
             {row.medications?.map((m) => (
               <p key={m.id}>
-                {m.medication_fields.name_raw} · {m.medication_fields.dose_raw}
+                {[m.medication_fields.name_raw, m.medication_fields.dose_raw]
+                  .filter(Boolean)
+                  .join(": ")}
               </p>
             ))}
             {row.assessment && (
               <>
-                <h3>Đánh giá hệ thống · {row.assessment.execution_status}</h3>
+                <h3>Đánh giá của hệ thống</h3>
+                {row.findings?.map((f) => (
+                  <p key={f.id}>
+                    <Status of={severities} code={f.severity} />{" "}
+                    {findingTypes[f.finding_type] ?? "Cần xem lại"}:{" "}
+                    {f.medicines
+                      .map((name) => name || "thuốc chưa rõ tên")
+                      .join(" và ")}
+                  </p>
+                ))}
+                {row.assessment.execution_status !== "COMPLETED" && (
+                  <p>Lần kiểm tra chưa hoàn tất.</p>
+                )}
                 {Object.entries(row.assessment.check_results).map(
                   ([key, value]) => {
                     if (!value || typeof value !== "object") return null;
@@ -269,20 +338,13 @@ export function LiveHcpCase() {
                     };
                     return (
                       <div key={key}>
-                        <h4>
-                          {key === "ddi"
-                            ? "Tương tác thuốc"
-                            : key === "duplicate_ingredient"
-                              ? "Trùng hoạt chất"
-                              : key}
-                        </h4>
+                        <h4>{checkNames[key] ?? "Kiểm tra khác"}</h4>
                         <p>
-                          {check.coverage === "ASSESSED"
-                            ? "Đã đánh giá trong phạm vi dữ liệu"
-                            : "Phạm vi đánh giá chưa đầy đủ"}
+                          {coverage[check.coverage || ""] ??
+                            "Phạm vi đánh giá chưa đầy đủ"}
                         </p>
                         {check.limitations?.map((text, index) => (
-                          <p key={index}>{text}</p>
+                          <p key={index}>{gapReasons[text] ?? text}</p>
                         ))}
                       </div>
                     );
@@ -290,11 +352,6 @@ export function LiveHcpCase() {
                 )}
               </>
             )}
-            {row.findings?.map((f) => (
-              <p key={f.id}>
-                {f.severity}: {f.explanation}
-              </p>
-            ))}
           </Card>
           <Card>
             <h2>Trao đổi trong ca</h2>
@@ -327,46 +384,46 @@ export function LiveHcpCase() {
             <h2>Kết quả rà soát</h2>
             {row.outcomes?.map((o) => (
               <p key={o.id}>
-                {o.decision}: {o.notes}
+                <Status of={decisions} code={o.decision} /> {o.notes}
               </p>
             ))}
-            {["OPEN", "IN_REVIEW"].includes(row.status) && !row.outcomes?.length && (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void action(true);
-                }}
-              >
-                <Field label="Quyết định">
-                  <select
-                    value={decision}
-                    onChange={(e) => setDecision(e.target.value)}
-                  >
-                    <option value="CHANGES_REQUESTED">Yêu cầu bổ sung</option>
-                    <option value="APPROVED">Chấp thuận</option>
-                    <option value="REJECTED">Từ chối</option>
-                  </select>
-                </Field>
-                <Field label="Nhận định chuyên môn">
-                  <textarea
-                    required
-                    maxLength={5000}
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                  />
-                </Field>
-                <button className="button" disabled={busy || !notes.trim()}>
-                  Lưu kết quả rà soát
-                </button>
-              </form>
-            )}
+            {["OPEN", "IN_REVIEW"].includes(row.status) &&
+              !row.outcomes?.length && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void action(true);
+                  }}
+                >
+                  <Field label="Quyết định">
+                    <select
+                      value={decision}
+                      onChange={(e) => setDecision(e.target.value)}
+                    >
+                      <option value="CHANGES_REQUESTED">Cần chỉnh sửa</option>
+                      <option value="APPROVED">Đồng ý</option>
+                      <option value="REJECTED">Không đồng ý</option>
+                    </select>
+                  </Field>
+                  <Field label="Nhận định chuyên môn">
+                    <textarea
+                      required
+                      maxLength={5000}
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                    />
+                  </Field>
+                  <button className="button" disabled={busy || !notes.trim()}>
+                    Lưu kết quả rà soát
+                  </button>
+                </form>
+              )}
           </Card>
         </>
       )}
-    </>
+    </div>
   );
 }
-const doseStatus = { PENDING: "Chưa ghi nhận", TAKEN: "Đã uống", SKIPPED: "Bỏ qua", MISSED: "Đã quên" };
 function Doses({
   rows,
   busy,
@@ -384,13 +441,12 @@ function Doses({
       {rows.map((d) => (
         <div className="list-row" key={d.schedule_id + d.scheduled_for}>
           <div>
-            <strong>
-              {d.name} · {d.time}
-            </strong>
+            <strong>{d.name}</strong>
             <p>
-              {new Date(d.scheduled_for).toLocaleDateString("vi-VN")} ·{" "}
-              {doseStatus[d.status]}
+              {d.time}, ngày{" "}
+              {new Date(d.scheduled_for).toLocaleDateString("vi-VN")}
             </p>
+            <Status of={doseStatuses} code={d.status} />
           </div>
           <div className="actions">
             {[
@@ -463,7 +519,10 @@ export function LiveReminders({ history = false }: { history?: boolean }) {
       window.clearInterval(timer);
     };
   }, [history]);
-  async function action(fn: () => Promise<unknown>, schedule?: MedicationSchedule) {
+  async function action(
+    fn: () => Promise<unknown>,
+    schedule?: MedicationSchedule,
+  ) {
     setBusy(true);
     setError("");
     setNotice("");
@@ -489,7 +548,7 @@ export function LiveReminders({ history = false }: { history?: boolean }) {
     }
   }
   return (
-    <>
+    <div className="stack">
       <PageHeading title={history ? "Lịch sử dùng thuốc" : "Nhắc dùng thuốc"} />
       {error && <Notice tone="warning">{error}</Notice>}
       {notice && <p role="status">{notice}</p>}
@@ -498,10 +557,9 @@ export function LiveReminders({ history = false }: { history?: boolean }) {
         <Card>
           <h2>Tuân thủ 7 ngày</h2>
           <p>
-            {stats.taken} / {stats.total_due} liều đến hạn ·{" "}
             {stats.rate === null
               ? "Chưa có dữ liệu"
-              : Math.round(stats.rate * 100) + "%"}
+              : `Đã uống ${stats.taken} / ${stats.total_due} liều đến hạn (${Math.round(stats.rate * 100)}%)`}
           </p>
         </Card>
       )}
@@ -515,76 +573,97 @@ export function LiveReminders({ history = false }: { history?: boolean }) {
       </Card>
       {!history && (
         <>
-          <Link className="button" to="/reminders/new">
-            Tạo lịch dùng thuốc
-          </Link>
-          <Link className="button secondary" to="/dose-history">
-            Lịch sử dùng thuốc
-          </Link>
+          <div className="actions">
+            <Link className="button" to="/reminders/new">
+              Tạo lịch dùng thuốc
+            </Link>
+          </div>
           {schedules.map((s) => {
             const proposal = s.pending_proposal || s;
-            const canSend = !s.pending_proposal && proposal.verification_status !== "UNVERIFIED" ||
-              ["REJECTED", "CHANGES_REQUESTED"].includes(proposal.review_decision || "");
+            const canSend =
+              (!s.pending_proposal &&
+                proposal.verification_status !== "UNVERIFIED") ||
+              ["REJECTED", "CHANGES_REQUESTED"].includes(
+                proposal.review_decision || "",
+              );
             return (
-            <Card key={s.id}>
-              <h2>{s.name}</h2>
-              <p>
-                {s.schedule_details.dose_raw} ·{" "}
-                {s.schedule_details.times.join(", ")} · {s.timezone}
-              </p>
-              <p>
-                {s.verification_status} · {s.review_decision}
-              </p>
-              {s.pending_proposal && <section aria-label="Lịch đề xuất">
-                <h3>Lịch đề xuất đang chờ</h3>
-                <p>{proposal.schedule_details.dose_raw} · {proposal.schedule_details.times.join(", ")} · {proposal.timezone}</p>
-                <p>{proposal.verification_status} · {proposal.review_decision || "Chờ rà soát"}</p>
-              </section>}
-              {s.verification_status !== "UNVERIFIED" && (
-                <button
-                  className="button"
-                  disabled={busy}
-                  onClick={() => {
-                    if (!s.reminder_enabled) void askForNotifications();
-                    void action(() => remindersApi.reminder(s.id, !s.reminder_enabled), s);
-                  }}
-                >
-                  {s.reminder_enabled ? "Tắt nhắc" : "Bật nhắc"}
-                </button>
-              )}
-              {proposal.review_decision === "APPROVED" &&
-                proposal.verification_status === "UNVERIFIED" && (
-                  <button
-                    className="button"
-                    disabled={busy}
-                    onClick={() =>
-                      void action(() => remindersApi.activate(proposal.id))
-                    }
-                  >
-                    Kích hoạt lịch đã duyệt
-                  </button>
+              <Card key={s.id}>
+                <h2>{s.name}</h2>
+                <ScheduleFacts schedule={s} />
+                <p>
+                  <Status of={verifications} code={s.verification_status} />{" "}
+                  {s.verification_status === "UNVERIFIED" && (
+                    <Status of={decisions} code={s.review_decision} />
+                  )}
+                </p>
+                {s.pending_proposal && (
+                  <section aria-label="Lịch đề xuất">
+                    <h3>Lịch đề xuất đang chờ</h3>
+                    <ScheduleFacts schedule={proposal} />
+                    <p>
+                      {proposal.review_decision ? (
+                        <Status
+                          of={decisions}
+                          code={proposal.review_decision}
+                        />
+                      ) : (
+                        <Badge tone="warning">Chờ rà soát</Badge>
+                      )}
+                    </p>
+                  </section>
                 )}
-              {canSend && (
-                <button
-                  className="button secondary"
-                  disabled={busy}
-                  onClick={() => setShare(proposal.id)}
-                >
-                  Gửi chuyên gia
-                </button>
-              )}
-              {share === proposal.id && (
-                <SendToHcp
-                  schedule={proposal}
-                  onSent={() => {
-                    setShare(null);
-                    setNotice("Đã gửi ca. Chờ kết quả rà soát.");
-                    void refresh().catch((e) => setError(message(e)));
-                  }}
-                />
-              )}
-            </Card>
-          );})}
+                <div className="actions">
+                  {s.verification_status !== "UNVERIFIED" && (
+                    <button
+                      className="button"
+                      disabled={busy}
+                      onClick={() => {
+                        if (!s.reminder_enabled) void askForNotifications();
+                        void action(
+                          () =>
+                            remindersApi.reminder(s.id, !s.reminder_enabled),
+                          s,
+                        );
+                      }}
+                    >
+                      {s.reminder_enabled ? "Tắt nhắc" : "Bật nhắc"}
+                    </button>
+                  )}
+                  {proposal.review_decision === "APPROVED" &&
+                    proposal.verification_status === "UNVERIFIED" && (
+                      <button
+                        className="button"
+                        disabled={busy}
+                        onClick={() =>
+                          void action(() => remindersApi.activate(proposal.id))
+                        }
+                      >
+                        Kích hoạt lịch đã duyệt
+                      </button>
+                    )}
+                  {canSend && (
+                    <button
+                      className="button secondary"
+                      disabled={busy}
+                      onClick={() => setShare(proposal.id)}
+                    >
+                      Gửi chuyên gia
+                    </button>
+                  )}
+                </div>
+                {share === proposal.id && (
+                  <SendToHcp
+                    schedule={proposal}
+                    onSent={() => {
+                      setShare(null);
+                      setNotice("Đã gửi ca. Chờ kết quả rà soát.");
+                      void refresh().catch((e) => setError(message(e)));
+                    }}
+                  />
+                )}
+              </Card>
+            );
+          })}
           <Card>
             <h2>Ca đã gửi</h2>
             {cases.length === 0 && <p>Chưa gửi ca nào.</p>}
@@ -599,7 +678,7 @@ export function LiveReminders({ history = false }: { history?: boolean }) {
           </Card>
         </>
       )}
-    </>
+    </div>
   );
 }
 function PatientCase({
@@ -624,22 +703,27 @@ function PatientCase({
   }
   return (
     <section>
+      <h3>{caseTypes[row.case_type]}</h3>
       <p>
-        {row.case_type} · {row.status} · {row.latest_outcome?.decision}
+        <Status of={caseStatuses} code={row.status} />{" "}
+        <Status of={decisions} code={row.latest_outcome?.decision} />
       </p>
       <p>{row.latest_outcome?.notes}</p>
-      <button className="button secondary" onClick={() => void open()}>
-        Xem trao đổi
-      </button>
-      {!row.latest_outcome && !["CLOSED", "CANCELLED"].includes(row.status) && (
-        <button
-          className="button secondary"
-          disabled={listBusy}
-          onClick={onWithdraw}
-        >
-          Rút yêu cầu
+      <div className="actions">
+        <button className="button secondary" onClick={() => void open()}>
+          Xem trao đổi
         </button>
-      )}
+        {!row.latest_outcome &&
+          !["CLOSED", "CANCELLED"].includes(row.status) && (
+            <button
+              className="button secondary"
+              disabled={listBusy}
+              onClick={onWithdraw}
+            >
+              Rút yêu cầu
+            </button>
+          )}
+      </div>
       {error && <p role="alert">{error}</p>}
       {detail && (
         <>

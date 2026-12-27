@@ -1,0 +1,19 @@
+title = "Technical support tickets"
+runner = "pytest"
+
+# The code this agent is responsible for: its coverage is measured on these files.
+sources = [
+    "src/support/*.py",
+    "apps/backend/api/routes/support.py",
+]
+tests = [
+    "tests/backend/test_support.py",
+]
+
+# Added to prompt.md when tests are generated.
+focus = """
+Use TestClient with real Auth and a mocked repository.
+Normal: open, assign, reply, close.
+Boundary: shortest and longest subject and text, reply on a ticket that was just closed.
+Error: staff without the assignment, a requester reading another ticket, an invalid status change.
+"""

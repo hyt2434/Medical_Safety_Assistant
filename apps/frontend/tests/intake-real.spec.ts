@@ -76,7 +76,7 @@ async function confirmAndAssess(page:Page,review:{workflow_id:string},baseline:u
   trace('PRECONFIRM_COUNTS_UNCHANGED',before.counts);return {result,actual};
 }
 
-test('four inputs use real API/Auth/PostgreSQL and Qwen/Whisper/Tesseract, with source control and isolation',async({page,context})=>{
+test('four inputs use real API/Auth/PostgreSQL and Qwen/Whisper/Tesseract, with source control and isolation',{ tag: ["@UC-02", "@F-02.0", "@UC-03", "@F-03.0", "@UC-11", "@F-11.0", "@real-api"] }, async({page,context})=>{
   test.setTimeout(600000);
   await page.addLocatorHandler(page.getByRole('button',{name:'Nhắc lại sau 7 ngày',exact:true}),async locator=>locator.click());
   await login(page);

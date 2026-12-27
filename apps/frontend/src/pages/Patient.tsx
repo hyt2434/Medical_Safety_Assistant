@@ -282,7 +282,7 @@ function DemoReminders() {
             </Field>
             <Field
               label="Mức hỗ trợ bạn đang cần"
-              hint="Bạn tự chọn mức hỗ trợ; bản mẫu chưa có hệ thống phân loại triệu chứng y khoa."
+              hint="Bạn tự chọn mức hỗ trợ. Ứng dụng không phân loại triệu chứng."
             >
               <select name="route">
                 <option value="monitor">

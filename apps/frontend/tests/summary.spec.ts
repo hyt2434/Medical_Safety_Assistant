@@ -43,7 +43,7 @@ async function open(page: Page, saved: Summary[] = []) {
 }
 const create = (page: Page) => page.getByRole("button", { name: "Tạo bản tóm tắt" }).click();
 
-test("patient reviews a draft and confirms it", async ({ page }) => {
+test("patient reviews a draft and confirms it", { tag: ["@UC-12", "@F-12.0"] }, async ({ page }) => {
   const server = await open(page);
   await expect(page.getByRole("heading", { name: "Chưa có bản tóm tắt" })).toBeVisible();
   await create(page);
@@ -56,7 +56,7 @@ test("patient reviews a draft and confirms it", async ({ page }) => {
   expect(server.confirms).toEqual([{ workflow_id: "w1", draft_revision: 2, digest: "c".repeat(64), confirm: true, request_key: expect.any(String) }]);
 });
 
-test("cancelling a draft saves nothing", async ({ page }) => {
+test("cancelling a draft saves nothing", { tag: ["@UC-12", "@F-12.3"] }, async ({ page }) => {
   const server = await open(page);
   await create(page);
   await page.getByRole("button", { name: "Hủy", exact: true }).click();
@@ -64,7 +64,7 @@ test("cancelling a draft saves nothing", async ({ page }) => {
   expect(server.confirms).toHaveLength(0);
 });
 
-test("a patient without data is sent to the profile", async ({ page }) => {
+test("a patient without data is sent to the profile", { tag: ["@UC-12", "@F-12.1"] }, async ({ page }) => {
   const server = await open(page);
   server.empty = true;
   await create(page);
@@ -73,7 +73,7 @@ test("a patient without data is sent to the profile", async ({ page }) => {
   await expect(page).toHaveURL("/profile");
 });
 
-test("changed records need a new draft, and retrying a lost reply saves once", async ({ page }) => {
+test("changed records need a new draft, and retrying a lost reply saves once", { tag: ["@UC-12", "@F-12.2", "@F-12.3"] }, async ({ page }) => {
   const server = await open(page);
   await create(page);
   server.drafts += 1;
@@ -89,7 +89,7 @@ test("changed records need a new draft, and retrying a lost reply saves once", a
   expect(server.saved).toHaveLength(1);
 });
 
-test("older versions stay readable and newer records are announced", async ({ page }) => {
+test("older versions stay readable and newer records are announced", { tag: ["@UC-12", "@F-12.0"] }, async ({ page }) => {
   await open(page, [summary(2), summary(1, "Dị ứng: Chưa rõ")]);
   const profile = page.getByRole("region", { name: "Thông tin sức khỏe" });
   await expect(profile).toContainText("Penicillin");
@@ -98,7 +98,7 @@ test("older versions stay readable and newer records are announced", async ({ pa
   await expect(profile).toContainText("Dị ứng: Chưa rõ");
 });
 
-test("outdated summary and failed load are shown", async ({ page }) => {
+test("outdated summary and failed load are shown", { tag: ["@UC-12"] }, async ({ page }) => {
   const server = await open(page, [summary(1)]);
   server.outdated = true;
   await page.reload();
@@ -112,7 +112,7 @@ test("outdated summary and failed load are shown", async ({ page }) => {
 });
 
 for (const width of [375, 1440])
-  test(`summary and draft fit a ${width}px screen`, async ({ page }) => {
+  test(`summary and draft fit a ${width}px screen`, { tag: ["@UC-12"] }, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await open(page, [summary(2, "Dị ứng: " + "Penicillin".repeat(14)), summary(1)]);
     await expect(page.getByRole("region")).not.toHaveCount(0);

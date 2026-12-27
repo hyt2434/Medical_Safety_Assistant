@@ -1,7 +1,8 @@
 import type { MedicationFields } from "./api";
 
-export type MedicineRecord = { id: string; name: string; medication_fields: MedicationFields };
-export type MyMedicine = { id: string; title: string; form: string; usage: string; unclear: boolean };
+export type MedicineRecord = { id: string; item_id?: string; name: string; medication_fields: MedicationFields };
+/** `items`: every saved medicine behind this line; a schedule belongs to one of them. */
+export type MyMedicine = { id: string; items: string[]; title: string; form: string; usage: string; unclear: boolean };
 
 const plain = (value: unknown) => String(value ?? "").normalize("NFC").toLocaleLowerCase("vi").replace(/\s+/g, " ").trim();
 const joined = (values: (string | null | undefined)[]) => [...new Set(values.map((value) => value?.trim()).filter(Boolean))].join(" · ");
@@ -14,10 +15,11 @@ function titled(label: string, strength: string) {
   return number && compact(strength).match(/^\d+/)?.[0] === number ? `${label} (${strength})` : `${label} ${strength}`;
 }
 
-function view({ id, name, medication_fields: fields }: MedicineRecord): MyMedicine {
+function view({ id, item_id, name, medication_fields: fields }: MedicineRecord): MyMedicine {
   const label = (fields.name_raw || name || "").trim() || "Thuốc chưa rõ tên", strength = fields.strength_raw?.trim() || "";
   return {
     id,
+    items: item_id ? [item_id] : [],
     title: titled(label, strength),
     form: fields.dosage_form_raw?.trim() || "",
     usage: joined([fields.dose_raw, ...(fields.administrations ?? []).map((item) => item.timing_raw), fields.instructions_raw]),
@@ -30,14 +32,14 @@ function view({ id, name, medication_fields: fields }: MedicineRecord): MyMedici
  * same medicine; the newest record then says whether it is still taken. Nothing is matched by similarity.
  */
 export function myMedicines(records: MedicineRecord[]) {
-  const seen = new Set<string>(), stoppedNames = new Set<string>();
+  const seen = new Map<string, MyMedicine>(), stoppedNames = new Set<string>();
   const current: MyMedicine[] = [], stopped: MyMedicine[] = [];
   for (const record of records) {
     const { name_raw, strength_raw, dosage_form_raw, negation_raw } = record.medication_fields;
     const name = plain(name_raw || record.name), key = [name, plain(strength_raw), plain(dosage_form_raw)].join("|");
-    if (name && seen.has(key)) continue; // Records without a name are never merged.
-    seen.add(key);
-    const medicine = view(record);
+    const medicine = view(record), newer = name ? seen.get(key) : undefined; // Records without a name are never merged.
+    if (newer) { newer.items.push(...medicine.items); continue; }
+    seen.set(key, medicine);
     if (negation_raw) {
       stopped.push(medicine);
       // "Đã ngừng Loral" without a strength may be about this medicine: it is shown as unclear, not decided here.

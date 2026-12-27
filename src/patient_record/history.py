@@ -1,6 +1,8 @@
 """Medication and safety history (UC-10). Read only: nothing here changes a record."""
 from datetime import timedelta
 
+from patient_record.profile import PROFILE_CHANGED
+
 ZONE = 'Asia/Ho_Chi_Minh'
 # Same rule as msa.domain_access_completion: any newer version makes an entry outdated.
 OUTDATED_ENTRY = '''EXISTS(SELECT FROM msa.medication_entry_versions n
@@ -12,11 +14,11 @@ SNAPSHOT = f'''SELECT coalesce(array_agg({NAME} ORDER BY {NAME},e.id),'{{}}') AS
 HISTORY = f'''
     SELECT 'MEDICATION' AS kind,e.id,e.confirmed_at AS at,ARRAY[{NAME}] AS names,'CONFIRMED' AS status,
         {OUTDATED_ENTRY} AS outdated,NULL::bigint AS finding_count,NULL AS severity,NULL AS notes,
-        NULL AS case_type,NULL::uuid AS assessment_id,NULL AS coverage
+        NULL AS case_type,NULL::uuid AS assessment_id,NULL AS coverage,false AS profile_changed
     FROM msa.medication_entry_versions e WHERE e.user_id=%(owner)s AND e.confirmed_at IS NOT NULL
     UNION ALL
     SELECT 'ASSESSMENT',a.id,coalesce(a.finished_at,a.started_at),s.names,a.execution_status,s.outdated,
-        f.total,f.severity,NULL,NULL,a.id,msa.coverage(a.check_results)
+        f.total,f.severity,NULL,NULL,a.id,msa.coverage(a.check_results),{PROFILE_CHANGED}
     FROM msa.safety_assessments a
     CROSS JOIN LATERAL ({SNAPSHOT} WHERE se.snapshot_id=a.snapshot_id) s
     CROSS JOIN LATERAL (SELECT count(*) AS total,(array_agg(severity ORDER BY array_position(
@@ -24,7 +26,7 @@ HISTORY = f'''
         FROM msa.safety_findings WHERE assessment_id=a.id) f
     WHERE a.user_id=%(owner)s
     UNION ALL
-    SELECT 'REVIEW',o.id,o.reviewed_at,s.names,o.decision,s.outdated,NULL,NULL,o.notes,o.review_type,c.safety_assessment_id,NULL
+    SELECT 'REVIEW',o.id,o.reviewed_at,s.names,o.decision,s.outdated,NULL,NULL,o.notes,o.review_type,c.safety_assessment_id,NULL,false
     FROM msa.review_outcomes o JOIN msa.review_cases c ON c.id=o.case_id
     LEFT JOIN msa.medication_schedules m ON m.id=c.schedule_id
     LEFT JOIN msa.safety_assessments a ON a.id=c.safety_assessment_id
@@ -71,6 +73,7 @@ class HistoryService:
         with r.domain_transaction():
             row = r._owned('safety_assessments', assessment_id)
             medicines = r._one(SNAPSHOT + ' WHERE se.snapshot_id=%s', (row['snapshot_id'],))
+            changed = r._one(f'SELECT {PROFILE_CHANGED} AS changed FROM msa.safety_assessments a WHERE a.id=%s', (assessment_id,))['changed']
             findings = r._all(f'''SELECT f.id,f.finding_type,f.severity,f.source_severity,f.explanation,
                 (SELECT coalesce(array_agg({NAME} ORDER BY {NAME},e.id),'{{}}') FROM msa.finding_entries fe
                  JOIN msa.medication_entry_versions e ON e.id=fe.entry_version_id WHERE fe.finding_id=f.id) AS names
@@ -83,7 +86,7 @@ class HistoryService:
                 WHERE c.safety_assessment_id=%s AND c.user_id=%s ORDER BY c.created_at DESC,c.id''',
                 (assessment_id, r.owner))
         return {'id': row['id'], 'at': row['finished_at'] or row['started_at'], 'status': row['execution_status'],
-                'names': medicines['names'], 'outdated': medicines['outdated'],
+                'names': medicines['names'], 'outdated': medicines['outdated'], 'profile_changed': changed,
                 'checks': {key: {part: value[part] for part in ('execution', 'coverage', 'limitations')}
                            for key, value in row['check_results'].items() if isinstance(value, dict)},
                 'findings': findings, 'reviews': reviews}

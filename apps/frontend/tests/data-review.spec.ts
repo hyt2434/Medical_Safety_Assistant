@@ -59,7 +59,7 @@ async function open(page: Page, path: string, count = 3) {
   return server;
 }
 
-test("reviewer accepts a medicine and finds the decision in history", async ({ page }) => {
+test("reviewer accepts a medicine and finds the decision in history", { tag: ["@UC-14", "@F-14.0"] }, async ({ page }) => {
   const server = await open(page, "/reviewer");
   await expect(page.getByRole("link", { name: /3\s*Chưa rà soát/ })).toBeVisible();
   await page.getByRole("link", { name: "Rà soát thuốc" }).click();
@@ -76,7 +76,7 @@ test("reviewer accepts a medicine and finds the decision in history", async ({ p
   await expect(page.getByRole("listitem").filter({ hasText: "Thuốc thử 1" })).toContainText("Khớp số đăng ký");
 });
 
-test("a wrong mapping is rejected on its own and a reason is required", async ({ page }) => {
+test("a wrong mapping is rejected on its own and a reason is required", { tag: ["@UC-14", "@F-14.1"] }, async ({ page }) => {
   const server = await open(page, "/reviewer/records/PC_1");
   await page.getByLabel("Phần được rà soát").selectOption({ label: "Mã DDInter của Paracetamol" });
   await page.getByLabel("Không dùng").check();
@@ -90,7 +90,7 @@ test("a wrong mapping is rejected on its own and a reason is required", async ({
   await expect(page.getByRole("listitem").filter({ hasText: "Trên nhãn" })).toContainText("Không dùng");
 });
 
-test("filters find medicines by name, status and missing mapping, page by page", async ({ page }) => {
+test("filters find medicines by name, status and missing mapping, page by page", { tag: ["@UC-14", "@F-14.0"] }, async ({ page }) => {
   await open(page, "/reviewer/queue", 35);
   await expect(page.getByRole("heading", { name: "35 thuốc" })).toBeVisible();
   await page.getByRole("button", { name: "Trang sau" }).click();
@@ -107,7 +107,7 @@ test("filters find medicines by name, status and missing mapping, page by page",
   await expect(page.getByText("Không có thuốc phù hợp")).toBeVisible();
 });
 
-test("a record that changed meanwhile must be reloaded before deciding", async ({ page }) => {
+test("a record that changed meanwhile must be reloaded before deciding", { tag: ["@UC-14", "@F-14.2"] }, async ({ page }) => {
   const server = await open(page, "/reviewer/records/PC_1");
   server.stale = true;
   await page.getByLabel("Đúng nguồn").check();
@@ -122,7 +122,7 @@ test("a record that changed meanwhile must be reloaded before deciding", async (
   expect(server.sent[1].seen_decision_id).toBe("other");
 });
 
-test("loading failures can be retried and an unknown record is reported", async ({ page }) => {
+test("loading failures can be retried and an unknown record is reported", { tag: ["@UC-14"] }, async ({ page }) => {
   const server = await open(page, "/dashboard");
   server.failing = true;
   await page.goto("/reviewer/queue");
@@ -136,7 +136,7 @@ test("loading failures can be retried and an unknown record is reported", async 
   await expect(page.getByText("Chưa có quyết định nào")).toBeVisible();
 });
 
-test("only a data reviewer opens the review pages", async ({ page }) => {
+test("only a data reviewer opens the review pages", { tag: ["@UC-14"] }, async ({ page }) => {
   await open(page, "/reviewer");
   for (const [name, password, home] of [["an", "An-hcp-2026", "/hcp"], ["mai", "Mai-patient-2026", "/dashboard"]]) {
     await page.request.post("/api/auth/logout");
@@ -146,7 +146,7 @@ test("only a data reviewer opens the review pages", async ({ page }) => {
   }
 });
 
-test("review pages fit on a phone and a desktop", async ({ page }) => {
+test("review pages fit on a phone and a desktop", { tag: ["@UC-14"] }, async ({ page }) => {
   test.setTimeout(90_000);
   const server = await open(page, "/reviewer");
   server.records[1].brand_name = "Essium 40 mg Powder For Solution For I.V. Injection/Infusion";

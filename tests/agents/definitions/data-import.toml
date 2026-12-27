@@ -1,0 +1,19 @@
+title = "Offline drug data import"
+runner = "pytest"
+
+# The code this agent is responsible for: its coverage is measured on these files.
+sources = [
+    "src/shared/dav_import/*.py",
+]
+tests = [
+    "tests/unit/shared/test_dav_import.py",
+    "tests/unit/shared/test_saved_rxnorm.py",
+]
+
+# Added to prompt.md when tests are generated.
+focus = """
+Write small invented exports to a temporary folder. No network.
+Normal: the same rows from CSV, JSON, JSONL and XLSX.
+Boundary: a file larger than one block, an import that stops and resumes, an empty cell.
+Error: formula or error cell, duplicate header, hash that differs from the manifest, missing permission.
+"""

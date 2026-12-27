@@ -29,7 +29,7 @@ export const welcomeChatMessage: ChatMessage = {
   id: "welcome",
   speaker: "assistant",
   createdAt: new Date().toISOString(),
-  text: "Chào bạn, tôi là Tiểu Bạch. Tôi có thể hướng dẫn sử dụng bản mẫu, giải thích trạng thái dữ liệu và giúp bạn chuẩn bị câu hỏi cho bác sĩ hoặc dược sĩ. Bạn muốn tìm hiểu điều gì?",
+  text: "Chào bạn, tôi là Tiểu Bạch. Tôi có thể hướng dẫn sử dụng ứng dụng, giải thích trạng thái dữ liệu và giúp bạn chuẩn bị câu hỏi cho bác sĩ hoặc dược sĩ. Bạn muốn tìm hiểu điều gì?",
 };
 export type Medicine = {
   dosageForm?: string;
@@ -124,7 +124,7 @@ const initialMedicines: Medicine[] = [
     name: "Amlodipine",
     strength: "5 mg",
     ingredient: "Amlodipine",
-    instruction: "01 viên buổi sáng • Theo toa mẫu đã xác nhận",
+    instruction: "01 viên buổi sáng, Theo toa mẫu đã xác nhận",
     time: "07:00",
     verified: true,
   },
@@ -133,7 +133,7 @@ const initialMedicines: Medicine[] = [
     name: "Metformin",
     strength: "500 mg",
     ingredient: "Metformin",
-    instruction: "01 viên sau bữa trưa • Theo toa mẫu đã xác nhận",
+    instruction: "01 viên sau bữa trưa, Theo toa mẫu đã xác nhận",
     time: "11:30",
     verified: true,
   },
@@ -142,7 +142,7 @@ const initialMedicines: Medicine[] = [
     name: "Atorvastatin",
     strength: "20 mg",
     ingredient: "Atorvastatin",
-    instruction: "01 viên buổi tối • Theo toa mẫu đã xác nhận",
+    instruction: "01 viên buổi tối, Theo toa mẫu đã xác nhận",
     time: "20:30",
     verified: true,
   },

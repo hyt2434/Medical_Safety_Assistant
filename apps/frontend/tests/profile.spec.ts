@@ -2,7 +2,7 @@ import { test, expect } from "./coverage";
 import { fixture, login } from "./intake-fixture";
 import { profileFixture, record } from "./profile-fixture";
 
-test("patient declares an allergy with its source and sees it after reloading", async ({ page }) => {
+test("patient declares an allergy with its source and sees it after reloading", { tag: ["@UC-18", "@F-18.0", "@F-18.1", "@F-18.3"] }, async ({ page }) => {
   const { saves } = await profileFixture(page);
   await login(page);
   await page.goto("/profile");
@@ -22,7 +22,7 @@ test("patient declares an allergy with its source and sees it after reloading", 
   await expect(allergies).toContainText("Cập nhật 20/12/2026");
 });
 
-test("none and unknown are different answers and cancelling changes nothing", async ({ page }) => {
+test("none and unknown are different answers and cancelling changes nothing", { tag: ["@UC-18", "@F-18.0", "@F-18.4"] }, async ({ page }) => {
   const { saves } = await profileFixture(page);
   await login(page);
   await page.goto("/profile");
@@ -42,7 +42,7 @@ test("none and unknown are different answers and cancelling changes nothing", as
     ["NONE_REPORTED", [], null], ["UNKNOWN", [], "version-1"]]);
 });
 
-test("medicine history separates current and stopped medicines and checks the dates", async ({ page }) => {
+test("medicine history separates current and stopped medicines and checks the dates", { tag: ["@UC-18", "@F-18.2"] }, async ({ page }) => {
   const { saves } = await profileFixture(page);
   await login(page);
   await page.goto("/profile");
@@ -64,7 +64,7 @@ test("medicine history separates current and stopped medicines and checks the da
   await expect(history).toContainText("Đang dùng");
 });
 
-test("a change made elsewhere is not overwritten", async ({ page }) => {
+test("a change made elsewhere is not overwritten", { tag: ["@UC-18", "@F-18.5"] }, async ({ page }) => {
   const item = { text: "Tăng huyết áp", source: "SELF" as const, uncertain: false };
   const { profile } = await profileFixture(page, { conditions: record("KNOWN", [item], "first") });
   await login(page);
@@ -78,7 +78,7 @@ test("a change made elsewhere is not overwritten", async ({ page }) => {
   await expect(page.getByRole("region", { name: "Bệnh nền", exact: true })).toContainText("Đái tháo đường");
 });
 
-test("a failed load shows the error and can be retried", async ({ page }) => {
+test("a failed load shows the error and can be retried", { tag: ["@UC-18"] }, async ({ page }) => {
   await login(page);
   let failing = true;
   await profileFixture(page);
@@ -92,7 +92,7 @@ test("a failed load shows the error and can be retried", async ({ page }) => {
   await expect(page.getByRole("region", { name: "Dị ứng", exact: true })).toContainText("Chưa khai báo");
 });
 
-test("the reminder appears only while allergies or conditions are not declared", async ({ page }) => {
+test("the reminder appears only while allergies or conditions are not declared", { tag: ["@UC-18"] }, async ({ page }) => {
   const { profile } = await profileFixture(page, { conditions: record("NONE_REPORTED", [], "first") });
   await page.request.post("/api/auth/login", { data: { email: "mai.demo@example.com", password: "Mai-patient-2026" } });
   await page.goto("/dashboard");
@@ -110,7 +110,7 @@ test("the reminder appears only while allergies or conditions are not declared",
   await expect(reminder).toHaveCount(0);
 });
 
-test("a late profile answer never interrupts typing; the reminder waits on the dashboard", async ({ page }) => {
+test("a late profile answer never interrupts typing; the reminder waits on the dashboard", { tag: ["@UC-18"] }, async ({ page }) => {
   await fixture(page);
   await profileFixture(page);
   let release = () => {};
@@ -135,7 +135,7 @@ test("a late profile answer never interrupts typing; the reminder waits on the d
 });
 
 for (const width of [375, 1440])
-  test(`profile and editor fit a ${width}px screen`, async ({ page }) => {
+  test(`profile and editor fit a ${width}px screen`, { tag: ["@UC-18"] }, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await profileFixture(page, { allergies: record("KNOWN",
       [{ text: "Penicillin".repeat(12), source: "DOCUMENT", uncertain: true }], "first") });

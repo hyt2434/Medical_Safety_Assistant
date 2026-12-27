@@ -1,0 +1,33 @@
+title = "Chatbot, understanding and grounded answers"
+runner = "pytest"
+
+# The code this agent is responsible for: its coverage is measured on these files.
+sources = [
+    "src/module1_intake/nlp/**/*.py",
+]
+tests = [
+    "tests/unit/test_catalog_lookup.py",
+    "tests/unit/test_chat_*.py",
+    "tests/unit/test_g02_suite.py",
+    "tests/unit/test_g03_stabilization.py",
+    "tests/unit/test_g06*.py",
+    "tests/unit/test_g082_identity_status_corrections.py",
+    "tests/unit/test_g083_findings_presentation.py",
+    "tests/unit/test_g086_per_medicine.py",
+    "tests/unit/test_g088_stabilization.py",
+    "tests/unit/test_g092_patient_ux.py",
+    "tests/unit/test_g4_performance.py",
+    "tests/unit/test_nlp*.py",
+    "tests/unit/test_presentation.py",
+    "tests/unit/test_rag_g5.py",
+    "tests/unit/test_safety_gate.py",
+    "tests/unit/test_turn_router.py",
+]
+
+# Added to prompt.md when tests are generated.
+focus = """
+Use MockProvider for the model and a fake repository. No request may leave the test.
+Normal: one intent per route, an answer with its source.
+Boundary: empty and longest message, several intents in one message, text with and without Vietnamese accents.
+Error: the model is offline, returns invalid JSON or invents a medicine; an emergency always wins over any other route; no answer prescribes, diagnoses or says that a combination is safe.
+"""

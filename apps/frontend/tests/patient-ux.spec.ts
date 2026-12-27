@@ -1,6 +1,6 @@
 import { test, expect } from "./coverage";
 import type { Page } from "@playwright/test";
-import type { DoseOccurrence, HistoryItem, MedicationFields } from "../src/api";
+import type { DoseOccurrence, HistoryItem, MedicationFields, MedicationSchedule } from "../src/api";
 import { fixture } from "./intake-fixture";
 import { profileFixture } from "./profile-fixture";
 
@@ -8,16 +8,19 @@ import { profileFixture } from "./profile-fixture";
 const SAMPLE = /Clopidogrel|Getzome|Omeprazole|Metformin|Amlodipine|minh họa|mẫu|mô phỏng|Prototype/i;
 const INTERNAL = /bản mẫu|Tài khoản mẫu|bản demo|PENDING|ASSESS\b|workflow|undefined|null/;
 
-type Entry = { id: string; name: string; medication_fields: MedicationFields };
-type Data = { entries: Entry[]; today: DoseOccurrence[]; checks: HistoryItem[] };
+type Entry = { id: string; item_id: string; name: string; medication_fields: MedicationFields };
+type Data = { entries: Entry[]; today: DoseOccurrence[]; checks: HistoryItem[]; schedules?: MedicationSchedule[] };
 const medicine = (id: string, name: string, more: Partial<MedicationFields> = {}): Entry =>
-  ({ id, name, medication_fields: { name_raw: name, strength_raw: "500mg", dosage_form_raw: "viên nén", dose_raw: "1 viên",
+  ({ id, item_id: `item-${id}`, name, medication_fields: { name_raw: name, strength_raw: "500mg", dosage_form_raw: "viên nén", dose_raw: "1 viên",
     administrations: [{ timing_raw: "sau ăn sáng", dose_raw: null, timing_slots_raw: [] }], ...more } });
 const dose = (name: string, time: string, status: DoseOccurrence["status"], due = false): DoseOccurrence =>
   ({ schedule_id: name, name, time, scheduled_for: `${status === "PENDING" ? 2099 : 2026}-12-27T${time}:00+07:00`, status, record_id: null, due, reminder_enabled: true });
+const schedule = (item: string, name: string, times: string[]): MedicationSchedule =>
+  ({ id: name, entry_version_id: item, item_id: `item-${item}`, name, timezone: "Asia/Ho_Chi_Minh", schedule_details: { times, dose_raw: "1 viên" },
+    verification_status: "SELF_CONFIRMED", reminder_enabled: true });
 const check = (more: Partial<HistoryItem> = {}): HistoryItem =>
   ({ kind: "ASSESSMENT", id: "check-1", assessment_id: "check-1", at: "2026-12-26T03:00:00Z", names: ["Klar 500", "Stavid"], status: "COMPLETED",
-    outdated: false, finding_count: 1, severity: "MAJOR", notes: null, case_type: null, coverage: "ASSESSED", ...more });
+    outdated: false, profile_changed: false, finding_count: 1, severity: "MAJOR", notes: null, case_type: null, coverage: "ASSESSED", ...more });
 
 async function records(page: Page, data: Data) {
   const state = { data, failing: false, calls: [] as string[] };
@@ -27,9 +30,10 @@ async function records(page: Page, data: Data) {
     if (state.failing) return route.fulfill({ status: 503, json: { error: { code: "UNAVAILABLE", message: "Core database is unavailable" } } });
     if (path.endsWith("/reminders/entries")) return route.fulfill({ json: state.data.entries });
     if (path.endsWith("/reminders/today")) return route.fulfill({ json: state.data.today });
+    if (path.endsWith("/reminders/schedules")) return route.fulfill({ json: state.data.schedules ?? [] });
     if (path.endsWith("/history")) return route.fulfill({ json: { items: state.data.checks, total: state.data.checks.length, page: 1, page_size: 1 } });
     if (path.includes("/history/assessments/")) return route.fulfill({ json: { id: "check-1", at: "2026-12-26T03:00:00Z", status: "COMPLETED",
-      names: ["Klar 500", "Stavid"], outdated: false, checks: {}, findings: [], reviews: [] } });
+      names: ["Klar 500", "Stavid"], outdated: false, profile_changed: false, checks: {}, findings: [], reviews: [] } });
     return route.fulfill({ status: 404, json: {} });
   });
   return state;
@@ -48,7 +52,7 @@ const own: Data = {
 const nothing: Data = { entries: [], today: [], checks: [] };
 
 for (const [name, viewport] of [["phone", { width: 390, height: 844 }], ["desktop", { width: 1366, height: 900 }]] as const)
-  test(`dashboard shows only this account's records (${name})`, async ({ page }) => {
+  test(`dashboard shows only this account's records (${name})`, { tag: ["@UC-07", "@UC-10"] }, async ({ page }) => {
     await page.setViewportSize(viewport);
     await profileFixture(page);
     await records(page, own);
@@ -72,7 +76,7 @@ for (const [name, viewport] of [["phone", { width: 390, height: 844 }], ["deskto
     await expect(page.getByRole("dialog", { name: "Kết quả kiểm tra" })).toContainText("Klar 500, Stavid");
   });
 
-test("a dose answered in the alert is updated on the dashboard", async ({ page }) => {
+test("a dose answered in the alert is updated on the dashboard", { tag: ["@UC-07"] }, async ({ page }) => {
   const now = new Date(), time = now.toTimeString().slice(0, 5);
   const due = { ...dose("Stavid", time, "PENDING", true), scheduled_for: now.toISOString() };
   const state = await records(page, { ...own, today: [due] });
@@ -88,21 +92,21 @@ test("a dose answered in the alert is updated on the dashboard", async ({ page }
   await expect(doses).toContainText("1/1");
 });
 
-test("a new account sees what to do first, not sample medicines", async ({ page }) => {
+test("a new account sees what to do first, not sample medicines", { tag: ["@UC-07", "@UC-10"] }, async ({ page }) => {
   await records(page, nothing);
   await login(page);
   await page.goto("/dashboard");
   await expect(main(page)).toContainText("Bạn chưa kiểm tra tương tác thuốc");
-  await expect(main(page)).toContainText("Hôm nay chưa có lịch uống");
-  await expect(main(page)).toContainText("Chưa có thuốc nào được lưu");
+  await expect(main(page)).toContainText("Hôm nay chưa có lịch dùng thuốc");
+  await expect(main(page)).toContainText("Chưa có thuốc nào được xác nhận");
   expect(await main(page).innerText()).not.toMatch(SAMPLE);
   await page.goto("/medications");
-  await expect(page.getByRole("heading", { name: "Chưa có thuốc nào" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Chưa có thuốc", exact: true })).toBeVisible();
   await expect(main(page).getByRole("link", { name: "Nhập toa thuốc" }).last()).toHaveAttribute("href", "/intake");
   expect(await main(page).innerText()).not.toMatch(SAMPLE);
 });
 
-test("a failed load is reported and retried, never replaced by sample data", async ({ page }) => {
+test("a failed load is reported and retried, never replaced by sample data", { tag: ["@UC-07", "@UC-10"] }, async ({ page }) => {
   const state = await records(page, own);
   state.failing = true;
   await login(page);
@@ -112,7 +116,7 @@ test("a failed load is reported and retried, never replaced by sample data", asy
     await expect(main(page).getByRole("alert").first()).toContainText("Chưa tải được");
     expect(await main(page).innerText()).not.toMatch(SAMPLE);
     // An error is not an empty list.
-    await expect(main(page)).not.toContainText("Chưa có thuốc nào");
+    await expect(main(page)).not.toContainText("Chưa có thuốc");
     state.failing = false;
     for (const again of (await main(page).getByRole("button", { name: "Thử lại" }).all()).reverse()) await again.click();
     await expect(main(page)).toContainText("Klar 500");
@@ -120,7 +124,7 @@ test("a failed load is reported and retried, never replaced by sample data", asy
   }
 });
 
-test("a dashboard card that fails leaves the others usable", async ({ page }) => {
+test("a dashboard card that fails leaves the others usable", { tag: ["@UC-07"] }, async ({ page }) => {
   await records(page, own);
   await page.route("**/api/v1/reminders/today", (route) => route.abort());
   await login(page);
@@ -129,7 +133,7 @@ test("a dashboard card that fails leaves the others usable", async ({ page }) =>
   await expect(page.getByRole("region", { name: "Thuốc đang dùng" })).toContainText("Klar 500");
 });
 
-test("a check without warnings or out of date is not presented as safe", async ({ page }) => {
+test("a check without warnings or out of date is not presented as safe", { tag: ["@UC-10"] }, async ({ page }) => {
   const state = await records(page, { ...own, checks: [check({ finding_count: 0, severity: null, outdated: true })] });
   await login(page);
   await page.goto("/dashboard");
@@ -137,13 +141,15 @@ test("a check without warnings or out of date is not presented as safe", async (
   await expect(checks).toContainText("Chưa thấy cảnh báo");
   await expect(checks).toContainText("không có nghĩa là an toàn");
   await expect(checks).toContainText("Danh sách thuốc đã thay đổi");
-  state.data = { ...own, checks: [check({ finding_count: 0, severity: null, coverage: "PARTIAL" })] };
+  await expect(checks).not.toContainText("Hồ sơ sức khỏe đã thay đổi");
+  state.data = { ...own, checks: [check({ finding_count: 0, severity: null, coverage: "PARTIAL", profile_changed: true })] };
   await page.reload();
   await expect(checks).toContainText("Chưa kiểm tra đủ");
+  await expect(checks).toContainText("Hồ sơ sức khỏe đã thay đổi sau lần kiểm tra này");
 });
 
 for (const [name, viewport] of [["phone", { width: 390, height: 844 }], ["desktop", { width: 1366, height: 900 }]] as const)
-  test(`my medications lists current and stopped medicines (${name})`, async ({ page }) => {
+  test(`my medications lists current and stopped medicines (${name})`, { tag: ["@UC-10"] }, async ({ page }) => {
     await page.setViewportSize(viewport);
     // The same medicine confirmed twice is one medicine: the newest record counts.
     await records(page, { ...own, entries: [...own.entries, medicine("old", "klar 500", { dose_raw: "2 viên" })] });
@@ -166,7 +172,25 @@ for (const [name, viewport] of [["phone", { width: 390, height: 844 }], ["deskto
     await expect(page).toHaveURL("/medications");
   });
 
-test("another account in the same tab never sees the previous account's records", async ({ page }) => {
+test("each medicine shows its own reminder times, and a missing schedule is only offered when that is known", { tag: ["@UC-10"] }, async ({ page }) => {
+  // The reminder belongs to the older record of Klar 500; the medicine confirmed again must not look unscheduled.
+  await records(page, { ...own, entries: [...own.entries, medicine("old", "klar 500")], schedules: [schedule("old", "Klar 500", ["08:00"])] });
+  await login(page);
+  await page.goto("/medications");
+  const card = (name: string) => page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: new RegExp(name) }) });
+  await expect(card("Klar 500")).toContainText("Giờ dùng: 08:00");
+  await expect(card("Klar 500")).toContainText("Đã uống");
+  await expect(card("Klar 500")).not.toContainText("Tạo lịch nhắc");
+  await expect(card("Stavid")).toContainText("Tạo lịch nhắc");
+  await expect(card("Loral")).not.toContainText("Tạo lịch nhắc"); // Stopped.
+  await page.route("**/api/v1/reminders/schedules", (route) => route.abort());
+  await page.reload();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("Chưa tải được");
+  await expect(card("Stavid")).toBeVisible();
+  await expect(page.getByRole("main")).not.toContainText("Tạo lịch nhắc");
+});
+
+test("another account in the same tab never sees the previous account's records", { tag: ["@UC-01", "@UC-10"] }, async ({ page }) => {
   const state = await records(page, own);
   await login(page);
   await page.goto("/medications");
@@ -189,7 +213,7 @@ test("another account in the same tab never sees the previous account's records"
   expect(stored).not.toContain("Agigout");
 });
 
-test("Enter sends once, Shift+Enter adds a line, and Vietnamese composition is not interrupted", async ({ page }) => {
+test("Enter sends once, Shift+Enter adds a line, and Vietnamese composition is not interrupted", { tag: ["@UC-11"] }, async ({ page }) => {
   const state = await fixture(page);
   const sent = () => state.calls.filter((call) => call.path.endsWith("/messages")).map((call) => call.body.text);
   await login(page);
@@ -214,7 +238,7 @@ test("Enter sends once, Shift+Enter adds a line, and Vietnamese composition is n
   await expect(box).toBeFocused(); // Ready for the next question without a click.
 });
 
-test("the profile reminder stays on the dashboard, inline, and never enters the chat", async ({ page }) => {
+test("the profile reminder stays on the dashboard, inline, and never enters the chat", { tag: ["@UC-18"] }, async ({ page }) => {
   await fixture(page);
   await profileFixture(page);
   await records(page, own);
@@ -238,7 +262,7 @@ test("the profile reminder stays on the dashboard, inline, and never enters the 
   await expect(reminder).toHaveCount(0);
 });
 
-test("the caregiver page is hidden", async ({ page }) => {
+test("the caregiver page is hidden", { tag: ["@UI"] }, async ({ page }) => {
   await login(page);
   await page.goto("/profile");
   await expect(page.getByRole("link", { name: /Người thân/ })).toHaveCount(0);
@@ -246,7 +270,7 @@ test("the caregiver page is hidden", async ({ page }) => {
   await expect(page).toHaveURL("/profile");
 });
 
-test("a long answer opens at its first line, and system actions read as words", async ({ page }) => {
+test("a long answer opens at its first line, and system actions read as words", { tag: ["@UC-11"] }, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const state = await fixture(page);
   const answer = ["⚠️ Tương tác thuốc giữa Klar 500 và Stavid. Mức độ theo DDInter: nghiêm trọng.",

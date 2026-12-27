@@ -87,3 +87,45 @@ def test_adherence_has_a_full_hour_grace_period(minutes, expected):
         assert result['taken'] == (expected if status == 'TAKEN' else 0)
         if not expected:
             assert result['rate'] is None
+
+
+def test_first_and_last_minute_belong_to_the_local_day():
+    row = schedule(schedule_details={'times': ['00:00', '23:59']})
+    [first, last] = occurrences([row], [], instant('2026-11-27T12:00:00+07:00'))
+    assert first['scheduled_for'] == instant('2026-11-27T00:00:00+07:00') and first['due']
+    assert last['scheduled_for'] == instant('2026-11-27T23:59:00+07:00') and not last['due']
+
+
+@pytest.mark.parametrize('now,day', [('2026-11-27T23:59:59+07:00', 27), ('2026-11-28T00:00:00+07:00', 28)])
+def test_the_list_of_today_changes_at_local_midnight(now, day):
+    rows = occurrences([schedule()], [], instant(now))
+    assert [row['scheduled_for'] for row in rows] == [instant(f'2026-11-{day}T08:00:00+07:00'), instant(f'2026-11-{day}T20:00:00+07:00')]
+
+
+@pytest.mark.parametrize('now,due', [('07:59:59', False), ('08:00:00', True), ('08:00:01', True)])
+def test_a_dose_becomes_due_at_its_minute(now, due):
+    row = schedule(schedule_details={'times': ['08:00']})
+    assert [dose['due'] for dose in occurrences([row], [], instant(f'2026-11-27T{now}+07:00'))] == [due]
+
+
+@pytest.mark.parametrize('days', [1, 2, 366])
+def test_a_period_ends_today_and_holds_exactly_its_number_of_days(days):
+    from datetime import timedelta
+    today = instant('2026-11-27T08:00:00+07:00')
+    rows = occurrences([schedule(schedule_details={'times': ['08:00']})], [], instant('2026-11-27T22:00:00+07:00'), days)
+    assert len(rows) == days
+    assert (rows[0]['scheduled_for'], rows[-1]['scheduled_for']) == (today - timedelta(days=days - 1), today)
+
+
+@pytest.mark.parametrize('verified,until,doses', [
+    ('08:00:00', None, 1), ('08:00:01', None, 0),
+    ('00:00:00', '08:00:00', 0), ('00:00:00', '08:00:01', 1)])
+def test_a_dose_at_the_moment_of_a_change_belongs_to_the_new_schedule(verified, until, doses):
+    row = schedule(schedule_details={'times': ['08:00']}, verified_at=instant(f'2026-11-27T{verified}+07:00'),
+                   effective_until=until and instant(f'2026-11-27T{until}+07:00'))
+    assert len(occurrences([row], [], instant('2026-11-27T22:00:00+07:00'))) == doses
+
+
+def test_a_time_without_a_zone_is_refused():
+    with pytest.raises(ValueError, match='Aware time'):
+        occurrences([schedule()], [], datetime(2026, 11, 27, 9))

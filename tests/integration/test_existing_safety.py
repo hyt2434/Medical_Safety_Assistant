@@ -8,12 +8,15 @@ from module2_medications.curated import CuratedFactReference
 from module2_medications.service import from_module1
 from module2_medications.terminology import load_ddinter,DirectDDInter
 from module3_interactions.engine import assess
+from tests.research_data import CURATED_FACTS, DDINTER, require
 
 
 class ReferenceSafetyTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.reference=CuratedFactReference(PROJECT_ROOT/'data/reference/provenance/real_medication_e2e/runs/integration_fix_20261013_001/curated_product_facts.json')
+        require(CURATED_FACTS)
+        require(DDINTER)
+        cls.reference=CuratedFactReference(CURATED_FACTS)
         cls.dataset=load_ddinter(PROJECT,'official-all')
         cls.terminology=DirectDDInter(cls.dataset)
 

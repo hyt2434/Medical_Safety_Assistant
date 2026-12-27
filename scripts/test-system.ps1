@@ -7,6 +7,9 @@ PostgreSQL needed) and web client (port 5184). For this run:
   - the web client serves istanbul-instrumented code (VITE_COVERAGE=true);
   - the API runs under coverage (scripts/coverage_server.py, E2E_API_COVERAGE=1)
     and stops cleanly at the end so that its data is saved.
+Then the scenarios in tests-system run on the real API and PostgreSQL, each run in a new
+database (port 8016 and 5186, scripts/system_server.py). They need SYSTEM_TEST_ADMIN_DSN
+or the DB_* settings in apps/backend/.env, and are reported as not run without them.
 intake-real.spec.ts is skipped unless dedicated test databases are set up.
 
   .\scripts\test-system.ps1
@@ -15,6 +18,7 @@ intake-real.spec.ts is skipped unless dedicated test databases are set up.
 Results: artifacts/test-results/playwright-report/index.html, playwright.xml
 Coverage: artifacts/coverage/frontend-system/index.html, artifacts/coverage/backend-system/html/index.html,
           summary table in artifacts/coverage/summary.md
+Features: artifacts/coverage/functional.md (scenarios of each feature in tests/system/features.toml)
 #>
 param([string]$Python, [string]$Grep)
 $ErrorActionPreference = 'Stop'
@@ -42,8 +46,9 @@ foreach ($old in (Join-Path $frontend '.nyc_output'), (Join-Path $root 'artifact
     if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force -ErrorAction Stop }
 }
 New-Item -ItemType Directory -Force $results -ErrorAction Stop | Out-Null
+Get-ChildItem -Path $results -Filter 'playwright*.json' | Remove-Item -Force   # an old result must not count
 
-$names = 'VITE_COVERAGE', 'E2E_API_COVERAGE', 'E2E_PYTHON', 'PLAYWRIGHT_HTML_REPORT', 'PLAYWRIGHT_HTML_OPEN', 'PLAYWRIGHT_JUNIT_OUTPUT_FILE'
+$names = 'VITE_COVERAGE', 'E2E_API_COVERAGE', 'E2E_PYTHON', 'PLAYWRIGHT_HTML_REPORT', 'PLAYWRIGHT_HTML_OPEN', 'PLAYWRIGHT_JUNIT_OUTPUT_FILE', 'PLAYWRIGHT_JSON_OUTPUT_FILE'
 $previous = @{}
 foreach ($name in $names) { $previous[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
 $failed = @()
@@ -55,13 +60,26 @@ try {
     $env:PLAYWRIGHT_HTML_REPORT = Join-Path $results 'playwright-report'
     $env:PLAYWRIGHT_HTML_OPEN = 'never'
     $env:PLAYWRIGHT_JUNIT_OUTPUT_FILE = Join-Path $results 'playwright.xml'
+    $env:PLAYWRIGHT_JSON_OUTPUT_FILE = Join-Path $results 'playwright.json'
     Push-Location $frontend
     try {
         Write-Output '== System tests (Playwright, API and browser coverage)'
-        $arguments = @('playwright', 'test', '--reporter=list,html,junit')
+        $arguments = @('playwright', 'test', '--reporter=list,html,junit,json')
         if ($Grep) { $arguments += @('--grep', $Grep) }
         & $npx @arguments
         if ($LASTEXITCODE) { $failed += 'system tests' }
+
+        Write-Output '== System tests on PostgreSQL'
+        & $python -X utf8 (Join-Path $root 'scripts/system_server.py') --check
+        if ($LASTEXITCODE) {
+            $failed += 'system tests on PostgreSQL (not run: no database server, see above)'
+        } else {
+            $env:PLAYWRIGHT_HTML_REPORT = Join-Path $results 'playwright-postgres-report'
+            $env:PLAYWRIGHT_JUNIT_OUTPUT_FILE = Join-Path $results 'playwright-postgres.xml'
+            $env:PLAYWRIGHT_JSON_OUTPUT_FILE = Join-Path $results 'playwright-postgres.json'
+            & $npx @arguments '-c' 'playwright.system.config.ts'
+            if ($LASTEXITCODE) { $failed += 'system tests on PostgreSQL' }
+        }
         Write-Output '== Browser coverage report'
         & $npm run coverage:system:report
         if ($LASTEXITCODE) { $failed += 'browser coverage report' }
@@ -86,6 +104,11 @@ try {
     try {
         & $python -X utf8 scripts/coverage_summary.py
         if ($LASTEXITCODE) { $failed += 'coverage summary' }
+        if (-not $Grep) {
+            Write-Output '== Functional coverage'
+            & $python -X utf8 scripts/functional_coverage.py
+            if ($LASTEXITCODE) { $failed += 'functional coverage' }
+        }
     } finally { Pop-Location }
 } finally {
     foreach ($name in $names) { [Environment]::SetEnvironmentVariable($name, $previous[$name], 'Process') }

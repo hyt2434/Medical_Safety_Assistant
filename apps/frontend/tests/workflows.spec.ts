@@ -4,7 +4,7 @@ import { sampleMedicines } from '../src/state';
 import { fixture } from './intake-fixture';
 import type { Page } from "@playwright/test";
 
-test('chat resumes its server workflow after navigation and reload', async ({ page }) => {
+test('chat resumes its server workflow after navigation and reload', { tag: ["@UC-11", "@F-11.0"] }, async ({ page }) => {
   const state = await fixture(page);
   await login(page);
   await page.goto('/chat');
@@ -21,7 +21,7 @@ test('chat resumes its server workflow after navigation and reload', async ({ pa
   expect(state.calls.filter(call => call.path.endsWith('/messages'))).toHaveLength(1);
 });
 
-test("breadcrumbs and home keep a path back to the active workspace", async ({
+test("breadcrumbs and home keep a path back to the active workspace", { tag: ["@UI"] }, async ({
   page,
 }) => {
   await login(page);
@@ -138,7 +138,7 @@ async function verifiedSample(page: Page) {
   ).toBeVisible();
 }
 
-test("patient request, HCP review, explicit opt-in and reminder recording", async ({
+test("patient request, HCP review, explicit opt-in and reminder recording", { tag: ["@UC-04", "@UC-05", "@UC-06"] }, async ({
   page,
 }) => {
   await login(page);
@@ -189,7 +189,7 @@ test("patient request, HCP review, explicit opt-in and reminder recording", asyn
     .getByRole("button", { name: "Kiểm tra điều kiện tạo lịch" })
     .click();
   await expect(page.getByRole("status")).toContainText(
-    "Đã tạo lịch trong bản mẫu",
+    "Đã tạo lịch theo xác nhận của chuyên gia",
   );
   await page.goto("/reminders");
   const clopidogrel = page
@@ -208,7 +208,7 @@ test("patient request, HCP review, explicit opt-in and reminder recording", asyn
   ).toBeVisible();
 });
 
-test('Core edits invalidate confirmation and do not fabricate assessments', async ({ page }) => {
+test('Core edits invalidate confirmation and do not fabricate assessments', { tag: ["@UC-02", "@F-02.3"] }, async ({ page }) => {
   const state = await fixture(page);
   await login(page); await page.goto('/intake');
   await page.getByLabel('Chọn ảnh toa thuốc', { exact: true }).setInputFiles('public/assets/prescription-sample.png');
@@ -228,7 +228,7 @@ test('Core edits invalidate confirmation and do not fabricate assessments', asyn
   await expect(page.getByRole('region', { name: 'Kết quả tương tác thực tế' })).toHaveCount(0);
 });
 
-test("filters, local upload, profile, guard and empty dates", async ({
+test("filters, local upload, profile, guard and empty dates", { tag: ["@UI"] }, async ({
   page,
 }) => {
   await page.goto("/hcp/queue");
@@ -264,7 +264,7 @@ test("filters, local upload, profile, guard and empty dates", async ({
 
 // Each viewport gets a fresh browser context instead of retaining 100 page loads in one tab.
 for (const width of [320, 375, 414, 768, 1440]) {
-test(`all routes render without errors or horizontal overflow at ${width}px`, async ({
+test(`all routes render without errors or horizontal overflow at ${width}px`, { tag: ["@UI"] }, async ({
   page,
 }) => {
   test.setTimeout(120000);
@@ -327,7 +327,7 @@ test(`all routes render without errors or horizontal overflow at ${width}px`, as
 });
 }
 
-test("mobile menu, accessible dialog and admin navigation", async ({
+test("mobile menu, accessible dialog and admin navigation", { tag: ["@UI"] }, async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 900 });
@@ -356,7 +356,7 @@ test("mobile menu, accessible dialog and admin navigation", async ({
   ).toBe(true);
 });
 
-test("staff and admin share one personnel table; HCP has no data review", async ({
+test("staff and admin share one personnel table; HCP has no data review", { tag: ["@UC-15", "@F-15.0", "@F-15.2", "@real-api"] }, async ({
   page,
 }) => {
   await login(page, "hcp");
@@ -392,7 +392,7 @@ test("staff and admin share one personnel table; HCP has no data review", async 
   await expect(page.getByLabel("Ngữ cảnh đang mở")).toHaveCount(0);
 });
 
-test("password login, locked account, multi-role context, refresh and logout", async ({
+test("password login, locked account, multi-role context, refresh and logout", { tag: ["@UC-01", "@F-01.0", "@F-01.1", "@F-01.2", "@real-api"] }, async ({
   page,
 }) => {
   await page.goto("/login");

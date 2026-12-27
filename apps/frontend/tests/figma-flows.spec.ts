@@ -8,7 +8,7 @@ async function login(page: Page, email: string, password: string) {
   expect(response.status()).toBe(200);
   await page.goto("/dashboard");
 }
-test("patient can create reminders", async ({
+test("patient can create reminders", { tag: ["@UC-06"] }, async ({
   page,
 }) => {
   await login(page, "mai", "Mai-patient-2026");
@@ -24,7 +24,7 @@ test("patient can create reminders", async ({
   await expect(page.getByRole("main")).toContainText("09:45");
 });
 
-test("new Figma routes render at mobile and desktop without broken assets or overflow", async ({
+test("new Figma routes render at mobile and desktop without broken assets or overflow", { tag: ["@UI"] }, async ({
   page,
 }) => {
   test.setTimeout(180000);

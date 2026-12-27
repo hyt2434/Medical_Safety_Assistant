@@ -2,7 +2,7 @@ import { test, expect } from "./coverage";
 import { fixture, login } from './intake-fixture';
 import { reviewInstruction } from "../src/instructionFormatting";
 
-test("format rules preserve clinical tokens and detect only bare schedule quantities", () => {
+test("format rules preserve clinical tokens and detect only bare schedule quantities", { tag: ["@UC-02"] }, () => {
   const example = "Sáng: 1 Chiều: 1Cách dùng: Uống; sau ăn";
   expect(reviewInstruction(example)).toEqual({ suggestion: "Sáng: 1; Chiều: 1; Cách dùng: Uống sau ăn", missingUnit: true });
   for (const text of ["Không uống trước ăn", "Sáng: 0,5 ml; Tối: 1/2 viên", "Uống 5 mcg lúc 08:30", "Sáng: 1 viên; Chiều: 1 viên", "Uống; không uống sau ăn"]) {
@@ -16,7 +16,7 @@ test("format rules preserve clinical tokens and detect only bare schedule quanti
   expect(reviewInstruction(corrected).suggestion).toBeNull();
 });
 
-test("instruction suggestions are opt-in, reversible and saved through Core", async ({ page }) => {
+test("instruction suggestions are opt-in, reversible and saved through Core", { tag: ["@UC-02", "@F-02.1"] }, async ({ page }) => {
   const original = "Sáng: 1 Chiều: 1Cách dùng: Uống; sau ăn";
   const state = await fixture(page, { instructions_raw: original });
   await login(page); await page.goto('/intake');

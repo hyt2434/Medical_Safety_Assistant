@@ -44,7 +44,7 @@ export function SourceReview() {
                   {i + 1}. {m.name || "Chưa có tên thuốc"}
                 </strong>
                 <p>
-                  {m.strength || "Thiếu hàm lượng"} ·{" "}
+                  {m.strength || "Thiếu hàm lượng"},{" "}
                   {m.instruction || "Thiếu cách dùng"}
                 </p>
                 <Badge tone="warning">Cần đối chiếu</Badge>
@@ -53,7 +53,7 @@ export function SourceReview() {
           ) : (
             <EmptyState
               title="Chưa có dữ liệu thuốc"
-              description="Nhập tay hoặc chọn bộ dữ liệu mẫu trước khi kiểm tra."
+              description="Nhập thuốc trước khi kiểm tra."
               action={
                 <Link to="/intake" className="button">
                   Về nhập toa
@@ -202,7 +202,7 @@ function DemoDoseHistory() {
                   {d.name} {d.strength}
                 </strong>
                 <p>
-                  {d.date} · {d.time}
+                  {d.date}, {d.time}
                 </p>
               </div>
               <Badge tone={d.state === "taken" ? "success" : "warning"}>
@@ -253,7 +253,7 @@ export function Caregivers() {
               if (contact.trim()) {
                 add(
                   contact.trim(),
-                  `Xem lịch thuốc${remind ? " · Nhận nhắc theo yêu cầu" : ""} · ${days} ngày`,
+                  `Xem lịch thuốc${remind ? ", Nhận nhắc theo yêu cầu" : ""}, ${days} ngày`,
                 );
                 setContact("");
               }
@@ -471,10 +471,10 @@ export function AdminRoles() {
                 <strong>{roleLabel[r.code]}</strong>
                 <details>
                   <summary>
-                    {r.permissions.length} quyền truy cập · Xem chi tiết kỹ
+                    {r.permissions.length} quyền truy cập, Xem chi tiết kỹ
                     thuật
                   </summary>
-                  <p>{r.permissions.join(" · ")}</p>
+                  <p>{r.permissions.join(", ")}</p>
                 </details>
                 <Badge>{r.code}</Badge>
               </div>

@@ -27,7 +27,8 @@ export function ReferenceDatabase() {
       {loading && <p role="status">Đang tải dữ liệu…</p>}
       {error && <div role="alert"><p>{error}</p><button className="button secondary" onClick={() => setRetry(n => n + 1)}>Thử lại</button></div>}
       {!loading && !error && data && <>
-        <p>{data.source} · {data.counts.medications?.toLocaleString("vi-VN") || 0} thuốc · {data.counts.ddinter_mappings?.toLocaleString("vi-VN") || 0} bản ghi ánh xạ DDInter</p>
+        <p>Nguồn: {data.source}</p>
+        <p>{data.counts.medications?.toLocaleString("vi-VN") || 0} thuốc, {data.counts.ddinter_mappings?.toLocaleString("vi-VN") || 0} bản ghi ánh xạ DDInter</p>
         <div className="table-wrapper"><table><thead><tr><th>Tên thuốc</th><th>Dạng bào chế</th><th>Số đăng ký</th></tr></thead><tbody>
           {data.medications.map(m => <tr key={m.id}><td data-label="Tên thuốc">{m.brand_name}</td><td data-label="Dạng bào chế">{m.dosage_form || "—"}</td><td data-label="Số đăng ký">{m.registration_token || "—"}</td></tr>)}
         </tbody></table></div>

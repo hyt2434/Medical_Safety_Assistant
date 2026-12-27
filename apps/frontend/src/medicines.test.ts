@@ -12,6 +12,10 @@ describe("myMedicines", () => {
     expect(names(current)).toEqual([]);
     expect(names(stopped)).toEqual(["Klar 500 5mg"]);
   });
+  it("keeps every saved item behind a merged medicine, so its reminder is still found", () => {
+    const { current } = myMedicines([{ ...entry("2", "Klar 500"), item_id: "new" }, { ...entry("1", "klar 500"), item_id: "old" }]);
+    expect(current.map((item) => item.items)).toEqual([["new", "old"]]);
+  });
   it("never merges different strengths or forms", () => {
     const { current } = myMedicines([entry("1", "Loral", { strength_raw: "10mg" }), entry("2", "Loral"), entry("3", "Loral", { dosage_form_raw: "siro" })]);
     expect(current).toHaveLength(3);

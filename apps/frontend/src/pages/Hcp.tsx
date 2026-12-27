@@ -64,7 +64,15 @@ function StatusBadge({ status }: { status: ReviewCase["status"] }) {
     </Badge>
   );
 }
-export { HcpDashboard } from "./RoleDashboards";
+import { HcpDashboard as DemoHcpDashboard } from "./RoleDashboards";
+import { LiveHcpDashboard } from "./LiveHome";
+
+export function HcpDashboard() {
+  const { authStatus } = useDemo();
+  const mode = useCareMode(authStatus);
+  if (mode === "loading") return <p role="status">Đang tải…</p>;
+  return mode === "live" ? <LiveHcpDashboard /> : <DemoHcpDashboard />;
+}
 
 function DemoHcpQueue({ assessment = false }: { assessment?: boolean }) {
   const { state } = useDemo();
@@ -212,7 +220,7 @@ function DemoHcpQueue({ assessment = false }: { assessment?: boolean }) {
                   <td data-label="Bệnh nhân mẫu">
                     <strong>{c.patient}</strong>
                     <small>
-                      {c.age} tuổi · {c.source}
+                      {c.age} tuổi, {c.source}
                     </small>
                   </td>
                   <td data-label="Thuốc cần xem lại">
@@ -332,7 +340,7 @@ function CaseEditor({
               <p>
                 {record.medicines
                   .map((m) => `${m.name} ${m.strength}`)
-                  .join(" · ")}
+                  .join(", ")}
               </p>
               <small>Không có ảnh gốc đính kèm yêu cầu này.</small>
             </div>
@@ -347,7 +355,7 @@ function CaseEditor({
             <CardHeading
               icon={<Users />}
               title={record.patient}
-              detail={`${record.age} tuổi · Mã ca ${record.id}`}
+              detail={`${record.age} tuổi, Mã ca ${record.id}`}
             />
             <p>{record.question}</p>
           </Card>
@@ -480,7 +488,7 @@ function CaseEditor({
       {zoom && (
         <Modal title="Nguồn dữ liệu ca review" onClose={() => setZoom(false)}>
           <p>
-            {record.source} · {formatDate(record.createdAt)}
+            {record.source}, {formatDate(record.createdAt)}
           </p>
           <ul className="plain-list">
             {record.medicines.map((m) => (
@@ -520,7 +528,7 @@ export function HcpAssessment() {
       <Notice tone="warning">
         {incomplete
           ? "Thuốc còn thiếu hoạt chất hoặc chưa được xác nhận. Ca giữ trạng thái chưa đủ dữ liệu; chỉ có thể yêu cầu bổ sung."
-          : "Các trường nhập đã được xác nhận trong bản mẫu. Chưa có đánh giá thực tế từ DAV/DDInter."}
+          : "Thông tin thuốc đã được xác nhận. Chưa có kết quả kiểm tra tương tác."}
       </Notice>
       <div className="workflow-grid">
         <Card>
@@ -535,7 +543,7 @@ export function HcpAssessment() {
                 {i > 0 && <span>↔</span>}
                 <strong>{m.name}</strong>
                 <small>
-                  {m.strength} · {m.ingredient || "Chưa rõ hoạt chất"}
+                  {m.strength}, {m.ingredient || "Chưa rõ hoạt chất"}
                 </small>
               </div>
             ))}

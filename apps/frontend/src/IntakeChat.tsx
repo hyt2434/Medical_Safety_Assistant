@@ -33,7 +33,7 @@ function PendingReply({ text, since, assistantState, onCancel }: { text: string;
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, []);
   const seconds = Math.max(0, Math.floor((now - since) / 1000));
   return <>
-    <div className="chat-message user pending"><small>Bạn · đang gửi</small><p style={{ whiteSpace: "pre-wrap" }}>{text}</p></div>
+    <div className="chat-message user pending"><small>Bạn (đang gửi)</small><p style={{ whiteSpace: "pre-wrap" }}>{text}</p></div>
     <div className="chat-message assistant pending" role="status" aria-live="polite">
       <small>Tiểu Bạch</small>
       <p><span className="typing-dots" aria-hidden="true"><i /><i /><i /></span>{waitingText(seconds, assistantState)}</p>
@@ -89,7 +89,7 @@ export function IntakeChat({ messages, blocks = [], value, onChange, onSend, dis
   }
   return <div className="chat-layout">
     <section className={`chat-panel${voiceOpen ? " chat-panel-with-voice" : ""}`}>
-      <div className="chat-panel-header"><span className="icon-tile"><TieuBachAvatar compact /></span><div><strong>Tiểu Bạch · Trợ lý thuốc</strong></div><ShieldCheck size={22} /></div>
+      <div className="chat-panel-header"><span className="icon-tile"><TieuBachAvatar compact /></span><div><strong>Tiểu Bạch, trợ lý thuốc</strong></div><ShieldCheck size={22} /></div>
       <div className="chat-messages" ref={scroll} role="log" aria-label="Hội thoại đã lưu" aria-live="polite">
         {!exchanges.length && <div className="chat-message assistant"><small>Tiểu Bạch</small><p>Bạn muốn hỏi gì về thuốc?</p></div>}
         {exchanges.map(item => <div key={item.id} id={`chat-${item.id}`} tabIndex={-1} className={`chat-message ${item.role === "USER" ? "user" : "assistant"}${selected === item.id ? " selected" : ""}`}>

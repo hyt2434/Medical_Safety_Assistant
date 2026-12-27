@@ -58,17 +58,21 @@ def write_csv(path, rows):
         writer.writerows(rows)
 
 
-def write_collection(folder):
-    """Write the CSV files, manifest, synonym record and index; return the folder."""
+def write_collection(folder, extra=()):
+    """Write the CSV files, manifest, synonym record and index; return the folder.
+
+    `extra` adds rows (made with dict(zip(HEADERS, ...))) to the last file.
+    """
     folder = Path(folder)
     artifacts = []
     for category, pairs in PAIRS.items():
         path = folder / f'ddinter_downloads_code_{category}.csv'
-        write_csv(path, [row(*pair) for pair in pairs])
+        write_csv(path, [row(*pair) for pair in pairs] + (list(extra) if category == 'V' else []))
         artifacts.append({'filename': path.name, 'sha256': file_hash(path), 'source_url': 'synthetic://' + path.name})
     _write_json(folder / 'manifest.json', {
         'schema_version': 'ddinter.official_collection.v1', 'synthetic_fixture': True, 'artifacts': artifacts,
-        'published_statistics': {'ddi_records': PAIR_COUNT, 'drug_entries': len(NAMES), 'distinct_drugs': len(NAMES)},
+        'published_statistics': {'ddi_records': PAIR_COUNT + len(extra), 'drug_entries': len(NAMES) + 2 * len(extra),
+                                 'distinct_drugs': len(NAMES) + 2 * len(extra)},
         'all_explicit_csv_hyperlinks_acquired': False, 'license': {'name': 'Synthetic engineering fixture'}})
     synonyms = folder / 'official_synonyms.json'
     # build_index accepts a synonym only with this URL form; the record itself is synthetic.

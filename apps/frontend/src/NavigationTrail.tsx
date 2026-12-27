@@ -85,11 +85,11 @@ export function NavigationTrail() {
   if (match) {
     crumbs.push({ label: "Hàng chờ", to: "/hcp/queue" });
     if (match[1] !== "case")
-      crumbs.push({ label: `Ca ${match[2]}`, to: `/hcp/case/${match[2]}` });
+      crumbs.push({ label: "Chi tiết ca", to: `/hcp/case/${match[2]}` });
     crumbs.push({
       label:
         match[1] === "case"
-          ? `Kiểm tra ca ${match[2]}`
+          ? "Chi tiết ca"
           : match[1] === "assessment"
             ? "Đánh giá tương tác"
             : "Phản hồi",

@@ -37,7 +37,7 @@ class ReminderService:
 
     def entries(self):
         with self.repo.domain_transaction():
-            return self.repo._all('''SELECT e.id,e.medication_fields->>'name_raw' AS name,e.medication_fields
+            return self.repo._all('''SELECT e.id,e.item_id,e.medication_fields->>'name_raw' AS name,e.medication_fields
                 FROM msa.medication_entry_versions e WHERE e.user_id=%s AND e.confirmed_at IS NOT NULL
                 AND NOT EXISTS(SELECT FROM msa.medication_entry_versions n WHERE n.item_id=e.item_id AND n.version_no>e.version_no)
                 ORDER BY e.created_at DESC,e.id''', (self.repo.owner,))
