@@ -9,6 +9,7 @@ sources = [
     "apps/frontend/src/instructionFormatting.ts",
     "apps/frontend/src/OcrEvidence.tsx",
     "apps/frontend/src/reminderTiming.ts",
+    "apps/frontend/src/safetyPresentation.ts",
     "apps/frontend/src/sessionRecovery.ts",
 ]
 tests = [

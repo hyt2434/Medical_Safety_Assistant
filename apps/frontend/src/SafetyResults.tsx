@@ -3,30 +3,16 @@ import type { ReactNode } from "react";
 import { CircleHelp, Copy, Info, OctagonAlert, ShieldAlert, TriangleAlert } from "lucide-react";
 import type { IntakeDetails, IntakeReview, SafetyFinding } from "./api";
 import { Badge, Card, Notice } from "./components";
+import { byListOrder, byMedicine, cardsOf, groups, isGap, isUrgent, medicinesOf, nameLookup, pairTotals, warningsOf, wasInterrupted } from "./safetyPresentation";
+import type { Assessment, GroupKey, Medicine, Names, Tone, Warning } from "./safetyPresentation";
 
-/* Shows what Module 3 stored; nothing is assessed or re-graded here.
-   An unknown code gets the most cautious wording and is never dropped. */
+/* Shows what Module 3 stored; nothing is assessed or re-graded here (the arrangement is in safetyPresentation.ts).
+   Every pair and its level is always visible. Only ingredients, sources and technical data may need a click. */
 
-type Assessment = NonNullable<IntakeDetails["assessment"]>;
-type Tone = "danger" | "warning" | "info" | "neutral";
-type Group = { rank: number; badge: string; tone: Tone; icon: typeof Info; kind: string; urgent?: boolean };
-// The order (rank) is display only. An unrated interaction comes before a minor one: unrated is not mild.
-const groups: Record<string, Group> = {
-  CONTRAINDICATED: { rank: 0, badge: "Chống chỉ định", tone: "danger", icon: OctagonAlert, kind: "Tương tác thuốc", urgent: true },
-  MAJOR: { rank: 1, badge: "Nghiêm trọng", tone: "danger", icon: OctagonAlert, kind: "Tương tác thuốc", urgent: true },
-  SOURCE_CONFLICT: { rank: 2, badge: "Nguồn chưa thống nhất", tone: "danger", icon: CircleHelp, kind: "Tương tác thuốc", urgent: true },
-  MODERATE: { rank: 3, badge: "Trung bình", tone: "warning", icon: TriangleAlert, kind: "Tương tác thuốc" },
-  DUPLICATE_INGREDIENT: { rank: 4, badge: "Trùng hoạt chất", tone: "warning", icon: Copy, kind: "Hai thuốc có cùng hoạt chất" },
-  UNKNOWN: { rank: 5, badge: "Chưa rõ mức độ", tone: "neutral", icon: CircleHelp, kind: "Tương tác thuốc" },
-  MINOR: { rank: 6, badge: "Nhẹ", tone: "info", icon: Info, kind: "Tương tác thuốc" },
-  OTHER: { rank: 2, badge: "Cần xem lại", tone: "warning", icon: CircleHelp, kind: "Phát hiện khác" },
-};
-const groupKey = (finding: SafetyFinding) => {
-  const key = finding.finding_type === "DDI" ? finding.severity : finding.finding_type;
-  return key in groups ? key : finding.finding_type === "DDI" ? "UNKNOWN" : "OTHER";
-};
-/** Not a warning about a pair: Module 3 could not check this medicine fully. */
-const isGap = (finding: SafetyFinding) => ["UNRESOLVED", "COVERAGE_LIMITATION", "SYSTEM_ISSUE"].includes(finding.finding_type);
+const icons: Record<GroupKey, typeof Info> = { CONTRAINDICATED: OctagonAlert, MAJOR: OctagonAlert, SOURCE_CONFLICT: CircleHelp, OTHER: CircleHelp,
+  MODERATE: TriangleAlert, DUPLICATE_INGREDIENT: Copy, UNKNOWN: CircleHelp, MINOR: Info };
+const LevelBadge = ({ level }: { level: GroupKey }) => { const Icon = icons[level];
+  return <Badge tone={groups[level].tone}><Icon size={16} aria-hidden="true" /> {groups[level].badge}</Badge>; };
 
 type SourceRow = { Level?: string; Drug_A?: string; Drug_B?: string; DDInterID_A?: string; DDInterID_B?: string };
 type Source = { source_severity?: string; artifact_sha256?: string; csv?: string; source_id?: string;
@@ -43,53 +29,41 @@ export const gapReasons: Record<string, string> = {
   MAPPING_TARGET_MISSING_OR_OUTSIDE_LOADED_IDENTITY_SCOPE: "Có hoạt chất nằm ngoài dữ liệu DDInter đang dùng.",
 };
 
-/** Names come from the confirmed list, numbered as in that list. */
-function nameLookup(review: IntakeReview) {
-  return (id?: string, fallback?: string | null) => {
-    const index = review.entries.findIndex(entry => entry.entry_version_id === id);
-    const name = review.entries[index]?.medication.name_raw || fallback || "Thuốc chưa rõ tên";
-    return { ordinal: index >= 0 ? index + 1 : null, name };
-  };
-}
-type Names = ReturnType<typeof nameLookup>;
-type Medicine = { ordinal: number | null; name: string; ingredient?: string | null; sourceName?: string | null };
-const byListOrder = (a: { ordinal: number | null }, b: { ordinal: number | null }) => (a.ordinal ?? 999) - (b.ordinal ?? 999);
-function medicinesOf(finding: SafetyFinding, names: Names): Medicine[] {
-  const found: Medicine[] = finding.medicines?.length
-    ? finding.medicines.map(item => ({ ...names(item.entry_version_id, item.name), ingredient: item.ingredient, sourceName: item.source_name }))
-    : (evidenceOf(finding).component_refs || []).map(ref => names(ref.entry_version_id));
-  return found.sort(byListOrder);
-}
 const substance = (medicine?: Medicine) => medicine?.ingredient || medicine?.sourceName || medicine?.name || "thuốc chưa rõ tên";
+const pairName = (medicines: Medicine[]) => medicines.map(item => item.name).join(" và ") || "Thuốc chưa rõ tên";
+const ingredientOf = (medicine: Medicine) => (medicine.ingredient || medicine.sourceName || "chưa rõ")
+  + (medicine.ingredient && medicine.sourceName && medicine.ingredient.toLowerCase() !== medicine.sourceName.toLowerCase() ? ` (DDInter gọi là ${medicine.sourceName})` : "");
+const ingredientsOf = (medicines: Medicine[]) => [...new Set(medicines.map(ingredientOf))].join(" và ") || "chưa rõ";
 
-function explanation(finding: SafetyFinding, medicines: Medicine[]) {
-  const pair = `${substance(medicines[0])} và ${substance(medicines[1])}`;
-  switch (groupKey(finding)) {
+function explanation({ key, medicines }: Warning) {
+  switch (key) {
     case "DUPLICATE_INGREDIENT": return `Cả hai thuốc đều có ${substance(medicines[0])}. Dùng cả hai có thể khiến bạn nhận nhiều hoạt chất này hơn dự kiến. Hệ thống chưa tính tổng lượng bạn dùng.`;
-    case "SOURCE_CONFLICT": return `DDInter có nhiều bản ghi về ${pair} nhưng xếp mức độ khác nhau. Hệ thống không tự chọn một mức; hãy xem đây là cảnh báo cần hỏi sớm.`;
+    case "SOURCE_CONFLICT": return "DDInter có nhiều bản ghi về hai hoạt chất này nhưng xếp mức độ khác nhau. Hệ thống không tự chọn một mức; hãy xem đây là cảnh báo cần hỏi sớm.";
     case "OTHER": return "Hệ thống có ghi nhận một điểm cần xem lại nhưng chưa giải thích được cho bạn. Chưa giải thích được không có nghĩa là an toàn.";
-    case "UNKNOWN": return `DDInter ghi nhận ${pair} có tương tác với nhau nhưng chưa xếp mức độ. Chưa rõ mức độ không có nghĩa là nhẹ hay an toàn.`;
-    case "CONTRAINDICATED": return `DDInter ghi nhận ${pair} có tương tác với nhau và xếp mức chống chỉ định.`;
-    default: return `DDInter ghi nhận ${pair} có tương tác với nhau và xếp mức ${groups[groupKey(finding)].badge.toLowerCase()}.`;
+    case "UNKNOWN": return "DDInter ghi nhận hai hoạt chất này có tương tác với nhau nhưng chưa xếp mức độ. Chưa rõ mức độ không có nghĩa là nhẹ hay an toàn.";
+    default: return `DDInter ghi nhận hai hoạt chất này có tương tác với nhau và xếp mức ${groups[key].badge.toLowerCase()}.`;
   }
 }
-function NextSteps({ finding }: { finding: SafetyFinding }) {
-  const key = groupKey(finding);
+const groupExplanation = (key: GroupKey) => key === "DUPLICATE_INGREDIENT" ? "Hai thuốc trong mỗi cặp có cùng hoạt chất. Dùng cả hai có thể khiến bạn nhận nhiều hoạt chất đó hơn dự kiến. Hệ thống chưa tính tổng lượng bạn dùng."
+  : key === "UNKNOWN" ? "DDInter ghi nhận từng cặp dưới đây có tương tác với nhau nhưng chưa xếp mức độ. Chưa rõ mức độ không có nghĩa là nhẹ hay an toàn."
+  : `DDInter ghi nhận từng cặp dưới đây có tương tác với nhau và xếp mức ${groups[key].badge.toLowerCase()}.`;
+const DuplicateStep = () => <p>Hỏi bác sĩ hoặc dược sĩ xem có đúng là bạn cần dùng cả hai thuốc này không.</p>;
+/** What to do, once for the whole page, as the most important warning asks. */
+function NextSteps({ urgent, any }: { urgent: boolean; any: boolean }) {
+  if (!any) return <p>Không tự đổi liều hoặc ngừng thuốc khi chưa hỏi bác sĩ hoặc dược sĩ.</p>;
   return <ul>
-    <li>{groups[key].urgent ? "Liên hệ bác sĩ hoặc dược sĩ càng sớm càng tốt và cho họ xem cảnh báo này."
-      : key === "DUPLICATE_INGREDIENT" ? "Hỏi bác sĩ hoặc dược sĩ xem có đúng là bạn cần dùng cả hai thuốc này không."
-      : "Hỏi bác sĩ hoặc dược sĩ về hai thuốc này và cho họ xem cảnh báo."}</li>
+    <li>{urgent ? "Liên hệ bác sĩ hoặc dược sĩ càng sớm càng tốt và cho họ xem trang này." : "Hỏi bác sĩ hoặc dược sĩ về các thuốc được cảnh báo và cho họ xem trang này."}</li>
     <li>Trong khi chờ tư vấn, không tự ngừng thuốc và không tự đổi liều.</li>
-    {groups[key].urgent && <li>Nếu bạn khó thở, co giật hoặc lơ mơ, hãy gọi ngay <a href="tel:115">115</a>.</li>}
+    {urgent && <li>Nếu bạn khó thở, co giật hoặc lơ mơ, hãy gọi ngay <a href="tel:115">115</a>.</li>}
   </ul>;
 }
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return <div><dt>{label}</dt><dd>{children}</dd></div>;
 }
-function EvidenceDetails({ finding }: { finding: SafetyFinding }) {
+function EvidenceList({ finding }: { finding: SafetyFinding }) {
   const sources = evidenceOf(finding).sources || [];
-  return <details className="safety-evidence"><summary>Nguồn và bằng chứng</summary>
+  return <>
     {!sources.length && <p>Phát hiện này không kèm bản ghi nguồn.</p>}
     {sources.map((source, index) => {
       const row = source.record?.raw_source_row;
@@ -110,22 +84,39 @@ function EvidenceDetails({ finding }: { finding: SafetyFinding }) {
     })}
     {sources.some(source => source.record && !source.record.mechanism && !source.record.management) &&
       <p>Bản ghi này không nêu cơ chế, triệu chứng hay cách xử trí.</p>}
-  </details>;
+  </>;
 }
+const EvidenceDetails = ({ finding }: { finding: SafetyFinding }) =>
+  <details className="safety-evidence"><summary>Nguồn và bằng chứng</summary><EvidenceList finding={finding} /></details>;
 
-function FindingCard({ finding, names, ordinal }: { finding: SafetyFinding; names: Names; ordinal: number }) {
-  const key = groupKey(finding), group = groups[key], Icon = group.icon;
-  const medicines = medicinesOf(finding, names);
-  return <article className={`safety-finding safety-finding--${group.tone}`} data-group={key}
-    aria-label={`Cảnh báo ${ordinal}: ${group.badge}, ${medicines.map(item => item.name).join(" và ") || "thuốc chưa rõ tên"}`}>
-    <header><Badge tone={group.tone}><Icon size={16} aria-hidden="true" /> {group.badge}</Badge><span>{group.kind}</span></header>
-    <div className="safety-pair">{(medicines.length ? medicines : [{ ordinal: null, name: "Thuốc chưa rõ tên" } as Medicine]).map((medicine, index) => <div key={index}>
-      <strong>{medicine.name}</strong>
-      <span>Hoạt chất: {medicine.ingredient || medicine.sourceName || "chưa rõ"}{medicine.ingredient && medicine.sourceName && medicine.ingredient.toLowerCase() !== medicine.sourceName.toLowerCase() ? ` (DDInter gọi là ${medicine.sourceName})` : ""}</span>
-    </div>)}</div>
-    <p>{explanation(finding, medicines)}</p>
-    <h4>Bạn nên làm gì?</h4><NextSteps finding={finding} />
+function FindingCard({ warning, ordinal }: { warning: Warning; ordinal: number }) {
+  const { finding, key, medicines } = warning;
+  return <article className={`safety-finding safety-finding--${groups[key].tone}`} data-group={key} aria-label={`Cảnh báo ${ordinal}: ${groups[key].badge}, ${pairName(medicines)}`}>
+    <header><LevelBadge level={key} /><h3>{pairName(medicines)}</h3></header>
+    <p className="safety-ingredients">Hoạt chất: {ingredientsOf(medicines)}</p>
+    <p>{explanation(warning)}</p>
+    {key === "DUPLICATE_INGREDIENT" && <DuplicateStep />}
     <EvidenceDetails finding={finding} />
+  </article>;
+}
+/** A pair in a shared card: the names are always visible, a click shows ingredients and sources. */
+const PairRow = ({ warning: { finding, key, medicines } }: { warning: Warning }) => <li><details className="safety-evidence safety-pair-row">
+  <summary><strong>{pairName(medicines)}</strong>{key === "DUPLICATE_INGREDIENT" && `: cùng có ${substance(medicines[0])}`}</summary>
+  <p>Hoạt chất: {ingredientsOf(medicines)}</p><EvidenceList finding={finding} /></details></li>;
+function GroupCard({ warnings, repeated }: { warnings: Warning[]; repeated: (warning: Warning) => boolean }) {
+  const key = warnings[0].key;
+  // Many unrated pairs are listed by medicine when that is shorter; every pair still stands there once.
+  const { rows, rest } = byMedicine(warnings), grouped = key === "UNKNOWN" && rows.length + rest.length < warnings.length;
+  return <article className={`safety-finding safety-finding--${groups[key].tone}`} data-group={key} aria-label={`${warnings.length} cặp thuốc: ${groups[key].badge}`}>
+    <header><LevelBadge level={key} /><h3>{warnings.length} cặp thuốc</h3></header>
+    <p>{groupExplanation(key)}</p>
+    {key === "DUPLICATE_INGREDIENT" && <DuplicateStep />}
+    {!grouped && <ul className="safety-rows">{warnings.map((warning, index) => <PairRow key={index} warning={warning} />)}</ul>}
+    {grouped && <><ul className="safety-rows">{rows.map(({ medicine, partners }) => <li key={medicine.id} className="safety-medicine-row"><strong>{medicine.name}</strong>
+        <span>với {partners.map(({ medicine: partner, warning }, index) => <span key={index}>{index > 0 && ", "}<span className="safety-partner">{partner.name}{repeated(warning) && ` (${warning.medicines.map(substance).join(" – ")})`}</span></span>)}</span></li>)}
+        {rest.map((warning, index) => <PairRow key={"rest" + index} warning={warning} />)}</ul>
+      <details className="safety-evidence"><summary>Hoạt chất và nguồn của từng cặp ({warnings.length - rest.length})</summary>
+        <ul className="safety-rows">{rows.flatMap(row => row.partners).map(({ warning }, index) => <PairRow key={index} warning={warning} />)}</ul></details></>}
   </article>;
 }
 
@@ -147,11 +138,9 @@ function PairList({ assessment, names }: { assessment: Assessment; names: Names 
   </details>;
 }
 
+const gapsOf = (assessment: Assessment, names: Names) => assessment.findings.filter(isGap).map(finding => ({ finding, medicine: medicinesOf(finding, names)[0] as Medicine | undefined }))
+  .sort((a, b) => byListOrder(a.medicine || { ordinal: null }, b.medicine || { ordinal: null }));
 function Gaps({ assessment, review, names }: { assessment: Assessment; review: IntakeReview; names: Names }) {
-  const checks = [assessment.check_results.ddi, assessment.check_results.duplicate_ingredient];
-  const interrupted = assessment.execution_status !== "COMPLETED" || checks.some(check => check?.execution !== "COMPLETED");
-  const gaps = assessment.findings.filter(isGap).map(finding => ({ finding, medicine: medicinesOf(finding, names)[0] }))
-    .sort((a, b) => byListOrder(a.medicine || { ordinal: null }, b.medicine || { ordinal: null }));
   const reasons = (finding: SafetyFinding, ordinal?: number | null) => {
     const id = finding.medicines?.[0]?.entry_version_id;
     const identity = review.identification_results?.find(result => (result.confirmation_evidence as { entry_version_id?: string } | undefined)?.entry_version_id === id);
@@ -159,13 +148,21 @@ function Gaps({ assessment, review, names }: { assessment: Assessment; review: I
     const known = [...new Set((evidenceOf(finding).limitations || []).map(code => gapReasons[code]).filter(Boolean))];
     return known.length ? known : ["Thiếu thông tin nhận diện hoặc dữ liệu tương tác."];
   };
+  // Medicines with the same reason share a line; none is left out.
+  const lines = new Map<string, string[]>();
+  for (const { finding, medicine } of gapsOf(assessment, names)) {
+    const reason = reasons(finding, medicine?.ordinal).join(" "), name = medicine?.name || "Một thuốc chưa rõ tên", listed = lines.get(reason) || [];
+    lines.set(reason, !medicine || !listed.includes(name) ? [...listed, name] : listed);
+  }
+  const total = pairTotals(assessment);
+  const parts = [total.found && `${total.found} cặp có tương tác được ghi nhận`, total.conflict && `${total.conflict} cặp có nguồn chưa thống nhất`,
+    total.none && `${total.none} cặp không thấy bản ghi trong DDInter`, total.unchecked && `${total.unchecked} cặp chưa kiểm tra được`].filter(Boolean);
   return <section className="safety-gaps" aria-label="Phần chưa kiểm tra được">
-    {interrupted && <Notice tone="warning" title="Lần kiểm tra bị gián đoạn">Có thể còn cảnh báo chưa hiện ra. Hãy bấm “Kiểm tra tương tác” để thử lại.</Notice>}
     <h3>Kiểm tra chưa đầy đủ</h3>
-    <ul>
-      {gaps.map(({ finding, medicine }, index) => <li key={index}><strong>{medicine?.name || "Một thuốc chưa rõ tên"}:</strong> {reasons(finding, medicine?.ordinal).join(" ")} Có thể còn tương tác chưa được phát hiện.</li>)}
-      <li>Dữ liệu DDInter đang dùng chưa bao gồm mọi tương tác thuốc.</li>
-    </ul>
+    {lines.size > 0 && <><ul>{[...lines].map(([reason, medicines]) => <li key={reason}><strong>{medicines.join(", ")}:</strong> {reason}</li>)}</ul>
+      <p>Có thể còn tương tác chưa được phát hiện.</p></>}
+    {total.all > 0 && <p>Trong {total.all} cặp thuốc: {parts.join(", ")}.</p>}
+    <p>Dữ liệu DDInter đang dùng chưa bao gồm mọi tương tác thuốc. <strong>Chưa thấy cảnh báo không có nghĩa là an toàn.</strong></p>
     <PairList assessment={assessment} names={names} />
   </section>;
 }
@@ -185,13 +182,13 @@ function notAssessed(review: IntakeReview) {
   if (review.entries.filter(entry => !entry.medication.negation_raw).length < 2) return { badge: "CHƯA CÓ ĐÁNH GIÁ", title: "Thuốc chưa được đánh giá", text: "Cần ít nhất 2 thuốc còn đang dùng để kiểm tra tương tác. Nếu bạn còn dùng thuốc khác, hãy chọn “Sửa danh sách đã xác nhận” để thêm vào." };
   return { badge: "CHƯA CÓ ĐÁNH GIÁ", title: "Thuốc chưa được đánh giá", text: "Bấm “Kiểm tra tương tác” bên dưới để bắt đầu kiểm tra." };
 }
-function headline(assessment: Assessment, warnings: SafetyFinding[]) {
-  const urgent = warnings.filter(finding => groups[groupKey(finding)].urgent).length;
-  if (urgent) return { tone: "danger" as Tone, title: `Có ${urgent} cảnh báo cần hỏi bác sĩ hoặc dược sĩ sớm`, text: "" };
-  if (warnings.length) return { tone: "warning" as Tone, title: `Có ${warnings.length} cảnh báo cần lưu ý`, text: "" };
-  const pairs = assessment.check_results.ddi?.pair_results || [];
-  if (!pairs.some(pair => pair.status !== "UNASSESSED")) return { tone: "warning" as Tone, title: "Chưa kiểm tra được tương tác giữa các thuốc này", text: "Hệ thống thiếu thông tin hoặc dữ liệu nên chưa thể kết luận." };
-  return { tone: "info" as Tone, title: "Chưa thấy cảnh báo trong phần đã kiểm tra", text: pairs.some(pair => pair.status === "UNASSESSED") ? "Còn cặp thuốc chưa kiểm tra được. Xem phần “Kiểm tra chưa đầy đủ” bên dưới." : "DDInter không có bản ghi tương tác giữa các thuốc này trong dữ liệu đang dùng." };
+function headline(assessment: Assessment, warnings: Warning[]): { tone: Tone; title: string; text?: string } {
+  const urgent = warnings.filter(({ finding }) => isUrgent(finding)).length;
+  if (urgent) return { tone: "danger", title: `Có ${urgent} cảnh báo cần hỏi bác sĩ hoặc dược sĩ sớm` };
+  if (warnings.length) return { tone: "warning", title: `Có ${warnings.length} cảnh báo cần lưu ý` };
+  const { all, unchecked } = pairTotals(assessment);
+  if (unchecked === all) return { tone: "warning", title: "Chưa kiểm tra được tương tác giữa các thuốc này", text: "Hệ thống thiếu thông tin hoặc dữ liệu nên chưa thể kết luận." };
+  return { tone: "info", title: "Chưa thấy cảnh báo trong phần đã kiểm tra", text: unchecked ? "Còn cặp thuốc chưa kiểm tra được. Xem phần “Kiểm tra chưa đầy đủ” bên dưới." : "DDInter không có bản ghi tương tác giữa các thuốc này trong dữ liệu đang dùng." };
 }
 
 /** The automatic check does not read the health profile, so checking again would not cover the change. */
@@ -213,22 +210,30 @@ export function SafetyResults({ review, assessment, stale }: { review: IntakeRev
       <div><Badge tone="info">{state.badge}</Badge><h2>{state.title}</h2><p>{state.text}</p>
         <p>Chưa kiểm tra không có nghĩa là an toàn.</p></div></section><NotAssessed /></>;
   }
-  const warnings = assessment.findings.filter(finding => !isGap(finding))
-    .map((finding, index) => ({ finding, index })).sort((a, b) => groups[groupKey(a.finding)].rank - groups[groupKey(b.finding)].rank || a.index - b.index).map(item => item.finding);
-  const counts = [...new Set(warnings.map(groupKey))].map(key => ({ key, count: warnings.filter(finding => groupKey(finding) === key).length }));
-  const top = headline(assessment, warnings);
-  return <Card className="safety-results"><section aria-label="Kết quả tương tác thực tế" className="stack">
-    <div className={`safety-summary safety-summary--${top.tone}`}>
-      <ShieldAlert size={32} aria-hidden="true" />
-      <div><h2 ref={title} tabIndex={-1}>{top.title}</h2>{top.text && <p>{top.text}</p>}
+  const warnings = warningsOf(assessment, names), urgent = warnings.filter(({ finding }) => isUrgent(finding)), cards = cardsOf(warnings);
+  const counts = [...new Set(warnings.map(({ key }) => key))].map(key => ({ key, count: warnings.filter(warning => warning.key === key).length }));
+  const top = headline(assessment, warnings), interrupted = wasInterrupted(assessment);
+  const incomplete = [...new Set(gapsOf(assessment, names).map(({ medicine }) => medicine?.name || "một thuốc chưa rõ tên"))];
+  // Two findings on one pair (a medicine with several ingredients) are told apart by their ingredients.
+  const pairId = ({ medicines }: Warning) => medicines.map(item => item.id).join();
+  const repeated = (warning: Warning) => warnings.filter(other => pairId(other) === pairId(warning)).length > 1;
+  return <Card className="safety-results"><section aria-label="Kết quả tương tác thực tế" className={`safety-layout${warnings.length ? "" : " safety-layout--single"}`}>
+    <div className="safety-top stack">
+      <div className={`safety-summary safety-summary--${top.tone}`}>
+        <h2 ref={title} tabIndex={-1}><ShieldAlert size={26} aria-hidden="true" /><span>{top.title}</span></h2>
+        {top.text && <p>{top.text}</p>}
+        {urgent.length > 0 && <ul className="safety-urgent" aria-label="Cặp thuốc cần hỏi sớm">{urgent.map(({ key, medicines }, index) =>
+          <li key={index}><strong>{pairName(medicines)}</strong> <span>{groups[key].badge}</span></li>)}</ul>}
+        {interrupted && <p className="safety-interrupted"><strong>Lần kiểm tra bị gián đoạn.</strong> Có thể còn cảnh báo chưa hiện ra. Hãy bấm “Kiểm tra tương tác” để thử lại.</p>}
+        <NextSteps urgent={urgent.length > 0} any={warnings.length > 0} />
+        {incomplete.length > 0 && <p><strong>Kiểm tra chưa đầy đủ:</strong> {incomplete.join(", ")}</p>}
         {counts.length > 1 && <ul className="safety-counts" aria-label="Số cảnh báo theo loại">{counts.map(({ key, count }) => <li key={key}><Badge tone={groups[key].tone}>{count} {groups[key].badge}</Badge></li>)}</ul>}
       </div>
+      {stale && <Notice tone="warning" title="Đây là kết quả đã lưu trước đó">Yêu cầu vừa rồi gặp lỗi. Bấm “Tải lại bản đã lưu” để xem bản mới nhất.</Notice>}
+      {assessment.profile_changed && <ProfileChanged />}
     </div>
-    {stale && <Notice tone="warning" title="Đây là kết quả đã lưu trước đó">Yêu cầu vừa rồi gặp lỗi. Bấm “Tải lại bản đã lưu” để xem bản mới nhất.</Notice>}
-    {assessment.profile_changed && <ProfileChanged />}
-    {warnings.map((finding, index) => <FindingCard key={finding.id || index} finding={finding} names={names} ordinal={index + 1} />)}
-    <p className="safety-reminder"><strong>Chưa thấy cảnh báo không có nghĩa là an toàn.</strong> Không tự đổi liều hoặc ngừng thuốc khi chưa hỏi bác sĩ hoặc dược sĩ.</p>
-    <Gaps assessment={assessment} review={review} names={names} />
-    <NotAssessed />
+    {warnings.length > 0 && <div className="safety-cards">{cards.map((card, index) => card.length > 1
+      ? <GroupCard key={index} warnings={card} repeated={repeated} /> : <FindingCard key={index} warning={card[0]} ordinal={index + 1} />)}</div>}
+    <div className="safety-limits"><Gaps assessment={assessment} review={review} names={names} /><NotAssessed /></div>
   </section></Card>;
 }

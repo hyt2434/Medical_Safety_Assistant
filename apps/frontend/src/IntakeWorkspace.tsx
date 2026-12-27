@@ -437,7 +437,7 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
         </div>{recording && <VoiceActivity stream={stream.current} />}{audio && !recording && <p className="voice-filename" role="status">{recordedAudio ? "Đã thu âm. Sẵn sàng chuyển thành văn bản." : `Đã chọn âm thanh: ${audio.name}`}</p>}{voice?.draft && <VoiceReview key={voice.draft.draft_id} preview={{ ...voice, draft: voice.draft }} text={voiceText} onText={setVoiceText} busy={busy}
       previous={previousVoice} onRestore={() => { setVoiceText(previousVoice); setPreviousVoice(""); }} onSubmit={submitVoice} onDiscard={discardVoice} />}</div>;
   // All mutations are sent with the latest server revision; source adapters do not route text locally.
-  return <div className="intake-workspace" aria-busy={busy}>
+  return <div className={`intake-workspace${!chatPage && stage === "results" && details?.assessment ? " intake-workspace--results" : ""}`} aria-busy={busy}>
     <PageHeading title={chatPage ? "Trò chuyện cùng Tiểu Bạch" : stage === "verify" ? "Xác nhận thông tin thuốc" : stage === "results" ? "Kết quả kiểm tra" : "Nhập toa thuốc"}
       action={!chatPage && <button className="button secondary" disabled={busy || unresolved || recording || capable !== true} onClick={() => setConfirmNewPrescription(true)}><FileImage size={18} />Nhập toa mới</button>} />
     {!chatPage && confirmNewPrescription && <Notice title="Bắt đầu toa mới?">

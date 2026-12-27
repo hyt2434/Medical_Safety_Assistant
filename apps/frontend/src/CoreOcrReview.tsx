@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from "react";
+import type { ReactNode } from "react";
 import { api } from "./api";
 import type { CatalogProduct, EntrySource, IntakeEntry, IntakeReview, MedicationFields } from "./api";
 import { Badge, Card, CardHeading, Notice } from "./components";
@@ -318,6 +319,10 @@ function EntryEditor({ entry, source, ordinal, editable, busy, onSave, onDirty, 
   </form>;
 }
 
+function Collapsible({ when, summary, visible, children }: { when: boolean; summary: string; visible: ReactNode; children: ReactNode }) {
+  return when ? <>{visible}<details className="medicine-details"><summary>{summary}</summary>{children}</details></> : children;
+}
+
 export function CoreOcrReview({ review, sources, busy, hasDirty, onDirty, onSave, onConfirm, onAssess, onRevise, onChoose, stage = "intake", ocrNote = "", evidence = {} }: {
   stage?: "intake" | "verify" | "results" | "chat"; ocrNote?: string; evidence?: EvidenceMap;
   review: IntakeReview; sources: Record<string, EntrySource>; busy: boolean; hasDirty: boolean;
@@ -348,6 +353,8 @@ export function CoreOcrReview({ review, sources, busy, hasDirty, onDirty, onSave
   const firstUnclear = review.entries.findIndex(isUnclear);
   const openIndex = chosen ?? (firstMissing >= 0 ? firstMissing : firstUnclear >= 0 ? firstUnclear : 0);
   const toCheck = review.entries.filter(entry => missingRequired(entry.medication) || isUnclear(entry)).length;
+  // Next to a saved result the medicines are named, and their strength and use are one click away.
+  const brief = stage === "results" && completed && Boolean(review.assessment_id);
   return <Card className="intake-form"><section aria-label="Bản nháp đã lưu trên máy chủ" className="stack">
     <CardHeading icon={<PencilLine />} title={stage === "results" ? "Thông tin đã xác nhận" : "Thông tin thuốc"} detail={`${review.entries.length} thuốc${!completed && toCheck ? `, ${toCheck} cần kiểm tra` : ""}`} action={<Badge tone={completed ? "success" : "neutral"}>{completed ? "Đã xác nhận" : "Bản nháp"}</Badge>} />
     {stage !== "chat" && stage !== "results" && (review.state === "AWAITING_CONFIRMATION" || completed || messageRepeatsBlocker) ?
@@ -359,7 +366,8 @@ export function CoreOcrReview({ review, sources, busy, hasDirty, onDirty, onSave
     {stage !== "intake" && lowConfidence && <Notice tone="warning" title="Ảnh có chỗ chưa rõ">Kiểm tra đủ số thuốc, tên, hàm lượng và cách dùng với toa gốc.</Notice>}
     {blockers.length > 0 && <Notice tone="warning" title="Cần bổ sung">{blockers.length === 1 ? <p>{blockers[0]}</p> :
       <ul className="blocker-list">{blockers.map((question, index) => <li key={index}>{question}</li>)}</ul>}</Notice>}
-    {(stage === "verify" || stage === "results") && <section className="medicine-confirmation" aria-label="Đối chiếu thuốc">
+    {(stage === "verify" || stage === "results") && <Collapsible when={brief} summary="Xem hàm lượng và cách dùng"
+      visible={<p>{review.entries.map((entry, index) => `${index + 1}. ${entry.medication.name_raw || "Chưa rõ tên"}`).join("; ")}</p>}><section className="medicine-confirmation" aria-label="Đối chiếu thuốc">
       {review.entries.some(entry => missingRequired(entry.medication)) && <p className="confirmation-help">Ô “Chưa có” hoặc “Chưa rõ” ở cột có dấu<RequiredMark /> cần bổ sung trong “Sửa thông tin thuốc”. Nếu không rõ, hãy hỏi Tiểu Bạch.</p>}
       <div className={`confirmation-scroll${stage === "results" ? " confirmation-scroll--stack" : ""}`} tabIndex={0} role="region" aria-label={stage === "results" ? "Bảng thuốc đã xác nhận" : "Bảng xác nhận thuốc, cuộn ngang để xem đầy đủ"}>
         <table className="confirmation-table"><caption className="sr-only">Thông tin thuốc cần đối chiếu với toa gốc</caption>
@@ -373,7 +381,7 @@ export function CoreOcrReview({ review, sources, busy, hasDirty, onDirty, onSave
           </tr>)}</tbody>
         </table>
       </div>
-    </section>}
+    </section></Collapsible>}
     {stage === "chat" && review.entries.length > 0 && <details><summary>Danh sách thuốc trong cuộc trò chuyện</summary><div className="medicine-list">{review.entries.map(entry =>
       <div className="medicine-row" key={entry.entry_version_id}><span className="medicine-stripe" /><div className="grow"><strong>{entry.medication.name_raw} {entry.medication.strength_raw}</strong><p>{entry.medication.instructions_raw || entry.medication.dose_raw}</p><UsageStatus medication={entry.medication} brief /></div></div>)}</div><Link to="/intake">Xem và sửa thông tin thuốc</Link></details>}
     {stage === "intake" && review.entries.map((entry, index) => index === openIndex

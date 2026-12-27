@@ -3,11 +3,12 @@ import { test, expect } from './coverage';
 import type { Page } from '@playwright/test';
 import type { IntakeDetails, SafetyFinding } from '../src/api';
 import { fixture, login } from './intake-fixture';
+import { shownMeaning, storedMeaning } from './safety-semantics';
 
 // G8.3, HTTP fixtures shaped like stored Module 3 rows: how each kind of result is shown, not whether it is right.
 const WORKFLOW = '99999999-9999-4999-8999-999999999999', sha = 'a'.repeat(64);
-const ids = [1, 2, 3].map(n => `22222222-2222-4222-8222-00000000000${n}`);
-const drugs = [['Hatacil 500', 'Clarithromycin'], ['DOMESIM 20 mg', 'Simvastatin'], ['Paracetamol 500mg', 'Paracetamol']];
+const ids = [1, 2, 3, 4, 5, 6].map(n => `22222222-2222-4222-8222-00000000000${n}`);
+const drugs = [['Hatacil 500', 'Clarithromycin'], ['DOMESIM 20 mg', 'Simvastatin'], ['Paracetamol 500mg', 'Paracetamol'], ['Clopida', 'Clopidogrel'], ['Ometift', 'Omeprazole'], ['Vascam', 'Amlodipine']];
 const entry = (n: number, extra = {}) => ({ entry_version_id: ids[n], confirmed: true,
   medication: { name_raw: drugs[n][0], strength_raw: '500mg', dosage_form_raw: 'Viên nén', dose_raw: '1 viên', ...extra } });
 const medicine = (n: number, source_name: string | null = drugs[n][1]) => ({ entry_version_id: ids[n], name: drugs[n][0], ingredient: drugs[n][1], source_name });
@@ -79,12 +80,14 @@ for (const [type, severity, level, badge, says] of [
   await open(page, { findings: [ddi(severity, level, 0, 1, type)] });
   const card = results(page).getByRole('article', { name: `Cảnh báo 1: ${badge}, Hatacil 500 và DOMESIM 20 mg` });
   await expect(card.locator('header .badge')).toHaveText(badge);
-  await expect(card.locator('.safety-pair')).toContainText('Hatacil 500');
-  await expect(card.locator('.safety-pair')).toContainText('DOMESIM 20 mg');
-  await expect(card).toContainText('Hoạt chất: Clarithromycin');
+  await expect(card.getByRole('heading', { level: 3 })).toHaveText('Hatacil 500 và DOMESIM 20 mg');
+  await expect(card).toContainText('Hoạt chất: Clarithromycin và Simvastatin');
   await expect(card).toContainText(says);
-  await expect(card).toContainText('không tự ngừng thuốc và không tự đổi liều');
-  await expect(card.getByRole('link', { name: '115' })).toHaveCount(['CONTRAINDICATED', 'MAJOR'].includes(severity) || type === 'SOURCE_CONFLICT' ? 1 : 0);
+  // What to do stands once, in the summary above every card.
+  const summary = results(page).locator('.safety-summary'), urgent = ['CONTRAINDICATED', 'MAJOR'].includes(severity) || type === 'SOURCE_CONFLICT';
+  await expect(summary).toContainText('không tự ngừng thuốc và không tự đổi liều');
+  await expect(summary.getByRole('link', { name: '115' })).toHaveCount(urgent ? 1 : 0);
+  await expect(summary.locator('.safety-urgent li')).toHaveText(urgent ? [`Hatacil 500 và DOMESIM 20 mg ${badge}`] : []);
   await card.getByText('Nguồn và bằng chứng').click();
   await expect(card.locator('dl')).toContainText(level);
   await expect(card.locator('dl')).toContainText('bản ghi số 42');
@@ -196,8 +199,54 @@ for (const width of [320, 390, 768, 1366]) test(`the results fit a ${width}px sc
   const overflow = await page.locator('.safety-results, .safety-results *, .confirmation-scroll, .confirmation-scroll *').evaluateAll(all => all.filter(item => item.scrollWidth > item.clientWidth + 1
     && getComputedStyle(item).display !== 'inline' && !item.closest('svg, .sr-only')).map(item => item.className || item.tagName));
   expect(overflow).toEqual([]);
-  const tops = await page.locator('.safety-pair').first().locator('> div').evaluateAll(all => all.map(item => Math.round(item.getBoundingClientRect().top)));
-  expect(tops[0] === tops[1]).toBe(width > 700);
+  // Desktop: the warnings stand next to the summary. Smaller screens: directly under it.
+  const [summary, card] = [await page.locator('.safety-summary').boundingBox(), await page.locator('.safety-finding').first().boundingBox()];
+  expect(Math.abs(card!.y - summary!.y) < 2).toBe(width > 1000);
+  expect(card!.y >= summary!.y + summary!.height).toBe(width <= 1000);
+  const small = await page.locator('.safety-results :is(summary, button)').evaluateAll(all => all.filter(item => item.getBoundingClientRect().height < 44).map(item => item.textContent));
+  expect(small).toEqual([]);
+});
+
+// Six medicines, every kind of finding, two findings on one pair, a level nobody knows yet, and three gaps.
+const everything = () => [ddi('MINOR', 'Minor', 0, 4), ddi('UNKNOWN', 'Unknown', 0, 3), unresolved(5, ['NO_MAPPING_RECORD_FOR_COMPONENT']), ddi('MODERATE', 'Moderate', 0, 1), ddi('UNKNOWN', 'Unknown', 0, 5),
+  ddi('MAJOR', 'Major', 3, 4), ddi('UNKNOWN', 'Unknown', 3, 5), ddi('UNKNOWN', 'Unknown', 0, 3), duplicate(), ddi('CONTRAINDICATED', 'Contraindicated', 1, 5), { ...duplicate(), medicines: [medicine(1, null), medicine(4, null)] },
+  ddi('SERIOUS_NEW', 'New', 4, 5), ddi('MODERATE', 'Moderate', 1, 3), ddi('UNKNOWN', 'Major', 1, 4, 'SOURCE_CONFLICT'), ddi('UNKNOWN', 'Major', 2, 5, 'SOMETHING_NEW'), ddi('MINOR', 'Minor', 2, 3),
+  { ...unresolved(2), finding_type: 'COVERAGE_LIMITATION' }, { ...unresolved(4), finding_type: 'SYSTEM_ISSUE' }];
+const six = () => ids.map((_, n) => entry(n));
+
+for (const width of [390, 1366]) test(`every stored warning, level, gap and source is on the page once at ${width}px`, { tag: ["@UC-03", "@F-03.0", "@F-03.1"] }, async ({ page }) => {
+  const { details } = await open(page, { entries: six(), findings: everything() }, width);
+  const expected = storedMeaning(details);
+  expect(expected.warnings).toHaveLength(15);
+  // Pairs, levels and gaps are read with everything still closed.
+  expect(await shownMeaning(page)).toEqual(expected);
+  await expect(results(page).locator('article header .badge')).toHaveText(['Chống chỉ định', 'Nghiêm trọng', 'Nguồn chưa thống nhất', 'Cần xem lại', 'Trung bình', 'Trùng hoạt chất', 'Chưa rõ mức độ', 'Nhẹ']);
+  await expect(results(page).locator('.safety-counts li')).toHaveText(['1 Chống chỉ định', '1 Nghiêm trọng', '1 Nguồn chưa thống nhất', '1 Cần xem lại', '2 Trung bình', '2 Trùng hoạt chất', '5 Chưa rõ mức độ', '2 Nhẹ']);
+  const text = await readable(page); expect(text).not.toMatch(LEAK); expect(text).not.toMatch(SAFE_CLAIM);
+});
+
+for (const [width, height] of [[360, 640], [390, 844], [1366, 768]]) test(`the urgent pairs and what to do are on the first ${width}x${height} screen`, { tag: ["@UC-03", "@F-03.0"] }, async ({ page }) => {
+  await open(page, { entries: six(), findings: [ddi('UNKNOWN', 'Unknown', 0, 3), ddi('MODERATE', 'Moderate', 0, 1), ddi('MAJOR', 'Major', 3, 4), ddi('CONTRAINDICATED', 'Contraindicated', 1, 5)] });
+  await page.setViewportSize({ width, height }); await page.evaluate(() => scrollTo(0, 0));
+  const urgent = results(page).locator('.safety-urgent li');
+  await expect(urgent).toHaveText(['DOMESIM 20 mg và Vascam Chống chỉ định', 'Clopida và Ometift Nghiêm trọng']);
+  for (const item of await urgent.all()) await expect(item).toBeInViewport({ ratio: 1 });
+  if (height > 700) await expect(results(page).getByText('Liên hệ bác sĩ hoặc dược sĩ càng sớm càng tốt')).toBeInViewport({ ratio: 1 });
+});
+
+test('two list entries with the same name are told apart, and what they share is named', { tag: ["@UC-03", "@F-03.0"] }, async ({ page }) => {
+  const { details } = await open(page, { entries: [entry(0), entry(1, { name_raw: 'Hatacil 500' })], findings: [{ ...duplicate(), medicines: [medicine(0, null), { ...medicine(0, null), entry_version_id: ids[1] }] }], ddiStatus: 'UNASSESSED', duplicateStatus: 'DUPLICATE_DETECTED' });
+  await expect(results(page).getByRole('heading', { level: 3 }).first()).toHaveText('Hatacil 500 (thuốc số 1) và Hatacil 500 (thuốc số 2)');
+  await expect(results(page).getByRole('article')).toContainText('Cả hai thuốc đều có Clarithromycin');
+  expect(await shownMeaning(page)).toEqual(storedMeaning(details));
+});
+
+test('the confirmed medicines stay named next to a result, and strength and use open on request', { tag: ["@UC-03"] }, async ({ page }) => {
+  await open(page, { findings: [ddi('MAJOR', 'Major')] });
+  await expect(page.getByText('1. Hatacil 500; 2. DOMESIM 20 mg')).toBeVisible();
+  await expect(page.locator('.confirmation-table')).toBeHidden();
+  const more = page.getByText('Xem hàm lượng và cách dùng'); await more.focus(); await page.keyboard.press('Enter');
+  await expect(page.locator('.confirmation-table')).toBeVisible();
 });
 
 test('a health profile change after the check is stated next to the saved warnings', { tag: ["@UC-03", "@F-03.2", "@UC-18"] }, async ({ page }) => {
