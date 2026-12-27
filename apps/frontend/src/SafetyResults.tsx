@@ -119,11 +119,10 @@ function FindingCard({ finding, names, ordinal }: { finding: SafetyFinding; name
     aria-label={`Cảnh báo ${ordinal}: ${group.badge}, ${medicines.map(item => item.name).join(" và ") || "thuốc chưa rõ tên"}`}>
     <header><Badge tone={group.tone}><Icon size={16} aria-hidden="true" /> {group.badge}</Badge><span>{group.kind}</span></header>
     <div className="safety-pair">{(medicines.length ? medicines : [{ ordinal: null, name: "Thuốc chưa rõ tên" } as Medicine]).map((medicine, index) => <div key={index}>
-      {medicine.ordinal && <small>Thuốc {medicine.ordinal} trong danh sách</small>}
       <strong>{medicine.name}</strong>
       <span>Hoạt chất: {medicine.ingredient || medicine.sourceName || "chưa rõ"}{medicine.ingredient && medicine.sourceName && medicine.ingredient.toLowerCase() !== medicine.sourceName.toLowerCase() ? ` (DDInter gọi là ${medicine.sourceName})` : ""}</span>
     </div>)}</div>
-    <h4>Cảnh báo này nói gì?</h4><p>{explanation(finding, medicines)}</p>
+    <p>{explanation(finding, medicines)}</p>
     <h4>Bạn nên làm gì?</h4><NextSteps finding={finding} />
     <EvidenceDetails finding={finding} />
   </article>;
@@ -155,7 +154,7 @@ function Gaps({ assessment, review, names }: { assessment: Assessment; review: I
   const reasons = (finding: SafetyFinding, ordinal?: number | null) => {
     const id = finding.medicines?.[0]?.entry_version_id;
     const identity = review.identification_results?.find(result => (result.confirmation_evidence as { entry_version_id?: string } | undefined)?.entry_version_id === id);
-    if (identity?.core_match_status && identity.core_match_status !== "SELECTED") return [`Chưa xác định được đúng sản phẩm trong danh mục.${ordinal ? ` Xem mục “Nhận diện thuốc ${ordinal}” bên dưới để chọn hoặc sửa lại.` : ""}`];
+    if (identity?.core_match_status && identity.core_match_status !== "SELECTED") return [`Chưa xác định được đúng sản phẩm trong danh mục.${ordinal ? ` Chọn hoặc sửa lại thuốc ${ordinal} ở phần dưới.` : ""}`];
     const known = [...new Set((evidenceOf(finding).limitations || []).map(code => gapReasons[code]).filter(Boolean))];
     return known.length ? known : ["Thiếu thông tin nhận diện hoặc dữ liệu tương tác."];
   };
@@ -174,9 +173,7 @@ function Gaps({ assessment, review, names }: { assessment: Assessment; review: I
 function NotAssessed() {
   return <section className="safety-scope" aria-label="Thông tin chưa được xét">
     <h3>Hệ thống chưa xét dị ứng và thai kỳ</h3>
-    <p>Kết quả kiểm tra <strong>không</strong> tính đến:</p>
-    <ul><li>Dị ứng thuốc của bạn</li><li>Việc bạn đang mang thai hoặc cho con bú</li><li>Bệnh nền, liều dùng và giờ uống thuốc</li></ul>
-    <p>Điều này đúng cả khi bạn đã ghi các thông tin đó trong hồ sơ. Hãy nói trực tiếp với bác sĩ hoặc dược sĩ.</p>
+    <p>Kết quả cũng <strong>không</strong> tính đến việc cho con bú, bệnh nền, liều dùng và giờ uống thuốc. Điều này đúng cả khi bạn đã ghi các thông tin đó trong hồ sơ. Hãy nói trực tiếp với bác sĩ hoặc dược sĩ.</p>
   </section>;
 }
 
@@ -189,8 +186,8 @@ function notAssessed(review: IntakeReview) {
 }
 function headline(assessment: Assessment, warnings: SafetyFinding[]) {
   const urgent = warnings.filter(finding => groups[groupKey(finding)].urgent).length;
-  if (urgent) return { tone: "danger" as Tone, title: `Có ${urgent} cảnh báo cần hỏi bác sĩ hoặc dược sĩ sớm`, text: "Xem bên dưới: hai thuốc liên quan và việc bạn nên làm." };
-  if (warnings.length) return { tone: "warning" as Tone, title: `Có ${warnings.length} cảnh báo cần lưu ý`, text: "Xem bên dưới: hai thuốc liên quan và việc bạn nên làm." };
+  if (urgent) return { tone: "danger" as Tone, title: `Có ${urgent} cảnh báo cần hỏi bác sĩ hoặc dược sĩ sớm`, text: "" };
+  if (warnings.length) return { tone: "warning" as Tone, title: `Có ${warnings.length} cảnh báo cần lưu ý`, text: "" };
   const pairs = assessment.check_results.ddi?.pair_results || [];
   if (!pairs.some(pair => pair.status !== "UNASSESSED")) return { tone: "warning" as Tone, title: "Chưa kiểm tra được tương tác giữa các thuốc này", text: "Hệ thống thiếu thông tin hoặc dữ liệu nên chưa thể kết luận." };
   return { tone: "info" as Tone, title: "Chưa thấy cảnh báo trong phần đã kiểm tra", text: pairs.some(pair => pair.status === "UNASSESSED") ? "Còn cặp thuốc chưa kiểm tra được. Xem phần “Kiểm tra chưa đầy đủ” bên dưới." : "DDInter không có bản ghi tương tác giữa các thuốc này trong dữ liệu đang dùng." };
@@ -218,8 +215,8 @@ export function SafetyResults({ review, assessment, stale }: { review: IntakeRev
   return <Card className="safety-results"><section aria-label="Kết quả tương tác thực tế" className="stack">
     <div className={`safety-summary safety-summary--${top.tone}`}>
       <ShieldAlert size={32} aria-hidden="true" />
-      <div><h2 ref={title} tabIndex={-1}>{top.title}</h2><p>{top.text}</p>
-        {counts.length > 0 && <ul className="safety-counts" aria-label="Số cảnh báo theo loại">{counts.map(({ key, count }) => <li key={key}><Badge tone={groups[key].tone}>{count} {groups[key].badge}</Badge></li>)}</ul>}
+      <div><h2 ref={title} tabIndex={-1}>{top.title}</h2>{top.text && <p>{top.text}</p>}
+        {counts.length > 1 && <ul className="safety-counts" aria-label="Số cảnh báo theo loại">{counts.map(({ key, count }) => <li key={key}><Badge tone={groups[key].tone}>{count} {groups[key].badge}</Badge></li>)}</ul>}
       </div>
     </div>
     {stale && <Notice tone="warning" title="Đây là kết quả đã lưu trước đó">Yêu cầu vừa rồi gặp lỗi. Bấm “Tải lại bản đã lưu” để xem bản mới nhất.</Notice>}

@@ -124,7 +124,7 @@ test('a pair that could not be checked says so and says why', async ({ page }) =
   await open(page, { ddiStatus: 'UNASSESSED', duplicateStatus: 'UNASSESSED', matches: ['SELECTED', 'AMBIGUOUS'], findings: [unresolved(1), unresolved(0, ['NO_MAPPING_RECORD_FOR_COMPONENT'])] });
   await expect(results(page).getByRole('heading', { level: 2 })).toHaveText('Chưa kiểm tra được tương tác giữa các thuốc này');
   await expect(results(page).getByRole('article')).toHaveCount(0);
-  await expect(page.getByRole('region', { name: 'Phần chưa kiểm tra được' })).toHaveText(/Hatacil 500: Có hoạt chất chưa có dữ liệu.*DOMESIM 20 mg: Chưa xác định được đúng sản phẩm trong danh mục\. Xem mục “Nhận diện thuốc 2”/s);
+  await expect(page.getByRole('region', { name: 'Phần chưa kiểm tra được' })).toHaveText(/Hatacil 500: Có hoạt chất chưa có dữ liệu.*DOMESIM 20 mg: Chưa xác định được đúng sản phẩm trong danh mục\. Chọn hoặc sửa lại thuốc 2/s);
   expect(await readable(page)).not.toMatch(LEAK);
 });
 
