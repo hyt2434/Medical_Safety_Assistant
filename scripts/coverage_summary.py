@@ -2,6 +2,8 @@
 
 Reads the reports that the test commands write under artifacts/coverage/:
   backend/coverage.json               coverage.py JSON (pytest --cov)
+  backend-database/coverage.json      coverage.py JSON of the tests on PostgreSQL (scripts/test_database.py)
+  backend-combined/coverage.json      both of the above together
   backend-system/coverage.json        coverage.py JSON of the API during system tests
   frontend-unit/coverage-summary.json vitest + V8 (npm run test:unit)
   frontend-system/coverage-summary.json  Playwright + istanbul + nyc
@@ -48,6 +50,8 @@ def istanbul_report(path):
 
 REPORTS = [
     ('Backend unit (pytest)', COVERAGE / 'backend' / 'coverage.json', python_report),
+    ('Backend tests on PostgreSQL', COVERAGE / 'backend-database' / 'coverage.json', python_report),
+    ('Backend unit + PostgreSQL', COVERAGE / 'backend-combined' / 'coverage.json', python_report),
     ('Backend under system tests', COVERAGE / 'backend-system' / 'coverage.json', python_report),
     ('Frontend unit (vitest)', COVERAGE / 'frontend-unit' / 'coverage-summary.json', istanbul_report),
     ('Frontend system (Playwright)', COVERAGE / 'frontend-system' / 'coverage-summary.json', istanbul_report),
