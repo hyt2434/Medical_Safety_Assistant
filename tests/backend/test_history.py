@@ -71,9 +71,9 @@ def test_assessment_keeps_coverage_and_limitations(repo, finished):
     check = {'execution': 'COMPLETED', 'coverage': 'PARTIAL', 'limitations': ['Synthetic'], 'scope': {}, 'pair_results': [], 'error': None}
     repo._owned.return_value = {'id': 'a', 'snapshot_id': 's', 'finished_at': finished, 'started_at': AT,
                                 'execution_status': 'COMPLETED', 'check_results': {'schema': 'checks.v4', 'ddi': check}}
-    repo._one.return_value = {'names': ['Panadol'], 'outdated': True}
+    repo._one.return_value = {'names': ['Panadol'], 'outdated': True, 'changed': True}
     result = HistoryService(repo).assessment('a')
-    assert result['at'] == AT and result['outdated'] is True and result['names'] == ['Panadol']
+    assert result['at'] == AT and result['outdated'] is True and result['profile_changed'] is True and result['names'] == ['Panadol']
     assert result['checks'] == {'ddi': {'execution': 'COMPLETED', 'coverage': 'PARTIAL', 'limitations': ['Synthetic']}}
 
 

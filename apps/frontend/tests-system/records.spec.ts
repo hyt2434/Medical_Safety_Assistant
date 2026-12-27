@@ -168,6 +168,19 @@ test("a saved result shows its finding and its limits", { tag: ["@UC-10", "@F-10
   await expect(dialog).toContainText("Mới kiểm tra được một phần");
 });
 
+test("a new allergy marks the earlier check in the history", { tag: ["@UC-18", "@F-18.0", "@UC-10", "@F-10.0", "@real-api"] }, async ({ browser }) => {
+  const { page } = await patient(browser);
+  await confirmedMedicines(page, [HATACIL, DOMESIM]);
+  await page.goto("/medication-history");
+  await expect(rows(page)).toHaveCount(3);
+  await expect(page.locator("main")).not.toContainText("Hồ sơ sức khỏe đã thay đổi");
+  await call(page, "PUT", "/api/v1/profile/allergies", { state: "KNOWN", items: [{ text: "Penicillin", source: "SELF", uncertain: false }], version: null, confirm: true });
+  await page.reload();
+  await expect(rows(page).filter({ hasText: "Hồ sơ sức khỏe đã thay đổi sau lần kiểm tra này" })).toHaveCount(1);
+  await page.getByRole("button", { name: /^Xem kiểm tra an toàn/ }).click();
+  await expect(page.getByRole("dialog", { name: "Kết quả kiểm tra" })).toContainText("Kiểm tra tự động chưa xét hồ sơ này");
+});
+
 test("the history is narrowed by kind and name", { tag: ["@UC-10", "@F-10.0", "@real-api"] }, async ({ browser }) => {
   const { page } = await patient(browser);
   await confirmedMedicines(page, [HATACIL, DOMESIM]);

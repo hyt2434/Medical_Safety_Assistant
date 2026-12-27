@@ -4,6 +4,7 @@ import { Badge, Card, EmptyState, Field, Modal, Notice, PageHeading, TextLink } 
 import { historyApi } from "../api";
 import type { AssessmentHistory, HistoryItem, HistoryPage, MedicationVersions } from "../api";
 import { formatDate } from "../state";
+import { ProfileChanged } from "../SafetyResults";
 import { checkNames, coverage, decisions, findingTypes, severities, type Tone } from "../careLabels";
 
 const kinds = [["", "Tất cả"], ["MEDICATION", "Thuốc"], ["ASSESSMENT", "Kết quả kiểm tra"], ["REVIEW", "Phản hồi của bác sĩ"]];
@@ -29,6 +30,7 @@ function AssessmentDetail({ data }: { data: AssessmentHistory }) {
   return (
     <>
       {data.outdated && <Outdated />}
+      {data.profile_changed && <ProfileChanged />}
       <p>{formatDate(data.at)}</p>
       <p>Thuốc: {listed(data.names)}</p>
       <h3>Cảnh báo</h3>
@@ -184,6 +186,7 @@ export function MedicationHistory() {
                       <h2>{listed(item.names)}</h2>
                       {item.notes && <p>{item.notes}</p>}
                       {item.outdated && <small>{item.kind === "MEDICATION" ? "Đã có bản mới hơn" : "Không còn khớp danh sách thuốc hiện tại"}</small>}
+                      {item.profile_changed && <small>Hồ sơ sức khỏe đã thay đổi sau lần kiểm tra này</small>}
                     </div>
                     <Badge tone={tone}>{label}</Badge>
                     {open && <button className="button secondary" aria-label={`Xem ${kindLabels[item.kind].toLocaleLowerCase("vi")}: ${listed(item.names)}`}

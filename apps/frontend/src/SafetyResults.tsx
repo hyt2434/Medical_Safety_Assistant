@@ -194,6 +194,10 @@ function headline(assessment: Assessment, warnings: SafetyFinding[]) {
   return { tone: "info" as Tone, title: "Chưa thấy cảnh báo trong phần đã kiểm tra", text: pairs.some(pair => pair.status === "UNASSESSED") ? "Còn cặp thuốc chưa kiểm tra được. Xem phần “Kiểm tra chưa đầy đủ” bên dưới." : "DDInter không có bản ghi tương tác giữa các thuốc này trong dữ liệu đang dùng." };
 }
 
+/** The automatic check does not read the health profile, so checking again would not cover the change. */
+export const ProfileChanged = () => <Notice tone="warning" title="Hồ sơ sức khỏe đã thay đổi sau lần kiểm tra này">
+  Kiểm tra tự động chưa xét hồ sơ này. Hãy báo thay đổi cho bác sĩ hoặc dược sĩ.</Notice>;
+
 export function SafetyResults({ review, assessment, stale }: { review: IntakeReview; assessment: IntakeDetails["assessment"]; stale: boolean }) {
   const names = nameLookup(review);
   const title = useRef<HTMLHeadingElement>(null);
@@ -221,6 +225,7 @@ export function SafetyResults({ review, assessment, stale }: { review: IntakeRev
       </div>
     </div>
     {stale && <Notice tone="warning" title="Đây là kết quả đã lưu trước đó">Yêu cầu vừa rồi gặp lỗi. Bấm “Tải lại bản đã lưu” để xem bản mới nhất.</Notice>}
+    {assessment.profile_changed && <ProfileChanged />}
     {warnings.map((finding, index) => <FindingCard key={finding.id || index} finding={finding} names={names} ordinal={index + 1} />)}
     <p className="safety-reminder"><strong>Chưa thấy cảnh báo không có nghĩa là an toàn.</strong> Không tự đổi liều hoặc ngừng thuốc khi chưa hỏi bác sĩ hoặc dược sĩ.</p>
     <Gaps assessment={assessment} review={review} names={names} />
