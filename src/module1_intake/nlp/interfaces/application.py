@@ -878,7 +878,10 @@ class ApplicationService:
             row = self.repo._owned('safety_assessments', review.assessment_id)
             findings = self.repo._all('SELECT id,finding_type,severity,source_severity,explanation,evidence FROM msa.safety_findings WHERE assessment_id=%s AND user_id=%s ORDER BY recorded_at,id',
                                      (row['id'], self.repo.owner))
+            from patient_record.profile import PROFILE_CHANGED
+            changed = self.repo._one(f'SELECT {PROFILE_CHANGED} AS changed FROM msa.safety_assessments a WHERE a.id=%s', (row['id'],))
             assessment = {'execution_status': row['execution_status'], 'check_results': row['check_results'],
+                          'profile_changed': changed['changed'],
                           'findings': with_medicines(self.repo, findings)}
         pending = self.bot.store.pending(workflow)
         return {'review': review.model_dump(mode='json'), 'conversation_id': workflow['conversation_id'],

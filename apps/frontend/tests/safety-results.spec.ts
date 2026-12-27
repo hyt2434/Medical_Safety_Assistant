@@ -199,3 +199,13 @@ for (const width of [320, 390, 768, 1366]) test(`the results fit a ${width}px sc
   const tops = await page.locator('.safety-pair').first().locator('> div').evaluateAll(all => all.map(item => Math.round(item.getBoundingClientRect().top)));
   expect(tops[0] === tops[1]).toBe(width > 700);
 });
+
+test('a health profile change after the check is stated next to the saved warnings', { tag: ["@UC-03", "@F-03.2", "@UC-18"] }, async ({ page }) => {
+  const state = await open(page, { findings: [ddi('MAJOR', 'Major')] });
+  await expect(results(page)).not.toContainText('Hồ sơ sức khỏe đã thay đổi');
+  state.details.assessment!.profile_changed = true;
+  await page.reload();
+  await expect(results(page)).toContainText('Hồ sơ sức khỏe đã thay đổi sau lần kiểm tra này');
+  await expect(results(page)).toContainText('Hãy báo thay đổi cho bác sĩ hoặc dược sĩ');
+  await expect(results(page).getByRole('article')).toHaveCount(1);
+});

@@ -20,6 +20,12 @@ CATEGORIES = {
 }
 URI = 'msa://health-profile/'
 LIMITATION = 'Patient-reported, not clinically verified'
+# For a query on safety_assessments a: the patient saved different health information after the check started.
+# Saving the same content again is not a change.
+PROFILE_CHANGED = f'''EXISTS(SELECT FROM msa.patient_health_sources h
+    LEFT JOIN msa.patient_health_sources p ON p.id=h.supersedes_source_id
+    WHERE h.user_id=a.user_id AND h.created_at>a.started_at AND starts_with(h.source_locator->>'uri','{URI}')
+    AND h.source_content IS DISTINCT FROM p.source_content)'''
 
 
 def _content(category, state, items):

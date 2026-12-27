@@ -5,13 +5,13 @@ import { login } from "./intake-fixture";
 import { profileFixture } from "./profile-fixture";
 
 const base = { status: "CONFIRMED", outdated: false, finding_count: null, severity: null, notes: null, case_type: null,
-  assessment_id: null, coverage: null };
+  assessment_id: null, coverage: null, profile_changed: false };
 const medication: HistoryItem = { ...base, kind: "MEDICATION", id: "m1", at: "2026-12-18T03:00:00Z", names: ["Clopidogrel"] };
 const assessment: HistoryItem = { ...base, kind: "ASSESSMENT", id: "a1", at: "2026-12-19T03:00:00Z", names: ["Clopidogrel", "Omeprazole"],
-  status: "COMPLETED", outdated: true, finding_count: 1, severity: "MAJOR", assessment_id: "a1", coverage: "ASSESSED" };
+  status: "COMPLETED", outdated: true, finding_count: 1, severity: "MAJOR", assessment_id: "a1", coverage: "ASSESSED", profile_changed: true };
 const review: HistoryItem = { ...base, kind: "REVIEW", id: "r1", at: "2026-12-20T03:00:00Z", names: ["Clopidogrel", "Omeprazole"],
   status: "CHANGES_REQUESTED", notes: "Hỏi lại bác sĩ kê toa.", case_type: "SAFETY", assessment_id: "a1" };
-const detail = { id: "a1", at: assessment.at, status: "COMPLETED", names: assessment.names, outdated: true,
+const detail = { id: "a1", at: assessment.at, status: "COMPLETED", names: assessment.names, outdated: true, profile_changed: true,
   checks: { ddi: { execution: "COMPLETED", coverage: "PARTIAL", limitations: ["Reference data is incomplete"] },
     duplicate_ingredient: { execution: "COMPLETED", coverage: "ASSESSED", limitations: [] } },
   findings: [{ id: "f1", finding_type: "DDI", severity: "MAJOR", source_severity: "Major", explanation: "Source text", names: assessment.names }],
@@ -45,12 +45,14 @@ const rows = (page: Page) => page.locator(".history-list li");
 
 test("history shows medicines, results and reviews with plain labels", { tag: ["@UC-10", "@F-10.0"] }, async ({ page }) => {
   await open(page, [review, assessment, medication,
-    { ...assessment, id: "a2", outdated: false, finding_count: 0, severity: null, coverage: "PARTIAL" },
+    { ...assessment, id: "a2", outdated: false, profile_changed: false, finding_count: 0, severity: null, coverage: "PARTIAL" },
     { ...assessment, id: "a3", outdated: false, finding_count: 0, severity: null }]);
   await expect(rows(page)).toHaveCount(5);
   await expect(rows(page).nth(0)).toContainText("Cần chỉnh sửa");
   await expect(rows(page).nth(1)).toContainText("1 cảnh báo, nghiêm trọng");
   await expect(rows(page).nth(1)).toContainText("Không còn khớp danh sách thuốc hiện tại");
+  await expect(rows(page).nth(1)).toContainText("Hồ sơ sức khỏe đã thay đổi");
+  await expect(rows(page).nth(3)).not.toContainText("Hồ sơ sức khỏe");
   await expect(rows(page).nth(3)).toContainText("Chưa kiểm tra đủ");
   await expect(rows(page).nth(4)).toContainText("Chưa thấy cảnh báo");
   await expect(page.locator("main")).not.toContainText(/[A-Z]{4,}_[A-Z]+|COMPLETED|MAJOR/);
@@ -61,6 +63,7 @@ test("result detail shows findings, limits, review and that it is outdated", { t
   await page.getByRole("button", { name: /^Xem kiểm tra an toàn/ }).click();
   const dialog = page.getByRole("dialog", { name: "Kết quả kiểm tra" });
   await expect(dialog).toContainText("không còn khớp với danh sách thuốc hiện tại");
+  await expect(dialog).toContainText("Hồ sơ sức khỏe đã thay đổi sau lần kiểm tra này");
   await expect(dialog).toContainText("Nghiêm trọng");
   await expect(dialog).toContainText("Mới kiểm tra được một phần");
   await expect(dialog).toContainText("Hỏi lại bác sĩ kê toa.");

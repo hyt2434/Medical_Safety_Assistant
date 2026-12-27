@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 from module5_reminders.service import ReminderService
 from patient_record.history import OUTDATED_ENTRY
-from patient_record.profile import ProfileService
+from patient_record.profile import PROFILE_CHANGED, ProfileService
 from shared.db.errors import DomainConflict
 
 ZONE = ZoneInfo('Asia/Ho_Chi_Minh')
@@ -88,6 +88,8 @@ def _safety_lines(assessment, findings, missing):
         lines.append('Chưa thấy cảnh báo, điều này không có nghĩa là an toàn')
     if assessment['outdated']:
         lines.append('Danh sách thuốc đã thay đổi sau lần kiểm tra này')
+    if assessment['profile_changed']:
+        lines.append('Thông tin sức khỏe đã thay đổi sau lần kiểm tra này')
     if missing:
         lines.append(f"Chưa được kiểm tra: {', '.join(missing)}")
     return [f'Kiểm tra ngày {when}', *lines]
@@ -189,7 +191,7 @@ class SummaryService:
             entries = [r.manifest_source('ENTRY_VERSION', row['id'], f'medicine-{index}') for index, row in enumerate(medicines, 1)]
             assessment = r._one(f'''SELECT a.id,a.snapshot_id,a.finished_at,a.execution_status,msa.coverage(a.check_results) AS coverage,
                 (SELECT coalesce(bool_or({OUTDATED_ENTRY}),false) FROM msa.snapshot_entries se
-                 JOIN msa.medication_entry_versions e ON e.id=se.entry_version_id WHERE se.snapshot_id=a.snapshot_id) AS outdated,
+                 JOIN msa.medication_entry_versions e ON e.id=se.entry_version_id WHERE se.snapshot_id=a.snapshot_id) AS outdated,{PROFILE_CHANGED} AS profile_changed,
                 ARRAY(SELECT e.item_id FROM msa.snapshot_entries se JOIN msa.medication_entry_versions e ON e.id=se.entry_version_id
                  WHERE se.snapshot_id=a.snapshot_id) AS items
                 FROM msa.safety_assessments a WHERE a.user_id=%s AND a.execution_status<>'RUNNING'

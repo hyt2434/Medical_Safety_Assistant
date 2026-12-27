@@ -62,3 +62,27 @@ def test_findings_are_ordered_by_severity_and_private(care):
     assert care.ok(care.client.get(URL))['total'] == 0
     assert care.client.get(f"{URL}/assessments/{attempt['id']}").status_code == 403
     assert care.client.get(f"{URL}/medications/{care.entry['id']}").status_code == 403
+
+
+def test_a_health_profile_change_marks_the_earlier_results(care):
+    def save(category, state, *items, version=None):
+        return care.ok(care.client.put(f'/api/v1/profile/{category}', json={
+            'state': state, 'items': [{'text': text} for text in items], 'version': version, 'confirm': True}))
+    def marked():
+        return {item['id']: item['profile_changed'] for item in care.ok(care.client.get(URL, params={'kind': 'ASSESSMENT'}))['items']}
+    def check():
+        snapshot = care.core.create_snapshot([(care.entry['id'], None)], data_context='SYNTHETIC_TEST')
+        knowledge = {'ddinter': {'synthetic': True}, 'engine_config': {}, 'limitations': ['Synthetic']}
+        return str(care.core.start_assessment(snapshot['id'], knowledge)['id'])
+    [first] = marked()
+    assert marked() == {first: False}
+    allergies = save('allergies', 'KNOWN', 'Penicillin')
+    assert marked() == {first: True}
+    assert care.ok(care.client.get(f'{URL}/assessments/{first}'))['profile_changed'] is True
+    second = check()
+    assert marked() == {first: True, second: False}, 'a later check already follows the change'
+    allergies = save('allergies', 'KNOWN', 'Penicillin', version=allergies['version'])
+    assert marked() == {first: True, second: False}, 'the same content is not a change'
+    save('allergies', 'NONE_REPORTED', version=allergies['version'])
+    assert marked() == {first: True, second: True}
+    assert not any(item['profile_changed'] for item in care.ok(care.client.get(URL, params={'kind': 'MEDICATION'}))['items'])
