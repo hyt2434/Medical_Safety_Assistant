@@ -143,7 +143,8 @@ test("a prescription that cannot be loaded is not shown as missing", { tag: ["@U
   await expect(page.getByRole("alert")).toHaveText("Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.");
   await expect(page.getByRole("main")).not.toContainText("Chưa có toa để xem");
   await page.context().setOffline(false);
-  await button(page, "Tải lại bản đã lưu").click();
+  // The page may already have loaded the list again by itself.
+  await button(page, "Tải lại bản đã lưu").click({ timeout: 3_000 }).catch(() => undefined);
   await expect(page.getByRole("main")).toContainText("Hatacil 500");
 });
 

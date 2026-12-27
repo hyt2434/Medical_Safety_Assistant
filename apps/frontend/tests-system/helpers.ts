@@ -51,7 +51,10 @@ export async function newAccount(browser: Browser, roleCode = "patient"): Promis
 }
 export async function patient(browser: Browser) {
   const account = await newAccount(browser);
-  return { account, page: await signIn(browser, account) };
+  const page = await signIn(browser, account);
+  // The profile reminder opens once the profile has loaded, and would take the text a scenario is filling in.
+  await page.addInitScript((id) => localStorage.setItem(`profile-reminder:${id}`, String(Date.now() + 86_400_000)), account.id);
+  return { account, page };
 }
 
 // The synthetic interaction data holds one severe pair: Hatacil 500 (clarithromycin) and DOMESIM 20 mg (simvastatin).
