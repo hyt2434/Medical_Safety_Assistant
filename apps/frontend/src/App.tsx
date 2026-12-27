@@ -34,7 +34,9 @@ import {
   ReviewHistory,
   SupportDashboard,
   TicketQueue,
-  TicketDetail,
+  MyTickets,
+  TicketAssignments,
+  TicketPage,
   ReportIssue,
   AdminRoles,
   Operations,
@@ -108,14 +110,16 @@ function Shell() {
   const operations =
     state.activeContext === "admin" ||
     state.activeContext === "technical_support";
+  // Pages of every role keep the look and menu of the current workspace.
+  const sharedPage = /^\/(chat|support)(\/|$)/.test(location.pathname);
   const hcp =
     location.pathname.startsWith("/hcp") ||
     location.pathname.startsWith("/reviewer") ||
-    (location.pathname === "/chat" && clinical);
+    (sharedPage && clinical);
   const admin =
     location.pathname.startsWith("/admin") ||
     location.pathname.startsWith("/staff") ||
-    (location.pathname === "/chat" && operations);
+    (sharedPage && operations);
   const [menu, setMenu] = useState(false);
   const [notifications, setNotifications] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
@@ -140,8 +144,8 @@ function Shell() {
       : state.activeContext === "technical_support"
         ? [
             ["/staff", "Vận hành"],
-            ["/staff/tickets", "Ticket"],
-            ["/staff/report", "Báo cáo sự cố"],
+            ["/staff/tickets", "Yêu cầu được giao"],
+            ["/support", "Báo sự cố"],
             ["/staff/directory", "Nhân sự"],
           ]
         : admin
@@ -352,13 +356,17 @@ function Shell() {
   );
 }
 export function Footer() {
+  const { pathname } = useLocation();
   return (
     <footer className="site-footer">
       <PastelWave />
+      <nav className="footer-links" aria-label="Trợ giúp">
+        <Link to="/support" state={{ from: pathname }}>Hỗ trợ kỹ thuật</Link>
+        <Link to="/policy">Quyền riêng tư & giới hạn</Link>
+      </nav>
       <div className="footer-main">
         <Brand />
         <span>Đồng hành cùng bạn, hiểu thuốc rõ ràng hơn.</span>
-        <Link to="/policy">Quyền riêng tư & giới hạn</Link>
       </div>
       <div className="footer-bottom">
         <p>
@@ -440,14 +448,15 @@ export function App() {
             <Route path="/admin/roles" element={<AdminRoles />} />
             <Route path="/admin/database" element={<Database />} />
             <Route path="/admin/operations" element={<Operations />} />
+            <Route path="/admin/tickets" element={<TicketAssignments />} />
           </Route>
         </Route>
         <Route element={<Guard allow="technical_support" />}>
           <Route element={<Shell />}>
             <Route path="/staff" element={<SupportDashboard />} />
             <Route path="/staff/tickets" element={<TicketQueue />} />
-            <Route path="/staff/tickets/:id" element={<TicketDetail />} />
-            <Route path="/staff/report" element={<ReportIssue />} />
+            <Route path="/staff/tickets/:id" element={<TicketPage />} />
+            <Route path="/staff/report" element={<Navigate to="/support/new" replace />} />
             <Route
               path="/staff/directory"
               element={<StaffDirectoryPage editable={false} />}
@@ -457,6 +466,9 @@ export function App() {
         <Route element={<Guard />}>
           <Route element={<Shell />}>
             <Route path="/chat" element={<Chat />} />
+            <Route path="/support" element={<MyTickets />} />
+            <Route path="/support/new" element={<ReportIssue />} />
+            <Route path="/support/:id" element={<TicketPage />} />
           </Route>
         </Route>
         <Route element={<Guard allow="medical_reviewer" />}>

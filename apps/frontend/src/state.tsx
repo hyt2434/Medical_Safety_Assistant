@@ -9,7 +9,6 @@ import {
   demoGrants,
   demoProfessionalProfiles,
   demoStaffProfiles,
-  demoTickets,
   grantIsOpen,
 } from "./access";
 import type {
@@ -21,7 +20,6 @@ import type {
   RoleCode,
   RoleGrant,
   StaffProfile,
-  SupportTicket,
 } from "./access";
 
 export type { RoleCode as Role } from "./access";
@@ -220,7 +218,6 @@ type DemoState = {
   careRelationships: CareRelationship[];
   auditLog: AuditEvent[];
   dataReviews: DataReviewItem[];
-  supportTickets: SupportTicket[];
   draft: Medicine[];
   source: string;
   contextConfirmed: boolean;
@@ -246,7 +243,6 @@ const initial: DemoState = {
   careRelationships: demoCareRelationships,
   auditLog: [],
   dataReviews: demoDataReviews,
-  supportTickets: demoTickets,
   draft: [],
   source: "",
   contextConfirmed: false,
@@ -325,10 +321,6 @@ function readState(): DemoState {
             Array.isArray(rest.dataReviews) && rest.dataReviews.length
               ? rest.dataReviews
               : initial.dataReviews,
-          supportTickets:
-            Array.isArray(rest.supportTickets) && rest.supportTickets.length
-              ? rest.supportTickets
-              : initial.supportTickets,
           chatMessages:
             Array.isArray(rest.chatMessages) && rest.chatMessages.length
               ? rest.chatMessages
@@ -351,7 +343,6 @@ type DemoContext = {
   setRoleGrant: (userId: string, roleCode: RoleCode, active: boolean) => void;
   updateStaffProfile: (userId: string, patch: Partial<StaffProfile>) => void;
   updateDataReview: (id: string, patch: Partial<DataReviewItem>) => void;
-  updateTicket: (id: string, patch: Partial<SupportTicket>) => void;
   reset: () => void;
   storageAvailable: boolean;
   authStatus: "loading" | "anonymous" | "signed-out" | "ready";
@@ -551,16 +542,6 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       }),
     );
   }
-  function updateTicket(id: string, patch: Partial<SupportTicket>) {
-    setState((previous) =>
-      persist({
-        ...previous,
-        supportTickets: previous.supportTickets.map((ticket) =>
-          ticket.id === id ? { ...ticket, ...patch } : ticket,
-        ),
-      }),
-    );
-  }
   function reset() {
     setState(
       persist({
@@ -663,7 +644,6 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         setRoleGrant,
         updateStaffProfile,
         updateDataReview,
-        updateTicket,
         reset,
         storageAvailable,
         addChatExchange,

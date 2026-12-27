@@ -73,13 +73,6 @@ export type DataReviewItem = {
   note: string;
 };
 
-export type SupportTicket = {
-  id: string;
-  title: string;
-  status: "open" | "doing" | "done";
-  detail: string;
-};
-
 export const rolePermissions: Record<RoleCode, Permission[]> = {
   patient: ["patient.workspace"],
   hcp: ["clinical.case_review"],
@@ -230,21 +223,6 @@ export const demoDataReviews: DataReviewItem[] = [
     status: "in-review",
     value: "75 mg",
     note: "Chờ đối chiếu nguồn",
-  },
-];
-
-export const demoTickets: SupportTicket[] = [
-  {
-    id: "OP-01",
-    title: "Ảnh toa chưa vào hàng xử lý",
-    status: "open",
-    detail: "Phiên mẫu báo đã chọn ảnh nhưng chưa có bản ghi intake.",
-  },
-  {
-    id: "OP-02",
-    title: "Nguồn DAV chưa có gói dữ liệu",
-    status: "doing",
-    detail: "Trang nguồn vẫn ở trạng thái chưa kết nối.",
   },
 ];
 

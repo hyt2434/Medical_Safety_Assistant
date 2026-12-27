@@ -160,6 +160,22 @@ export const sharingApi = {
   patients: () => api<SharedPatient[]>('/api/v1/hcp/patients'),
   patientSummary: (id: string) => api<SharedSummary>('/api/v1/hcp/patients/'+id+'/summary'),
 };
+export type TicketStatus = 'OPEN' | 'IN_PROGRESS' | 'AWAITING_USER' | 'RESOLVED' | 'CLOSED';
+export type SupportTicket = { id: string; code: string; subject: string; status: TicketStatus; created_at: string; updated_at: string;
+  requester: string | null; assignee_id: string | null; assignee: string | null };
+export type SupportTicketDetail = SupportTicket & { role: 'REQUESTER' | 'STAFF';
+  messages: { id: string; author: string | null; mine: boolean; content: string; created_at: string }[] };
+export type SupportAssignments = { tickets: SupportTicket[]; staff: { id: string; full_name: string }[] };
+export const supportApi = {
+  mine: () => api<SupportTicket[]>('/api/v1/support/tickets'),
+  queue: () => api<SupportTicket[]>('/api/v1/support/queue'),
+  assignments: () => api<SupportAssignments>('/api/v1/support/assignments'),
+  report: (body: { subject: string; description: string }) => api<SupportTicket>('/api/v1/support/tickets',json('POST',body)),
+  detail: (id: string) => api<SupportTicketDetail>('/api/v1/support/tickets/'+id),
+  reply: (id: string, body: { text: string; status?: TicketStatus }) => api<SupportTicketDetail>('/api/v1/support/tickets/'+id+'/messages',json('POST',body)),
+  close: (id: string) => api<SupportTicketDetail>('/api/v1/support/tickets/'+id+'/close',json('POST')),
+  assign: (id: string, staff_id: string) => api<SupportTicket>('/api/v1/support/tickets/'+id+'/assignee',json('PUT',{staff_id})),
+};
 export const hcpApi = {
   providers: () => api<HcpProvider[]>('/api/v1/hcp/providers'),
   cases: (mine=false) => api<HcpRecord[]>('/api/v1/hcp/cases'+(mine ? '/mine' : '')),

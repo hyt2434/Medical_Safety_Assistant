@@ -956,3 +956,65 @@ button,input,select,textarea {font-family:var(--font-body);font-synthesis:none}
 .share-row p {
   margin: 0;
 }
+
+/* Technical support */
+.support-form {
+  max-width: 640px;
+}
+.support-filter {
+  max-width: 320px;
+}
+.support-text {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.support-messages {
+  margin: 0 0 var(--space-lg);
+  padding: 0;
+  list-style: none;
+}
+.support-messages li,
+.assign-row {
+  padding: var(--space-md) 0;
+  border-top: 1px solid var(--color-border);
+}
+.assign-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-sm) var(--space-md);
+}
+.assign-row:first-child {
+  border-top: 0;
+}
+.assign-row > div:first-child {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.assign-controls {
+  display: flex;
+  gap: var(--space-sm);
+}
+.assign-row > p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-xs) var(--space-lg);
+  padding: var(--space-md);
+}
+@media (max-width: 760px) {
+  .assign-row {
+    grid-template-columns: 1fr;
+  }
+  .assign-controls select {
+    flex: 1;
+    min-width: 0;
+  }
+}
