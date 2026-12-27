@@ -116,7 +116,7 @@ export type HcpRecord = {
   messages?: { id: string; sender_user_id: string; content: string; sent_at: string }[];
   outcomes?: ReviewOutcome[];
 };
-export type MedicationSchedule = { id: string; entry_version_id: string; name: string; timezone: string;
+export type MedicationSchedule = { id: string; entry_version_id: string; item_id: string; name: string; timezone: string;
   schedule_details: { times: string[]; dose_raw: string }; verification_status: string;
   reminder_enabled: boolean; review_decision?: string | null; pending_proposal?: MedicationSchedule };
 export type DoseOccurrence = { schedule_id: string; name: string; time: string; dose_raw?: string | null; scheduled_for: string;
@@ -243,7 +243,7 @@ export const hcpApi = {
   review: (id: string, decision: string, notes: string) => api<ReviewOutcome>('/api/v1/hcp/cases/'+id+'/review',json('POST',{decision,notes})),
 };
 export const remindersApi = {
-  entries: () => api<{id: string; name: string; medication_fields: MedicationFields}[]>('/api/v1/reminders/entries'),
+  entries: () => api<{id: string; item_id: string; name: string; medication_fields: MedicationFields}[]>('/api/v1/reminders/entries'),
   schedules: () => api<MedicationSchedule[]>('/api/v1/reminders/schedules'),
   create: (body: {entry_version_id: string; times: string[]; dose_raw: string; timezone: string; confirm: true}) =>
     api<MedicationSchedule>('/api/v1/reminders/schedules',json('POST',body)),

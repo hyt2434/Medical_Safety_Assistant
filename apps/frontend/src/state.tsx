@@ -29,7 +29,7 @@ export const welcomeChatMessage: ChatMessage = {
   id: "welcome",
   speaker: "assistant",
   createdAt: new Date().toISOString(),
-  text: "Chào bạn, tôi là Tiểu Bạch. Tôi có thể hướng dẫn sử dụng bản mẫu, giải thích trạng thái dữ liệu và giúp bạn chuẩn bị câu hỏi cho bác sĩ hoặc dược sĩ. Bạn muốn tìm hiểu điều gì?",
+  text: "Chào bạn, tôi là Tiểu Bạch. Tôi có thể hướng dẫn sử dụng ứng dụng, giải thích trạng thái dữ liệu và giúp bạn chuẩn bị câu hỏi cho bác sĩ hoặc dược sĩ. Bạn muốn tìm hiểu điều gì?",
 };
 export type Medicine = {
   dosageForm?: string;

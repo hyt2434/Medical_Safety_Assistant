@@ -518,7 +518,7 @@ img {
   right: -6px;
   min-width: 20px;
   padding: 0 5px;
-  border-radius: 10px;
+  border-radius: var(--radius-full);
   background: var(--color-danger);
   color: #fff;
   font-size: 12px;
@@ -799,7 +799,7 @@ img {
   padding: 0.1rem 0.4rem;
   background: var(--color-teal-soft);
   color: var(--color-primary-deep);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-sm);
   font-size: 0.65rem;
   font-weight: 700;
 }
@@ -1193,7 +1193,7 @@ input[type="radio"] {
   font-weight: 700;
   color: var(--color-primary);
   background: var(--color-teal-soft);
-  border-radius: 0.4rem;
+  border-radius: var(--radius-sm);
   padding: 0.3rem 0.5rem;
 }
 .medicine-editor .field:last-child {
@@ -1689,7 +1689,7 @@ input[type="radio"] {
   margin-top: 0.7rem;
   padding: 0.75rem 0.85rem;
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: #fff;
   font-size: 0.8rem;
 }
@@ -1707,7 +1707,7 @@ input[type="radio"] {
   display: inline-flex;
   flex: none;
   padding: 0.35rem;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--color-mint-soft, #e6f4f2);
   color: var(--color-primary);
 }
@@ -3197,11 +3197,11 @@ td select {
 .intake-workspace input, .intake-workspace textarea { max-width: 100%; }
 .intake-workspace textarea { min-height: 100px; width: 100%; }
 .catalog-list { display: grid; gap: .6rem; max-height: 320px; overflow: auto; margin-block: .75rem; }
-.catalog-product { text-align: left; display: grid; gap: .25rem; padding: .8rem; border: 1px solid #b9d8d1; border-radius: 12px; background: #fff; color: inherit; }
+.catalog-product { text-align: left; display: grid; gap: .25rem; padding: .8rem; border: 1px solid #b9d8d1; border-radius: var(--radius-md); background: #fff; color: inherit; }
 .catalog-product[aria-pressed="true"] { border: 2px solid #086a5b; background: #e9f7f3; }
 .intake-entry { border-top: 1px solid #d7e4e0; padding-block: 1rem; }
 .intake-workspace pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 360px; overflow: auto; font-size: .8rem; }
-.intake-message { padding: .75rem; border-radius: 12px; background: #f0f7f5; overflow-wrap: anywhere; }
+.intake-message { padding: .75rem; border-radius: var(--radius-md); background: #f0f7f5; overflow-wrap: anywhere; }
 .intake-message.user { background: #faf5e9; }
 @media (prefers-reduced-motion: reduce) {
   html {

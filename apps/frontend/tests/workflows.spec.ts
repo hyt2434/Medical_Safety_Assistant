@@ -189,7 +189,7 @@ test("patient request, HCP review, explicit opt-in and reminder recording", { ta
     .getByRole("button", { name: "Kiểm tra điều kiện tạo lịch" })
     .click();
   await expect(page.getByRole("status")).toContainText(
-    "Đã tạo lịch trong bản mẫu",
+    "Đã tạo lịch theo xác nhận của chuyên gia",
   );
   await page.goto("/reminders");
   const clopidogrel = page

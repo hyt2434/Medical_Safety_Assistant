@@ -29,10 +29,24 @@ import { formatDate, today, useDemo } from "../state";
 import { DesignAsset } from "../design";
 import type { Medicine } from "../state";
 
-export { PatientDashboard as Dashboard } from "./PatientDashboard";
+import { PatientDashboard } from "./PatientDashboard";
+import { LiveMedications, LivePatientDashboard } from "./LiveHome";
+
+export function Dashboard() {
+  const { authStatus } = useDemo();
+  const mode = useCareMode(authStatus);
+  if (mode === "loading") return <p role="status">Đang tải…</p>;
+  return mode === "live" ? <LivePatientDashboard /> : <PatientDashboard />;
+}
+export function Medications() {
+  const { authStatus } = useDemo();
+  const mode = useCareMode(authStatus);
+  if (mode === "loading") return <p role="status">Đang tải…</p>;
+  return mode === "live" ? <LiveMedications /> : <DemoMedications />;
+}
 export { Profile } from "./HealthProfile";
 
-export function Medications() {
+function DemoMedications() {
   const { state, update } = useDemo();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
@@ -165,12 +179,12 @@ export function Medications() {
             <dd>{detail.ingredient || "Chưa xác định"}</dd>
             <dt>Cách dùng đã ghi</dt>
             <dd>{detail.instruction}</dd>
-            <dt>Giờ mẫu</dt>
+            <dt>Giờ uống</dt>
             <dd>{detail.time}</dd>
             <dt>Trạng thái</dt>
             <dd>
               {detail.verified
-                ? "Đã xác nhận trong bản mẫu"
+                ? "Đã xác nhận"
                 : "Cần đối chiếu với toa gốc"}
             </dd>
           </dl>
@@ -488,7 +502,7 @@ function DemoReminders() {
             </Field>
             <Field
               label="Mức hỗ trợ bạn đang cần"
-              hint="Bạn tự chọn mức hỗ trợ; bản mẫu chưa có hệ thống phân loại triệu chứng y khoa."
+              hint="Bạn tự chọn mức hỗ trợ. Ứng dụng không phân loại triệu chứng."
             >
               <select name="route">
                 <option value="monitor">
