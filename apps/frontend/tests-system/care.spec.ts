@@ -43,6 +43,33 @@ test("a schedule is sent to the chosen clinician", { tag: ["@UC-04", "@F-04.0", 
   await expect(clinician.getByRole("main")).toContainText("Nghiêm trọng Tương tác thuốc: DOMESIM 20 mg và Hatacil 500");
 });
 
+test("the latest safety check is sent from the results section and followed there", { tag: ["@UC-04", "@F-04.0", "@real-api"] }, async ({ browser }) => {
+  const { page } = await patient(browser);
+  await confirmedMedicines(page, [HATACIL, DOMESIM]);
+  await page.goto("/review-request");
+  await expect(page.getByRole("main")).toContainText("DOMESIM 20 mg, Hatacil 500");
+  await page.getByLabel("Chuyên gia nhận ca").selectOption({ label: "Lê Minh An" });
+  await page.getByRole("checkbox").check();
+  await button(page, "Gửi ca cho chuyên gia").click();
+  await expect(page).toHaveURL(/\/review-tracking$/);
+  await expect(button(page, "Rút yêu cầu")).toBeVisible();
+  const [row] = await call(page, "GET", "/api/v1/hcp/cases/mine");
+  expect(row.case_type).toBe("SAFETY");
+  const clinician = await clinicianOpens(browser, row.id);
+  await expect(clinician.getByRole("main")).toContainText("Nghiêm trọng Tương tác thuốc: DOMESIM 20 mg và Hatacil 500");
+  await button(page, "Rút yêu cầu").click();
+  await expect(button(page, "Rút yêu cầu")).toHaveCount(0);
+  await call(clinician, "GET", `/api/v1/hcp/cases/${row.id}`, undefined, 403);
+});
+
+test("without a finished safety check there is nothing to send", { tag: ["@UC-04", "@F-04.2", "@real-api"] }, async ({ browser }) => {
+  const { page } = await patient(browser);
+  await page.goto("/review-request");
+  await expect(page.getByRole("heading", { name: "Chưa có kết quả đánh giá" })).toBeVisible();
+  await page.goto("/review-tracking");
+  await expect(page.getByText("Chưa gửi ca nào.")).toBeVisible();
+});
+
 test("nothing is sent without the patient's consent", { tag: ["@UC-04", "@F-04.1", "@real-api"] }, async ({ browser }) => {
   const { page, schedules } = await scheduled(browser);
   await fillRequest(page);

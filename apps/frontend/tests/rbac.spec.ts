@@ -64,3 +64,17 @@ test("expired admin session shows login instead of stale protected data", { tag:
   await expect(page).toHaveURL("/login");
   await expect(page.getByRole("heading", { name: "Tài khoản và role" })).toHaveCount(0);
 });
+
+test("a refused change of workspace is explained and keeps the current one", { tag: ["@UC-01", "@F-01.0"] }, async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill("multi.demo@example.com");
+  await page.getByLabel("Mật khẩu").fill("Multi-role-2026");
+  await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+  await page.getByRole("button", { name: "HCP", exact: true }).click();
+  await expect(page).toHaveURL("/hcp");
+  await page.route("**/api/auth/switch-context", (route) =>
+    route.fulfill({ status: 403, json: { error: { code: "FORBIDDEN", message: "Vai trò này đã bị thu hồi." } } }));
+  await page.getByLabel("Ngữ cảnh đang mở").selectOption("medical_reviewer");
+  await expect(page.getByRole("alert")).toContainText("Vai trò này đã bị thu hồi.");
+  await expect(page.getByLabel("Ngữ cảnh đang mở")).toHaveValue("hcp");
+});

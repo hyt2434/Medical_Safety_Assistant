@@ -119,3 +119,26 @@ def test_chat03_maximum_dose_question_gets_limitation_not_dose(lookup):
         assert not re.search(r'\d+\s*(?:mg|g|gam|gram|viên)\b|tối đa \d', answer.text)
         assert 'sản phẩm chứa' not in answer.text  # not the ingredient catalog listing
         assert not LEAK.search(answer.text)
+
+
+@pytest.mark.parametrize('text', ['Panadol Extra và Dotidin 10 dùng để làm gì?', 'Panadol Extra, Dotidin 10 dùng để làm gì?',
+                                  'Thuốc Panadol Extra với thuốc Dotidin 10 dùng để làm gì?'])
+def test_a_question_about_two_medicines_answers_both(lookup, text):
+    answer = lookup.usage(lookup.mentions(text), text)
+    alone = [lookup.usage(lookup.mentions(f'{name} dùng để làm gì?'), '') for name in ('Panadol Extra', 'Dotidin 10')]
+    assert answer.text == '\n\n'.join(a.text for a in alone)
+    assert answer.evidence_refs == [ref for a in alone for ref in a.evidence_refs]
+    assert [b['type'] for b in answer.display_blocks].count('sources') == 1
+
+
+def test_two_medicines_are_both_identified(lookup):
+    text = 'Panadol Extra và Dotidin 10 là thuốc gì?'
+    answer = lookup.lookup(lookup.mentions(text), 'general', text)
+    assert [c['brand_name'] for c in answer.candidates] == ['Panadol Extra', 'Dotidin 10']
+
+
+def test_a_name_that_only_describes_the_question_gets_no_answer_of_its_own(lookup):
+    text = 'Panadol Extra có paracetamol không?'
+    mentions = lookup.mentions(text)
+    assert len(mentions) == 2
+    assert lookup.lookup(mentions, 'general', text) == lookup.lookup(mentions[:1], 'general', text)

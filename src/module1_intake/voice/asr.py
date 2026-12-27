@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import base64
 import binascii
+import ctypes
 import io
 import logging
 import math
 import re
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Protocol
@@ -64,6 +66,20 @@ def confidence_from_segments(segments) -> float | None:
     if total == 0:
         return None
     return round(min(1.0, max(0.0, math.exp(weighted / total))), 4)
+
+
+def _gpu_ready() -> bool:
+    """False on Windows with an NVIDIA card but without the CUDA libraries.
+
+    Whisper would then choose the card and wait for ever instead of raising an error.
+    """
+    if sys.platform != 'win32':
+        return True
+    try:
+        ctypes.WinDLL('cublas64_12.dll')
+    except OSError:
+        return False
+    return True
 
 
 def _is_gpu_runtime_error(error: Exception) -> bool:
@@ -137,6 +153,8 @@ class WhisperASR:
 
     def _get_model(self):
         if self._model is None:
+            if self.device == 'auto' and not _gpu_ready():
+                self.device = 'cpu'
             try:
                 from faster_whisper import WhisperModel
             except ImportError as e:
