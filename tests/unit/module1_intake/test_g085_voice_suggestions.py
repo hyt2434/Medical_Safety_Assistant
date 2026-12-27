@@ -36,6 +36,11 @@ def test_a_strength_the_catalog_does_not_have_is_pointed_out_and_kept():
     assert dict(offered.other_strengths)['Vascam'] == ('5',)
 
 
+@pytest.mark.parametrize('line', ['Hãy subscribe cho kênh Ghiền Mì Gõ Để không bỏ lỡ những video hấp dẫn', 'Cảm ơn các bạn đã theo dõi video'])
+def test_subtitle_lines_from_noise_are_not_a_transcript(line):
+    assert heard(line, line)[0] == 'NO_SPEECH_DETECTED'
+
+
 def test_the_confidence_is_that_of_the_less_sure_reading():
     import math
     from types import SimpleNamespace as NS

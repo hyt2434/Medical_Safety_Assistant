@@ -142,6 +142,29 @@ def differing_numbers(text: str, unprompted: str) -> tuple[str, ...]:
     return tuple(sorted((a - b - b_words) | (b - a - a_words), key=float))
 
 
+# Whisper learned from video subtitles and writes these closing lines when it hears only noise.
+_SUBTITLE = re.compile(r'subscribe|ghiền mì gõ|đăng ký (?:cho )?kênh|video hấp dẫn|(?:theo dõi|xem) (?:video|kênh)|hẹn gặp lại (?:các bạn|quý vị)', re.I)
+# The only words of such lines. Any other word, first of all a medicine name, keeps the sentence for the user to review.
+_SUBTITLE_WORDS = frozenset(
+    'hãy subscribe cho kênh ghiền mì gõ để không bỏ lỡ những video hấp dẫn cảm ơn các bạn đã theo dõi và xem đăng ký like share '
+    'hẹn gặp lại trong tiếp sau quý vị nhé mới nhất của mình chúng tôi nhiều hơn nữa ở lần chào tạm biệt'.split())
+
+
+def _without_subtitles(text: str) -> str:
+    """The text without the sentences that consist of subtitle words only."""
+    sentences = re.split(r'(?<=[.!?…])\s+', text.strip())
+    return ' '.join(x for x in sentences if not (_SUBTITLE.search(x) and set(re.findall(r'\w+', x.lower())) <= _SUBTITLE_WORDS))
+
+
+@dataclass(frozen=True)
+class _Heard:
+    """A piece of speech after the subtitle lines were taken out."""
+    text: str
+    start: float
+    end: float
+    avg_logprob: float
+
+
 class WhisperASR:
     """faster-whisper chạy local. Import và nạp model lười (lần gọi đầu tiên)."""
 
@@ -182,7 +205,9 @@ class WhisperASR:
             beam_size=5, condition_on_previous_text=False, initial_prompt=prompt,
         )
         # generator lười: lỗi GPU nổ ở đây. Đoạn có vẻ không phải tiếng nói bị bỏ, không ghi thành chữ.
-        return [s for s in segments if s.text.strip() and getattr(s, 'no_speech_prob', 0.0) <= _MAX_NO_SPEECH]
+        heard = (_Heard(_without_subtitles(s.text), s.start, s.end, s.avg_logprob) for s in segments
+                 if getattr(s, 'no_speech_prob', 0.0) <= _MAX_NO_SPEECH)
+        return [s for s in heard if s.text]
 
     def _run(self, samples, language: str) -> ASRResult:
         """The chosen reading, the numbers on which the two disagree, and the other reading."""

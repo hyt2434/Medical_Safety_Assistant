@@ -204,6 +204,8 @@ the text; only the user does.
   three registered names with a similar sound) or `COMMAND` (a short phrase that
   sounds like "Xác nhận" or "Hủy yêu cầu"). Options never contain a strength.
   Names registered with the strength that was heard come first (G8.5).
+  The first word of a longer name counts too: "panadô" offers the registered Panadol products.
+  A name said alone gets options when the chatbot has just asked for a name.
 - `hints[].other_strengths`: for a name above that the catalog has only in other
   strengths than the one heard, those strengths in mg (`{"Vacoprid": ["50"]}`). The
   client asks the user to check the box; neither the name nor the number is changed.
@@ -211,7 +213,8 @@ the text; only the user does.
 - `draft.unsure_numbers`: numbers on which two readings of the audio (with and
   without the Vietnamese prompt) disagree. The client must ask the user to check them.
 - `draft.other_reading`: the second reading, when it differs. It only adds or reorders
-  `hints` while the transcript is unedited; it is never sent to NLP.
+  `hints` while the transcript is unedited and is checked for emergency signs. It is never
+  shown, extracted or stored as a message.
 
 `draft.raw_transcript` keeps what was recognized. `draft.text` differs from it only
 by "400-400mg" becoming "400, 400mg". Completed workflows require the existing `revise()` or a new

@@ -21,6 +21,7 @@ MAX_OPTIONS = 3
 MIN_SCORE = 0.62        # Below this the names do not sound alike; show no option rather than a random one.
 MIN_SCORE_STRENGTH = 0.55  # Enough when the name is also registered with the strength that was heard.
 STRENGTH_BONUS = 0.15   # Ranks such names first. It never adds or changes a strength (measured in G8.5).
+FAMILY_PENALTY = 0.03   # "Panadol" is short for "Panadol Extra", but a name that fits as a whole goes first.
 MAX_WORDS = 5
 _TOKEN = re.compile(r'[^\W\d_]+(?:[\'’.][^\W\d_]+)*|\d+(?:[.,]\d+)?', re.U)
 # Words of an ordinary medication sentence (folded). They separate the places where a name can stand.
@@ -45,6 +46,9 @@ _PURPOSE = re.compile(r'(?:(?:ha|cao|dau|dieu tri|tri|chua|giam|on dinh) )?(?:nu
                       r'|tay giun|nhuan trang|tranh thai|dong y|tay y)\b')
 _ACCENT = re.compile(r'[^\x00-\x7f]')
 _UNIT = re.compile(r'\s*(?:mg|mcg|µg|g|ml|iu|%|mi\s?li\s?gam|milligram|miligram)(?!\w)', re.I)
+
+# First words of ingredient and maker names. Said alone they do not stand for one product.
+_NO_FAMILY = frozenset('natri sodium magnesi magnesium calcium potassium ferrous aluminum anhydrous luman acetyl vitamin'.split())
 
 # Spelling -> rough Vietnamese reading. Order matters; the result is only ever compared, never shown.
 _SOUNDS = [(re.compile(a), b) for a, b in (
@@ -99,6 +103,13 @@ class NameIndex:
         self._exact.update(bases)
         self._sounds = [sound(n) for n in self._names]
         self._coarse = [_coarse(s) for s in self._sounds]
+        # People say "Panadol" for "Panadol Extra": the first word of a longer name is compared as well.
+        short = [(n, name.split()[0]) for n, name in enumerate(self._names) if ' ' in name]
+        short = [(n, word) for n, word in short if re.fullmatch(r'[A-Za-z]{5,}', word) and word.lower() not in _NO_FAMILY
+                 and word.lower() not in self._exact]
+        self._family = np.array([n for n, _ in short], dtype=int)
+        self._family_sounds = [sound(word) for _, word in short]
+        self._family_coarse = [_coarse(s) for s in self._family_sounds]
         self._strengths = strengths or {}
         self._by_strength: dict[str, list[int]] = {}
         for n, name in enumerate(self._names):
@@ -120,25 +131,35 @@ class NameIndex:
     def scores(self, spans: list[str]) -> np.ndarray:
         """spans x names, 0..1."""
         keys = [sound(s) for s in spans]
-        full = process.cdist(keys, self._sounds, scorer=Levenshtein.normalized_similarity, dtype=np.float32)
-        seq = process.cdist(keys, self._sounds, scorer=Indel.normalized_similarity, dtype=np.float32)
-        coarse = process.cdist([_coarse(k) for k in keys], self._coarse, scorer=Levenshtein.normalized_similarity, dtype=np.float32)
-        first = np.array([[k[:1] == n[:1] for n in self._sounds] for k in keys], dtype=np.float32)
+        scores = self._similarity(keys, self._sounds, self._coarse)
+        if len(self._family):
+            family = self._similarity(keys, self._family_sounds, self._family_coarse) - FAMILY_PENALTY
+            scores[:, self._family] = np.maximum(scores[:, self._family], family)
+        return scores
+
+    @staticmethod
+    def _similarity(keys, sounds, coarse_sounds) -> np.ndarray:
+        full = process.cdist(keys, sounds, scorer=Levenshtein.normalized_similarity, dtype=np.float32)
+        seq = process.cdist(keys, sounds, scorer=Indel.normalized_similarity, dtype=np.float32)
+        coarse = process.cdist([_coarse(k) for k in keys], coarse_sounds, scorer=Levenshtein.normalized_similarity, dtype=np.float32)
+        first = np.array([[k[:1] == n[:1] for n in sounds] for k in keys], dtype=np.float32)
         return 0.4 * full + 0.2 * seq + 0.3 * coarse + 0.1 * first
 
 
-def _slots(text: str):
+def _slots(text: str, naming: bool = False):
     """(tokens, first, last) runs of words where a medicine name is expected.
 
     A run needs a medication context: a word of use before it, or a strength right after it. Everything between
-    those two belongs to the run, because a misheard name is often made of ordinary words ("và cô bà môn 500mg")."""
+    those two belongs to the run, because a misheard name is often made of ordinary words ("và cô bà môn 500mg").
+    ``naming``: the chatbot has just asked for a name, so the first words of the answer need no context ("Panadô")."""
     tokens = [(m.start(), m.end(), normalize(m.group())) for m in _TOKEN.finditer(text)]
 
     def closed(n):  # punctuation between tokens n-1 and n
         return n == 0 or re.search(r'[,;:.!?\n]', text[tokens[n - 1][1]:tokens[n][0]]) is not None
 
     def boundary(n):
-        return tokens[n][2][0].isdigit() or tokens[n][2] in _STOP or tokens[n][2] in _LEAD_IN
+        unit = n > 0 and tokens[n - 1][2][0].isdigit() and _UNIT.match(text, tokens[n - 1][1])  # "500mg và X": "mg" is no part of X.
+        return tokens[n][2][0].isdigit() or unit or tokens[n][2] in _STOP or tokens[n][2] in _LEAD_IN
 
     i, used = 0, False
     while i < len(tokens):
@@ -150,7 +171,7 @@ def _slots(text: str):
         while j + 1 < len(tokens) and not closed(j + 1) and not boundary(j + 1):
             j += 1
         words = [t[2] for t in tokens[i:j + 1]]
-        named = _strength_after(text, tokens, j + 1) or (
+        named = naming and i == 0 or _strength_after(text, tokens, j + 1) or (
             used and (words[0] in ('va', 'voi') or (i > 0 and not closed(i) and tokens[i - 1][2] in _LEAD_IN)))
         if named and any(w not in _PLAIN and w not in _LINK for w in words) and sum(map(len, words)) >= 4:
             yield tokens, i, j
@@ -194,9 +215,9 @@ class _Slot:
     exact: int | None
 
 
-def _read(text: str, index: NameIndex) -> list[_Slot]:
+def _read(text: str, index: NameIndex, naming: bool = False) -> list[_Slot]:
     slots = []
-    for tokens, first, last in _slots(text):
+    for tokens, first, last in _slots(text, naming):
         whole = text[tokens[first][0]:tokens[last][1]]
         if _PURPOSE.match(normalize(whole)) and not index.known(whole):
             continue
@@ -221,10 +242,10 @@ def _read(text: str, index: NameIndex) -> list[_Slot]:
     return slots
 
 
-def name_hints(text: str, index: NameIndex, other: str = '') -> list[NameHint]:
+def name_hints(text: str, index: NameIndex, other: str = '', naming: bool = False) -> list[NameHint]:
     """Hints for `text`. `other` is a second reading of the same audio: it can only add or reorder options."""
-    slots = _read(text, index)
-    second = _read(other, index) if other and any(s.exact is None for s in slots) else []
+    slots = _read(text, index, naming)
+    second = _read(other, index, naming) if other and any(s.exact is None for s in slots) else []
     if len(second) != len(slots):
         second = [None] * len(slots)  # The readings do not line up, so nothing says which name belongs where.
     hints = []

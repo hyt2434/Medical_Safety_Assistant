@@ -665,17 +665,18 @@ class ApplicationService:
         safety = self._assess_draft(raw) if raw else None
         return VoicePreview(workflow_id=workflow['id'], revision=workflow['revision'],
             draft=VoiceDraft.model_validate_json(json.dumps(raw)) if raw else None,
-            hints=self._voice_hints(raw) if raw and not safety.emergency else [],
+            hints=self._voice_hints(raw, workflow['context']) if raw and not safety.emergency else [],
             emergency_text=self._emergency_message(safety) if raw and safety.emergency else None,
             retry_allowed=workflow['state'] not in {'COMPLETED', 'CANCELLED', 'FAILED'},
             next_action='REVIEW_VOICE_DRAFT' if raw else 'TYPE_OR_RECORD')
 
-    def _voice_hints(self, draft):
+    def _voice_hints(self, draft, ctx):
         """Registered names that sound like the ones heard. Help only: any failure leaves the transcript as it is."""
         try:
             from ...voice.name_hints import catalog_names, name_hints, separate_repeated_number, spoken_command
             text = draft['text']
             other = self._other_reading(draft)
+            asked = (ctx.get('pending_questions') or [{}])[0].get('field_key')
             command = spoken_command(text)
             if command:
                 return [VoiceHint(kind='COMMAND', heard=text, options=[command])]
@@ -683,7 +684,8 @@ class ApplicationService:
                 return []
             return [VoiceHint(kind='NAME', heard=h.heard, in_catalog=h.in_catalog, options=list(h.options),
                               other_strengths={name: list(values) for name, values in h.other_strengths})
-                    for h in name_hints(text, catalog_names(self.catalog.index), separate_repeated_number(other))]
+                    for h in name_hints(text, catalog_names(self.catalog.index), separate_repeated_number(other),
+                                         naming=asked in {'name_raw', 'unread_medication'})]
         except Exception as error:
             logging.getLogger(__name__).warning('Voice name hints unavailable: %s', type(error).__name__)
             return []
