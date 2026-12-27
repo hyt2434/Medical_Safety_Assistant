@@ -1,10 +1,12 @@
 """Administrative catalog and grants, protected by server permissions."""
 from datetime import datetime
+from uuid import UUID
 from fastapi import APIRouter, Cookie, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from apps.backend.api.deps import require_permission
-from apps.backend.api.routes.auth import RoleCode, RoleOut, AccountOut
-from shared.auth.directory import list_accounts, list_audit, list_permissions, set_role_grant
+from apps.backend.api.routes.auth import AccountOut, EmailBody, FullName, RoleCode, RoleOut, account_call
+from shared.auth.accounts import create_account, reset_password, set_locked
+from shared.auth.directory import list_accounts, list_audit, list_staff, list_permissions, set_role_grant
 from shared.auth.rbac import role_catalog
 router = APIRouter(prefix="/api/admin", tags=["RBAC administration"])
 
@@ -65,6 +67,28 @@ class GrantBody(BaseModel):
     roleCode: RoleCode
     expiresAt: datetime | None = None
 
+class CreateBody(EmailBody):
+    fullName: FullName
+    roleCode: RoleCode
+
+class CreatedOut(AccountsOut):
+    id: str
+    temporaryPassword: str
+
+class ResetOut(BaseModel):
+    temporaryPassword: str
+
+class LockBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    locked: bool
+
+class StaffOut(BaseModel):
+    id: str
+    fullName: str
+    email: str
+    accountStatus: str
+    roles: list[RoleCode]
+
 def change(token, user_id, code, granted, expiry=None):
     result = set_role_grant(token, user_id, code, granted, expiry)
     errors = {"unauthorized": (401, "Phiên đăng nhập hết hạn"), "forbidden": (403, "Không có quyền cấp role"),
@@ -84,6 +108,24 @@ def status(session=Depends(require_permission("admin.accounts"))):
 @router.get("/users", response_model=DirectoryOut)
 def accounts(_=Depends(require_permission("admin.accounts"))):
     return {"roleCatalog": role_catalog(), "accounts": list_accounts()}
+
+@router.post("/accounts", response_model=CreatedOut, status_code=201)
+def create(body: CreateBody, _=Depends(require_permission("admin.accounts")), msa_session: str | None = Cookie(default=None)):
+    identity, password = account_call(create_account, msa_session, email=body.email, full_name=body.fullName, role_code=body.roleCode)
+    return {"id": identity, "temporaryPassword": password, "accounts": list_accounts()}
+
+@router.put("/accounts/{user_id}/lock", response_model=AccountsOut)
+def lock(user_id: UUID, body: LockBody, _=Depends(require_permission("admin.accounts")), msa_session: str | None = Cookie(default=None)):
+    account_call(set_locked, msa_session, user_id, body.locked)
+    return {"accounts": list_accounts()}
+
+@router.post("/accounts/{user_id}/reset-password", response_model=ResetOut)
+def reset(user_id: UUID, _=Depends(require_permission("admin.accounts")), msa_session: str | None = Cookie(default=None)):
+    return {"temporaryPassword": account_call(reset_password, msa_session, user_id)}
+
+@router.get("/staff", response_model=list[StaffOut])
+def staff(_=Depends(require_permission("staff.directory"))):
+    return list_staff()
 
 @router.get("/roles", response_model=RolesOut)
 def roles(_=Depends(require_permission("admin.roles"))):

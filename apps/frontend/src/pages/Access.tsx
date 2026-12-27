@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../api";
+import { accountApi, api } from "../api";
+import type { AdminAccount, StaffMember } from "../api";
 import { History, Users } from "lucide-react";
-import { grantIsOpen, roleLabel } from "../access";
-import type { RoleCode, StaffProfile } from "../access";
+import { roleLabel } from "../access";
+import type { RoleCode } from "../access";
 import {
   Card,
   CardHeading,
   Field,
+  Modal,
   Notice,
   PageHeading,
 } from "../components";
@@ -18,89 +20,6 @@ const reviewStatus = {
   "in-review": "Đang sửa",
   released: "Đã ghi nhận mẫu",
 } as const;
-
-export function StaffTable({ editable }: { editable: boolean }) {
-  const { state, updateStaffProfile } = useDemo();
-  const rows = state.staffProfiles.map((profile) => {
-    const account = state.accounts.find((item) => item.id === profile.userId);
-    const roles = state.roleGrants
-      .filter((grant) => grant.userId === profile.userId && grantIsOpen(grant))
-      .map((grant) => roleLabel[grant.roleCode]);
-    return { profile, account, roles };
-  });
-  return (
-    <Card className="table-card">
-      <div className="table-wrapper">
-        <table>
-          <caption className="sr-only">
-            Hồ sơ nhân sự dùng chung cho quản trị và hỗ trợ kỹ thuật
-          </caption>
-          <thead>
-            <tr>
-              <th>Mã nhân sự</th>
-              <th>Họ tên</th>
-              <th>Role đang mở</th>
-              <th>Phòng ban</th>
-              <th>Chức danh</th>
-              <th>Trạng thái</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(({ profile, account, roles }) => (
-              <tr key={profile.userId}>
-                <td>
-                  <strong>{profile.employeeCode}</strong>
-                </td>
-                <td>
-                  {account?.fullName}
-                  <small>{account?.email}</small>
-                </td>
-                <td>{roles.join(", ") || "Chưa có role hiệu lực"}</td>
-                <td>{profile.department}</td>
-                <td>
-                  {editable ? (
-                    <input
-                      aria-label={`Chức danh ${account?.fullName}`}
-                      value={profile.jobTitle}
-                      onChange={(event) =>
-                        updateStaffProfile(profile.userId, {
-                          jobTitle: event.target.value,
-                        })
-                      }
-                    />
-                  ) : (
-                    profile.jobTitle
-                  )}
-                </td>
-                <td>
-                  {editable ? (
-                    <select
-                      aria-label={`Trạng thái làm việc ${account?.fullName}`}
-                      value={profile.employmentStatus}
-                      onChange={(event) =>
-                        updateStaffProfile(profile.userId, {
-                          employmentStatus: event.target
-                            .value as StaffProfile["employmentStatus"],
-                        })
-                      }
-                    >
-                      <option value="active">Đang làm</option>
-                      <option value="leave">Tạm nghỉ</option>
-                    </select>
-                  ) : profile.employmentStatus === "active" ? (
-                    "Đang làm"
-                  ) : (
-                    "Tạm nghỉ"
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </Card>
-  );
-}
 
 export function DataReview() {
   const { state, updateDataReview } = useDemo();
@@ -209,18 +128,138 @@ export function DataReview() {
   );
 }
 
-export function StaffDirectoryPage({ editable }: { editable: boolean }) {
+export function StaffDirectoryPage() {
+  const [staff, setStaff] = useState<StaffMember[] | null>(null);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setError("");
+    accountApi.staff().then((rows) => active && setStaff(rows), (reason) => active && setError(
+      reason instanceof Error ? reason.message : "Không tải được danh sách nhân sự"));
+    return () => { active = false; };
+  }, [attempt]);
   return (
     <>
-      <PageHeading
-        title="Bảng nhân sự"
-      />
-      <StaffTable editable={editable} />
-      <Notice>
-        Sửa chức danh ở đây là dữ liệu mẫu trong phiên. Ẩn menu không thay thế
-        phân quyền máy chủ.
-      </Notice>
+      <PageHeading title="Nhân sự" />
+      {error && (
+        <Notice tone="warning">
+          {error} <button className="text-button" onClick={() => setAttempt(attempt + 1)}>Thử lại</button>
+        </Notice>
+      )}
+      {!staff && !error && <p role="status">Đang tải…</p>}
+      {staff && (
+        <Card className="table-card">
+          <div className="table-wrapper">
+            <table>
+              <thead><tr><th>Họ tên</th><th>Email</th><th>Vai trò</th><th>Trạng thái</th></tr></thead>
+              <tbody>
+                {staff.map((row) => (
+                  <tr key={row.id}>
+                    <td><strong>{row.fullName}</strong></td>
+                    <td>{row.email}</td>
+                    <td>{row.roles.map((role) => roleLabel[role]).join(", ")}</td>
+                    <td>{row.accountStatus === "active" ? "Đang hoạt động" : "Đã khóa"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
     </>
+  );
+}
+
+function CreateAccount({ onClose, onCreated }: { onClose: () => void; onCreated: (accounts: AdminAccount[], id: string, password: string) => void }) {
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <Modal title="Tạo tài khoản" onClose={onClose}>
+      <form className="flow-form" onSubmit={async (event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        setBusy(true);
+        setError("");
+        try {
+          const created = await accountApi.create({ email: String(data.get("email")).trim(), fullName: String(data.get("fullName")).trim(),
+            roleCode: data.get("roleCode") as RoleCode });
+          onCreated(created.accounts, created.id, created.temporaryPassword);
+        } catch (reason) {
+          setError(reason instanceof Error ? reason.message : "Không tạo được tài khoản");
+          setBusy(false);
+        }
+      }}>
+        <Field label="Họ và tên"><input required name="fullName" maxLength={200} pattern=".*\S.*" autoComplete="off" /></Field>
+        <Field label="Email"><input required type="email" name="email" maxLength={200} autoComplete="off" /></Field>
+        <Field label="Vai trò">
+          <select name="roleCode">{grantable.map((role) => <option key={role} value={role}>{roleLabel[role]}</option>)}</select>
+        </Field>
+        {error && <p role="alert">{error}</p>}
+        <div className="form-footer">
+          <button type="button" className="button secondary" onClick={onClose}>Hủy</button>
+          <button className="button" disabled={busy}>Tạo tài khoản</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function TemporaryPassword({ name, password, onClose }: { name: string; password: string; onClose: () => void }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <Modal title="Mật khẩu tạm" onClose={onClose}>
+      <p>Gửi riêng cho {name}. Mật khẩu này chỉ hiện một lần.</p>
+      <p className="temporary-password"><code>{password}</code></p>
+      <div className="form-footer">
+        <button className="button secondary" onClick={() => navigator.clipboard.writeText(password).then(() => setCopied(true), () => setCopied(false))}>
+          {copied ? "Đã sao chép" : "Sao chép"}
+        </button>
+        <button className="button" onClick={onClose}>Xong</button>
+      </div>
+    </Modal>
+  );
+}
+
+/** Lock, unlock or reset the password of another account. */
+function AccountActions({ account, onChanged, onPassword }: {
+  account: AdminAccount; onChanged: (accounts: AdminAccount[]) => void; onPassword: (password: string) => void }) {
+  const [asking, setAsking] = useState<"lock" | "reset" | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const locked = account.accountStatus === "locked";
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError("");
+    try {
+      await action();
+      setAsking(null);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Không lưu được thay đổi");
+    }
+    setBusy(false);
+  }
+  const lock = () => run(async () => onChanged((await accountApi.lock(account.id, !locked)).accounts));
+  const reset = () => run(async () => onPassword((await accountApi.resetPassword(account.id)).temporaryPassword));
+  return (
+    <div className="account-actions">
+      <button className="button secondary" disabled={busy} onClick={() => (locked ? lock() : setAsking("lock"))}>
+        {locked ? "Mở khóa" : "Khóa tài khoản"}
+      </button>
+      <button className="button secondary" disabled={busy} onClick={() => setAsking("reset")}>Cấp lại mật khẩu</button>
+      {error && !asking && <p role="alert">{error}</p>}
+      {asking && (
+        <Modal title={asking === "lock" ? `Khóa ${account.fullName}?` : `Cấp lại mật khẩu cho ${account.fullName}?`} onClose={() => setAsking(null)}>
+          <p>{asking === "lock" ? "Người này bị đăng xuất ngay và không đăng nhập được cho tới khi bạn mở khóa."
+            : "Mật khẩu cũ hết hiệu lực và người này bị đăng xuất ngay."}</p>
+          {error && <p role="alert">{error}</p>}
+          <div className="form-footer">
+            <button className="button secondary" onClick={() => setAsking(null)}>Hủy</button>
+            <button className="button" disabled={busy} onClick={asking === "lock" ? lock : reset}>{asking === "lock" ? "Khóa" : "Cấp lại"}</button>
+          </div>
+        </Modal>
+      )}
+    </div>
   );
 }
 
@@ -232,25 +271,18 @@ const grantable: RoleCode[] = [
   "technical_support",
 ];
 
-type DirectoryAccount = {
-  id: string;
-  email: string;
-  fullName: string;
-  accountStatus: "active" | "locked";
-  roles: RoleCode[];
-  permissions: string[];
-};
-
 type RoleCatalogItem = { code: RoleCode; permissions: string[] };
 
 export function AdminAccounts() {
   const { state } = useDemo();
-  const [directory, setDirectory] = useState<DirectoryAccount[]>([]);
+  const [directory, setDirectory] = useState<AdminAccount[]>([]);
   const [catalog, setCatalog] = useState<RoleCatalogItem[]>([]);
   const [selected, setSelected] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [issued, setIssued] = useState<{ name: string; password: string } | null>(null);
   const [expiresAt, setExpiresAt] = useState("");
 
   const [reloadKey, setReloadKey] = useState(0);
@@ -258,7 +290,7 @@ export function AdminAccounts() {
     setLoading(true);
     setError("");
     let cancelled = false;
-    api<{ accounts: DirectoryAccount[]; roleCatalog: RoleCatalogItem[] }>(
+    api<{ accounts: AdminAccount[]; roleCatalog: RoleCatalogItem[] }>(
       "/api/admin/accounts",
     )
       .then((body) => {
@@ -292,7 +324,17 @@ export function AdminAccounts() {
     <>
       <PageHeading
         title="Tài khoản và vai trò"
+        action={<button className="button" onClick={() => setCreating(true)}>Tạo tài khoản</button>}
       />
+      {creating && (
+        <CreateAccount onClose={() => setCreating(false)} onCreated={(accounts, id, password) => {
+          setCreating(false);
+          setDirectory(accounts);
+          setSelected(id);
+          setIssued({ name: accounts.find((item) => item.id === id)!.fullName, password });
+        }} />
+      )}
+      {issued && <TemporaryPassword {...issued} onClose={() => setIssued(null)} />}
       {error && (
         <div className="load-error" role="alert">
           <p>{error}</p>
@@ -351,6 +393,10 @@ export function AdminAccounts() {
           <Card>
             <CardHeading icon={<Users />} title={account.fullName} />
             <p>{account.email}</p>
+            {account.id !== state.accountId && (
+              <AccountActions key={account.id} account={account} onChanged={setDirectory}
+                onPassword={(password) => setIssued({ name: account.fullName, password })} />
+            )}
             <Field
               label="Thời hạn cho lần cấp mới (tùy chọn)"
               hint="Để trống nếu không đặt thời hạn."
@@ -384,7 +430,7 @@ export function AdminAccounts() {
                         setSaving(true);
                         try {
                           const body = await api<{
-                            accounts: DirectoryAccount[];
+                            accounts: AdminAccount[];
                           }>("/api/admin/role-grants", {
                             method: "POST",
                             credentials: "include",

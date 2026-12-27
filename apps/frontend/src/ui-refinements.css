@@ -1093,3 +1093,32 @@ button,input,select,textarea {font-family:var(--font-body);font-synthesis:none}
     min-width: 0;
   }
 }
+
+/* Accounts */
+@media (min-width: 640px) {
+  .primary-nav .menu-account {
+    display: none;
+  }
+}
+.account-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  align-items: start;
+  gap: var(--space-lg);
+  max-width: 960px;
+}
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin: var(--space-md) 0;
+}
+.account-actions > p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.temporary-password code {
+  font-size: 1.25rem;
+  user-select: all;
+  overflow-wrap: anywhere;
+}

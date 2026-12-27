@@ -4,7 +4,6 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import {
   ArrowLeft,
   ArrowRight,
-  Check,
   Database as DatabaseIcon,
   Download,
   FileImage,
@@ -15,7 +14,6 @@ import {
   Search,
   Send,
   ShieldAlert,
-  Stethoscope,
   Users,
 } from "lucide-react";
 import {
@@ -753,97 +751,6 @@ export function HcpConfirmation() {
   );
 }
 
-export function HcpProfile() {
-  const { state, update } = useDemo();
-  const [status, setStatus] = useState("");
-  const reviewer = state.activeContext === "medical_reviewer";
-  const account = state.accounts.find((item) => item.id === state.accountId);
-  const professional = state.professionalProfiles.find(
-    (item) => item.userId === state.accountId,
-  );
-  return (
-    <>
-      <PageHeading
-        title="Hồ sơ chuyên môn"
-      />
-      <Card className="narrow-card">
-        <CardHeading
-          icon={<Stethoscope />}
-          title={
-            reviewer
-              ? (account?.fullName ?? "Chuyên gia mẫu")
-              : `DS. ${state.hcpProfile.name}`
-          }
-          action={<Badge tone="warning">Tài khoản mẫu</Badge>}
-        />
-        <form
-          key={state.accountId ?? "hcp"}
-          onSubmit={(e) => {
-            e.preventDefault();
-            const data = new FormData(e.currentTarget);
-            const name = String(data.get("name"));
-            const facility = String(data.get("facility"));
-            const email = String(data.get("email"));
-            if (reviewer && state.accountId) {
-              update({
-                accounts: state.accounts.map((item) =>
-                  item.id === state.accountId
-                    ? { ...item, fullName: name, email }
-                    : item,
-                ),
-                professionalProfiles: state.professionalProfiles.map((item) =>
-                  item.userId === state.accountId
-                    ? { ...item, specialty: facility }
-                    : item,
-                ),
-              });
-            } else {
-              update({
-                hcpProfile: { name, facility, email },
-              });
-            }
-            setStatus("Đã lưu thông tin chuyên môn mẫu trong phiên này.");
-          }}
-        >
-          <Field label="Họ và tên *">
-            <input
-              required
-              name="name"
-              defaultValue={
-                reviewer ? account?.fullName : state.hcpProfile.name
-              }
-            />
-          </Field>
-          <Field label={reviewer ? "Chuyên môn mẫu *" : "Cơ sở mẫu *"}>
-            <input
-              required
-              name="facility"
-              defaultValue={
-                reviewer ? professional?.specialty : state.hcpProfile.facility
-              }
-            />
-          </Field>
-          <Field label="Email mẫu *">
-            <input
-              type="email"
-              required
-              name="email"
-              defaultValue={reviewer ? account?.email : state.hcpProfile.email}
-            />
-          </Field>
-          <Notice>
-            Chuyển ngữ cảnh trên giao diện chỉ phục vụ demo. Phiên bản thật cần
-            xác thực và phân quyền phía máy chủ.
-          </Notice>
-          <button type="submit" className="button">
-            <Check size={17} /> Lưu thông tin
-          </button>
-          <p role="status">{status}</p>
-        </form>
-      </Card>
-    </>
-  );
-}
 export { ReferenceDatabase as Database } from "./ReferenceDatabase";
 export { Admin } from "./RoleDashboards";
 

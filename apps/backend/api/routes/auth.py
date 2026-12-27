@@ -1,19 +1,19 @@
 """Cookie authentication and persistent context selection."""
 import os
-from typing import Literal
+from typing import Annotated, Literal
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, Request
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 from apps.backend.api.deps import current_session
+from shared.auth.accounts import AccountError, change_password, update_name
 from shared.auth.sessions import COOKIE, SESSION_HOURS, login_session, read_session, delete_session, switch_context, require_owner
 from shared.auth.throttle import login_retry_after
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 RoleCode = Literal["patient", "hcp", "medical_reviewer", "technical_support", "admin"]
 
-class LoginBody(BaseModel):
+class EmailBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     email: str = Field(min_length=3, max_length=200)
-    password: str = Field(min_length=1, max_length=1024)
     @field_validator("email")
     @classmethod
     def email_valid(cls, value):
@@ -21,6 +21,20 @@ class LoginBody(BaseModel):
         if "@" not in value or any(c.isspace() for c in value):
             raise ValueError("Email không hợp lệ")
         return value
+
+class LoginBody(EmailBody):
+    password: str = Field(min_length=1, max_length=1024)
+
+FullName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200, pattern=r"^[^\x00-\x1f]*$")]
+
+class ProfileBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    fullName: FullName
+
+class PasswordBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    currentPassword: str = Field(min_length=1, max_length=1024)
+    newPassword: str = Field(min_length=1, max_length=1024)
 
 class ContextBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -48,11 +62,14 @@ class ContextsOut(BaseModel):
     activeContext: RoleCode | None
     contexts: list[RoleOut]
 
-@router.post("/login", response_model=SessionOut)
-def login(body: LoginBody, response: Response, request: Request, msa_session: str | None = Cookie(default=None)):
-    retry = login_retry_after(body.email, request.client.host if request.client else "unknown")
+def limit_attempts(email, request):
+    retry = login_retry_after(email, request.client.host if request.client else "unknown")
     if retry:
         raise HTTPException(429, "Thử đăng nhập quá nhiều lần. Vui lòng thử lại sau.", headers={"Retry-After": str(retry)})
+
+@router.post("/login", response_model=SessionOut)
+def login(body: LoginBody, response: Response, request: Request, msa_session: str | None = Cookie(default=None)):
+    limit_attempts(body.email, request)
     status, account, token = login_session(body.email, body.password, msa_session)
     if status == "locked":
         raise HTTPException(403, "Tài khoản đang bị khóa")
@@ -68,6 +85,25 @@ def set_session_cookie(response, token):
 @router.get("/me", response_model=SessionOut)
 def me(session=Depends(current_session)):
     return session
+
+def account_call(operation, *args, **kwargs):
+    try:
+        return operation(*args, **kwargs)
+    except AccountError as error:
+        raise HTTPException(error.status, {"code": error.code, "message": error.message}) from None
+
+@router.patch("/me", response_model=SessionOut)
+def update_me(body: ProfileBody, msa_session: str | None = Cookie(default=None)):
+    return account_call(update_name, msa_session, body.fullName)
+
+@router.post("/password", response_model=SessionOut)
+def password(body: PasswordBody, response: Response, request: Request, session=Depends(current_session),
+             msa_session: str | None = Cookie(default=None)):
+    # Guessing the current password uses the same budget as signing in.
+    limit_attempts(session["account"]["email"], request)
+    account, token = account_call(change_password, msa_session, body.currentPassword, body.newPassword)
+    set_session_cookie(response, token)
+    return account
 
 @router.get("/contexts", response_model=ContextsOut)
 def contexts(session=Depends(current_session)):

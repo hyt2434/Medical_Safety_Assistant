@@ -37,7 +37,7 @@ const pages: Record<string, string> = {
   "/hcp": "Tổng quan HCP",
   "/hcp/queue": "Hàng chờ",
   "/hcp/patients": "Bệnh nhân",
-  "/hcp/profile": "Hồ sơ chuyên môn",
+  "/account": "Tài khoản",
   "/hcp/database": "Dữ liệu dược",
   "/reviewer/queue": "Rà soát dữ liệu",
   "/hcp/assessment": "Đánh giá tương tác",

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { Plus, Trash2 } from "lucide-react";
 import { Card, CardHeading, Field, Modal, Notice, PageHeading } from "../components";
 import { ApiError, profileApi } from "../api";
@@ -224,7 +225,7 @@ export function Profile() {
         <HealthRecords />
         <aside className="stack">
           <Card>
-            <CardHeading title="Tài khoản" />
+            <CardHeading title="Tài khoản" action={<Link className="text-link" to="/account">Quản lý</Link>} />
             <dl className="detail-list">
               <dt>Họ và tên</dt>
               <dd>{account?.fullName}</dd>

@@ -31,22 +31,6 @@ export type RoleGrant = {
   revokedAt: string | null;
 };
 
-export type ProfessionalProfile = {
-  userId: string;
-  professionalType: string;
-  licenseNumber: string;
-  specialty: string;
-  verificationStatus: "verified" | "pending";
-};
-
-export type StaffProfile = {
-  userId: string;
-  employeeCode: string;
-  department: string;
-  jobTitle: string;
-  employmentStatus: "active" | "leave";
-};
-
 export type CareRelationship = {
   id: string;
   patientUserId: string;
@@ -162,40 +146,6 @@ export const demoGrants: RoleGrant[] = [
     grantedAt: "2026-09-01T08:00:00+07:00",
     expiresAt: null,
     revokedAt: null,
-  },
-];
-
-export const demoProfessionalProfiles: ProfessionalProfile[] = [
-  {
-    userId: "u-hcp",
-    professionalType: "pharmacist",
-    licenseNumber: "CCHN-DEMO-01",
-    specialty: "Dược lâm sàng",
-    verificationStatus: "pending",
-  },
-  {
-    userId: "u-reviewer",
-    professionalType: "pharmacist",
-    licenseNumber: "CCHN-DEMO-02",
-    specialty: "Thẩm định dữ liệu dược",
-    verificationStatus: "pending",
-  },
-];
-
-export const demoStaffProfiles: StaffProfile[] = [
-  {
-    userId: "u-admin",
-    employeeCode: "NS-ADMIN-01",
-    department: "Quản trị hệ thống",
-    jobTitle: "Quản trị viên",
-    employmentStatus: "active",
-  },
-  {
-    userId: "u-support",
-    employeeCode: "NS-HT-01",
-    department: "Hỗ trợ kỹ thuật",
-    jobTitle: "Nhân viên vận hành",
-    employmentStatus: "active",
   },
 ];
 

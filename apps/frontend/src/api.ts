@@ -1,3 +1,5 @@
+import type { RoleCode } from "./access";
+
 export class ApiError extends Error {
   constructor(public status: number, message: string, public code?: string) {
     super(message);
@@ -179,6 +181,17 @@ export const sharingApi = {
   revoke: (id: string) => api('/api/v1/summary-shares/'+id+'/revoke',json('POST')),
   patients: () => api<SharedPatient[]>('/api/v1/hcp/patients'),
   patientSummary: (id: string) => api<SharedSummary>('/api/v1/hcp/patients/'+id+'/summary'),
+};
+export type StaffMember = { id: string; fullName: string; email: string; accountStatus: 'active' | 'locked'; roles: RoleCode[] };
+export type AdminAccount = StaffMember & { permissions: string[] };
+export const accountApi = {
+  rename: (fullName: string) => api<unknown>('/api/auth/me',json('PATCH',{fullName})),
+  changePassword: (currentPassword: string, newPassword: string) => api<unknown>('/api/auth/password',json('POST',{currentPassword,newPassword})),
+  staff: () => api<StaffMember[]>('/api/admin/staff'),
+  create: (body: { email: string; fullName: string; roleCode: RoleCode }) =>
+    api<{ id: string; temporaryPassword: string; accounts: AdminAccount[] }>('/api/admin/accounts',json('POST',body)),
+  lock: (id: string, locked: boolean) => api<{ accounts: AdminAccount[] }>('/api/admin/accounts/'+id+'/lock',json('PUT',{locked})),
+  resetPassword: (id: string) => api<{ temporaryPassword: string }>('/api/admin/accounts/'+id+'/reset-password',json('POST')),
 };
 export type TicketStatus = 'OPEN' | 'IN_PROGRESS' | 'AWAITING_USER' | 'RESOLVED' | 'CLOSED';
 export type SupportTicket = { id: string; code: string; subject: string; status: TicketStatus; created_at: string; updated_at: string;
