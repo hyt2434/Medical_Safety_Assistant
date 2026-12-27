@@ -106,6 +106,12 @@ UNREAD_MEDICATION = ('Mình đã ghi các thuốc đọc được, nhưng chưa 
                      'Bạn viết lại riêng thuốc đó (tên, hàm lượng, dạng thuốc). Nếu không cần ghi, gõ "' + SKIP_UNREAD + '".')
 UNREAD_NOTHING = ('Mình chưa ghi được thuốc nào trong tin nhắn này: {texts}. Bạn viết lại từng thuốc một, bắt đầu với "{text}" '
                   '(tên, hàm lượng, dạng thuốc). Nếu không cần ghi thuốc đó, gõ "' + SKIP_UNREAD + '".')
+# G9 (B015): a class or a purpose is no name. It is asked about and never recorded.
+VAGUE_MEDICATION = ('{lead}"{text}" là cách gọi chung, chưa phải tên thuốc, nên mình chưa ghi. '
+                    'Bạn xem trên hộp hoặc đơn rồi gõ tên thuốc giúp mình (kèm hàm lượng, dạng thuốc). '
+                    'Chưa có tên thì hỏi dược sĩ, hoặc gõ "' + SKIP_UNREAD + '".')
+VAGUE_LEAD = 'Mình đã ghi các thuốc có tên. '
+VAGUE_NAME = '"{text}" là cách gọi chung, chưa phải tên thuốc.'
 UNREAD_BLOCKER = 'Chưa ghi được: "{text}". Viết lại thuốc này, hoặc gõ "' + SKIP_UNREAD + '" khi được hỏi.'
 UNREAD_STILL = 'Chưa ghi được: {texts}.'
 UNREAD_UNKNOWN = ('Mình đã ghi các thuốc đọc được, nhưng tin nhắn có thể còn một thuốc mình chưa đọc được. '

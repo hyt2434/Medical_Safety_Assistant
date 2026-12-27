@@ -12,6 +12,7 @@ from ..understanding.providers import InferenceError, Provider, understand
 from ..qa_pipeline.structured import APP_HELP, DEFERRED, SAFETY, Reference, reference_answer
 from ..understanding.routing import clarification_required, complete_intents, detect, is_confirmation, requested_workflows
 from ..understanding.brand_names import restore_brand_names
+from ..understanding.medicine_names import class_phrase, is_class_name
 from ..understanding.per_medication import is_written_again, merge_waiting, unread_names, validate_each
 from ..understanding.corrections import ADVICE, SEVERAL_ENTRIES, parse_correction, parse_status
 from ..understanding.validation import (EvidenceError, fold, negation_marker, slot_reply, states_current_use,
@@ -94,6 +95,24 @@ class Chatbot:
     def _known_brand(self, text: str) -> bool:
         from ..qa_pipeline.catalog import key
         return bool(self.catalog.index.by_name.get(key(text)))
+
+    def _is_class(self, name) -> bool:
+        """A class, purpose or look instead of a name. A registered product of that name stays a name."""
+        return is_class_name(name) and not (self.catalog is not None and self._known_name(name))
+
+    def _named_only(self, value, rows):
+        """(extraction, vague words): medicines given only as "thuốc huyết áp" are taken out, to be asked about (B015).
+
+        A message without any name belongs to a recorded medicine or, with a strength, to a label being copied."""
+        kept, vague = [], []
+        for med in value.medications:
+            if self._is_class(med.name_raw):
+                vague.append(med.name_raw)
+            elif not (med.name_raw or med.strength_raw or rows):
+                vague.append(class_phrase(med.evidence_text) or med.evidence_text)
+            else:
+                kept.append(med)
+        return (value.model_copy(update={'medications': kept}) if vague else value), vague
 
     def _known_name(self, text: str) -> bool:
         try:
@@ -212,7 +231,8 @@ class Chatbot:
             # G8.6 B1: never confirmable while a medicine of the user's message is missing; asked until settled.
             text = ctx['unread_medications'][0]
             ctx.get('question_attempts', {}).pop('unread_medication', None)
-            question = (M.UNREAD_UNKNOWN if not text else M.UNREAD_MEDICATION.format(text=text) if rows else
+            question = (M.UNREAD_UNKNOWN if not text else M.VAGUE_MEDICATION.format(lead=M.VAGUE_LEAD if rows else '', text=text)
+                        if self._is_class(text) else M.UNREAD_MEDICATION.format(text=text) if rows else
                         M.UNREAD_NOTHING.format(texts=', '.join(f'"{t}"' for t in ctx['unread_medications'] if t), text=text))
             return self._questions(workflow, lead + question, context=ctx, field_key='unread_medication')
         if not rows:  # Every medicine of the first message was left out by the user.
@@ -249,7 +269,7 @@ class Chatbot:
         G8.8: a medicine that was added settles only the waiting one it is (settle_unread); adding any other
         medicine, or changing a recorded one, leaves the list as it is."""
         if added:
-            self.settle_unread(ctx, meds, pending)
+            self.settle_unread(ctx, meds, pending, text)
         waiting = list(ctx.get('unread_medications') or [])
         waiting += [d['target'] for d in decisions if d.get('action') == 'unread']
         if self.catalog is not None:
@@ -262,11 +282,15 @@ class Chatbot:
             ctx['unread_medications'] = merge_waiting(waiting)
 
     @staticmethod
-    def settle_unread(ctx, meds, pending):
+    def settle_unread(ctx, meds, pending, text=''):
         """G8.8: take the medicines just recorded off the waiting list, and nothing else."""
         waiting = list(ctx.get('unread_medications') or [])
         asked = waiting[0] if waiting and pending and pending[0]['field_key'] in ASKING_UNREAD else None
-        left = [w for w in waiting if not any(is_written_again(w, m, answering=w is asked) for m in meds)]
+        left = [w for w in waiting if not any(is_written_again(w, m, answering=w is asked) for m in meds)
+                # "Thuốc huyết áp" is settled by the name given when it was asked for, whatever that name is,
+                # but "còn một thuốc khác tên là ..." names another medicine and leaves the question open.
+                and not (w is asked and is_class_name(w) and any(m.name_raw for m in meds)
+                         and (fold(w) in fold(text) or not re.search(r'\b(?:them|nua|khac|con)\b', fold(text))))]
         ctx.pop('unread_medications', None)
         if left:
             ctx['unread_medications'] = left
@@ -604,6 +628,17 @@ class Chatbot:
             ctx['active_intents'] = [i.value for i in intents]
             if any(c.record_request_raw for c in value.intents):
                 ctx['awaiting_purpose'] = False
+            vague = []
+            if Intent.ADD_MEDICATION in intents:
+                value, vague = self._named_only(value, rows)
+            if vague and pending and pending[0]['field_key'] == 'name_raw' and not value.medications:
+                ctx['validation_notice'] = M.VAGUE_NAME.format(text=vague[0])
+                return self._intake_progress(workflow, ctx, rows)
+            if vague:
+                ctx['unread_medications'] = merge_waiting([*(ctx.get('unread_medications') or []), *vague])
+                if not value.medications and '?' not in text:
+                    ctx['awaiting_purpose'] = False  # The answer to this question is a medicine to record.
+                    return self._intake_progress(workflow, ctx, rows)
             routes = requested_workflows(intents)
             ctx["requested_workflows"] = list(dict.fromkeys(ctx.get("requested_workflows", []) + routes))
             self.repo.append_message(workflow["conversation_id"], "SYSTEM", "NLP routing",
@@ -689,7 +724,7 @@ class Chatbot:
             if clarification_required(intents, value):
                 return self._questions(workflow, M.CLARIFY_TASK, context=ctx, field_key='task_intent')
             if not value.medications:
-                if rows and (ctx.get('unread_medications') or any(candidate.record_request_raw for candidate in value.intents)):
+                if vague or rows and (ctx.get('unread_medications') or any(candidate.record_request_raw for candidate in value.intents)):
                     return self._intake_progress(workflow, ctx, rows)
                 return self._questions(workflow, M.PROVIDE_MEDICATION, context=ctx)
             try:

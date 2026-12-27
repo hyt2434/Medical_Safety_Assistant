@@ -153,6 +153,9 @@ def test_truncated_record_request_marker_is_rebound_only_to_a_real_marker(case):
 def test_naming_reply_names_the_entry_being_asked_about(case):
     repo, _, _, first, reply = _two_turns(case)
     entries = _entries(repo, reply)
+    # G9 (B015): "thuốc tiểu đường" is not a name, so it waits to be named instead of being an entry without one.
+    waiting = [{'name_raw': t} for t in repo._owned('workflow_instances', reply.workflow_id)['context'].get('unread_medications', [])]
+    entries = waiting + entries
     assert len(entries) == len(case['expect_entries'])
     for got, want in zip(entries, case['expect_entries']):
         for key, value in want.items():

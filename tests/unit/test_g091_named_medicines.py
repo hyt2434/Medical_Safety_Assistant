@@ -156,3 +156,79 @@ def test_the_medicine_meant_follows_the_talk_while_the_list_is_frozen(state):
     assert 'Hatacil 500' in r.assistant_message and 'Vascam' not in r.assistant_message
     r = say(app, r, 'Zorbinex là thuốc gì?')
     assert 'Hatacil' not in say(app, r, 'Nó có hoạt chất gì?').assistant_message
+
+
+# -- B015: a class or a purpose is not a medicine name ---------------------------------------
+def med(name, evidence, **fields):
+    return {'name_raw': name, 'evidence_text': evidence, **fields}
+
+
+def tell(*steps, task=None):
+    """steps: (user text, medicines the model returns)."""
+    replies = [json.dumps({'intents': [{'intent': 'ADD_MEDICATION', 'evidence_text': text, 'record_request_raw': None}], 'medications': meds},
+                          ensure_ascii=False) for text, meds in steps]
+    repo = FakeCore()
+    app = ApplicationService(repo, MockProvider(replies), catalog=CatalogLookup(INDEX) if INDEX else None)
+    r = app.start(task=task)
+    for text, _ in steps:
+        r = say(app, r, text)
+    return repo, app, r
+
+
+VAGUE = [('Tôi uống thuốc huyết áp mỗi sáng', 'thuốc huyết áp'), ('Mình đang dùng thuốc tiểu đường ngày 2 lần', 'thuốc tiểu đường'),
+         ('Tôi đang uống thuốc đau đầu', 'thuốc đau đầu'), ('Tôi uống thuốc bổ mỗi ngày', 'thuốc bổ'), ('Tôi uống kháng sinh', 'kháng sinh'),
+         ('Tôi uống thuốc hạ huyết áp buổi tối', 'thuốc hạ huyết áp'), ('toi uong thuoc da day moi sang', 'thuoc da day'),
+         ('Tôi uống viên màu trắng', 'viên màu trắng'), ('Mẹ tôi uống thuốc trị tiểu đường', 'thuốc trị tiểu đường')]
+
+
+@pytest.mark.parametrize('text, name', VAGUE)
+def test_a_class_or_purpose_is_not_stored_as_a_medicine(text, name):
+    repo, _, r = tell((text, [med(name, text)]))
+    assert r.entries == [] and 'medication_entry_versions' not in repo.tables
+    assert r.missing_blockers and name in r.assistant_message and 'tên' in r.assistant_message
+    assert r.state == 'CLARIFYING'
+
+
+def test_a_medicine_without_any_name_or_strength_is_asked_about_and_not_stored():
+    text = 'Sáng nay tôi uống một viên thuốc màu trắng'
+    repo, _, r = tell((text, [med(None, text, dose_raw='một viên')]))
+    assert r.entries == [] and 'medication_entry_versions' not in repo.tables and r.missing_blockers
+
+
+def test_the_real_name_given_afterwards_is_recorded_and_settles_the_question():
+    second = 'Vascam 5mg viên nén'
+    _, _, r = tell(('Tôi uống thuốc huyết áp mỗi sáng', [med('thuốc huyết áp', 'Tôi uống thuốc huyết áp mỗi sáng')]),
+                   (second, [med('Vascam', second, strength_raw='5mg', dosage_form_raw='viên nén')]))
+    assert [e.medication.name_raw for e in r.entries] == ['Vascam']
+    assert r.state == 'AWAITING_CONFIRMATION' and 'huyết áp' not in r.assistant_message
+
+
+def test_naming_another_medicine_does_not_settle_the_vague_one():
+    second = 'còn một thuốc khác tên là Vascam 5mg viên nén'
+    _, _, r = tell(('Tôi uống thuốc tiểu đường', [med('thuốc tiểu đường', 'Tôi uống thuốc tiểu đường')]),
+                   (second, [med('Vascam', second, strength_raw='5mg', dosage_form_raw='viên nén')]))
+    assert [e.medication.name_raw for e in r.entries] == ['Vascam']
+    assert r.state == 'CLARIFYING' and 'thuốc tiểu đường' in r.assistant_message
+
+
+def test_a_named_medicine_is_kept_and_the_vague_one_is_asked_before_confirmation():
+    text = 'Tôi đang uống Vascam 5mg viên nén và thuốc mỡ máu'
+    _, app, r = tell((text, [med('Vascam', 'Vascam 5mg viên nén', strength_raw='5mg', dosage_form_raw='viên nén'), med('thuốc mỡ máu', 'thuốc mỡ máu')]), task=ADD)
+    assert [e.medication.name_raw for e in r.entries] == ['Vascam']
+    assert r.state == 'CLARIFYING' and 'thuốc mỡ máu' in r.assistant_message
+    r = say(app, r, 'bỏ qua thuốc này')
+    assert r.state == 'AWAITING_CONFIRMATION' and [e.medication.name_raw for e in r.entries] == ['Vascam']
+
+
+def test_a_vague_answer_to_the_name_question_is_not_taken_as_the_name():
+    first, second = 'Tôi đang uống 5mg viên nén mỗi sáng', 'thuốc huyết áp'
+    _, _, r = tell((first, [med(None, first, strength_raw='5mg', dosage_form_raw='viên nén')]), (second, [med(second, second)]), task=ADD)
+    assert [e.medication.name_raw for e in r.entries] == [None]
+    assert r.missing_blockers[0]['field_key'] == 'name_raw' and 'thuốc huyết áp' in r.assistant_message
+
+
+@pytest.mark.parametrize('name', ['Vascam', 'Zorbinex', 'Hoạt huyết dưỡng não', 'An thần bổ tâm', 'Paracetamol', 'Vitamin C', 'Panadol Cảm Cúm', 'Kim tiền thảo'])
+def test_a_real_or_unknown_name_is_still_recorded_as_written(name):
+    text = f'Tôi đang uống {name} 5mg viên nén'
+    _, _, r = tell((text, [med(name, text, strength_raw='5mg', dosage_form_raw='viên nén')]))
+    assert [e.medication.name_raw for e in r.entries] == [name]
