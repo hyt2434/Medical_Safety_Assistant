@@ -7,7 +7,7 @@ import { formatDate } from "../state";
 
 const message = (error: unknown) => (error instanceof Error ? error.message : "Không thể tải bản tóm tắt");
 
-export function SummarySections({ content }: { content: SummaryContent }) {
+export function SummarySections({ content }: { content: Pick<SummaryContent, "sections"> }) {
   return (
     <>
       {content.sections.map((section) => (

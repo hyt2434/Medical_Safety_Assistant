@@ -115,6 +115,8 @@ export function NavigationTrail() {
             ? "Chi tiết thuốc"
             : pathname.startsWith("/reviewer/")
               ? "Chi tiết đối soát"
+              : pathname.startsWith("/hcp/patients/")
+                ? "Tóm tắt sức khỏe"
               : pathname.startsWith("/staff/tickets/")
                 ? "Chi tiết ticket"
                 : pathname.startsWith("/reminders/edit/")

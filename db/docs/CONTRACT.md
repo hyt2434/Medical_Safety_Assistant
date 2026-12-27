@@ -196,7 +196,8 @@ health profile. Case access does not grant summary access.
 Summary grants pin an immutable confirmed summary. FULL grants return it whole;
 SECTIONS grants require existing section keys. `msa.shared_summary(grant_id)`
 renders only permitted sections, omitting the unrestricted content and source
-manifest. Row-level access alone is not used as section-level authorization.
+manifest, and the date of the data. A clinician can list only grants that are active now.
+Row-level access alone is not used as section-level authorization.
 Revocation/expiry applies to the selected grant and affects subsequent access;
 it does not erase historical outcomes or clinical warnings. Existing outcomes
 cannot approve another schedule revision or assessment.
