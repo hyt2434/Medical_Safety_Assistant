@@ -898,3 +898,21 @@ button,input,select,textarea {font-family:var(--font-body);font-synthesis:none}
     justify-self: start;
   }
 }
+
+/* Health summary */
+.summary-section {
+  padding: var(--space-md) 0;
+  border-top: 1px solid var(--color-border);
+}
+.summary-section h2 {
+  margin: 0 0 var(--space-xs);
+  font-size: 1.05rem;
+}
+.summary-section ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.summary-section li {
+  overflow-wrap: anywhere;
+}
