@@ -1,6 +1,6 @@
 import { useCareMode, LiveDoseHistory, LiveReminderEditor } from "./PersistentCare";
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import {
   Badge,
   Card,
@@ -53,7 +53,7 @@ export function SourceReview() {
           ) : (
             <EmptyState
               title="Chưa có dữ liệu thuốc"
-              description="Nhập tay hoặc chọn bộ dữ liệu mẫu trước khi kiểm tra."
+              description="Nhập thuốc trước khi kiểm tra."
               action={
                 <Link to="/intake" className="button">
                   Về nhập toa
@@ -173,6 +173,12 @@ export function ReviewTracking() {
   );
 }
 export function MedicineDetail() {
+  const { authStatus } = useDemo();
+  const mode = useCareMode(authStatus);
+  if (mode === "loading") return <p role="status">Đang tải…</p>;
+  return mode === "live" ? <Navigate to="/medications" replace /> : <DemoMedicineDetail />;
+}
+function DemoMedicineDetail() {
   const { state } = useDemo();
   const { id } = useParams();
   const med = state.medicines.find((m) => m.id === id);
@@ -192,7 +198,7 @@ export function MedicineDetail() {
     <>
       <PageHeading
         title={med.name}
-        description={`${med.strength}, Chi tiết thuốc trong bản mẫu`}
+        description={med.strength}
       />
       <div className="flow-split">
         <Card>
@@ -215,7 +221,7 @@ export function MedicineDetail() {
             ))}
           </dl>
           <Badge tone={med.verified ? "success" : "warning"}>
-            {med.verified ? "Đã xác nhận mẫu" : "Cần xác nhận"}
+            {med.verified ? "Đã xác nhận" : "Cần xác nhận"}
           </Badge>
         </Card>
         <Card>
