@@ -15,14 +15,20 @@ export const voiceErrors: Record<string, string> = {
 
 type Choice = { option: string } | "kept";
 
+/** A name that is registered, but not with the strength that was heard: one of the two was probably misheard. */
+function StrengthNote({ hint, name }: { hint: VoiceHint; name: string }) {
+  const strengths = hint.other_strengths?.[name];
+  return strengths?.length ? <p className="voice-low">Danh mục chỉ có {name} loại {strengths.map(value => `${value.replace(".", ",")}mg`).join(", ")}. Hãy xem lại tên và hàm lượng trên hộp thuốc.</p> : null;
+}
+
 function Hint({ hint, choice, onChoose, onUndo, disabled }: {
   hint: VoiceHint; choice?: Choice; onChoose: (choice: Choice) => void; onUndo: () => void; disabled: boolean;
 }) {
   if (choice && choice !== "kept") return <li><Check size={16} aria-hidden="true" /> Bạn đã chọn <strong>{choice.option}</strong> thay cho “{hint.heard}”.{" "}
-    <button type="button" className="text-button" disabled={disabled} onClick={onUndo}>Hoàn tác</button></li>;
+    <button type="button" className="text-button" disabled={disabled} onClick={onUndo}>Hoàn tác</button><StrengthNote hint={hint} name={choice.option} /></li>;
   if (hint.kind === "COMMAND") return <li><p>Nghe được “{hint.heard}”. Có phải bạn muốn nói:</p>
     <div className="voice-options">{hint.options.map(option => <button key={option} type="button" className="button secondary" disabled={disabled} onClick={() => onChoose({ option })}>{option}</button>)}</div></li>;
-  if (hint.in_catalog) return <li><strong>{hint.heard}</strong>: có tên này trong danh mục. Hãy so với tên trên hộp thuốc của bạn.</li>;
+  if (hint.in_catalog) return <li><strong>{hint.heard}</strong>: có tên này trong danh mục. Hãy so với tên trên hộp thuốc của bạn.<StrengthNote hint={hint} name={hint.heard} /></li>;
   if (!hint.options.length || choice === "kept") return <li><strong>{hint.heard}</strong>: chưa thấy tên này trong danh mục. Hãy so với hộp thuốc và sửa lại nếu sai.</li>;
   return <li><p>Nghe được “<strong>{hint.heard}</strong>”, chưa có trong danh mục. Có phải thuốc của bạn là:</p>
     <div className="voice-options" role="group" aria-label={`Chọn tên cho “${hint.heard}”`}>

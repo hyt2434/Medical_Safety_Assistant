@@ -99,7 +99,7 @@ export type IntakeDetails = {
   }>; findings: SafetyFinding[] } | null;
 };
 /** A part of the transcript to check; options are registered names that sound similar and are never applied by themselves. */
-export type VoiceHint = { kind: "NAME" | "COMMAND"; heard: string; in_catalog: boolean; options: string[] };
+export type VoiceHint = { kind: "NAME" | "COMMAND"; heard: string; in_catalog: boolean; options: string[]; other_strengths?: Record<string, string[]> };
 export type VoicePreview = { workflow_id: string; revision: number; error_code: string | null; retry_allowed: boolean;
   hints?: VoiceHint[]; emergency_text?: string | null;
   draft: { draft_id: string; raw_transcript: string; text: string; confidence_score: number | null; language: string; unsure_numbers?: string[] } | null };

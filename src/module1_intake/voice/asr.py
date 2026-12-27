@@ -45,6 +45,7 @@ class ASRResult:
     text: str
     confidence: float | None  # 0.0 - 1.0; None nếu engine không cung cấp
     unsure_numbers: tuple[str, ...] = ()  # số mà hai lần nghe không khớp; người dùng phải kiểm tra
+    other_reading: str = ''  # bản nghe thứ hai nếu khác; chỉ dùng để gợi ý tên thuốc, không bao giờ tự thay vào
 
 
 class ASREngine(Protocol):
@@ -183,11 +184,12 @@ class WhisperASR:
         # generator lười: lỗi GPU nổ ở đây. Đoạn có vẻ không phải tiếng nói bị bỏ, không ghi thành chữ.
         return [s for s in segments if s.text.strip() and getattr(s, 'no_speech_prob', 0.0) <= _MAX_NO_SPEECH]
 
-    def _run(self, samples, language: str) -> tuple[list, tuple[str, ...]]:
-        """(segments, numbers the two readings disagree on)."""
+    def _run(self, samples, language: str) -> ASRResult:
+        """The chosen reading, the numbers on which the two disagree, and the other reading."""
         language = whisper_language(language)
         if language != 'vi':
-            return self._decode_speech(samples, language, None), ()
+            segments = self._decode_speech(samples, language, None)
+            return ASRResult(' '.join(s.text.strip() for s in segments), confidence_from_segments(segments))
         self._get_model()
         # The prompt makes strengths and short answers much more reliable, but Whisper can also copy it: from noise
         # ("Thuốc 20mg, viên nang, mỗi sáng 1 viên") or over a name it did not catch. Both look like a real dose,
@@ -196,8 +198,13 @@ class WhisperASR:
             prompted, plain = pool.map(lambda prompt: self._decode_speech(samples, language, prompt), (PROMPT_VI, None))
         text, other = (' '.join(s.text.strip() for s in segments) for segments in (prompted, plain))
         if not text or loses_words(text, other) or (repeats_prompt(text) and not same_sentence(text, other)):
-            prompted = plain
-        return prompted, differing_numbers(text, other) if text and other else ()
+            chosen, rejected = other, '' if repeats_prompt(text) else text
+        else:
+            chosen, rejected = text, other
+        # Whisper is often sure of one wrong reading but rarely of both, so the lower value says more (G8.5).
+        sure = [c for c in map(confidence_from_segments, (prompted, plain)) if c is not None]
+        return ASRResult(chosen, min(sure, default=None), differing_numbers(text, other) if text and other else (),
+                         rejected if rejected != chosen else '')
 
     def transcribe(self, audio: bytes, language: str) -> ASRResult:
         try:
@@ -219,7 +226,7 @@ class WhisperASR:
 
         try:
             try:
-                segs, unsure = self._run(samples, language)
+                result = self._run(samples, language)
             except RuntimeError as error:
                 # device="auto" chọn CUDA khi có GPU NVIDIA, nhưng Windows thường thiếu
                 # cuBLAS/cuDNN; lỗi chỉ lộ ra khi encoder chạy. Chuyển hẳn sang CPU.
@@ -227,16 +234,15 @@ class WhisperASR:
                     raise
                 logger.warning("Whisper GPU không dùng được (%s); chuyển sang CPU", str(error)[:120])
                 self.device, self.compute_type, self._model = "cpu", "int8", None
-                segs, unsure = self._run(samples, language)
+                result = self._run(samples, language)
         except VoiceInputError:
             raise
         except Exception as error:
             logger.warning('Whisper inference unavailable (%s)', type(error).__name__)
             raise VoiceInputError('ASR_UNAVAILABLE', 'Không nhận dạng được; hãy thử lại') from error
-        text = " ".join(s.text.strip() for s in segs)
-        if not text:
+        if not result.text:
             raise VoiceInputError("NO_SPEECH_DETECTED", "không nhận diện được lời nói")
-        return ASRResult(text=text, confidence=confidence_from_segments(segs), unsure_numbers=unsure)
+        return result
 
 
 def _to_bytes(audio_payload: bytes | str) -> bytes:
@@ -264,7 +270,8 @@ def transcribe_voice(audio_payload: bytes | str, language: str = "vi-VN",
                      engine: ASREngine | None = None) -> dict:
     """audio (bytes hoặc base64, <= 30s) -> {"raw_transcript": str, "confidence_score": float | None}.
 
-    "unsure_numbers" is added only when two readings of the audio disagree on a number."""
+    "unsure_numbers" is added only when two readings of the audio disagree on a number, "other_reading" (the one not
+    chosen) only when it differs."""
     if not isinstance(language, str) or not language.strip():
         raise VoiceInputError("INVALID_AUDIO", "language không hợp lệ")
     audio = _to_bytes(audio_payload)
@@ -273,4 +280,5 @@ def transcribe_voice(audio_payload: bytes | str, language: str = "vi-VN",
     if not text:
         raise VoiceInputError("NO_SPEECH_DETECTED", "không nhận diện được lời nói")
     return {"raw_transcript": text, "confidence_score": result.confidence,
+            **({"other_reading": result.other_reading} if result.other_reading else {}),
             **({"unsure_numbers": list(result.unsure_numbers)} if result.unsure_numbers else {})}

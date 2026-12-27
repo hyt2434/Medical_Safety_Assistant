@@ -51,6 +51,12 @@ message is checked again one medicine at a time (`understanding/per_medication.p
   `bỏ qua thuốc này`.
 - If the model reads no medicine at all, registered names that stand before a strength in the
   message are named and asked for one by one, in the same way.
+- Only the medicine itself settles its question (`is_written_again`): the same name with no
+  disagreeing number, or a corrected spelling or strength given as the answer. Adding any other
+  medicine, by chat or by hand, leaves it open.
+- The same list also keeps the medicines of a refused message, and those that came with a
+  medicine that conflicts with the list. Every one is returned in `missing_blockers`, so a
+  page reload shows them all, and `confirm` refuses while the list is not empty.
 
 Nothing is filled in from the model alone. Sentences with stopped, former, doubtful or
 alternative medicines are not divided, and a question whose medicines cannot all be read

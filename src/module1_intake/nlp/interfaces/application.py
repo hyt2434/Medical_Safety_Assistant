@@ -128,6 +128,7 @@ class VoiceDraft(StrictModel):
     confidence_score: float | None = Field(default=None, ge=0, le=1)
     language: str
     unsure_numbers: list[str] = Field(default_factory=list)  # Heard differently in two readings of the audio (G8.4).
+    other_reading: str = Field(default='', max_length=12000)  # Only helps to offer names; never sent or extracted (G8.5).
 
 
 class VoiceHint(StrictModel):
@@ -136,6 +137,8 @@ class VoiceHint(StrictModel):
     heard: str
     in_catalog: bool = False
     options: list[str] = Field(default_factory=list)
+    # Name -> strengths (mg) it is registered with, only when the strength heard is not one of them (G8.5).
+    other_strengths: dict[str, list[str]] = Field(default_factory=dict)
 
 
 class VoicePreview(StrictModel):
@@ -340,7 +343,7 @@ class ApplicationService:
             raise ValueError('Message must contain 1–12000 characters')
         workflow = self.bot._check(request.workflow_id, request.revision)
         # G1: safety gate first, then a pure route decision; read-only routes never extract or save.
-        safety = self._assess_spoken(request.text) if _voice else assess_safety(request.text)
+        safety = self._assess_draft(_voice) if _voice else assess_safety(request.text)
         # An unsent transcript never holds back emergency guidance; the transcript itself stays for review.
         if workflow['context'].get('voice_draft') and _voice is None and not safety.emergency:
             raise ValueError('Review, edit, submit or discard the pending voice draft first')
@@ -450,6 +453,22 @@ class ApplicationService:
         from ...voice.name_hints import emergency_spelling
         spoken = assess_safety(emergency_spelling(text))
         return spoken if spoken.emergency else safety
+
+    @classmethod
+    def _assess_draft(cls, draft):
+        """The transcript to send and, until the user edits it, the second reading: a sign in either one counts."""
+        safety = cls._assess_spoken(draft['text'])
+        other = cls._other_reading(draft)
+        if safety.emergency or not other:
+            return safety
+        second = cls._assess_spoken(other)
+        return second if second.emergency else safety
+
+    @staticmethod
+    def _other_reading(draft):
+        """The second reading of the recording. Once the user edits the transcript it says nothing about it any more."""
+        from ...voice.name_hints import separate_repeated_number
+        return draft.get('other_reading', '') if draft['text'] == separate_repeated_number(draft['raw_transcript']) else ''
 
     @staticmethod
     def _emergency_message(safety):
@@ -643,25 +662,28 @@ class ApplicationService:
     def resume_voice(self, workflow_id):
         workflow = self.bot.store.workflow(workflow_id)
         raw = workflow['context'].get('voice_draft')
-        safety = self._assess_spoken(raw['text']) if raw else None
+        safety = self._assess_draft(raw) if raw else None
         return VoicePreview(workflow_id=workflow['id'], revision=workflow['revision'],
             draft=VoiceDraft.model_validate_json(json.dumps(raw)) if raw else None,
-            hints=self._voice_hints(raw['text']) if raw and not safety.emergency else [],
+            hints=self._voice_hints(raw) if raw and not safety.emergency else [],
             emergency_text=self._emergency_message(safety) if raw and safety.emergency else None,
             retry_allowed=workflow['state'] not in {'COMPLETED', 'CANCELLED', 'FAILED'},
             next_action='REVIEW_VOICE_DRAFT' if raw else 'TYPE_OR_RECORD')
 
-    def _voice_hints(self, text):
+    def _voice_hints(self, draft):
         """Registered names that sound like the ones heard. Help only: any failure leaves the transcript as it is."""
         try:
-            from ...voice.name_hints import catalog_names, name_hints, spoken_command
+            from ...voice.name_hints import catalog_names, name_hints, separate_repeated_number, spoken_command
+            text = draft['text']
+            other = self._other_reading(draft)
             command = spoken_command(text)
             if command:
                 return [VoiceHint(kind='COMMAND', heard=text, options=[command])]
             if self.catalog is None:
                 return []
-            return [VoiceHint(kind='NAME', heard=h.heard, in_catalog=h.in_catalog, options=list(h.options))
-                    for h in name_hints(text, catalog_names(self.catalog.index))]
+            return [VoiceHint(kind='NAME', heard=h.heard, in_catalog=h.in_catalog, options=list(h.options),
+                              other_strengths={name: list(values) for name, values in h.other_strengths})
+                    for h in name_hints(text, catalog_names(self.catalog.index), separate_repeated_number(other))]
         except Exception as error:
             logging.getLogger(__name__).warning('Voice name hints unavailable: %s', type(error).__name__)
             return []
@@ -706,7 +728,7 @@ class ApplicationService:
             draft = VoiceDraft(draft_id=uuid4(), audio_input_id=inp['id'],
                 raw_transcript=result['raw_transcript'], text=separate_repeated_number(result['raw_transcript']),
                 confidence_score=result['confidence_score'], language=request.language,
-                unsure_numbers=result.get('unsure_numbers', []))
+                unsure_numbers=result.get('unsure_numbers', []), other_reading=result.get('other_reading', ''))
             return self._save_voice_draft(workflow, draft)
 
     def _voice_draft(self, request):

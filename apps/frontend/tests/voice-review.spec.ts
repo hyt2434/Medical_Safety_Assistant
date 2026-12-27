@@ -139,6 +139,22 @@ test('numbers heard two ways are pointed out and the text is left alone', { tag:
   await speak(page); await expect(box(page)).toHaveValue('Tôi uống thuốc 5mg'); await expect(page.locator('.voice-low')).toHaveCount(0);
 });
 
+test('a strength the catalog does not have for that name is pointed out, and nothing is changed', { tag: ["@UC-02", "@F-02.1"] }, async ({ page }) => {
+  const heard = 'Tôi đang uống và coprit 10mg';
+  await backend(page, [{ text: heard, hints: [{ kind: 'NAME', heard: 'và coprit', in_catalog: false, options: ['Vacoprid', 'Vascam'], other_strengths: { Vacoprid: ['37.5', '50'] } }] },
+    { text: 'Tôi uống Vacoprid 10mg', hints: [{ kind: 'NAME', heard: 'Vacoprid', in_catalog: true, options: [], other_strengths: { Vacoprid: ['50'] } }] }]);
+  await speak(page);
+  await expect(page.getByText('Danh mục chỉ có')).toHaveCount(0);  // Nothing about a name the user has not chosen.
+  await page.getByRole('button', { name: 'Vacoprid', exact: true }).click();
+  await expect(page.getByText('Danh mục chỉ có Vacoprid loại 37,5mg, 50mg. Hãy xem lại tên và hàm lượng trên hộp thuốc.')).toBeVisible();
+  await expect(box(page)).toHaveValue('Tôi đang uống Vacoprid 10mg');
+  await page.getByRole('button', { name: 'Hoàn tác', exact: true }).click();
+  await page.getByRole('button', { name: 'Vascam', exact: true }).click();
+  await expect(page.getByText('Danh mục chỉ có')).toHaveCount(0);
+  await speak(page);
+  await expect(page.getByText('Danh mục chỉ có Vacoprid loại 50mg.')).toBeVisible(); await expect(box(page)).toHaveValue('Tôi uống Vacoprid 10mg');
+});
+
 for (const width of [320, 390, 1366]) test(`the transcript review fits a ${width}px screen`, { tag: ["@UC-02"] }, async ({ page }) => {
   await page.setViewportSize({ width, height: 844 });
   await backend(page, [{ text: 'Tôi đang uống và scam 5mg', hints: [scam, { kind: 'NAME', heard: 'Superlongunknownmedicinename', in_catalog: false, options: [] }], raw: 'x' }]);

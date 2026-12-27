@@ -19,6 +19,8 @@ from ..manual_input.text_utils import normalize
 
 MAX_OPTIONS = 3
 MIN_SCORE = 0.62        # Below this the names do not sound alike; show no option rather than a random one.
+MIN_SCORE_STRENGTH = 0.55  # Enough when the name is also registered with the strength that was heard.
+STRENGTH_BONUS = 0.15   # Ranks such names first. It never adds or changes a strength (measured in G8.5).
 MAX_WORDS = 5
 _TOKEN = re.compile(r'[^\W\d_]+(?:[\'’.][^\W\d_]+)*|\d+(?:[.,]\d+)?', re.U)
 # Words of an ordinary medication sentence (folded). They separate the places where a name can stand.
@@ -41,6 +43,7 @@ _LINK = frozenset('va vao voi ba da de do chi me si con can'.split())
 _PURPOSE = re.compile(r'(?:(?:ha|cao|dau|dieu tri|tri|chua|giam|on dinh) )?(?:nuoc|ruou|bia|ca phe|huyet ap|tieu duong|dai thao duong|da day|bao tu|dau dau|dau bung|dau lung|dau khop|xuong khop|nhuc dau'
                       r'|giam dau|ha sot|cam cum|cam lanh|di ung|khang sinh|khang viem|chong viem|chong dong|mo mau|tim mach|an than|than kinh'
                       r'|tay giun|nhuan trang|tranh thai|dong y|tay y)\b')
+_ACCENT = re.compile(r'[^\x00-\x7f]')
 _UNIT = re.compile(r'\s*(?:mg|mcg|µg|g|ml|iu|%|mi\s?li\s?gam|milligram|miligram)(?!\w)', re.I)
 
 # Spelling -> rough Vietnamese reading. Order matters; the result is only ever compared, never shown.
@@ -71,12 +74,20 @@ class NameHint:
     heard: str
     in_catalog: bool           # the words as written already are a registered name
     options: tuple[str, ...]   # registered names that sound similar, best first
+    # Names above that are registered, but not with the strength heard: name -> registered strengths in mg.
+    other_strengths: tuple[tuple[str, tuple[str, ...]], ...] = ()
+
+
+def _base(name: str) -> str:
+    """Normalized brand word(s) without the number: "Hatacil 500" -> "hatacil"."""
+    return ' '.join(normalize(re.split(r'\s+(?=\d)|[/(,]', name.strip())[0]).split())
 
 
 class NameIndex:
     """Sound keys of the registered names; built once per catalog snapshot."""
 
-    def __init__(self, names):
+    def __init__(self, names, strengths=None):
+        """strengths: normalized name without its number -> registered amounts in mg, as written ("37.5")."""
         bases: dict[str, str] = {}
         self._exact = set()
         for name in names:
@@ -88,6 +99,20 @@ class NameIndex:
         self._exact.update(bases)
         self._sounds = [sound(n) for n in self._names]
         self._coarse = [_coarse(s) for s in self._sounds]
+        self._strengths = strengths or {}
+        self._by_strength: dict[str, list[int]] = {}
+        for n, name in enumerate(self._names):
+            for value in self.strengths(name):
+                self._by_strength.setdefault(value, []).append(n)
+
+    def strengths(self, name: str) -> frozenset[str]:
+        return self._strengths.get(_base(name), frozenset())
+
+    def with_strength(self, numbers) -> np.ndarray:
+        found = np.zeros(len(self._names), dtype=bool)
+        for value in numbers:
+            found[self._by_strength.get(value, [])] = True
+        return found
 
     def known(self, text: str) -> bool:
         return ' '.join(normalize(text).split()) in self._exact
@@ -142,8 +167,35 @@ def _strength_after(text, tokens, n):
     return False
 
 
-def name_hints(text: str, index: NameIndex) -> list[NameHint]:
-    hints = []
+def _numbers_after(text, tokens, n):
+    """(numbers right after the name, the one written with "mg"): "X 50, 50mg" -> ({"50"}, "50")."""
+    numbers, amount = set(), None
+    for k in range(n, min(n + 2, len(tokens))):
+        if not tokens[k][2][0].isdigit():
+            break
+        value = text[tokens[k][0]:tokens[k][1]].replace(',', '.')
+        numbers.add(value)
+        if re.match(r'\s*(?:mg|mi\s?li\s?gam|milligram|miligram)(?!\w)', text[tokens[k][1]:], re.I):
+            amount = value
+            break
+    return numbers, amount
+
+
+@dataclass(frozen=True)
+class _Slot:
+    tokens: list
+    first: int
+    last: int
+    lead: int
+    keys: list          # candidate word spans (a, b)
+    scores: np.ndarray  # spans x names, by sound only
+    matches: np.ndarray  # names registered with a number heard after them
+    amount: str | None
+    exact: int | None
+
+
+def _read(text: str, index: NameIndex) -> list[_Slot]:
+    slots = []
     for tokens, first, last in _slots(text):
         whole = text[tokens[first][0]:tokens[last][1]]
         if _PURPOSE.match(normalize(whole)) and not index.known(whole):
@@ -152,26 +204,56 @@ def name_hints(text: str, index: NameIndex) -> list[NameHint]:
         while lead < last and tokens[lead][2] in _LINK:
             lead += 1
         exact = next((n for n in range(first, lead + 1) if index.known(text[tokens[n][0]:tokens[last][1]])), None)
-        if exact is not None:
-            hints.append(NameHint(tokens[exact][0], tokens[last][1], text[tokens[exact][0]:tokens[last][1]], True, ()))
-            continue
         keys = [(a, b) for a in range(first, last + 1) for b in range(a, min(last + 1, a + MAX_WORDS))
                 if len(sound(text[tokens[a][0]:tokens[b][1]])) >= 3]
-        if not keys:
+        if not keys and exact is None:
             continue
-        scores = index.scores([text[tokens[a][0]:tokens[b][1]] for a, b in keys])
-        # Words of the run that a reading leaves out count against it; a linking word at the start does not.
-        missing = np.array([last - b + max(0, a - lead) for a, b in keys], dtype=np.float32)
-        scores = scores - 0.08 * missing[:, None]
-        best = scores.max(axis=0)
-        order = [int(n) for n in np.argsort(-best, kind='stable')[:MAX_OPTIONS] if best[n] >= MIN_SCORE]
-        if order:
-            a, b = keys[int(scores[:, order[0]].argmax())]
-        else:
-            a, b = lead, last
+        numbers, amount = _numbers_after(text, tokens, last + 1)
+        scores = np.zeros((0, 0), dtype=np.float32)
+        if exact is None:
+            # Words of the run that a reading leaves out count against it; a linking word at the start does not.
+            missing = np.array([last - b + max(0, a - lead) for a, b in keys], dtype=np.float32)
+            scores = index.scores([text[tokens[a][0]:tokens[b][1]] for a, b in keys]) - 0.08 * missing[:, None]
+            for n, (a, b) in enumerate(keys):  # "ra dòng nghền": the one word "dòng" is not the product "Dong".
+                if (a > lead or b < last) and index.known(text[tokens[a][0]:tokens[b][1]]) and _ACCENT.search(text[tokens[a][0]:tokens[b][1]]):
+                    scores[n] = 0
+        slots.append(_Slot(tokens, first, last, lead, keys, scores, index.with_strength(numbers), amount, exact))
+    return slots
+
+
+def name_hints(text: str, index: NameIndex, other: str = '') -> list[NameHint]:
+    """Hints for `text`. `other` is a second reading of the same audio: it can only add or reorder options."""
+    slots = _read(text, index)
+    second = _read(other, index) if other and any(s.exact is None for s in slots) else []
+    if len(second) != len(slots):
+        second = [None] * len(slots)  # The readings do not line up, so nothing says which name belongs where.
+    hints = []
+    for slot, twin in zip(slots, second):
+        tokens, last = slot.tokens, slot.last
+
+        def unusual(names):
+            known = ((name, index.strengths(name)) for name in names)
+            return tuple((name, tuple(sorted(values, key=float))) for name, values in known
+                         if slot.amount and values and slot.amount not in values)
+        if slot.exact is not None:
+            heard = text[tokens[slot.exact][0]:tokens[last][1]]
+            hints.append(NameHint(tokens[slot.exact][0], tokens[last][1], heard, True, (), unusual([heard])))
+            continue
+        best, matches = slot.scores.max(axis=0), slot.matches
+        if twin is not None and twin.exact is None:
+            best, matches = np.maximum(best, twin.scores.max(axis=0)), matches | twin.matches
+        allowed = best >= np.where(matches, MIN_SCORE_STRENGTH, MIN_SCORE)
+        rank = np.where(allowed, best + STRENGTH_BONUS * matches, -1)
+        order = [int(n) for n in np.argsort(-rank, kind='stable')[:MAX_OPTIONS] if allowed[n]]
+        if twin is not None and twin.exact is not None:  # The other reading is a registered name as it stands.
+            name = other[twin.tokens[twin.exact][0]:twin.tokens[twin.last][1]]
+            exact = next((n for n, x in enumerate(index._names) if _base(x) == _base(name)), None)
+            if exact is not None:
+                order = ([exact] + [n for n in order if n != exact])[:MAX_OPTIONS]
+        a, b = slot.keys[int(slot.scores[:, order[0]].argmax())] if order else (slot.lead, last)
         heard = text[tokens[a][0]:tokens[b][1]]
-        hints.append(NameHint(tokens[a][0], tokens[b][1], heard, index.known(heard),
-                              () if index.known(heard) else tuple(index._names[n] for n in order)))
+        options = () if index.known(heard) else tuple(index._names[n] for n in order)
+        hints.append(NameHint(tokens[a][0], tokens[b][1], heard, index.known(heard), options, unusual(options or [heard])))
     return hints
 
 
@@ -181,7 +263,13 @@ _INDEXES: WeakKeyDictionary = WeakKeyDictionary()
 def catalog_names(catalog) -> NameIndex:
     """The name index of a catalog snapshot (brand and ingredient names), built once and dropped with it."""
     if catalog not in _INDEXES:
-        _INDEXES[catalog] = NameIndex([p.brand_name for p in catalog.products.values()] + list(catalog.ingredient_label.values()))
+        strengths: dict[str, set[str]] = {}
+        for p in catalog.products.values():
+            written = ' '.join(str(getattr(p, field, None) or '') for field in ('brand_name', 'strength', 'ingredients'))
+            strengths.setdefault(_base(p.brand_name), set()).update(
+                value.replace(',', '.') for value in re.findall(r'(\d+(?:[.,]\d+)?) ?mg', written))
+        _INDEXES[catalog] = NameIndex([p.brand_name for p in catalog.products.values()] + list(catalog.ingredient_label.values()),
+                                      {name: frozenset(values) for name, values in strengths.items()})
     return _INDEXES[catalog]
 
 
@@ -209,9 +297,20 @@ def separate_repeated_number(text: str) -> str:
 # (reached) and "có rất" (there is much) are not touched.
 _EMERGENCY_SOUNDS = (
     (re.compile(r'(?<!\w)c[oó] (?:[dr]|gi)(?:ật|ậc)(?!\w)'), 'co giật'),
-    (re.compile(r'(?<!\w)(?:ngất|ngấc) [sx]i[êe]?[uủũùúụỉĩìíịểễềếệ]{1,2}(?!\w)'), 'ngất xỉu'),
+    (re.compile(r'(?<!\w)ng[ấứ][tc] [sx]i[êe]?[uủũùúụỉĩìíịểễềếệ]{1,2}(?!\w)'), 'ngất xỉu'),
     (re.compile(r'(?<!\w)xưng(?= (?:môi|mặt|họng|lưỡi)(?!\w))|(?<=môi )xưng(?!\w)|(?<=mặt )xưng(?!\w)|(?<=lưỡi )xưng(?!\w)'), 'sưng'),
+    # Final t/c and ng/c, and initial ng/m, are often confused (G8.5).
+    (re.compile(r'(?<!\w)đ[ộốôọ][tc] qu[yỵỷỳýịỉ](?!\w)'), 'đột quỵ'),
+    (re.compile(r'(?<!\w)(?:ng|m)ộ độc (?=th[uú]?[ốuú]?c(?!\w))'), 'ngộ độc '),
+    (re.compile(r'(?<!\w)nói ng[ọộ](?:c|n)(?!\w)'), 'nói ngọng'),
 )
+
+
+# Longer signs may be one sound off ("tôn ra máu"). Two-syllable signs are left out: too many ordinary words are that close.
+_EMERGENCY_SIGNS = tuple((sign, len(sign.split()), sound(sign)) for sign in (
+    'đau thắt ngực', 'nôn ra máu', 'ho ra máu', 'yếu nửa người', 'uống hết cả vỉ thuốc', 'nuốt hết cả vỉ thuốc',
+    'chảy máu không cầm'))
+_MIN_SIGN = 0.8
 
 
 def emergency_spelling(text: str) -> str:
@@ -219,4 +318,13 @@ def emergency_spelling(text: str) -> str:
     text = ' '.join(text.lower().split())
     for pattern, sign in _EMERGENCY_SOUNDS:
         text = pattern.sub(sign, text)
+    words = [(m.start(), m.end()) for m in re.finditer(r'[^\W\d_]+', text)]
+    for sign, size, key in _EMERGENCY_SIGNS:
+        for n in range(len(words) - size + 1):
+            start, end = words[n][0], words[n + size - 1][1]
+            same = sum(normalize(text[a:b]) == w for (a, b), w in zip(words[n:n + size], normalize(sign).split()))
+            if 'máu' in sign and 'máu' not in text[start:end]:  # "ra màu" is only a colour.
+                continue
+            if 2 * same >= size and Levenshtein.normalized_similarity(sound(text[start:end]), key) >= _MIN_SIGN:
+                return text[:start] + sign + text[end:]
     return text
