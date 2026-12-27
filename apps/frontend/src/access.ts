@@ -31,22 +31,6 @@ export type RoleGrant = {
   revokedAt: string | null;
 };
 
-export type ProfessionalProfile = {
-  userId: string;
-  professionalType: string;
-  licenseNumber: string;
-  specialty: string;
-  verificationStatus: "verified" | "pending";
-};
-
-export type StaffProfile = {
-  userId: string;
-  employeeCode: string;
-  department: string;
-  jobTitle: string;
-  employmentStatus: "active" | "leave";
-};
-
 export type CareRelationship = {
   id: string;
   patientUserId: string;
@@ -63,21 +47,6 @@ export type AuditEvent = {
   targetId: string;
   success: boolean;
   occurredAt: string;
-};
-
-export type DataReviewItem = {
-  id: string;
-  title: string;
-  status: "pending" | "in-review" | "released";
-  value: string;
-  note: string;
-};
-
-export type SupportTicket = {
-  id: string;
-  title: string;
-  status: "open" | "doing" | "done";
-  detail: string;
 };
 
 export const rolePermissions: Record<RoleCode, Permission[]> = {
@@ -172,40 +141,6 @@ export const demoGrants: RoleGrant[] = [
   },
 ];
 
-export const demoProfessionalProfiles: ProfessionalProfile[] = [
-  {
-    userId: "u-hcp",
-    professionalType: "pharmacist",
-    licenseNumber: "CCHN-DEMO-01",
-    specialty: "Dược lâm sàng",
-    verificationStatus: "pending",
-  },
-  {
-    userId: "u-reviewer",
-    professionalType: "pharmacist",
-    licenseNumber: "CCHN-DEMO-02",
-    specialty: "Thẩm định dữ liệu dược",
-    verificationStatus: "pending",
-  },
-];
-
-export const demoStaffProfiles: StaffProfile[] = [
-  {
-    userId: "u-admin",
-    employeeCode: "NS-ADMIN-01",
-    department: "Quản trị hệ thống",
-    jobTitle: "Quản trị viên",
-    employmentStatus: "active",
-  },
-  {
-    userId: "u-support",
-    employeeCode: "NS-HT-01",
-    department: "Hỗ trợ kỹ thuật",
-    jobTitle: "Nhân viên vận hành",
-    employmentStatus: "active",
-  },
-];
-
 export const demoCareRelationships: CareRelationship[] = [
   {
     id: "care-demo-1",
@@ -213,38 +148,6 @@ export const demoCareRelationships: CareRelationship[] = [
     professionalUserId: "u-hcp",
     relationshipType: "medication_review",
     status: "active",
-  },
-];
-
-export const demoDataReviews: DataReviewItem[] = [
-  {
-    id: "DR-01",
-    title: "Ánh xạ Getzome Capsules",
-    status: "pending",
-    value: "Omeprazole",
-    note: "",
-  },
-  {
-    id: "DR-02",
-    title: "Hàm lượng Clopidogrel mẫu",
-    status: "in-review",
-    value: "75 mg",
-    note: "Chờ đối chiếu nguồn",
-  },
-];
-
-export const demoTickets: SupportTicket[] = [
-  {
-    id: "OP-01",
-    title: "Ảnh toa chưa vào hàng xử lý",
-    status: "open",
-    detail: "Phiên mẫu báo đã chọn ảnh nhưng chưa có bản ghi intake.",
-  },
-  {
-    id: "OP-02",
-    title: "Nguồn DAV chưa có gói dữ liệu",
-    status: "doing",
-    detail: "Trang nguồn vẫn ở trạng thái chưa kết nối.",
   },
 ];
 

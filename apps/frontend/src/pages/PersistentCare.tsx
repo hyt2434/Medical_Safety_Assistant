@@ -2,7 +2,7 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Card, Field, Notice, PageHeading } from "../components";
 import { api, ApiError, hcpApi, remindersApi } from "../api";
-import { isRecentDueDose } from "../reminderTiming";
+import { announceDoseChange, askForNotifications, onDoseChange } from "../doseAlerts";
 import type {
   HcpRecord,
   HcpProvider,
@@ -456,8 +456,10 @@ export function LiveReminders({ history = false }: { history?: boolean }) {
     };
     update();
     const timer = window.setInterval(update, 60000);
+    const stop = onDoseChange(update);
     return () => {
       active = false;
+      stop();
       window.clearInterval(timer);
     };
   }, [history]);
@@ -468,6 +470,7 @@ export function LiveReminders({ history = false }: { history?: boolean }) {
     try {
       await fn();
       await refresh();
+      announceDoseChange();
     } catch (e) {
       if (
         e instanceof ApiError &&
@@ -491,13 +494,6 @@ export function LiveReminders({ history = false }: { history?: boolean }) {
       {error && <Notice tone="warning">{error}</Notice>}
       {notice && <p role="status">{notice}</p>}
       {loading && <p role="status">Đang tải lịch…</p>}
-      {doses.some(
-        (d) => isRecentDueDose(d),
-      ) && (
-        <Notice tone="warning">
-          Đến giờ dùng thuốc. Hãy kiểm tra lịch và ghi nhận liều dùng.
-        </Notice>
-      )}
       {stats && (
         <Card>
           <h2>Tuân thủ 7 ngày</h2>
@@ -548,12 +544,10 @@ export function LiveReminders({ history = false }: { history?: boolean }) {
                 <button
                   className="button"
                   disabled={busy}
-                  onClick={() =>
-                    void action(
-                      () => remindersApi.reminder(s.id, !s.reminder_enabled),
-                      s,
-                    )
-                  }
+                  onClick={() => {
+                    if (!s.reminder_enabled) void askForNotifications();
+                    void action(() => remindersApi.reminder(s.id, !s.reminder_enabled), s);
+                  }}
                 >
                   {s.reminder_enabled ? "Tắt nhắc" : "Bật nhắc"}
                 </button>

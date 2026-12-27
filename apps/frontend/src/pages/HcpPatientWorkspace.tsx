@@ -1,52 +1,91 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Badge, Card, CardHeading, EmptyState, PageHeading } from "../components";
-import { caseStatus, useDemo } from "../state";
+import { ApiError, sharingApi } from "../api";
+import type { SharedPatient, SharedSummary } from "../api";
+import { Card, EmptyState, Notice, PageHeading } from "../components";
+import { formatDate } from "../state";
+import { SummarySections } from "./Summary";
 
-export function HcpPatientWorkspace({ summary = false }: { summary?: boolean }) {
-  const { state } = useDemo();
+const message = (error: unknown) => (error instanceof Error ? error.message : "Không thể tải hồ sơ bệnh nhân");
+const day = (value: string) => value.split("-").reverse().join("/");
+const until = (row: SharedPatient) => (row.expires_at ? `Hết hạn ${formatDate(row.expires_at)}` : "Không có thời hạn");
+
+/** Read-only summaries that patients share with the signed-in clinician. */
+export function HcpPatientWorkspace() {
   const { id } = useParams();
+  const [patients, setPatients] = useState<SharedPatient[] | null>(null);
+  const [summary, setSummary] = useState<SharedSummary | null>(null);
+  const [ended, setEnded] = useState(false);
   const [query, setQuery] = useState("");
-  const patients = [...new Set(state.cases.map(c => c.patient))];
-  const selected = id ? state.cases.find(c => c.id === id) : undefined;
-  const visible = patients.filter(p => p.toLocaleLowerCase("vi").includes(query.trim().toLocaleLowerCase("vi")));
-  return <>
-    <PageHeading title="Hồ sơ bệnh nhân" />
-    <div className="patient-workspace">
-      <aside className="patient-directory" aria-label="Danh sách bệnh nhân">
-        <label htmlFor="patient-search">Tìm bệnh nhân</label>
-        <input id="patient-search" type="search" placeholder="Nhập mã bệnh nhân" value={query} onChange={e => setQuery(e.target.value)} />
-        <nav aria-label="Chọn hồ sơ bệnh nhân">
-          {visible.map(patient => {
-            const cases = state.cases.filter(c => c.patient === patient);
-            const latest = [...cases].sort((a,b) => b.createdAt.localeCompare(a.createdAt))[0];
-            return <Link key={patient} to={`/hcp/patients/${latest.id}`} aria-current={selected?.patient === patient ? "page" : undefined}>
-              <strong>{patient}</strong><span>{latest.age} tuổi · {cases.length} yêu cầu</span>
-              <small>{caseStatus[latest.status]}</small>
-            </Link>;
-          })}
-        </nav>
-        {!visible.length && <p>Không tìm thấy bệnh nhân.</p>}
-      </aside>
-      <section className="patient-record" aria-label="Chi tiết hồ sơ">
-        {!selected ? <EmptyState title={id ? "Không tìm thấy hồ sơ" : "Chọn bệnh nhân để xem hồ sơ"} description="" /> : <>
-          <div className="patient-record-heading"><div><h2>{selected.patient}</h2><p>{selected.age} tuổi · Mã ca {selected.id}</p></div><Badge>Hồ sơ mẫu</Badge></div>
-          <nav className="patient-record-tabs" aria-label="Nội dung hồ sơ">
-            <Link to={`/hcp/patients/${selected.id}`} aria-current={!summary ? "page" : undefined}>Thông tin và thuốc</Link>
-            <Link to={`/hcp/patients/${selected.id}/summary`} aria-current={summary ? "page" : undefined}>Tóm tắt yêu cầu</Link>
-          </nav>
-          {state.cases.filter(c => c.patient === selected.patient).length > 1 && <label className="field">Yêu cầu của bệnh nhân
-            <span className="patient-case-links">{state.cases.filter(c => c.patient === selected.patient).map(c => <Link key={c.id} to={`/hcp/patients/${c.id}`} aria-current={c.id === selected.id ? "page" : undefined}>{c.id}</Link>)}</span>
-          </label>}
-          <Card>
-            <CardHeading title={summary ? "Tóm tắt yêu cầu" : "Thông tin yêu cầu"} />
-            <dl className="flow-details"><div><dt>Trạng thái</dt><dd>{caseStatus[selected.status]}</dd></div><div><dt>Câu hỏi</dt><dd>{selected.question || "Chưa có câu hỏi"}</dd></div></dl>
-            {summary && <p>{selected.response || "Chưa có phản hồi chuyên môn."}</p>}
-            {!summary && <><h3>Thuốc trong yêu cầu</h3>{selected.medicines.map(m => <div className="medicine-row" key={m.id}><div><strong>{m.name || "Chưa rõ tên thuốc"} {m.strength}</strong><p>{m.instruction || "Chưa có cách dùng"}</p></div></div>)}</>}
-          </Card>
-          <div className="patient-record-actions"><Link className="button" to={`/hcp/case/${selected.id}`}>Mở và đánh giá ca →</Link></div>
-        </>}
-      </section>
-    </div>
-  </>;
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setSummary(null);
+    setEnded(false);
+    setError("");
+    (async () => {
+      try {
+        const rows = await sharingApi.patients();
+        if (!active) return;
+        setPatients(rows);
+        if (!id) return;
+        if (!rows.some((row) => row.id === id)) return setEnded(true);
+        const value = await sharingApi.patientSummary(id);
+        if (active) setSummary(value);
+      } catch (reason) {
+        if (!active) return;
+        // The patient may withdraw access between the two requests.
+        if (reason instanceof ApiError && reason.status === 403 && id) setEnded(true);
+        else setError(message(reason));
+      }
+    })();
+    return () => { active = false; };
+  }, [id, attempt]);
+  const selected = patients?.find((row) => row.id === id);
+  const needle = query.trim().toLocaleLowerCase("vi");
+  const visible = patients?.filter((row) => (row.full_name ?? "").toLocaleLowerCase("vi").includes(needle)) ?? [];
+  return (
+    <>
+      <PageHeading title="Hồ sơ bệnh nhân" />
+      {error && (
+        <Notice tone="warning">
+          {error} <button className="text-button" onClick={() => setAttempt(attempt + 1)}>Thử lại</button>
+        </Notice>
+      )}
+      {!patients && !error && <p role="status">Đang tải hồ sơ…</p>}
+      {patients && !patients.length && !id && (
+        <EmptyState title="Chưa có hồ sơ được chia sẻ" description="Hồ sơ xuất hiện khi bệnh nhân đồng ý chia sẻ bản tóm tắt với bạn." />
+      )}
+      {patients && (patients.length > 0 || id) && (
+        <div className="patient-workspace">
+          <aside className="patient-directory" aria-label="Danh sách bệnh nhân">
+            <label htmlFor="patient-search">Tìm bệnh nhân</label>
+            <input id="patient-search" type="search" placeholder="Nhập tên bệnh nhân" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <nav aria-label="Chọn hồ sơ bệnh nhân">
+              {visible.map((row) => (
+                <Link key={row.id} to={`/hcp/patients/${row.id}/summary`} aria-current={row.id === id ? "page" : undefined}>
+                  <strong>{row.full_name ?? "Bệnh nhân"}</strong>
+                  <small>{until(row)}</small>
+                </Link>
+              ))}
+            </nav>
+            {!visible.length && <p>Không tìm thấy bệnh nhân.</p>}
+          </aside>
+          <section className="patient-record" aria-label="Chi tiết hồ sơ">
+            {!id && <EmptyState title="Chọn bệnh nhân để xem tóm tắt" description="" />}
+            {ended && <EmptyState title="Không xem được hồ sơ này" description="Bệnh nhân đã thu hồi quyền hoặc quyền xem đã hết hạn." />}
+            {id && !ended && !summary && !error && <p role="status">Đang tải bản tóm tắt…</p>}
+            {selected && summary && (
+              <Card>
+                <h2>{selected.full_name ?? "Bệnh nhân"}</h2>
+                <p>Dữ liệu đến ngày {day(summary.as_of)}, do bệnh nhân xác nhận.</p>
+                <SummarySections content={summary} />
+              </Card>
+            )}
+          </section>
+        </div>
+      )}
+    </>
+  );
 }

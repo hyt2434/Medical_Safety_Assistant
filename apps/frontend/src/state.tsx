@@ -7,23 +7,15 @@ import {
   accountForContext,
   demoAccounts,
   demoCareRelationships,
-  demoDataReviews,
   demoGrants,
-  demoProfessionalProfiles,
-  demoStaffProfiles,
-  demoTickets,
   grantIsOpen,
 } from "./access";
 import type {
   Account,
   AuditEvent,
   CareRelationship,
-  DataReviewItem,
-  ProfessionalProfile,
   RoleCode,
   RoleGrant,
-  StaffProfile,
-  SupportTicket,
 } from "./access";
 
 export type { RoleCode as Role } from "./access";
@@ -217,12 +209,8 @@ type DemoState = {
   activeContext: RoleCode | null;
   accounts: Account[];
   roleGrants: RoleGrant[];
-  professionalProfiles: ProfessionalProfile[];
-  staffProfiles: StaffProfile[];
   careRelationships: CareRelationship[];
   auditLog: AuditEvent[];
-  dataReviews: DataReviewItem[];
-  supportTickets: SupportTicket[];
   draft: Medicine[];
   source: string;
   contextConfirmed: boolean;
@@ -233,7 +221,6 @@ type DemoState = {
   profile: Profile;
   symptoms: Symptom[];
   remindersOptIn: boolean;
-  hcpProfile: { name: string; facility: string; email: string };
   serverRoles: RoleCode[];
   serverPermissions: string[];
 };
@@ -243,12 +230,8 @@ const initial: DemoState = {
   activeContext: null,
   accounts: demoAccounts,
   roleGrants: demoGrants,
-  professionalProfiles: demoProfessionalProfiles,
-  staffProfiles: demoStaffProfiles,
   careRelationships: demoCareRelationships,
   auditLog: [],
-  dataReviews: demoDataReviews,
-  supportTickets: demoTickets,
   draft: [],
   source: "",
   contextConfirmed: false,
@@ -273,11 +256,6 @@ const initial: DemoState = {
   },
   symptoms: [],
   remindersOptIn: false,
-  hcpProfile: {
-    name: "Lê Minh An",
-    facility: "Cơ sở mẫu • Chưa kết nối",
-    email: "duocsi@example.com",
-  },
   serverRoles: [],
   serverPermissions: [],
 };
@@ -310,27 +288,10 @@ function readState(): DemoState {
             Array.isArray(rest.roleGrants) && rest.roleGrants.length
               ? rest.roleGrants
               : initial.roleGrants,
-          professionalProfiles:
-            Array.isArray(rest.professionalProfiles) &&
-            rest.professionalProfiles.length
-              ? rest.professionalProfiles
-              : initial.professionalProfiles,
-          staffProfiles:
-            Array.isArray(rest.staffProfiles) && rest.staffProfiles.length
-              ? rest.staffProfiles
-              : initial.staffProfiles,
           careRelationships: Array.isArray(rest.careRelationships)
             ? rest.careRelationships
             : initial.careRelationships,
           auditLog: Array.isArray(rest.auditLog) ? rest.auditLog : [],
-          dataReviews:
-            Array.isArray(rest.dataReviews) && rest.dataReviews.length
-              ? rest.dataReviews
-              : initial.dataReviews,
-          supportTickets:
-            Array.isArray(rest.supportTickets) && rest.supportTickets.length
-              ? rest.supportTickets
-              : initial.supportTickets,
           chatMessages:
             Array.isArray(rest.chatMessages) && rest.chatMessages.length
               ? rest.chatMessages
@@ -351,9 +312,6 @@ type DemoContext = {
   editDraft: (draft: Medicine[]) => void;
   updateCase: (id: string, patch: Partial<ReviewCase>) => void;
   setRoleGrant: (userId: string, roleCode: RoleCode, active: boolean) => void;
-  updateStaffProfile: (userId: string, patch: Partial<StaffProfile>) => void;
-  updateDataReview: (id: string, patch: Partial<DataReviewItem>) => void;
-  updateTicket: (id: string, patch: Partial<SupportTicket>) => void;
   reset: () => void;
   storageAvailable: boolean;
   authStatus: "loading" | "recovering" | "anonymous" | "signed-out" | "ready";
@@ -533,36 +491,6 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       );
     });
   }
-  function updateStaffProfile(userId: string, patch: Partial<StaffProfile>) {
-    setState((previous) =>
-      persist({
-        ...previous,
-        staffProfiles: previous.staffProfiles.map((profile) =>
-          profile.userId === userId ? { ...profile, ...patch } : profile,
-        ),
-      }),
-    );
-  }
-  function updateDataReview(id: string, patch: Partial<DataReviewItem>) {
-    setState((previous) =>
-      persist({
-        ...previous,
-        dataReviews: previous.dataReviews.map((item) =>
-          item.id === id ? { ...item, ...patch } : item,
-        ),
-      }),
-    );
-  }
-  function updateTicket(id: string, patch: Partial<SupportTicket>) {
-    setState((previous) =>
-      persist({
-        ...previous,
-        supportTickets: previous.supportTickets.map((ticket) =>
-          ticket.id === id ? { ...ticket, ...patch } : ticket,
-        ),
-      }),
-    );
-  }
   function reset() {
     setState(
       persist({
@@ -653,9 +581,6 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         editDraft,
         updateCase,
         setRoleGrant,
-        updateStaffProfile,
-        updateDataReview,
-        updateTicket,
         reset,
         storageAvailable,
         addChatExchange,

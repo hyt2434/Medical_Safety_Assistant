@@ -6,7 +6,7 @@ import { Badge, Card, CardHeading, EmptyState, PageHeading, TextLink } from "../
 import { LoadState } from "../LoadState";
 import { myMedicines } from "../medicines";
 import type { MyMedicine } from "../medicines";
-import { useLoad } from "../useLoad";
+import { useRecords } from "../useRecords";
 
 function List({ title, items, stopped = false }: { title: string; items: MyMedicine[]; stopped?: boolean }) {
   return <section className="card" aria-label={title}>
@@ -20,7 +20,7 @@ function List({ title, items, stopped = false }: { title: string; items: MyMedic
 }
 
 export function Medications() {
-  const records = useLoad(remindersApi.entries);
+  const records = useRecords(remindersApi.entries);
   const [search, setSearch] = useState("");
   const all = useMemo(() => myMedicines(records.data ?? []), [records.data]);
   const matches = (item: MyMedicine) => `${item.title} ${item.form}`.toLocaleLowerCase("vi").includes(search.trim().toLocaleLowerCase("vi"));

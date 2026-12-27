@@ -11,7 +11,8 @@ import {
   useNavigate,
 } from "react-router-dom";
 import { Bell, Menu, LogOut, X } from "lucide-react";
-import { Brand, Modal, TextLink } from "./components";
+import { Brand, Modal } from "./components";
+import { AccountPage } from "./pages/Account";
 import { NavigationTrail } from "./NavigationTrail";
 import { TieuBachLauncher } from "./TieuBach";
 import { PastelWave } from "./design";
@@ -31,7 +32,9 @@ import {
   ReviewHistory,
   SupportDashboard,
   TicketQueue,
-  TicketDetail,
+  MyTickets,
+  TicketAssignments,
+  TicketPage,
   ReportIssue,
   AdminRoles,
   Operations,
@@ -53,16 +56,17 @@ import {
   HcpCase,
   HcpAssessment,
   HcpConfirmation,
-  HcpProfile,
   Database,
   Admin,
 } from "./pages/Hcp";
 import {
   AdminAccounts,
   AdminAudit,
-  DataReview,
   StaffDirectoryPage,
 } from "./pages/Access";
+import { DataReview } from "./pages/DataReview";
+import { DoseAlert, DoseNotifications } from "./DoseAlert";
+import { useDoseAlerts } from "./doseAlerts";
 
 function allows(context: RoleCode | null, allow?: GuardAllow) {
   if (!context) return false;
@@ -109,17 +113,21 @@ function Shell() {
   const operations =
     state.activeContext === "admin" ||
     state.activeContext === "technical_support";
+  // Pages of every role keep the look and menu of the current workspace.
+  const sharedPage = /^\/(account|chat|support)(\/|$)/.test(location.pathname);
   const hcp =
     location.pathname.startsWith("/hcp") ||
     location.pathname.startsWith("/reviewer") ||
-    (location.pathname === "/chat" && clinical);
+    (sharedPage && clinical);
   const admin =
     location.pathname.startsWith("/admin") ||
     location.pathname.startsWith("/staff") ||
-    (location.pathname === "/chat" && operations);
+    (sharedPage && operations);
   const [menu, setMenu] = useState(false);
   const [notifications, setNotifications] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const patient = state.activeContext === "patient";
+  const alerts = useDoseAlerts(state.accountId ?? "", patient, () => navigate("/reminders"));
   const reviewer =
     state.activeContext === "medical_reviewer" &&
     state.serverPermissions.includes("catalog.review");
@@ -141,8 +149,8 @@ function Shell() {
       : state.activeContext === "technical_support"
         ? [
             ["/staff", "Vận hành"],
-            ["/staff/tickets", "Ticket"],
-            ["/staff/report", "Báo cáo sự cố"],
+            ["/staff/tickets", "Yêu cầu được giao"],
+            ["/support", "Báo sự cố"],
             ["/staff/directory", "Nhân sự"],
           ]
         : admin
@@ -164,20 +172,7 @@ function Shell() {
             ];
   const account = state.accounts.find((item) => item.id === state.accountId);
   const openContexts = state.serverRoles;
-  const displayName = hcp
-    ? state.activeContext === "hcp"
-      ? state.hcpProfile.name
-      : (account?.fullName ?? "Chuyên gia mẫu")
-    : admin
-      ? (account?.fullName ?? "Nhân sự mẫu")
-      : state.profile.name;
-  const profileTo = reviewer ? "/reviewer" : hcp
-    ? "/hcp/profile"
-    : state.activeContext === "admin"
-      ? "/admin/staff"
-      : state.activeContext === "technical_support"
-        ? "/staff/directory"
-        : "/profile";
+  const displayName = account?.fullName ?? "";
   useEffect(() => {
     setMenu(false);
     setNotifications(false);
@@ -203,22 +198,25 @@ function Shell() {
                 {label}
               </NavLink>
             ))}
+            {/* Small screens have no room for the account link beside the menu. */}
+            <NavLink className="menu-account" to="/account">Tài khoản của tôi</NavLink>
           </nav>
           <div className="header-controls">
-            <button
-              className="icon-button notification-button"
-              aria-label="Thông báo"
-              onClick={() => setNotifications(true)}
-            >
-              <Bell size={20} />
-            </button>
-            <Link className="account-link" to={profileTo}>
+            {patient && (
+              <button
+                className="icon-button notification-button"
+                aria-label={alerts.waiting.length ? `Nhắc dùng thuốc, ${alerts.waiting.length} liều chờ ghi nhận` : "Nhắc dùng thuốc"}
+                onClick={() => setNotifications(true)}
+              >
+                <Bell size={20} />
+                {alerts.waiting.length > 0 && <span className="notification-count" aria-hidden="true">{alerts.waiting.length}</span>}
+              </button>
+            )}
+            <Link className="account-link" to="/account" aria-label={`Tài khoản của ${displayName}`}>
               <span className="avatar">{initials(displayName)}</span>
               <span className="account-name">
                 <strong>
-                  {state.activeContext === "hcp"
-                    ? `DS. ${displayName}`
-                    : displayName}
+                  {displayName}
                 </strong>
                 <small>
                   {state.activeContext
@@ -282,41 +280,8 @@ function Shell() {
       </main>
       <TieuBachLauncher />
       <Footer />
-      {notifications && (
-        <Modal
-          title="Thông báo"
-          onClose={() => setNotifications(false)}
-        >
-          <p>
-            Hiện chưa có thông báo mới.
-          </p>
-          <div className="stack">
-            {(hcp || admin ? state.cases : [])
-              .filter((c) => c.source === "Người dùng phiên hiện tại")
-              .map((c) => (
-                <div className="notification-item" key={c.id}>
-                  <strong>{c.id}</strong>
-                  <span>
-                    {c.status === "responded"
-                      ? "Đã có phản hồi mẫu từ HCP"
-                      : "Đang chờ phản hồi mẫu"}
-                  </span>
-                </div>
-              ))}
-            <TextLink
-              to={
-                hcp
-                  ? "/hcp/queue"
-                  : admin
-                    ? workspaceFor(state.activeContext)
-                    : "/reminders"
-              }
-            >
-              Xem {hcp ? "hàng chờ" : admin ? "không gian vận hành" : "lịch thuốc"}
-            </TextLink>
-          </div>
-        </Modal>
-      )}
+      {patient && !notifications && <DoseAlert alerts={alerts} />}
+      {patient && notifications && <DoseNotifications alerts={alerts} onClose={() => setNotifications(false)} />}
       {logoutOpen && (
         <Modal title="Đăng xuất?" onClose={() => setLogoutOpen(false)}>
           <p>
@@ -349,13 +314,17 @@ function Shell() {
   );
 }
 export function Footer() {
+  const { pathname } = useLocation();
   return (
     <footer className="site-footer">
       <PastelWave />
+      <nav className="footer-links" aria-label="Trợ giúp">
+        <Link to="/support" state={{ from: pathname }}>Hỗ trợ kỹ thuật</Link>
+        <Link to="/policy">Quyền riêng tư & giới hạn</Link>
+      </nav>
       <div className="footer-main">
         <Brand />
         <span>Đồng hành cùng bạn, hiểu thuốc rõ ràng hơn.</span>
-        <Link to="/policy">Quyền riêng tư & giới hạn</Link>
       </div>
       <div className="footer-bottom">
         <p>
@@ -417,12 +386,12 @@ export function App() {
             <Route path="/hcp/patients/:id" element={<HcpPatientSummary />} />
             <Route
               path="/hcp/patients/:id/summary"
-              element={<HcpPatientSummary summary />}
+              element={<HcpPatientSummary />}
             />
             <Route path="/hcp/case/:id" element={<HcpCase />} />
             <Route path="/hcp/assessment/:id?" element={<HcpAssessment />} />
             <Route path="/hcp/confirmation/:id" element={<HcpConfirmation />} />
-            <Route path="/hcp/profile" element={<HcpProfile />} />
+            <Route path="/hcp/profile" element={<Navigate to="/account" replace />} />
             <Route path="/hcp/database" element={<Database />} />
           </Route>
         </Route>
@@ -431,30 +400,35 @@ export function App() {
             <Route path="/admin" element={<Admin />} />
             <Route
               path="/admin/staff"
-              element={<StaffDirectoryPage editable />}
+              element={<StaffDirectoryPage />}
             />
             <Route path="/admin/accounts" element={<AdminAccounts />} />
             <Route path="/admin/audit" element={<AdminAudit />} />
             <Route path="/admin/roles" element={<AdminRoles />} />
             <Route path="/admin/database" element={<Database />} />
             <Route path="/admin/operations" element={<Operations />} />
+            <Route path="/admin/tickets" element={<TicketAssignments />} />
           </Route>
         </Route>
         <Route element={<Guard allow="technical_support" />}>
           <Route element={<Shell />}>
             <Route path="/staff" element={<SupportDashboard />} />
             <Route path="/staff/tickets" element={<TicketQueue />} />
-            <Route path="/staff/tickets/:id" element={<TicketDetail />} />
-            <Route path="/staff/report" element={<ReportIssue />} />
+            <Route path="/staff/tickets/:id" element={<TicketPage />} />
+            <Route path="/staff/report" element={<Navigate to="/support/new" replace />} />
             <Route
               path="/staff/directory"
-              element={<StaffDirectoryPage editable={false} />}
+              element={<StaffDirectoryPage />}
             />
           </Route>
         </Route>
         <Route element={<Guard />}>
           <Route element={<Shell />}>
             <Route path="/chat" element={<Chat />} />
+            <Route path="/account" element={<AccountPage />} />
+            <Route path="/support" element={<MyTickets />} />
+            <Route path="/support/new" element={<ReportIssue />} />
+            <Route path="/support/:id" element={<TicketPage />} />
           </Route>
         </Route>
         <Route element={<Guard allow="medical_reviewer" />}>
@@ -463,10 +437,6 @@ export function App() {
             <Route path="/hcp/data-review" element={<Navigate to="/reviewer/queue" replace />} />
             <Route path="/reviewer" element={<ReviewerHome />} />
             <Route path="/reviewer/records/:id" element={<ReviewRecord />} />
-            <Route
-              path="/reviewer/mapping/:id"
-              element={<ReviewRecord decision />}
-            />
             <Route path="/reviewer/history" element={<ReviewHistory />} />
             <Route path="/reviewer/sources" element={<Database />} />
           </Route>

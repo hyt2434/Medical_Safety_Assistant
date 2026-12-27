@@ -10,7 +10,7 @@ function dose(minutes: number): DoseOccurrence {
     status:'PENDING',record_id:null,due:minutes >= 0,reminder_enabled:true};
 }
 
-test('due banner uses the exact sixty-minute window and pending enabled doses', () => {
+test('alert uses the exact sixty-minute window and pending enabled doses', () => {
   for (const minutes of [-1, 0, 59, 60, 60.01, 120]) {
     expect(isRecentDueDose(dose(minutes), now)).toBe(minutes >= 0 && minutes <= 60);
   }
@@ -18,7 +18,7 @@ test('due banner uses the exact sixty-minute window and pending enabled doses', 
   expect(isRecentDueDose({...dose(5),reminder_enabled:false},now)).toBe(false);
 });
 
-test('old due doses stay recordable without displaying the due banner', async ({page}) => {
+test('old due doses stay recordable without displaying the alert', async ({page}) => {
   const old = {...dose(120), scheduled_for:new Date(Date.now()-2*60*60*1000).toISOString()};
   await page.route('**/api/v1/reminders/**', route => {
     const path = new URL(route.request().url()).pathname;
@@ -31,5 +31,5 @@ test('old due doses stay recordable without displaying the due banner', async ({
   await page.goto('/reminders');
   await expect(page.getByText('Medicine · 12:00',{exact:true})).toBeVisible();
   await expect(page.getByRole('button',{name:'Đã uống',exact:true})).toBeEnabled();
-  await expect(page.getByText('Đến giờ dùng thuốc.',{exact:false})).toHaveCount(0);
+  await expect(page.getByRole('heading',{name:'Đến giờ dùng thuốc'})).toHaveCount(0);
 });

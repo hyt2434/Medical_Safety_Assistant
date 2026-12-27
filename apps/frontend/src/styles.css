@@ -512,14 +512,18 @@ img {
 .notification-button {
   position: relative;
 }
-.notification-dot {
-  width: 6px;
-  height: 6px;
+.notification-count {
   position: absolute;
-  top: 8px;
-  right: 9px;
-  background: var(--color-warning);
-  border-radius: 50%;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--color-danger);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
 }
 .demo-strip {
   display: flex;
@@ -3106,9 +3110,6 @@ td select {
   .header-controls .icon-button {
     width: 33px;
     height: 38px;
-  }
-  .header-controls .notification-button {
-    display: none;
   }
   .card-heading {
     flex-wrap: wrap;

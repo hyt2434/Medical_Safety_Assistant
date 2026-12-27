@@ -30,6 +30,33 @@ def list_accounts():
                             "revokedAt": _iso(g.revoked_at)} for code, g in grants]})
         return result
 
+def list_staff():
+    """Accounts with a current role other than patient; no grants or permissions."""
+    return [{**{key: account[key] for key in ("id", "fullName", "email", "accountStatus")}, "roles": roles}
+            for account in list_accounts() if (roles := [code for code in account["roles"] if code != "patient"])]
+
+
+def account_names(ids):
+    """Display names keyed by account UUID."""
+    if not ids:
+        return {}
+    with transaction() as db:
+        rows = db.execute(select(User.user_id, User.full_name).where(User.user_id.in_({str(value) for value in ids}))).all()
+    return {str(uid): name for uid, name in rows}
+
+
+def active_role_accounts(role_code, user_id=None):
+    """(id, name) of the active accounts that hold a role now, by name."""
+    moment = now()
+    query = select(User.user_id, User.full_name).join(UserRole, UserRole.user_id == User.user_id).join(Role).where(
+        Role.role_code == role_code, User.account_status == "active", UserRole.revoked_at.is_(None),
+        UserRole.granted_at <= moment, or_(UserRole.expires_at.is_(None), UserRole.expires_at > moment))
+    if user_id is not None:
+        query = query.where(User.user_id == str(user_id))
+    with transaction() as db:
+        return [tuple(row) for row in db.execute(query.distinct().order_by(User.full_name))]
+
+
 def _audit_actor_name(event, name):
     if name and name.strip():
         return name

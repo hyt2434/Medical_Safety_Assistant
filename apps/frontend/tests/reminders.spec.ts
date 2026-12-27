@@ -163,9 +163,7 @@ test("patient creates schedule, consents to review, activates approval and corre
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Gửi ca cho chuyên gia" }).click();
   await page.getByRole("button", { name: "Kích hoạt lịch đã duyệt" }).click();
-  await expect(
-    page.getByText("Đến giờ dùng thuốc.", { exact: false }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Đến giờ dùng thuốc" })).toBeVisible();
   await page.getByRole("button", { name: "Đã uống", exact: true }).click();
   await expect(page.getByText("1 / 1 liều đến hạn · 100%")).toBeVisible();
   await page.getByRole("button", { name: "Bỏ qua", exact: true }).click();

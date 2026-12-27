@@ -1002,3 +1002,268 @@ button,input,select,textarea {font-family:var(--font-body);font-synthesis:none}
 .patient-last-check p{margin:0 0 8px}
 .search-input.medicine-search input[aria-label]:not([type="checkbox"]):not([type="radio"]){border:0;box-shadow:none;background:transparent;padding-left:0}
 .notice .button-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+
+/* Summary sharing */
+.share-form {
+  max-width: 640px;
+}
+.share-list {
+  margin-top: var(--space-lg);
+}
+.share-sections {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.share-sections legend {
+  margin-bottom: var(--space-xs);
+  font-weight: 600;
+}
+.share-sections label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 44px;
+}
+.share-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-md) 0;
+  border-top: 1px solid var(--color-border);
+}
+.share-row > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.share-row p {
+  margin: 0;
+}
+
+/* Technical support */
+.support-form {
+  max-width: 640px;
+}
+.support-filter {
+  max-width: 320px;
+}
+.support-text {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.support-messages {
+  margin: 0 0 var(--space-lg);
+  padding: 0;
+  list-style: none;
+}
+.support-messages li,
+.assign-row {
+  padding: var(--space-md) 0;
+  border-top: 1px solid var(--color-border);
+}
+.assign-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-sm) var(--space-md);
+}
+.assign-row:first-child {
+  border-top: 0;
+}
+.assign-row > div:first-child {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.assign-controls {
+  display: flex;
+  gap: var(--space-sm);
+}
+.assign-row > p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-xs) var(--space-lg);
+  padding: var(--space-md);
+}
+@media (max-width: 760px) {
+  .assign-row {
+    grid-template-columns: 1fr;
+  }
+  .assign-controls select {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* Accounts */
+@media (min-width: 640px) {
+  .primary-nav .menu-account {
+    display: none;
+  }
+}
+.account-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  align-items: start;
+  gap: var(--space-lg);
+  max-width: 960px;
+}
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin: var(--space-md) 0;
+}
+.account-actions > p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.temporary-password code {
+  font-size: 1.25rem;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+
+/* Reference data review */
+.review-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  gap: var(--space-lg);
+  align-items: end;
+  margin-bottom: var(--space-lg);
+}
+.review-filters .check-label {
+  min-height: 48px;
+}
+.review-record {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-lg);
+  align-items: start;
+  margin-bottom: var(--space-lg);
+}
+.review-components,
+.review-decisions {
+  margin: 0 0 var(--space-lg);
+  padding: 0;
+  list-style: none;
+}
+.review-components li,
+.review-decisions li {
+  display: flex;
+  gap: var(--space-lg);
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.review-components li > div,
+.review-decisions li > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.review-components li > div:first-child,
+.review-decisions li > div {
+  flex: 1;
+}
+.review-decisions li:last-child {
+  border-bottom: 0;
+}
+.review-subheading {
+  margin: var(--space-lg) 0 0;
+}
+.review-choices {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.review-choices legend {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.review-note {
+  margin: 0;
+  color: var(--color-muted);
+}
+@media (max-width: 900px) {
+  .review-filters,
+  .review-record {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Dose alert */
+.dose-alert-region {
+  position: fixed;
+  z-index: 25;
+  top: 96px;
+  right: 24px;
+  width: min(420px, calc(100vw - 32px));
+}
+.dose-alert {
+  display: grid;
+  gap: 12px;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  padding: 20px;
+  border: 1px solid var(--color-primary);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(0, 60, 56, 0.18);
+}
+.dose-alert h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.dose-alert .text-button,
+.dose-notifications .text-button {
+  justify-self: start;
+}
+.dose-alert-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dose-alert-list li {
+  display: grid;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.dose-alert-list li > div:first-child {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.dose-alert-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.dose-notifications {
+  display: grid;
+  gap: 16px;
+}
+.dose-notifications p {
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .dose-alert-region {
+    top: 80px;
+    right: 16px;
+  }
+}

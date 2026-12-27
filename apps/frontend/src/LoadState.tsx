@@ -1,4 +1,4 @@
-import type { Loaded } from "./useLoad";
+import type { Loaded } from "./useRecords";
 import { Notice } from "./components";
 
 /** Shown until the data is there: progress, or the error with a way to try again. */

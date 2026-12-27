@@ -6,7 +6,7 @@ const reasonText = (reason: unknown) => reason instanceof ApiError && reason.sta
   : "Chưa tải được dữ liệu. Kiểm tra mạng rồi thử lại.";
 
 /** One read-only request with loading, error and retry. A failure is an error, never an empty or sample result. */
-export function useLoad<T>(load: () => Promise<T>) {
+export function useRecords<T>(load: () => Promise<T>) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -20,4 +20,4 @@ export function useLoad<T>(load: () => Promise<T>) {
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
   return { data, error, retry };
 }
-export type Loaded<T> = ReturnType<typeof useLoad<T>>;
+export type Loaded<T> = ReturnType<typeof useRecords<T>>;

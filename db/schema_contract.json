@@ -5655,6 +5655,12 @@
           "command": "ALL",
           "using": "(user_id = msa.actor_id())",
           "with_check": null
+        },
+        {
+          "name": "shared_with_hcp",
+          "command": "SELECT",
+          "using": "((hcp_id = msa.actor_id()) AND msa.has_server_permission('clinical.case_review'::text) AND (granted_at <= statement_timestamp()) AND (revoked_at IS NULL) AND ((expires_at IS NULL) OR (expires_at > statement_timestamp())))",
+          "with_check": null
         }
       ],
       "row_security_forced": true,
@@ -5773,6 +5779,10 @@
         {
           "name": "no_truncate",
           "definition": "CREATE TRIGGER no_truncate BEFORE TRUNCATE ON msa.support_messages FOR EACH STATEMENT EXECUTE FUNCTION msa.reject_change()"
+        },
+        {
+          "name": "ticket_open",
+          "definition": "CREATE TRIGGER ticket_open BEFORE INSERT ON msa.support_messages FOR EACH ROW EXECUTE FUNCTION msa.support_message_guard()"
         },
         {
           "name": "z_business_audit",
@@ -5899,7 +5909,7 @@
         },
         {
           "name": "domain_guard",
-          "definition": "CREATE TRIGGER domain_guard BEFORE INSERT OR DELETE OR UPDATE ON msa.support_tickets FOR EACH ROW EXECUTE FUNCTION msa.system_domain_guard()"
+          "definition": "CREATE TRIGGER domain_guard BEFORE INSERT OR DELETE OR UPDATE ON msa.support_tickets FOR EACH ROW EXECUTE FUNCTION msa.support_ticket_guard()"
         },
         {
           "name": "no_truncate",
@@ -5951,7 +5961,9 @@
       "004_domain_access_and_audit.sql",
       "005_schedule_runtime_guard.sql",
       "006_schedule_proposals.sql",
-      "007_cabinet_items.sql"
+      "007_cabinet_items.sql",
+      "008_summary_sharing.sql",
+      "009_support_tickets.sql"
     ]
   },
   "auth": {

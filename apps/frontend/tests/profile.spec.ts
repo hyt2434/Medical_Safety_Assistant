@@ -120,7 +120,7 @@ test("a late profile answer never interrupts typing; the reminder waits on the d
   await page.request.post("/api/auth/login", { data: { email: "mai.demo@example.com", password: "Mai-patient-2026" } });
   await page.goto("/intake?mode=manual");
   const search = page.getByLabel("Tìm thuốc trong danh mục", { exact: true });
-  await expect(search).toBeEnabled(); // Locked for a moment while the page loads; keys sent then go nowhere.
+  await expect(search).toBeEnabled(); // The form is locked until the saved list has loaded.
   await search.pressSequentially("Klar");
   await search.pressSequentially(" 500");
   await expect(search).toHaveValue("Klar 500");

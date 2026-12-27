@@ -1,3 +1,5 @@
+import type { RoleCode } from "./access";
+
 export class ApiError extends Error {
   constructor(public status: number, message: string, public code?: string) {
     super(message);
@@ -117,7 +119,7 @@ export type HcpRecord = {
 export type MedicationSchedule = { id: string; entry_version_id: string; name: string; timezone: string;
   schedule_details: { times: string[]; dose_raw: string }; verification_status: string;
   reminder_enabled: boolean; review_decision?: string | null; pending_proposal?: MedicationSchedule };
-export type DoseOccurrence = { schedule_id: string; name: string; time: string; scheduled_for: string;
+export type DoseOccurrence = { schedule_id: string; name: string; time: string; dose_raw?: string | null; scheduled_for: string;
   status: 'PENDING' | 'TAKEN' | 'MISSED' | 'SKIPPED'; record_id: string | null; due: boolean; reminder_enabled: boolean };
 export type Adherence = { taken: number; total_due: number; rate: number | null; days: number };
 const json = (method: string, body?: unknown): RequestInit => ({ method, ...(body === undefined ? {} : {body: JSON.stringify(body)}) });
@@ -167,6 +169,67 @@ export const summaryApi = {
   draft: () => api<SummaryDraft>('/api/v1/summaries/draft',{method:'POST'}),
   confirm: (body: Pick<SummaryDraft, 'workflow_id' | 'draft_revision' | 'digest'> & { request_key: string; confirm: true }) =>
     api<Summary>('/api/v1/summaries/confirm',json('POST',body)),
+};
+export type SummaryShare = { id: string; hcp_id: string; hcp_name: string | null; summary_id: string; version: number; sections: string[];
+  granted_at: string; expires_at: string | null; revoked_at: string | null; status: 'ACTIVE' | 'EXPIRED' | 'REVOKED' };
+export type SharedPatient = { id: string; full_name: string | null; granted_at: string; expires_at: string | null };
+export type SharedSummary = Omit<SummaryContent, 'gaps'>;
+export const sharingApi = {
+  list: () => api<SummaryShare[]>('/api/v1/summary-shares'),
+  share: (body: { summary_id: string; hcp_id: string; sections: string[]; expires_in_days: number | null; consent: true }) =>
+    api('/api/v1/summary-shares',json('POST',body)),
+  revoke: (id: string) => api('/api/v1/summary-shares/'+id+'/revoke',json('POST')),
+  patients: () => api<SharedPatient[]>('/api/v1/hcp/patients'),
+  patientSummary: (id: string) => api<SharedSummary>('/api/v1/hcp/patients/'+id+'/summary'),
+};
+export type StaffMember = { id: string; fullName: string; email: string; accountStatus: 'active' | 'locked'; roles: RoleCode[] };
+export type AdminAccount = StaffMember & { permissions: string[] };
+export const accountApi = {
+  rename: (fullName: string) => api<unknown>('/api/auth/me',json('PATCH',{fullName})),
+  changePassword: (currentPassword: string, newPassword: string) => api<unknown>('/api/auth/password',json('POST',{currentPassword,newPassword})),
+  staff: () => api<StaffMember[]>('/api/admin/staff'),
+  create: (body: { email: string; fullName: string; roleCode: RoleCode }) =>
+    api<{ id: string; temporaryPassword: string; accounts: AdminAccount[] }>('/api/admin/accounts',json('POST',body)),
+  lock: (id: string, locked: boolean) => api<{ accounts: AdminAccount[] }>('/api/admin/accounts/'+id+'/lock',json('PUT',{locked})),
+  resetPassword: (id: string) => api<{ temporaryPassword: string }>('/api/admin/accounts/'+id+'/reset-password',json('POST')),
+};
+export type TicketStatus = 'OPEN' | 'IN_PROGRESS' | 'AWAITING_USER' | 'RESOLVED' | 'CLOSED';
+export type SupportTicket = { id: string; code: string; subject: string; status: TicketStatus; created_at: string; updated_at: string;
+  requester: string | null; assignee_id: string | null; assignee: string | null };
+export type SupportTicketDetail = SupportTicket & { role: 'REQUESTER' | 'STAFF';
+  messages: { id: string; author: string | null; mine: boolean; content: string; created_at: string }[] };
+export type SupportAssignments = { tickets: SupportTicket[]; staff: { id: string; full_name: string }[] };
+export const supportApi = {
+  mine: () => api<SupportTicket[]>('/api/v1/support/tickets'),
+  queue: () => api<SupportTicket[]>('/api/v1/support/queue'),
+  assignments: () => api<SupportAssignments>('/api/v1/support/assignments'),
+  report: (body: { subject: string; description: string }) => api<SupportTicket>('/api/v1/support/tickets',json('POST',body)),
+  detail: (id: string) => api<SupportTicketDetail>('/api/v1/support/tickets/'+id),
+  reply: (id: string, body: { text: string; status?: TicketStatus }) => api<SupportTicketDetail>('/api/v1/support/tickets/'+id+'/messages',json('POST',body)),
+  close: (id: string) => api<SupportTicketDetail>('/api/v1/support/tickets/'+id+'/close',json('POST')),
+  assign: (id: string, staff_id: string) => api<SupportTicket>('/api/v1/support/tickets/'+id+'/assignee',json('PUT',{staff_id})),
+};
+export type ReviewDecision = "ACCEPT" | "REJECT" | "PROPOSE_CORRECTION" | "NEEDS_REVIEW";
+export type ReviewSubject = { type: "MEDICATION" | "COMPONENT" | "DDINTER_MAPPING"; id: string; decision: ReviewDecision | null;
+  decision_id: string | null; source: { locator: string; sha256: string } };
+export type ReferenceDecision = { id: string; subject_type: ReviewSubject["type"]; source_record_id: string; decision: ReviewDecision;
+  reason: string; decided_at: string; reviewer: string | null; current_build: boolean;
+  brand_name?: string | null; medication_id?: string | null; ingredient?: string | null };
+export type ReviewRecordDetail = { dataset_build: string; brand_name: string; dosage_form: string | null; manufacturer: string | null;
+  registration: string | null; subject: ReviewSubject; history: ReferenceDecision[];
+  components: { name: string; text: string; subject: ReviewSubject;
+    mapping: { target_id: string | null; target_name: string | null; subject: ReviewSubject } | null }[] };
+type Paged = { total: number; page: number; page_size: number };
+const reviewRecord = (id: string) => '/api/v1/reference-review/records/'+encodeURIComponent(id);
+export const reviewApi = {
+  summary: () => api<{ total: number; unreviewed: number; accepted: number; needs_correction: number; rejected: number }>('/api/v1/reference-review/summary'),
+  records: (filter: { q: string; status: string; unmapped: boolean; page: number }) =>
+    api<Paged & { records: { id: string; brand_name: string; ingredients: string | null; decision: ReviewDecision | null; unmapped: boolean }[] }>(
+      '/api/v1/reference-review/records?'+new URLSearchParams({ q: filter.q, unmapped: String(filter.unmapped), page: String(filter.page), ...(filter.status && { status: filter.status }) })),
+  record: (id: string) => api<ReviewRecordDetail>(reviewRecord(id)),
+  decide: (id: string, body: { subject_type: string; subject_id: string; decision: ReviewDecision; reason: string; dataset_build: string; seen_decision_id: string | null }) =>
+    api<ReviewRecordDetail>(reviewRecord(id)+'/decisions',json('POST',body)),
+  history: (page: number) => api<Paged & { decisions: ReferenceDecision[] }>('/api/v1/reference-review/history?page='+page),
 };
 export const hcpApi = {
   providers: () => api<HcpProvider[]>('/api/v1/hcp/providers'),

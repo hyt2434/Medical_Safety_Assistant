@@ -10,9 +10,13 @@ from shared.db.errors import DomainConflict
 
 
 def domain_repository(session=Depends(current_session)):
-    permissions = session['contextPermissions']
-    if not {'patient.workspace', 'clinical.case_review'}.intersection(permissions):
+    if not {'patient.workspace', 'clinical.case_review'}.intersection(session['contextPermissions']):
         raise HTTPException(403, 'Workspace permission required')
+    yield from account_repository(session)
+
+
+def account_repository(session=Depends(current_session)):
+    """Repository of any signed-in account; each route or service still checks its own permission."""
     try:
         owner = core_owner(session['account']['id'])
         dsn = core_database_dsn()
@@ -26,7 +30,7 @@ def domain_repository(session=Depends(current_session)):
         with psycopg.connect(dsn, autocommit=True, connect_timeout=5) as connection:
             if not connection.execute('SELECT id FROM identity.users WHERE id=%s', (owner,)).fetchone():
                 raise HTTPException(403, 'Core account link required')
-            yield DomainRepository(connection, authenticated_actor=owner, permissions=permissions)
+            yield DomainRepository(connection, authenticated_actor=owner, permissions=session['contextPermissions'])
     except PermissionError:
         raise HTTPException(403, 'Resource access denied') from None
     except DomainConflict as error:

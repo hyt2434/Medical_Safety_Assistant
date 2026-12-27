@@ -311,7 +311,7 @@ test(`all routes render without errors or horizontal overflow at ${width}px`, as
       "/hcp/case/TC01",
       "/hcp/assessment/TC01",
       "/hcp/confirmation/TC01",
-      "/hcp/profile",
+      "/account",
       "/hcp/database",
     ]) {
       await page.goto(path);
@@ -356,30 +356,20 @@ test("mobile menu, accessible dialog and admin navigation", async ({
   ).toBe(true);
 });
 
-test("reviewer edits catalog data; staff and admin share one personnel table", async ({
+test("staff and admin share one personnel table; HCP has no data review", async ({
   page,
 }) => {
-  await login(page, "reviewer");
-  await page
-    .getByRole("link", { name: "Rà soát dữ liệu", exact: true })
-    .click();
-  await page.getByLabel("Giá trị DR-01").fill("Omeprazole mẫu");
-  await page.reload();
-  await expect(page.getByLabel("Giá trị DR-01")).toHaveValue("Omeprazole mẫu");
   await login(page, "hcp");
   await page.goto("/hcp/data-review");
-  await expect(page.getByLabel("Giá trị DR-01")).toHaveCount(0);
   await expect(page).toHaveURL('/hcp');
   await expect(page.getByRole('link', { name: 'Rà soát dữ liệu', exact: true })).toHaveCount(0);
   await login(page, "support");
   await page.getByRole("link", { name: "Nhân sự", exact: true }).click();
-  await expect(page.getByRole("table")).toContainText("NS-ADMIN-01");
-  await expect(page.getByRole("table")).toContainText("NS-HT-01");
-  await expect(page.getByLabel("Chức danh Nguyễn Thu Hà")).toHaveCount(0);
+  await expect(page.getByRole("table")).toContainText("Nguyễn Thu Hà");
+  await expect(page.getByRole("table")).toContainText("Đỗ Văn Khoa");
   await login(page, "admin");
   await page.goto("/admin/staff");
   await expect(page.getByRole("table")).toContainText("Đỗ Văn Khoa");
-  await page.getByLabel("Chức danh Đỗ Văn Khoa").fill("Điều phối mẫu");
   await page.goto("/admin/accounts");
   await page.getByRole("button", { name: "Đỗ Văn Khoa" }).click();
   const hcpRole = page.getByLabel("HCP cho Đỗ Văn Khoa");
@@ -398,7 +388,7 @@ test("reviewer edits catalog data; staff and admin share one personnel table", a
   await expect(granted).not.toBeChecked();
   await login(page, "support");
   await page.getByRole("link", { name: "Nhân sự", exact: true }).click();
-  await expect(page.getByRole("table")).toContainText("Điều phối mẫu");
+  await expect(page.getByRole("row", { name: /Đỗ Văn Khoa/ })).not.toContainText("HCP");
   await expect(page.getByLabel("Ngữ cảnh đang mở")).toHaveCount(0);
 });
 

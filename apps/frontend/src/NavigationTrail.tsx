@@ -19,8 +19,10 @@ const pages: Record<string, string> = {
   "/admin/roles": "Vai trò & quyền",
   "/admin/database": "Nguồn dữ liệu dược",
   "/admin/operations": "Trung tâm vận hành",
-  "/staff/tickets": "Hàng đợi ticket",
-  "/staff/report": "Báo cáo sự cố",
+  "/staff/tickets": "Yêu cầu được giao",
+  "/support": "Hỗ trợ kỹ thuật",
+  "/support/new": "Báo sự cố",
+  "/admin/tickets": "Phân công hỗ trợ",
   "/dashboard": "Tổng quan",
   "/intake": "Nhập toa thuốc",
   "/intake/review": "Đối chiếu toa thuốc",
@@ -34,7 +36,7 @@ const pages: Record<string, string> = {
   "/hcp": "Tổng quan HCP",
   "/hcp/queue": "Hàng chờ",
   "/hcp/patients": "Bệnh nhân",
-  "/hcp/profile": "Hồ sơ chuyên môn",
+  "/account": "Tài khoản",
   "/hcp/database": "Dữ liệu dược",
   "/reviewer/queue": "Rà soát dữ liệu",
   "/hcp/assessment": "Đánh giá tương tác",
@@ -94,10 +96,12 @@ export function NavigationTrail() {
       to: pathname,
     });
   } else {
-    if (/^\/reviewer\/(records|mapping)\//.test(pathname))
+    if (pathname.startsWith("/reviewer/records/"))
       crumbs.push({ label: "Rà soát dữ liệu", to: "/reviewer/queue" });
     if (pathname.startsWith("/staff/tickets/"))
-      crumbs.push({ label: "Yêu cầu hỗ trợ", to: "/staff/tickets" });
+      crumbs.push({ label: "Yêu cầu được giao", to: "/staff/tickets" });
+    if (pathname.startsWith("/support/"))
+      crumbs.push({ label: "Hỗ trợ kỹ thuật", to: "/support" });
     if (pathname.startsWith("/hcp/patients/"))
       crumbs.push({ label: "Bệnh nhân", to: "/hcp/patients" });
     if (pathname.startsWith("/medications/"))
@@ -114,8 +118,10 @@ export function NavigationTrail() {
             ? "Chi tiết thuốc"
             : pathname.startsWith("/reviewer/")
               ? "Chi tiết đối soát"
-              : pathname.startsWith("/staff/tickets/")
-                ? "Chi tiết ticket"
+              : pathname.startsWith("/hcp/patients/")
+                ? "Tóm tắt sức khỏe"
+              : /^\/(staff\/tickets|support)\//.test(pathname)
+                ? "Chi tiết yêu cầu"
                 : pathname.startsWith("/reminders/edit/")
                   ? "Chỉnh sửa lời nhắc"
                   : "Chi tiết"),

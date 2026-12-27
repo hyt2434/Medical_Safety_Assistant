@@ -79,6 +79,7 @@ def occurrences(schedules, records, now, days=1):
                     continue
                 record = latest.get((str(s['id']), instant))
                 result.append({'schedule_id': s['id'], 'name': s.get('name', ''), 'time': clock,
+                    'dose_raw': s['schedule_details'].get('dose_raw'),
                     'scheduled_for': instant, 'status': record['dose_status'] if record else 'PENDING',
                     'record_id': record['id'] if record else None, 'due': instant <= now,
                     'reminder_enabled': bool(s.get('reminder_enabled'))})

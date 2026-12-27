@@ -1,15 +1,16 @@
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Clock3, Plus } from "lucide-react";
 import { historyApi, remindersApi } from "../api";
 import { Badge, CardHeading, TextLink } from "../components";
+import { onDoseChange } from "../doseAlerts";
 import { LoadState } from "../LoadState";
 import { myMedicines } from "../medicines";
 import { ProfileReminder } from "../ProfileReminder";
 import { formatDate, useDemo } from "../state";
-import { useLoad } from "../useLoad";
-import type { Loaded } from "../useLoad";
+import { useRecords } from "../useRecords";
+import type { Loaded } from "../useRecords";
 import { historySummary, listedNames } from "./History";
 
 /** Each card loads on its own: one failure never hides the others. */
@@ -26,9 +27,10 @@ function Panel<T>({ title, state, className = "", action, children }: {
 export function PatientDashboard() {
   const { state } = useDemo();
   const account = state.accounts.find((item) => item.id === state.accountId);
-  const checks = useLoad(useCallback(() => historyApi.list({ kind: "ASSESSMENT", page_size: "1" }).then((page) => page.items), []));
-  const doses = useLoad(remindersApi.today);
-  const medicines = useLoad(useCallback(() => remindersApi.entries().then((entries) => myMedicines(entries).current), []));
+  const checks = useRecords(useCallback(() => historyApi.list({ kind: "ASSESSMENT", page_size: "1" }).then((page) => page.items), []));
+  const doses = useRecords(remindersApi.today), refreshDoses = doses.retry;
+  useEffect(() => onDoseChange(refreshDoses), [refreshDoses]); // Answered in the dose alert or in another tab.
+  const medicines = useRecords(useCallback(() => remindersApi.entries().then((entries) => myMedicines(entries).current), []));
   return <div className="patient-home">
     <header className="patient-home-heading">
       <h1>Chào {account?.fullName || "bạn"}</h1>

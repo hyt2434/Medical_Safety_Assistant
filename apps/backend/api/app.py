@@ -16,13 +16,16 @@ from apps.backend.api.routes.admin import router as admin_router
 from apps.backend.api.routes.auth import router as auth_router
 from apps.backend.api.routes.ocr import router as ocr_router
 from apps.backend.api.routes.reference import router as reference_router
+from apps.backend.api.routes.reference_review import router as reference_review_router
 from apps.backend.api.routes.intake import router as intake_router
 from apps.backend.api.routes.hcp import router as hcp_router
 from apps.backend.api.routes.cabinet import router as cabinet_router
 from apps.backend.api.routes.history import router as history_router
 from apps.backend.api.routes.profile import router as profile_router
 from apps.backend.api.routes.reminders import router as reminders_router
+from apps.backend.api.routes.sharing import router as sharing_router
 from apps.backend.api.routes.summaries import router as summaries_router
+from apps.backend.api.routes.support import router as support_router
 from shared.auth.seed import seed
 from apps.backend.api import resources
 from apps.backend.api.routes.ocr import service as ocr_service
@@ -62,6 +65,9 @@ app.include_router(profile_router)
 app.include_router(cabinet_router)
 app.include_router(history_router)
 app.include_router(summaries_router)
+app.include_router(sharing_router)
+app.include_router(support_router)
+app.include_router(reference_review_router)
 
 
 @app.exception_handler(HTTPException)

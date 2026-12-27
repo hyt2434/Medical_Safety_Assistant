@@ -182,17 +182,19 @@ test('35 s outage preserves a verified unsent draft without a login redirect or 
   await expect(input).toBeEnabled();
   await input.fill(text);
   await expect(input).toHaveValue(text);
+  // Freeze the clock: only runFor moves it, so a slow machine cannot reach the 30 s session check early.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   let down = true, blocked = 0;
   await page.route('**/api/auth/me', route => {
     if (!down) return route.continue();
     blocked++;
     return route.fulfill({status: 503, json: {detail: 'offline'}});
   });
-  for (const ms of [5000, 24000]) {
+  for (const ms of [5000, 15000]) {
     await page.clock.runFor(ms);
     await expect(input).toHaveValue(text);
   }
-  await page.clock.runFor(4000);
+  await page.clock.runFor(13000);
   await expect(page.getByText(/Chưa kiểm tra được phiên/)).toBeVisible();
   await expect(page).toHaveURL(/\/chat$/);
   expect(blocked).toBeGreaterThan(0);

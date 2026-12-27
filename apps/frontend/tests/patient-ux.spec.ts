@@ -14,7 +14,7 @@ const medicine = (id: string, name: string, more: Partial<MedicationFields> = {}
   ({ id, name, medication_fields: { name_raw: name, strength_raw: "500mg", dosage_form_raw: "viên nén", dose_raw: "1 viên",
     administrations: [{ timing_raw: "sau ăn sáng", dose_raw: null, timing_slots_raw: [] }], ...more } });
 const dose = (name: string, time: string, status: DoseOccurrence["status"], due = false): DoseOccurrence =>
-  ({ schedule_id: name, name, time, scheduled_for: `2026-12-27T${time}:00+07:00`, status, record_id: null, due, reminder_enabled: true });
+  ({ schedule_id: name, name, time, scheduled_for: `${status === "PENDING" ? 2099 : 2026}-12-27T${time}:00+07:00`, status, record_id: null, due, reminder_enabled: true });
 const check = (more: Partial<HistoryItem> = {}): HistoryItem =>
   ({ kind: "ASSESSMENT", id: "check-1", assessment_id: "check-1", at: "2026-12-26T03:00:00Z", names: ["Klar 500", "Stavid"], status: "COMPLETED",
     outdated: false, finding_count: 1, severity: "MAJOR", notes: null, case_type: null, coverage: "ASSESSED", ...more });
@@ -71,6 +71,22 @@ for (const [name, viewport] of [["phone", { width: 390, height: 844 }], ["deskto
     await checks.getByRole("link", { name: "Xem kết quả" }).click();
     await expect(page.getByRole("dialog", { name: "Kết quả kiểm tra" })).toContainText("Klar 500, Stavid");
   });
+
+test("a dose answered in the alert is updated on the dashboard", async ({ page }) => {
+  const now = new Date(), time = now.toTimeString().slice(0, 5);
+  const due = { ...dose("Stavid", time, "PENDING", true), scheduled_for: now.toISOString() };
+  const state = await records(page, { ...own, today: [due] });
+  await page.route("**/api/v1/reminders/doses", (route) => {
+    state.data = { ...own, today: [{ ...due, status: "TAKEN" }] };
+    return route.fulfill({ json: state.data.today[0] });
+  });
+  await login(page);
+  await page.goto("/dashboard");
+  const doses = page.getByRole("region", { name: "Lịch uống hôm nay" });
+  await expect(doses).toContainText("0/1");
+  await page.getByRole("button", { name: /^Đã uống Stavid/ }).click();
+  await expect(doses).toContainText("1/1");
+});
 
 test("a new account sees what to do first, not sample medicines", async ({ page }) => {
   await records(page, nothing);
