@@ -29,7 +29,7 @@ async function confirmAndAssess(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: 'Nhận diện và đánh giá tương tác', exact: true }).click();
 }
 
-test('offered products are readable, never preselected, and need a choice plus a new confirmation (HTTP fixtures)', async ({ page }) => {
+test('offered products are readable, never preselected, and need a choice plus a new confirmation (HTTP fixtures)', { tag: ["@UC-02", "@F-02.1"] }, async ({ page }) => {
   const offered = [candidate(1, 'Lenalimid 5', '5 mg'), candidate(2, 'Lenalimid 5 mg', '5 mg'),
     ...[3, 4, 5, 6, 7, 8].map(n => candidate(n, `Lenalimid số ${n}`, '5 mg'))];
   const state = await confirmed(page, {}, 'AMBIGUOUS', offered);
@@ -55,7 +55,7 @@ test('offered products are readable, never preselected, and need a choice plus a
   expect(state.calls.findIndex(call => call.path.endsWith('/revise'))).toBeLessThan(state.calls.indexOf(edit[0]));
 });
 
-test('an unmatched medicine says it was not checked (HTTP fixtures)', async ({ page }) => {
+test('an unmatched medicine says it was not checked (HTTP fixtures)', { tag: ["@UC-03", "@F-03.1"] }, async ({ page }) => {
   await confirmed(page, {}, 'NO_MATCH', []);
   await confirmAndAssess(page);
   const section = page.getByRole('region', { name: 'Nhận diện thuốc 1', exact: true });
@@ -64,7 +64,7 @@ test('an unmatched medicine says it was not checked (HTTP fixtures)', async ({ p
   await expect(section.getByRole('radio')).toHaveCount(0);
 });
 
-test('an ingredient name with too many products asks for the brand name (HTTP fixtures)', async ({ page }) => {
+test('an ingredient name with too many products asks for the brand name (HTTP fixtures)', { tag: ["@UC-02", "@F-02.1"] }, async ({ page }) => {
   await confirmed(page, {}, 'NO_MATCH', [], { issues: ['INGREDIENT_NAME_TOO_MANY_PRODUCTS_PROVIDE_BRAND_NAME'], review_candidate_count: 57 });
   await confirmAndAssess(page);
   const section = page.getByRole('region', { name: 'Nhận diện thuốc 1', exact: true });
@@ -73,7 +73,7 @@ test('an ingredient name with too many products asks for the brand name (HTTP fi
   await expect(section).not.toContainText('Không tìm thấy thuốc khớp');
 });
 
-test('one offered product still needs a choice and shows its registered form (HTTP fixtures)', async ({ page }) => {
+test('one offered product still needs a choice and shows its registered form (HTTP fixtures)', { tag: ["@UC-02", "@F-02.1"] }, async ({ page }) => {
   const only = candidate(1, 'Lenalimid', '5 mg'); only.product.dosage_form = 'Viên nang cứng tan trong ruột';
   const state = await confirmed(page, {}, 'AMBIGUOUS', [only], { issues: ['COMPATIBLE_FIELDS_REVIEW_ONLY'] });
   await confirmAndAssess(page);
@@ -85,7 +85,7 @@ test('one offered product still needs a choice and shows its registered form (HT
   expect(state.calls.filter(call => call.path.endsWith('/entries/edit'))).toHaveLength(0);
 });
 
-test('a stopped medicine stays visible as stopped before and after reload (HTTP fixtures)', async ({ page }) => {
+test('a stopped medicine stays visible as stopped before and after reload (HTTP fixtures)', { tag: ["@UC-02"] }, async ({ page }) => {
   await confirmed(page, { negation_raw: 'đã ngừng' }, 'SELECTED', []);
   const table = page.getByRole('region', { name: 'Đối chiếu thuốc', exact: true });
   await expect(table).toContainText('Không còn dùng, sẽ không kiểm tra tương tác');

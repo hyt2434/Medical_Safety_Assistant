@@ -1,0 +1,85 @@
+# Features of the use-case model, the basis of functional coverage (PA5 c.3).
+# F-03.0 is the basic flow of UC-03; F-03.1 is its alternative flow A1, and so on.
+# Source: docs/pa/pa3/use-case-report/sections/02-use-case-specifications.tex
+# A system test names its features with tags: { tag: ["@UC-03", "@F-03.1"] }.
+status = "Draft: waiting for the review of the whole team"
+
+[UC-01]
+name = "Sign In"
+flows = ["Sign in and open the workspace of the role", "Incorrect credentials", "Inactive or blocked account", "Role permissions are unavailable"]
+
+[UC-02]
+name = "Enter and Confirm Medication Information"
+flows = ["Enter medicines by hand, photo, voice or chat and confirm them", "Input is unclear or incomplete", "Input processing fails", "Patient does not confirm"]
+
+[UC-03]
+name = "Check Medication Safety"
+flows = ["Check confirmed medicines and show the findings", "Medicine or reference data is unavailable", "Health profile information is missing or uncertain", "Severe interaction holds new reminders", "Assessment fails"]
+
+[UC-04]
+name = "Arrange HCP Review"
+flows = ["Send a review request to a clinician", "Sharing is not authorized", "No eligible HCP is available", "An active request already exists", "Request or assignment cannot be saved"]
+
+[UC-05]
+name = "Review Medication Safety Case"
+flows = ["Review an assigned case and record the outcome", "More information is needed", "Patient sends a follow-up", "Case remains unresolved", "Proposed schedule is not confirmed", "Access is invalid or saving fails"]
+
+[UC-06]
+name = "Set Up Medication Reminders"
+flows = ["Set up a reminder from confirmed instructions", "Schedule is missing or unverified", "Patient proposes new timing", "Severe interaction affects the medicine", "Safety check is unavailable", "Browser notifications are unavailable"]
+
+[UC-07]
+name = "Manage Medication Reminders"
+flows = ["Change the settings of a reminder", "Patient disables notifications", "Timing differs from verified instructions", "Patient cancels or update fails"]
+
+[UC-08]
+name = "Record Dose Status"
+flows = ["Record a scheduled dose", "Existing entry is corrected", "Patient cancels", "Dose event is unavailable or save fails"]
+
+[UC-09]
+name = "View Adherence History"
+flows = ["View recorded doses and filter them", "No entries match", "History is incomplete or unavailable"]
+
+[UC-10]
+name = "View Medication and Safety History"
+flows = ["View medicines, results and reviews", "No history is available", "A record is unavailable or access is denied"]
+
+[UC-11]
+name = "Ask a Medication Question"
+flows = ["Ask a question and keep the conversation", "Question is unclear", "Patient requests source details", "Reliable information is unavailable", "Request requires a clinical decision or another workflow"]
+
+[UC-12]
+name = "Generate Patient Health Summary"
+flows = ["Create, review and confirm a summary", "Confirmed information is incomplete", "The draft needs correction", "Patient cancels or saving fails"]
+
+[UC-13]
+name = "Share Patient Health Summary with HCP"
+flows = ["Share a summary, read it as the clinician, revoke it", "Patient declines permission", "Recipient is unauthorized", "Summary is unconfirmed or unavailable", "Sharing fails"]
+
+[UC-14]
+name = "Review Medication Reference Data"
+flows = ["Compare a record with its source and record a decision", "Source evidence is missing or inconsistent", "Record changed during review", "Reviewer cancels or saving fails"]
+
+[UC-15]
+name = "Manage User Accounts and Roles"
+flows = ["List accounts and apply a confirmed change", "Administrator creates a user account", "Administrator assigns a user role", "Administrator deactivates a user account", "Administrator resets a user password", "Request is invalid or not permitted", "Administrator cancels or saving fails"]
+
+[UC-16]
+name = "Report Technical Issue"
+flows = ["Report an issue and receive a ticket", "Required information is missing", "Report contains unnecessary patient information", "User cancels or ticket creation fails"]
+
+[UC-17]
+name = "Handle Technical Support Request"
+flows = ["Handle an assigned ticket", "More information is required", "The issue is not resolved", "Unauthorized patient data is present", "Access is denied or saving fails"]
+
+[UC-18]
+name = "Manage Patient Health Profile"
+flows = ["Add or change health information", "View only", "Missing or invalid details", "Uncertain information or source", "Patient cancels", "Saving fails"]
+
+[UC-19]
+name = "Manage Personal Medication Cabinet"
+flows = ["Add, view, change and remove medicines", "Required information is missing or invalid"]
+
+[UC-20]
+name = "Manage Personal Account"
+flows = ["Open the personal account", "View personal account", "Update personal account details", "Change password", "Information or password is invalid", "User cancels or saving fails"]

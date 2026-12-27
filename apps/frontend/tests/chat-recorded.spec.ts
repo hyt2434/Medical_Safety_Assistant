@@ -56,7 +56,7 @@ for (const [name, viewport] of [['desktop', { width: 1366, height: 860 }], ['mob
     test.use({ viewport });
     test.setTimeout(90000);
 
-    test('Vietnamese answers, chips, warnings, loading, confirmation and persisted history', async ({ page }) => {
+    test('Vietnamese answers, chips, warnings, loading, confirmation and persisted history', { tag: ["@UC-11", "@F-11.0", "@F-11.1", "@F-11.2", "@F-11.4", "@UC-02", "@F-02.0"] }, async ({ page }) => {
       const emergencyStep = steps.findIndex(step => step.text?.includes('20 viên'));
       const state = await replay(page, new Set([emergencyStep]));
       await login(page);

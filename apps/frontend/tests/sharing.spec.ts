@@ -50,7 +50,7 @@ async function choose(page: Page) {
   await page.getByRole("button", { name: "Xem lại và chia sẻ" }).click();
 }
 
-test("patient reviews the scope, shares and revokes", async ({ page }) => {
+test("patient reviews the scope, shares and revokes", { tag: ["@UC-13", "@F-13.0"] }, async ({ page }) => {
   const server = await openPatient(page);
   await expect(page.getByRole("button", { name: "Xem lại và chia sẻ" })).toBeDisabled();
   await choose(page);
@@ -68,7 +68,7 @@ test("patient reviews the scope, shares and revokes", async ({ page }) => {
   await expect(page.locator(".share-row")).toContainText("Thu hồi");
 });
 
-test("declining or a failed request shares nothing", async ({ page }) => {
+test("declining or a failed request shares nothing", { tag: ["@UC-13", "@F-13.1", "@F-13.4"] }, async ({ page }) => {
   const server = await openPatient(page);
   server.failShare = true;
   await choose(page);
@@ -80,7 +80,7 @@ test("declining or a failed request shares nothing", async ({ page }) => {
   expect(server.sent).toHaveLength(0);
 });
 
-test("an older version without expiry replaces the current access", async ({ page }) => {
+test("an older version without expiry replaces the current access", { tag: ["@UC-13", "@F-13.0"] }, async ({ page }) => {
   const server = await openPatient(page, [summary(2), summary(1)], [grant("g0", "ACTIVE")]);
   await page.getByLabel("Bản tóm tắt").selectOption("s1");
   await page.getByLabel("Thời hạn").selectOption({ label: "Đến khi tôi thu hồi" });
@@ -91,13 +91,13 @@ test("an older version without expiry replaces the current access", async ({ pag
   expect(server.sent[0]).toMatchObject({ summary_id: "s1", expires_in_days: null });
 });
 
-test("no saved summary leads to the summary page", async ({ page }) => {
+test("no saved summary leads to the summary page", { tag: ["@UC-13", "@F-13.3"] }, async ({ page }) => {
   await openPatient(page, []);
   await page.getByRole("link", { name: "Mở tóm tắt sức khỏe" }).click();
   await expect(page).toHaveURL("/health-summary");
 });
 
-test("a failed load can be retried", async ({ page }) => {
+test("a failed load can be retried", { tag: ["@UC-13"] }, async ({ page }) => {
   const server = await openPatient(page);
   await expect(page.getByLabel("Người nhận")).toBeVisible();
   server.failing = true;
@@ -120,7 +120,7 @@ const patients: SharedPatient[] = [
   { id: "p1", full_name: "Trần Thị Mai", granted_at: "2026-12-20T03:00:00Z", expires_at: "2027-01-20T03:00:00Z" },
   { id: "p2", full_name: "Lê Văn Hùng", granted_at: "2026-12-19T03:00:00Z", expires_at: null }];
 
-test("clinician finds a patient and reads the shared summary only", async ({ page }) => {
+test("clinician finds a patient and reads the shared summary only", { tag: ["@UC-13", "@F-13.0"] }, async ({ page }) => {
   const server = await openClinician(page, "/hcp/patients", patients);
   await page.getByLabel("Tìm bệnh nhân").fill("mai");
   await expect(page.getByRole("link", { name: /Lê Văn Hùng/ })).toHaveCount(0);
@@ -136,7 +136,7 @@ test("clinician finds a patient and reads the shared summary only", async ({ pag
   await expect(page.getByText("Clopidogrel 75 mg")).toHaveCount(0);
 });
 
-test("clinician without shared summaries sees an empty state", async ({ page }) => {
+test("clinician without shared summaries sees an empty state", { tag: ["@UC-13"] }, async ({ page }) => {
   await openClinician(page, "/hcp/patients", []);
   await expect(page.getByRole("heading", { name: "Chưa có hồ sơ được chia sẻ" })).toBeVisible();
 });
@@ -146,7 +146,7 @@ for (const width of [375, 1440]) {
   const shot = async (page: Page, name: string) => {
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}-${width}.png`, fullPage: true });
   };
-  test(`sharing fits a ${width}px screen`, async ({ page }) => {
+  test(`sharing fits a ${width}px screen`, { tag: ["@UC-13"] }, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await openPatient(page, [summary(2), summary(1)], [grant("g1", "ACTIVE"), grant("g2", "EXPIRED", providers[1])]);
     await expect(page.locator(".share-row").first()).toBeVisible();
@@ -157,7 +157,7 @@ for (const width of [375, 1440]) {
     expect(await fits(page)).toBe(true);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/share-confirm-${width}.png` });
   });
-  test(`shared summary fits a ${width}px screen`, async ({ page }) => {
+  test(`shared summary fits a ${width}px screen`, { tag: ["@UC-13"] }, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await openClinician(page, "/hcp/patients/p1/summary", patients);
     await expect(page.getByText("Clopidogrel 75 mg")).toBeVisible();

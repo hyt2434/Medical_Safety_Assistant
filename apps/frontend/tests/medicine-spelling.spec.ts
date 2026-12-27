@@ -1,7 +1,7 @@
 import { test, expect } from './coverage';
 import { fixture, login } from './intake-fixture';
 
-test('spelling corrections require a choice and Save; preserve strength and remain unconfirmed', async ({ page }) => {
+test('spelling corrections require a choice and Save; preserve strength and remain unconfirmed', { tag: ["@UC-02", "@F-02.1"] }, async ({ page }) => {
   const state = await fixture(page, { name_raw: 'Desloratad1ne', strength_raw: '5 mg', instructions_raw: '' });
   await page.route('**/api/reference/medication-spelling?**', route => route.fulfill({ json: { suggestions:
     new URL(route.request().url()).searchParams.get('q') === 'Desloratad1ne' ? [

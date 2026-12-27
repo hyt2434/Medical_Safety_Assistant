@@ -59,7 +59,7 @@ async function speak(page: Page) {
   await page.getByRole('button', { name: 'Chuyển thành văn bản', exact: true }).click();
 }
 
-test('a similar name is offered, changes the text only when chosen, and can be undone', async ({ page }) => {
+test('a similar name is offered, changes the text only when chosen, and can be undone', { tag: ["@UC-02", "@F-02.1"] }, async ({ page }) => {
   const state = await backend(page, [{ text: 'Tôi đang uống và scam 5mg', hints: [scam] }]);
   await speak(page);
   await expect(box(page)).toHaveValue('Tôi đang uống và scam 5mg');
@@ -76,7 +76,7 @@ test('a similar name is offered, changes the text only when chosen, and can be u
   await expect(box(page)).toHaveCount(0); await expect(typed(page)).toBeEnabled();
 });
 
-test('the user can refuse every suggestion and send the words as heard', async ({ page }) => {
+test('the user can refuse every suggestion and send the words as heard', { tag: ["@UC-02", "@F-02.0"] }, async ({ page }) => {
   await backend(page, [{ text: 'Tôi đang uống và scam 5mg', hints: [scam, { kind: 'NAME', heard: 'Domperidon', in_catalog: true, options: [] }] }]);
   await speak(page);
   await page.getByRole('button', { name: 'Không phải các tên này', exact: true }).click();
@@ -87,7 +87,7 @@ test('the user can refuse every suggestion and send the words as heard', async (
   await expect(page.getByText('Đã nhận: Tôi đang uống và scam 5mg')).toBeVisible();
 });
 
-test('a misheard command is offered as a choice, never applied', async ({ page }) => {
+test('a misheard command is offered as a choice, never applied', { tag: ["@UC-02", "@F-02.1"] }, async ({ page }) => {
   const state = await backend(page, [{ text: 'Sắc Nhân', confidence: .4, hints: [{ kind: 'COMMAND', heard: 'Sắc Nhân', in_catalog: false, options: ['Xác nhận'] }] }]);
   await speak(page);
   await expect(page.getByText('Mình nghe chưa rõ câu này.')).toBeVisible();
@@ -96,7 +96,7 @@ test('a misheard command is offered as a choice, never applied', async ({ page }
   await expect(box(page)).toHaveValue('Xác nhận');
 });
 
-test('emergency words show 115 before anything is sent, and the chat is free afterwards', async ({ page }) => {
+test('emergency words show 115 before anything is sent, and the chat is free afterwards', { tag: ["@UC-11", "@F-11.4"] }, async ({ page }) => {
   const state = await backend(page, [{ text: 'Tôi bị khó thở', emergency: '🚨 Hãy gọi ngay 115.' }]);
   await speak(page);
   await expect(page.locator('.voice-review').getByRole('alert')).toContainText('115');
@@ -106,7 +106,7 @@ test('emergency words show 115 before anything is sent, and the chat is free aft
   await expect(typed(page)).toBeEnabled();
 });
 
-test('typing stays possible while a transcript waits: emergencies are answered, the edited transcript is kept', async ({ page }) => {
+test('typing stays possible while a transcript waits: emergencies are answered, the edited transcript is kept', { tag: ["@UC-02", "@F-02.0", "@UC-11", "@F-11.4"] }, async ({ page }) => {
   await backend(page, [{ text: 'Tôi đang uống và scam 5mg', hints: [scam] }]);
   await speak(page); await box(page).fill('Tôi đang uống Vascam 5mg buổi tối');
   await typed(page).fill('Panadol là gì?'); await typed(page).locator('..').getByRole('button', { name: 'Gửi tin nhắn', exact: true }).click();
@@ -117,7 +117,7 @@ test('typing stays possible while a transcript waits: emergencies are answered, 
   await expect(box(page)).toHaveValue('Tôi đang uống Vascam 5mg buổi tối');
 });
 
-test('another recording replaces the transcript without losing the edited one', async ({ page }) => {
+test('another recording replaces the transcript without losing the edited one', { tag: ["@UC-02", "@F-02.0"] }, async ({ page }) => {
   await backend(page, [{ text: 'Câu thứ nhất' }, { error: 'NO_SPEECH_DETECTED' }, { text: 'Câu thứ hai' }]);
   await speak(page); await box(page).fill('Câu thứ nhất đã sửa');
   await speak(page);
@@ -132,14 +132,14 @@ test('another recording replaces the transcript without losing the edited one', 
   await expect(box(page)).toHaveCount(0); await expect(typed(page)).toBeEnabled();
 });
 
-test('numbers heard two ways are pointed out and the text is left alone', async ({ page }) => {
+test('numbers heard two ways are pointed out and the text is left alone', { tag: ["@UC-02", "@F-02.1"] }, async ({ page }) => {
   await backend(page, [{ text: 'Tôi uống thuốc 5, 5mg', unsure: ['5', '500'] }, { text: 'Tôi uống thuốc 5mg' }]);
   await speak(page);
   await expect(page.locator('.voice-low')).toContainText('5 hay 500'); await expect(box(page)).toHaveValue('Tôi uống thuốc 5, 5mg');
   await speak(page); await expect(box(page)).toHaveValue('Tôi uống thuốc 5mg'); await expect(page.locator('.voice-low')).toHaveCount(0);
 });
 
-for (const width of [320, 390, 1366]) test(`the transcript review fits a ${width}px screen`, async ({ page }) => {
+for (const width of [320, 390, 1366]) test(`the transcript review fits a ${width}px screen`, { tag: ["@UC-02"] }, async ({ page }) => {
   await page.setViewportSize({ width, height: 844 });
   await backend(page, [{ text: 'Tôi đang uống và scam 5mg', hints: [scam, { kind: 'NAME', heard: 'Superlongunknownmedicinename', in_catalog: false, options: [] }], raw: 'x' }]);
   await speak(page); await expect(page.getByRole('button', { name: 'Vascam', exact: true })).toBeVisible();
@@ -151,7 +151,7 @@ for (const width of [320, 390, 1366]) test(`the transcript review fits a ${width
   if (process.env.G84_SHOTS) await page.screenshot({ path: `${process.env.G84_SHOTS}/review_${width}.png` });
 });
 
-test('audio the browser cannot read is explained in Vietnamese', async ({ page }) => {
+test('audio the browser cannot read is explained in Vietnamese', { tag: ["@UC-02", "@F-02.2"] }, async ({ page }) => {
   const state = await backend(page, [{ text: 'Câu thứ nhất' }]);
   await page.getByLabel('Tải âm thanh', { exact: true }).setInputFiles({ name: 'ngan.webm', mimeType: 'audio/webm', buffer: Buffer.from('abc') });
   await page.getByRole('button', { name: 'Chuyển thành văn bản', exact: true }).click();
@@ -159,7 +159,7 @@ test('audio the browser cannot read is explained in Vietnamese', async ({ page }
   expect(state.calls.filter(call => call.path === 'voice')).toHaveLength(0);
 });
 
-test('a cancelled recording is dropped and the next one works', async ({ page }) => {
+test('a cancelled recording is dropped and the next one works', { tag: ["@UC-02"] }, async ({ page }) => {
   const state = await backend(page, [{ text: 'Xác nhận' }]);
   await page.getByRole('button', { name: 'Thu âm', exact: true }).click(); await page.waitForTimeout(400);
   await page.getByRole('button', { name: 'Hủy thu âm', exact: true }).click();

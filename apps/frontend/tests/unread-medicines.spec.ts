@@ -9,7 +9,7 @@ const alsoWaiting = 'Chưa ghi được: "Azamun 50mg viên nén bao phim". Vi�
 const entry = (n: number, name_raw: string, strength_raw: string) => ({ entry_version_id: `22222222-2222-4222-8222-00000000000${n}`, confirmed: false,
   medication: { name_raw, strength_raw, dosage_form_raw: 'viên nén' } });
 
-test('every unread medicine stays listed after a reload and the list cannot be confirmed', async ({ page }) => {
+test('every unread medicine stays listed after a reload and the list cannot be confirmed', { tag: ["@UC-02", "@F-02.1", "@F-02.3"] }, async ({ page }) => {
   await fixture(page);
   const confirmed: string[] = [];
   page.on('request', request => { if (request.url().endsWith('/intake/confirm')) confirmed.push(request.url()); });

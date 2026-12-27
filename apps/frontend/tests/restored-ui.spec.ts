@@ -2,7 +2,7 @@ import { test, expect } from './coverage';
 import { fixture, login } from './intake-fixture';
 
 for (const width of [375, 1440]) {
-  test(`original intake and chat layout with persisted route steps at ${width}px`, async ({ page }, testInfo) => {
+  test(`original intake and chat layout with persisted route steps at ${width}px`, { tag: ["@UI"] }, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 1000 });
     const state = await fixture(page);
     await login(page); await page.goto('/intake');
