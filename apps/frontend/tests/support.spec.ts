@@ -44,7 +44,7 @@ async function open(page: Page, name: keyof typeof accounts, path: string, ticke
   return server;
 }
 
-test("patient reports an issue after reviewing what is sent", async ({ page }) => {
+test("patient reports an issue after reviewing what is sent", { tag: ["@UC-16", "@F-16.0"] }, async ({ page }) => {
   const server = await open(page, "mai", "/dashboard");
   await page.getByRole("link", { name: "Hỗ trợ kỹ thuật" }).click();
   await page.getByRole("link", { name: "Báo sự cố" }).click();
@@ -64,7 +64,7 @@ test("patient reports an issue after reviewing what is sent", async ({ page }) =
   expect(server.sent).toEqual([{ subject: "Không mở được lịch", description: "Chọn ngày thì trang trắng" }]);
 });
 
-test("a failed report keeps the text and record ids stay private", async ({ page }) => {
+test("a failed report keeps the text and record ids stay private", { tag: ["@UC-16", "@F-16.1", "@F-16.2", "@F-16.3"] }, async ({ page }) => {
   const server = await open(page, "an", "/hcp/patients/0a1b2c3d-1111-4222-8333-444455556666/summary");
   await page.getByRole("link", { name: "Hỗ trợ kỹ thuật" }).click();
   await page.getByRole("link", { name: "Báo sự cố" }).click();
@@ -84,7 +84,7 @@ test("a failed report keeps the text and record ids stay private", async ({ page
   await expect(page).toHaveURL(/\/support\/00000009/);
 });
 
-test("requester answers in the same ticket and closes it", async ({ page }) => {
+test("requester answers in the same ticket and closes it", { tag: ["@UC-17", "@F-17.1"] }, async ({ page }) => {
   const server = await open(page, "mai", "/support", [ticket(1, "AWAITING_USER", staff[0])]);
   await expect(page.getByRole("link", { name: /Sự cố số 1/ })).toContainText("Chờ bạn trả lời");
   await page.getByRole("link", { name: /Sự cố số 1/ }).click();
@@ -99,7 +99,7 @@ test("requester answers in the same ticket and closes it", async ({ page }) => {
   await expect(page.getByLabel("Trả lời")).toHaveCount(0);
 });
 
-test("support filters the queue, asks for details and sets the status", async ({ page }) => {
+test("support filters the queue, asks for details and sets the status", { tag: ["@UC-17", "@F-17.0", "@F-17.1"] }, async ({ page }) => {
   const server = await open(page, "khoa", "/staff", [ticket(1, "OPEN", staff[0]), ticket(2, "IN_PROGRESS", staff[0], "Lỗi đăng nhập"), ticket(3, "RESOLVED", staff[0])]);
   await expect(page.getByRole("link", { name: /Sự cố số 3/ })).toHaveCount(0);
   await page.getByRole("link", { name: "Xem yêu cầu được giao" }).click();
@@ -118,7 +118,7 @@ test("support filters the queue, asks for details and sets the status", async ({
   expect(server.sent).toEqual([{ text: "Bạn dùng trình duyệt nào?", status: "AWAITING_USER" }]);
 });
 
-test("admin assigns a ticket without opening the conversation", async ({ page }) => {
+test("admin assigns a ticket without opening the conversation", { tag: ["@UC-17"] }, async ({ page }) => {
   const server = await open(page, "ha", "/admin", [ticket(1), ticket(2, "IN_PROGRESS", staff[1])]);
   await page.getByRole("link", { name: /Yêu cầu hỗ trợ/ }).click();
   await expect(page.getByText("Sự cố số 2")).toHaveCount(0);
@@ -126,12 +126,12 @@ test("admin assigns a ticket without opening the conversation", async ({ page })
   await page.getByLabel("Hiển thị").selectOption("ACTIVE");
   await page.getByLabel("Người xử lý SUP-00000001").selectOption("s1");
   await page.getByRole("button", { name: "Giao SUP-00000001" }).click();
-  await expect(page.getByRole("status")).toContainText("Đã giao cho Phạm Khoa.");
+  await expect(page.getByRole("status")).toHaveText(/^Đã giao \S+ cho Phạm Khoa\.$/);
   expect(server.sent).toEqual([{ staff_id: "s1" }]);
   await expect(page.getByRole("main")).not.toContainText("Trang lịch trắng");
 });
 
-test("a server error can be retried and a foreign ticket stays closed", async ({ page }) => {
+test("a server error can be retried and a foreign ticket stays closed", { tag: ["@UC-17", "@F-17.4"] }, async ({ page }) => {
   const server = await open(page, "mai", "/support");
   await expect(page.getByRole("heading", { name: "Bạn chưa gửi yêu cầu nào" })).toBeVisible();
   server.failing = true;
@@ -146,7 +146,7 @@ test("a server error can be retried and a foreign ticket stays closed", async ({
 });
 
 for (const width of [375, 1440])
-  test(`support pages fit a ${width}px screen`, async ({ browser }) => {
+  test(`support pages fit a ${width}px screen`, { tag: ["@UC-16", "@UC-17"] }, async ({ browser }) => {
     test.setTimeout(120_000); // Seven pages, each with its own session.
     const long = "Không mở được trang lịch nhắc thuốc sau khi chọn ngày trong tháng";
     const rows = [ticket(1, "OPEN", null, long), ticket(2, "AWAITING_USER", staff[0]), ticket(3, "CLOSED", staff[1])];
