@@ -829,3 +829,72 @@ button,input,select,textarea {font-family:var(--font-body);font-synthesis:none}
     gap: var(--space-sm);
   }
 }
+
+/* Medication and safety history */
+.history-filter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 11rem 11rem auto;
+  gap: var(--space-md);
+  align-items: end;
+  margin: var(--space-md) 0;
+}
+.history-filter .field {
+  margin: 0;
+}
+.history-list,
+.history-findings,
+.history-versions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.history-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 5rem;
+  gap: var(--space-md);
+  align-items: center;
+  padding: var(--space-md) 0;
+  border-top: 1px solid var(--color-border);
+}
+.history-list h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+.history-list p,
+.history-versions p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.history-list small {
+  display: block;
+}
+.history-findings li,
+.history-versions li {
+  padding: var(--space-sm) 0;
+  overflow-wrap: anywhere;
+}
+.history-findings li > * {
+  margin-right: var(--space-sm);
+}
+.history-versions li + li {
+  border-top: 1px solid var(--color-border);
+}
+.history-pages {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-md);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-border);
+}
+@media (max-width: 48rem) {
+  .history-filter,
+  .history-list li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-sm);
+  }
+  .history-list li > * {
+    justify-self: start;
+  }
+}
