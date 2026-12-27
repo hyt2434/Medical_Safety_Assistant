@@ -1,0 +1,25 @@
+title = "Medicine reference, matching and data review"
+runner = "pytest"
+
+# The code this agent is responsible for: its coverage is measured on these files.
+sources = [
+    "src/module2_medications/*.py",
+    "src/reference_review/*.py",
+    "apps/backend/api/medication_spelling.py",
+    "apps/backend/api/routes/reference.py",
+    "apps/backend/api/routes/reference_review.py",
+]
+tests = [
+    "tests/unit/module2/test_*.py",
+    "tests/unit/test_source_integration.py",
+    "tests/backend/test_medication_spelling.py",
+    "tests/backend/test_reference_review.py",
+]
+
+# Added to prompt.md when tests are generated.
+focus = """
+Use the invented products of module2_medications.fixtures.
+Normal: exact product, spelling suggestion, recorded review decision.
+Boundary: equal strengths in other units, similarity just under and over the threshold, two products with one name.
+Error: unknown product, wrong strength, stale decision. An uncertain match is never selected automatically.
+"""

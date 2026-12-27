@@ -1,0 +1,19 @@
+title = "Schedules, doses and adherence"
+runner = "pytest"
+
+# The code this agent is responsible for: its coverage is measured on these files.
+sources = [
+    "src/module5_reminders/*.py",
+    "apps/backend/api/routes/reminders.py",
+]
+tests = [
+    "tests/unit/module5/test_*.py",
+]
+
+# Added to prompt.md when tests are generated.
+focus = """
+Pass the current time to the function; do not wait for the clock.
+Normal: create a schedule, record a dose, compute adherence.
+Boundary: the minute a dose is due, the end of the grace period, midnight, the first and last day of the range, no dose at all.
+Error: unconfirmed medicine, duplicate dose, a dose of another patient, an invalid time zone.
+"""

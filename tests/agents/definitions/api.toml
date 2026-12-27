@@ -1,0 +1,31 @@
+title = "API application, shared resources and deployment files"
+runner = "pytest"
+
+# The code this agent is responsible for: its coverage is measured on these files.
+sources = [
+    "apps/backend/api/*.py",
+    "apps/backend/api/routes/__init__.py",
+    "apps/backend/api/routes/domains.py",
+    "src/shared/__init__.py",
+    "src/shared/paths.py",
+    "src/shared/resource_cache.py",
+]
+exclude = [
+    "apps/backend/api/medication_spelling.py",
+]  # Owned by another agent.
+tests = [
+    "tests/backend/test_domain_*.py",
+    "tests/backend/test_g9_boundaries.py",
+    "tests/backend/test_agents.py",
+    "tests/unit/test_g072_backend_image.py",
+    "tests/unit/test_g073_db_init.py",
+    "tests/unit/test_g074_frontend_deploy.py",
+]
+
+# Added to prompt.md when tests are generated.
+focus = """
+Mock the database connection; a deployment file is only read, never run.
+Normal: start-up, health, a domain route that reaches its service.
+Boundary: a request body at the size limit and one byte over it.
+Error: no database, conflicting record state (409), unknown error (500 without internal details), a user without a linked patient record.
+"""

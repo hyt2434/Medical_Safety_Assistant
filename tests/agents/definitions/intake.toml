@@ -1,0 +1,26 @@
+title = "Manual and voice medicine intake"
+runner = "pytest"
+
+# The code this agent is responsible for: its coverage is measured on these files.
+sources = [
+    "src/module1_intake/*.py",
+    "src/module1_intake/manual_input/*.py",
+    "src/module1_intake/voice/*.py",
+    "src/shared/intake.py",
+    "src/shared/intake_contracts.py",
+    "apps/backend/api/routes/intake.py",
+]
+tests = [
+    "tests/unit/module1_intake/test_*.py",
+]
+alone = [
+    "tests/unit/module1_intake/test_performance.py",
+]  # Measures time: runs last, without coverage and without other tests beside it.
+
+# Added to prompt.md when tests are generated.
+focus = """
+Replace Whisper, the model and the repository with test doubles.
+Normal: typed medicine, spoken medicine, correction of a transcript.
+Boundary: empty text, longest text, shortest audio, one letter typed, Vietnamese accents.
+Error: unreadable audio, microphone text that is an emergency, a stale revision, a suggestion that must not become an automatic choice.
+"""

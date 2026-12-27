@@ -1,0 +1,20 @@
+title = "Interaction check"
+runner = "pytest"
+
+# The code this agent is responsible for: its coverage is measured on these files.
+sources = [
+    "src/module3_interactions/**/*.py",
+    "src/shared/db/safety_adapter.py",
+]
+tests = [
+    "tests/unit/module3/test_*.py",
+    "tests/unit/shared/test_safety_adapter.py",
+]
+
+# Added to prompt.md when tests are generated.
+focus = """
+Use tests/fixtures/ddinter.py. Do not copy rows of the real DDInter files into a test.
+Normal: one pair for each source level, duplicate ingredient.
+Boundary: one medicine, no pair, the same pair in both orders, conflicting levels.
+Error: missing or changed index, a lookup that fails half way, unverified identity. A missing record is never reported as safe.
+"""
