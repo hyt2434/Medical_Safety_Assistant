@@ -1,0 +1,204 @@
+[
+ {
+  "run": "PA5-REG-2",
+  "commit": "41783be",
+  "tests": [
+   {
+    "title": "TC03-02 Drug-drug interaction is reported from DDInter",
+    "started": "2026-12-27T21:37:00+07:00",
+    "result": "passed",
+    "observed": "One interaction, clarithromycin with simvastatin, was shown as \"Nghiêm trọng\" (DDInter: Major) together with its source record.",
+    "error": ""
+   },
+   {
+    "title": "TC03-03 Duplicate active ingredient is detected",
+    "started": "2026-12-27T21:37:26+07:00",
+    "result": "passed",
+    "observed": "\"Trùng hoạt chất\" named Fremedol 500 and LOPECOL (both paracetamol).",
+    "error": ""
+   },
+   {
+    "title": "TC03-04 Unknown medicine is marked Unassessed",
+    "started": "2026-12-27T21:38:03+07:00",
+    "result": "passed",
+    "observed": "\"Phần chưa kiểm tra được\" listed Zyxthuoc 77; coverage of the interaction check: UNASSESSED.",
+    "error": ""
+   },
+   {
+    "title": "TC03-05 Single medicine: pair checks are not applicable",
+    "started": "2026-12-27T21:38:33+07:00",
+    "result": "passed",
+    "observed": "No interaction or duplicate was reported; the page said that at least two medicines are needed and that \"not checked\" does not mean safe. Stored assessment: none.",
+    "error": ""
+   },
+   {
+    "title": "TC03-07 Moderate interaction is shown with its level",
+    "started": "2026-12-27T21:38:45+07:00",
+    "result": "passed",
+    "observed": "One interaction, amlodipine with ibuprofen, was shown as \"Trung bình\" (DDInter: Moderate).",
+    "error": ""
+   },
+   {
+    "title": "TC03-08 A result without warnings is not presented as safe",
+    "started": "2026-12-27T21:39:01+07:00",
+    "result": "passed",
+    "observed": "No warning was found; the page stated that this does not mean safe and listed allergy and other facts as not assessed.",
+    "error": ""
+   },
+   {
+    "title": "TC08-07 In-app alert appears when a dose is due",
+    "started": "2026-12-27T21:51:23+07:00",
+    "result": "passed",
+    "observed": "At 21:53 the open dashboard showed \"Đến giờ dùng thuốc\" for Hatacil 500 with its actions, without a reload.",
+    "error": ""
+   },
+   {
+    "title": "TC09-04 Grace period before counting a dose as missed",
+    "started": "2026-12-27T21:53:04+07:00",
+    "result": "passed",
+    "observed": "The dose that became due minutes ago was PENDING and not counted: 0 / 0, no rate.",
+    "error": ""
+   },
+   {
+    "title": "TC08-03 Future dose cannot be recorded",
+    "started": "2026-12-27T21:53:07+07:00",
+    "result": "passed",
+    "observed": "The buttons of the 23:58 dose were disabled; the API returned 409.",
+    "error": ""
+   },
+   {
+    "title": "TC08-04 Dose outside the schedule period is rejected",
+    "started": "2026-12-27T21:53:18+07:00",
+    "result": "passed",
+    "observed": "The dose of the day before the schedule existed was refused (409).",
+    "error": ""
+   },
+   {
+    "title": "TC08-01 Mark a due dose as Taken",
+    "started": "2026-12-27T21:53:20+07:00",
+    "result": "passed",
+    "observed": "The due dose was recorded as TAKEN and shown as \"Đã uống\".",
+    "error": ""
+   },
+   {
+    "title": "TC08-06 Double click records once",
+    "started": "2026-12-27T21:53:23+07:00",
+    "result": "passed",
+    "observed": "Repeating the same record returned 201 twice with the same record; the history holds one dose.",
+    "error": ""
+   },
+   {
+    "title": "TC08-02 Correct a recorded dose",
+    "started": "2026-12-27T21:53:25+07:00",
+    "result": "passed",
+    "observed": "The record was corrected from TAKEN to SKIPPED and is shown as \"Bỏ qua\".",
+    "error": ""
+   },
+   {
+    "title": "TC09-07 History lists the recorded dose",
+    "started": "2026-12-27T21:53:28+07:00",
+    "result": "passed",
+    "observed": "The dose is listed once with its latest status \"Bỏ qua\".",
+    "error": ""
+   },
+   {
+    "title": "TC09-06 Dose history offers a medicine filter",
+    "started": "2026-12-27T21:53:32+07:00",
+    "result": "failed",
+    "observed": "The page offers 0 filter controls; the doses of a single medicine cannot be selected.",
+    "error": "Error: expect(locator).toBeVisible() failed Locator: locator('main').getByRole('combobox').or(locator('main').getByRole('textbox')).or(locator('main').getByRole('searchbox')).first() Expected: visible Timeout: 10000ms Error: element(s) not found Call log: - Expect \"toBeVisible\" locator('main').getByRole('combobox').or(locator('main').getByRole('textbox')).or(locator('main').getByRole('searchbox')).first() with timeout 10000ms - waiting for locator('main').getByRole('combobox').or(locator('main').getByRole('textbox')).or(locator('main').getByRole('searchbox')).first() "
+   },
+   {
+    "title": "TC04-05 Patient sees own case status",
+    "started": "2026-12-27T21:39:16+07:00",
+    "result": "passed",
+    "observed": "\"Ca đã gửi\" lists the case as SCHEDULE · OPEN.",
+    "error": ""
+   },
+   {
+    "title": "TC04-07 Patient withdraws a pending request",
+    "started": "2026-12-27T21:39:47+07:00",
+    "result": "passed",
+    "observed": "The case became CANCELLED; the schedule kept 08:00, 20:00 and PATIENT_CONFIRMED.",
+    "error": ""
+   },
+   {
+    "title": "TC05-01 HCP opens assigned case",
+    "started": "2026-12-27T21:57:51+07:00",
+    "result": "passed",
+    "observed": "The case shows the proposed schedule, both medicines, the MAJOR finding and the conversation.",
+    "error": ""
+   },
+   {
+    "title": "TC05-02 HCP records APPROVED outcome",
+    "started": "2026-12-27T21:50:56+07:00",
+    "result": "passed",
+    "observed": "The outcome APPROVED and its notes were stored and shown to the patient.",
+    "error": ""
+   },
+   {
+    "title": "TC05-03 HCP cannot record a second outcome",
+    "started": "2026-12-27T21:41:39+07:00",
+    "result": "passed",
+    "observed": "The form was hidden after the outcome; a second outcome returned 409 and one outcome is stored.",
+    "error": ""
+   },
+   {
+    "title": "TC06-01 Create and confirm a schedule",
+    "started": "2026-12-27T21:41:53+07:00",
+    "result": "passed",
+    "observed": "The schedule 08:00, 20:00 was stored as PATIENT_CONFIRMED with the reminder off.",
+    "error": ""
+   },
+   {
+    "title": "TC06-04 Activate HCP-approved schedule",
+    "started": "2026-12-27T21:42:03+07:00",
+    "result": "passed",
+    "observed": "The schedule became HCP_VERIFIED, the reminder was turned on and the case is CLOSED.",
+    "error": ""
+   },
+   {
+    "title": "TC07-05 Current schedule stays effective while proposal pending",
+    "started": "2026-12-27T21:42:13+07:00",
+    "result": "passed",
+    "observed": "The current schedule stayed 08:00, 20:00, HCP_VERIFIED, and its reminder could be turned off and on.",
+    "error": ""
+   },
+   {
+    "title": "TC07-06 Cancel change keeps previous settings",
+    "started": "2026-12-27T21:42:26+07:00",
+    "result": "passed",
+    "observed": "The schedule still shows 08:00, 20:00; no proposal and no new case were stored.",
+    "error": ""
+   },
+   {
+    "title": "TC09-01 View 7-day adherence rate",
+    "started": "2026-12-27T21:44:34+07:00",
+    "result": "passed",
+    "observed": "One taken and one skipped dose: the page shows \"1 / 2 liều đến hạn · 50%\", the same values as the API.",
+    "error": ""
+   },
+   {
+    "title": "TC09-03 No schedules gives empty state, not 0%",
+    "started": "2026-12-27T21:44:42+07:00",
+    "result": "passed",
+    "observed": "The page shows \"Chưa có dữ liệu\" and no 0%.",
+    "error": ""
+   },
+   {
+    "title": "TC09-08 Only the patient role reads adherence data",
+    "started": "2026-12-27T21:44:48+07:00",
+    "result": "passed",
+    "observed": "Adherence, history and schedules returned 403 for the HCP.",
+    "error": ""
+   },
+   {
+    "title": "TC18-02 Profile completion reminder",
+    "started": "2026-12-27T21:44:49+07:00",
+    "result": "passed",
+    "observed": "The dashboard shows \"Ghi lại dị ứng và bệnh nền\"; \"Điền hồ sơ\" opened /profile.",
+    "error": ""
+   }
+  ]
+ }
+]

@@ -1,0 +1,10 @@
+<testsuites id="" name="" tests="3" failures="0" skipped="0" errors="0" time="29.290873">
+<testsuite name="reminder-timing.spec.ts" timestamp="2026-12-27T14:54:17.907Z" hostname="test-computer" tests="3" failures="0" skipped="0" time="7.069" errors="0">
+<testcase name="alert uses the exact sixty-minute window and pending enabled doses" classname="reminder-timing.spec.ts" time="0.075">
+</testcase>
+<testcase name="old due doses stay recordable without displaying the alert" classname="reminder-timing.spec.ts" time="4.261">
+</testcase>
+<testcase name="the dose history can show one medicine" classname="reminder-timing.spec.ts" time="2.733">
+</testcase>
+</testsuite>
+</testsuites>

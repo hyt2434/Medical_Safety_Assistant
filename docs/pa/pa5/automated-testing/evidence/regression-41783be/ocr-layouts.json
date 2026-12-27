@@ -1,0 +1,365 @@
+[
+ {
+  "case": "four-borders",
+  "printed": [
+   "Vascam",
+   "Hatacil",
+   "Metformin",
+   "Losartan"
+  ],
+  "read": [
+   {
+    "name": "Vascam",
+    "strength": "5mg",
+    "quantity": "14 viên",
+    "usage": [],
+    "parser": "row_anchored"
+   },
+   {
+    "name": "Hatacil",
+    "strength": "500mg",
+    "quantity": "10 vién",
+    "usage": [],
+    "parser": "row_anchored"
+   },
+   {
+    "name": "Metformin",
+    "strength": "850mg",
+    "quantity": "60 viên",
+    "usage": [],
+    "parser": "row_anchored"
+   },
+   {
+    "name": "Losartan",
+    "strength": "50mg",
+    "quantity": "28 viên",
+    "usage": [],
+    "parser": "row_anchored"
+   }
+  ],
+  "missing": [],
+  "wrong": [],
+  "warned": true
+ },
+ {
+  "case": "four-tilt-2",
+  "printed": [
+   "Losartan",
+   "Metformin",
+   "Hatacil",
+   "Vascam"
+  ],
+  "read": [
+   {
+    "name": "Losartan",
+    "strength": "50mg",
+    "quantity": "28 vién",
+    "usage": [],
+    "parser": "row_anchored"
+   },
+   {
+    "name": "Metformin",
+    "strength": "850mg",
+    "quantity": "60 vién",
+    "usage": [],
+    "parser": "row_anchored"
+   },
+   {
+    "name": "Hatacil",
+    "strength": "500mg",
+    "quantity": "10 vién",
+    "usage": [],
+    "parser": "row_anchored"
+   },
+   {
+    "name": "Vascam",
+    "strength": "5mg",
+    "quantity": "14 vién",
+    "usage": [],
+    "parser": "row_anchored"
+   }
+  ],
+  "missing": [],
+  "wrong": [],
+  "warned": true
+ },
+ {
+  "case": "no-space-between-cells",
+  "printed": [
+   "Vascam",
+   "Hatacil",
+   "Metformin"
+  ],
+  "read": [
+   {
+    "name": "Vascam",
+    "strength": "5mg",
+    "quantity": "14 viên",
+    "usage": [],
+    "parser": "row_anchored"
+   },
+   {
+    "name": "Hatacil",
+    "strength": "500mg",
+    "quantity": "10 viên",
+    "usage": [],
+    "parser": "row_anchored"
+   },
+   {
+    "name": "Metformin",
+    "strength": "850mg",
+    "quantity": "60 viên",
+    "usage": [],
+    "parser": "row_anchored"
+   }
+  ],
+  "missing": [],
+  "wrong": [],
+  "warned": true
+ },
+ {
+  "case": "no-space-tilt-1.5",
+  "printed": [
+   "Metformin",
+   "Hatacil",
+   "Vascam"
+  ],
+  "read": [
+   {
+    "name": "Metformin",
+    "strength": "850mg",
+    "quantity": "60 viên",
+    "usage": [],
+    "parser": "row_anchored"
+   },
+   {
+    "name": "Hatacil",
+    "strength": "500mg",
+    "quantity": "10 vién",
+    "usage": [],
+    "parser": "row_anchored"
+   },
+   {
+    "name": "Vascam",
+    "strength": "5mg",
+    "quantity": "14 vién",
+    "usage": [],
+    "parser": "row_anchored"
+   }
+  ],
+  "missing": [],
+  "wrong": [],
+  "warned": true
+ },
+ {
+  "case": "one-usage-empty",
+  "printed": [
+   "Vascam",
+   "Hatacil",
+   "Metformin"
+  ],
+  "read": [
+   {
+    "name": "Vascam",
+    "strength": "5mg",
+    "quantity": "14 vién",
+    "usage": [],
+    "parser": "row_anchored"
+   },
+   {
+    "name": "Hatacil",
+    "strength": "500mg",
+    "quantity": "10 vién",
+    "usage": [],
+    "parser": "row_anchored"
+   },
+   {
+    "name": "Metformin",
+    "strength": "850mg",
+    "quantity": "60 vién",
+    "usage": [],
+    "parser": "row_anchored"
+   }
+  ],
+  "missing": [],
+  "wrong": [],
+  "warned": true
+ },
+ {
+  "case": "other-column-order",
+  "printed": [
+   "Vascam",
+   "Hatacil",
+   "Metformin"
+  ],
+  "read": [
+   {
+    "name": "Vascam 5mg Uống 1 viên mỗi ngày",
+    "strength": null,
+    "quantity": "14 viên",
+    "usage": "vào buổi sáng",
+    "parser": "row_anchored"
+   },
+   {
+    "name": "Hatacil 500mg Uống 1 viên sau ăn",
+    "strength": null,
+    "quantity": "10 viên",
+    "usage": "vào buổi tồi",
+    "parser": "row_anchored"
+   },
+   {
+    "name": "Metformin 850mg Uống 1 viên",
+    "strength": null,
+    "quantity": "60 viên",
+    "usage": "trong bữa trưa\nnuốt nguyên viên",
+    "parser": "row_anchored"
+   }
+  ],
+  "missing": [],
+  "wrong": [],
+  "warned": true
+ },
+ {
+  "case": "reversed-tilt-1.5",
+  "printed": [
+   "Hatacil",
+   "Vascam"
+  ],
+  "read": [
+   {
+    "name": "Hatacil",
+    "strength": null,
+    "quantity": "10 vién",
+    "usage": "Uống 1 viên sau ăn\nvào buổi tối",
+    "parser": "column_table"
+   },
+   {
+    "name": "Vascam",
+    "strength": null,
+    "quantity": "14 viên",
+    "usage": "Uống 1 viên mỗi ngày\nvào buổi sáng",
+    "parser": "column_table"
+   }
+  ],
+  "missing": [],
+  "wrong": [],
+  "warned": true
+ },
+ {
+  "case": "three-multiline-straight",
+  "printed": [
+   "Vascam",
+   "Metformin",
+   "Hatacil"
+  ],
+  "read": [
+   {
+    "name": "Vascam",
+    "strength": null,
+    "quantity": "14 viên",
+    "usage": "Uống 1 viên mỗi ngày\nvào buổi sáng",
+    "parser": "column_table"
+   },
+   {
+    "name": "Metformin",
+    "strength": null,
+    "quantity": "60 viên",
+    "usage": "Uống 1 viên\ntrong bữa trưa\nnuốt nguyên viên",
+    "parser": "column_table"
+   },
+   {
+    "name": "Hatacil",
+    "strength": null,
+    "quantity": "10 vién",
+    "usage": "Uống 1 viên sau ăn\nvào buổi tồi",
+    "parser": "column_table"
+   }
+  ],
+  "missing": [],
+  "wrong": [],
+  "warned": true
+ },
+ {
+  "case": "three-multiline-tilt-1",
+  "printed": [
+   "Metformin",
+   "Vascam",
+   "Hatacil"
+  ],
+  "read": [
+   {
+    "name": "Metformin",
+    "strength": "850mg",
+    "quantity": "60 viên",
+    "usage": "Uống 1 viên\ntrong bữa trưa\nnuốt nguyên viên",
+    "parser": "column_table"
+   },
+   {
+    "name": "Vascam",
+    "strength": "5mg",
+    "quantity": "14 viên",
+    "usage": "Uống 1 viên mỗi ngày\nvào buôi sáng",
+    "parser": "column_table"
+   },
+   {
+    "name": "Hataoil",
+    "strength": "500mg",
+    "quantity": "10 viên",
+    "usage": "Uống 1 viên sau ăn\nvào buổi tồi",
+    "parser": "column_table"
+   }
+  ],
+  "missing": [
+   "Hatacil"
+  ],
+  "wrong": [],
+  "warned": true
+ },
+ {
+  "case": "two-tilt-1.2",
+  "printed": [
+   "Vascam",
+   "Hatacil"
+  ],
+  "read": [
+   {
+    "name": "Vascam",
+    "strength": "5mg",
+    "quantity": "14 vién",
+    "usage": "Hatacil 500mg",
+    "parser": "row_anchored"
+   }
+  ],
+  "missing": [
+   "Hatacil"
+  ],
+  "wrong": [],
+  "warned": true
+ },
+ {
+  "case": "two-tilt-minus-1.5",
+  "printed": [
+   "Vascam",
+   "Hatacil"
+  ],
+  "read": [
+   {
+    "name": "Vascam",
+    "strength": "5mg",
+    "quantity": "14 vién",
+    "usage": [],
+    "parser": "row_anchored"
+   },
+   {
+    "name": "Hatacil",
+    "strength": "500mg",
+    "quantity": "10 vién",
+    "usage": [],
+    "parser": "row_anchored"
+   }
+  ],
+  "missing": [],
+  "wrong": [],
+  "warned": true
+ }
+]

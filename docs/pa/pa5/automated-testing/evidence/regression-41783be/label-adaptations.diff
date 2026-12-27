@@ -1,0 +1,68 @@
+--- a1f7228/pa5-02-intake.spec.ts
++++ dev-labels/pa5-02-intake.spec.ts
+@@ -125 +125 @@
+-  await p.page.getByRole("button", { name: "Kiểm tra tương tác", exact: true }).click(); expect((await done).status()).toBe(200);
++  await p.page.getByRole("button", { name: "Nhận diện và đánh giá tương tác", exact: true }).click(); expect((await done).status()).toBe(200);
+@@ -132 +132 @@
+-  await openWorkflow(p, wf, "/results"); await expect(p.page.getByRole("button", { name: "Kiểm tra tương tác", exact: true })).toHaveCount(0);
++  await openWorkflow(p, wf, "/results"); await expect(p.page.getByRole("button", { name: "Nhận diện và đánh giá tương tác", exact: true })).toHaveCount(0);
+--- a1f7228/pa5-03-care.spec.ts
++++ dev-labels/pa5-03-care.spec.ts
+@@ -51 +51 @@
+-  await expect(card).toContainText("SCHEDULE · OPEN"); await shot(p.page, "own-case", true);
++  await expect(card).toContainText("Chờ chuyên gia"); await shot(p.page, "own-case", true);
+@@ -62 +62 @@
+-  await p.page.getByRole("button", { name: "Rút yêu cầu", exact: true }).click(); await expect(p.page.getByText(/SCHEDULE · CANCELLED/)).toBeVisible();
++  await p.page.getByRole("button", { name: "Rút yêu cầu", exact: true }).click(); await expect(p.page.getByText("Đã rút", { exact: true })).toBeVisible();
+@@ -81,2 +81,2 @@
+-  await page.locator(`a[href="/hcp/case/${sent.id}"]`).click(); await expect(page.getByRole("heading", { name: /SCHEDULE · OPEN/ })).toBeVisible();
+-  await expect(page.getByText(`${MED} · 1 viên · 08:00, 20:00 · Asia/Ho_Chi_Minh`)).toBeVisible(); await expect(page.getByText(/MAJOR:/).first()).toBeVisible();
++  await page.locator(`a[href="/hcp/case/${sent.id}"]`).click(); await expect(page.getByRole("heading", { name: "Rà soát lịch dùng thuốc" })).toBeVisible(); await expect(page.getByText("Chờ chuyên gia", { exact: true })).toBeVisible();
++  await expect(page.getByRole("heading", { name: MED, exact: true })).toBeVisible(); await expect(page.locator("main")).toContainText("1 viên"); await expect(page.locator("main")).toContainText("08:00, 20:00"); await expect(page.getByText("Nghiêm trọng", { exact: true }).first()).toBeVisible();
+@@ -89 +89 @@
+-  await page.getByRole("combobox", { name: "Quyết định", exact: true }).selectOption({ label: "Chấp thuận" });
++  await page.getByRole("combobox", { name: "Quyết định", exact: true }).selectOption({ label: "Đồng ý" });
+@@ -91 +91 @@
+-  await expect(page.getByText("APPROVED: Đồng ý, theo dõi đau cơ.")).toBeVisible(); await shot(page, "approved", true);
++  await expect(page.getByText("Đồng ý Đồng ý, theo dõi đau cơ.")).toBeVisible(); await shot(page, "approved", true);
+@@ -98 +98 @@
+-  await page.goto(`/hcp/case/${sent.id}`); await expect(page.getByText("CHANGES_REQUESTED: Tách giờ uống")).toBeVisible();
++  await page.goto(`/hcp/case/${sent.id}`); await expect(page.getByText("Cần chỉnh sửa Tách giờ uống")).toBeVisible();
+@@ -148 +148 @@
+-  await expect(p.page.getByText(/PATIENT_CONFIRMED/)).toBeVisible(); await expect(p.page.getByRole("button", { name: "Bật nhắc", exact: true })).toBeVisible();
++  await expect(p.page.getByText("Bạn đã xác nhận")).toBeVisible(); await expect(p.page.getByRole("button", { name: "Bật nhắc", exact: true })).toBeVisible();
+@@ -162 +162 @@
+-  await expect(p.page.getByText(/HCP_VERIFIED/)).toBeVisible(); await expect(p.page.getByRole("button", { name: "Tắt nhắc", exact: true })).toBeVisible();
++  await expect(p.page.getByText("Chuyên gia đã duyệt")).toBeVisible(); await expect(p.page.getByRole("button", { name: "Tắt nhắc", exact: true })).toBeVisible();
+@@ -216 +216 @@
+-  const card = p.page.locator(".card").filter({ has: p.page.getByRole("heading", { name: MED }) }); await expect(card).toContainText("08:00, 20:00"); await expect(card).toContainText("HCP_VERIFIED");
++  const card = p.page.locator(".card").filter({ has: p.page.getByRole("heading", { name: MED }) }); await expect(card).toContainText("08:00, 20:00"); await expect(card).toContainText("Chuyên gia đã duyệt");
+@@ -222 +222 @@
+-  await expect(p.page.getByText(/08:00, 20:00 · Asia/)).toBeVisible(); await expect(p.page.getByRole("region", { name: "Lịch đề xuất" })).toHaveCount(0); expect(await mine(p)).toHaveLength(1);
++  await expect(p.page.getByText(/08:00, 20:00/)).toBeVisible(); await expect(p.page.getByRole("region", { name: "Lịch đề xuất" })).toHaveCount(0); expect(await mine(p)).toHaveLength(1);
+@@ -238 +238 @@
+-  const row = (p: Person) => p.page.locator(".list-row").filter({ hasText: `${MED} · ${dose.time}` });
++  const row = (p: Person) => p.page.locator(".list-row").filter({ hasText: MED }).filter({ hasText: `${dose.time}, ngày` });
+@@ -253 +253 @@
+-    await expect(p.page.getByText(/0 \/ 0 liều đến hạn · Chưa có dữ liệu/)).toBeVisible(); await shot(p.page, "grace-period", true);
++    await expect(p.page.getByText("Chưa có dữ liệu", { exact: true })).toBeVisible(); await shot(p.page, "grace-period", true);
+@@ -258 +258 @@
+-    const future = p.page.locator(".list-row").filter({ hasText: `${MED} · 23:58` }); for (const name of ["Đã uống", "Bỏ qua", "Đã quên"]) await expect(future.getByRole("button", { name, exact: true })).toBeDisabled();
++    const future = p.page.locator(".list-row").filter({ hasText: MED }).filter({ hasText: "23:58, ngày" }); for (const name of ["Đã uống", "Bỏ qua", "Đã quên"]) await expect(future.getByRole("button", { name, exact: true })).toBeDisabled();
+@@ -265 +265 @@
+-    const p = await again(browser); await p.page.goto("/reminders"); await row(p).getByRole("button", { name: "Đã uống", exact: true }).click(); await expect(row(p)).toContainText(/· Đã uống/);
++    const p = await again(browser); await p.page.goto("/reminders"); await row(p).getByRole("button", { name: "Đã uống", exact: true }).click(); await expect(row(p).locator(".badge")).toHaveText("Đã uống");
+@@ -276 +276 @@
+-    const p = await again(browser); await p.page.goto("/reminders"); await row(p).getByRole("button", { name: "Bỏ qua", exact: true }).click(); await expect(row(p)).toContainText(/· Bỏ qua/); await shot(p.page, "corrected", true);
++    const p = await again(browser); await p.page.goto("/reminders"); await row(p).getByRole("button", { name: "Bỏ qua", exact: true }).click(); await expect(row(p).locator(".badge")).toHaveText("Bỏ qua"); await shot(p.page, "corrected", true);
+@@ -280 +280 @@
+-    const p = await again(browser); await p.page.goto("/dose-history"); await expect(row(p)).toHaveCount(1); await expect(row(p)).toContainText("Bỏ qua"); await shot(p.page, "history", true);
++    const p = await again(browser); await p.page.goto("/dose-history"); await expect(row(p)).toHaveCount(1); await expect(row(p).locator(".badge")).toHaveText("Bỏ qua"); await shot(p.page, "history", true);
+@@ -293 +293 @@
+-  await expect(card).toContainText("1 / 2 liều đến hạn · 50%"); await shot(p.page, "adherence", true);
++  await expect(card).toContainText("1 / 2 liều đến hạn (50%)"); await shot(p.page, "adherence", true);
+--- a1f7228/pa5-04-records.spec.ts
++++ dev-labels/pa5-04-records.spec.ts
+@@ -147 +147 @@
+-  const prompt = page.getByRole("region", { name: "Hoàn thiện hồ sơ" }); await expect(prompt).toBeVisible(); await shot(page, "reminder"); await prompt.getByRole("link", { name: "Điền hồ sơ" }).click(); await expect(page).toHaveURL(/\/profile/);
++  const prompt = page.getByRole("dialog", { name: "Hoàn thiện hồ sơ của bạn" }); await expect(prompt).toBeVisible(); await shot(page, "reminder"); await prompt.getByRole("button", { name: "Điền hồ sơ" }).click(); await expect(page).toHaveURL(/\/profile/);

@@ -1,0 +1,54 @@
+\Needspace{24\baselineskip}\section{Post-Testing Defect Resolution and Regression Testing}\label{sec:regression}
+\subsection{Scope}
+All other sections of this report describe the baseline, commit \texttt{a1f7228}. After these tests the development team corrected defects in pull request \#183
+(``Correct defects found in the PA5 test run''), which was merged into the branch \texttt{dev} on 27 December 2026 as commit \texttt{41783be}. This section reports a separate test cycle on this commit.
+The baseline results, the defect records and the coverage values are not changed.
+
+\begin{itemize}
+  \item \textbf{Separate check.} A merged pull request does not close a defect. We read all changes, repeated the test cases, and added new scenarios that are not part of the pull request.
+  \item \textbf{Different versions.} \texttt{dev} is not the baseline plus the corrections. The two versions separate at commit \texttt{646b67a}: \texttt{dev} has 36 other commits, and
+        pull request \#172, which contains four commits of the baseline, is not merged. Some screen texts and one function are therefore different.
+  \item \textbf{No coverage values.} The coverage was not measured on \texttt{41783be}. The values in Section~\ref{sec:coverage} are valid only for the baseline.
+\end{itemize}
+
+\subsection{Method}
+The application ran with the real server, PostgreSQL, OCR, speech and language models on the same computer, with a copy of the baseline test database.
+\begin{enumerate}
+  \item All \TCall{} test cases were started with the \textbf{unchanged} scripts of the baseline; seven of them did not run, because their group stops after a failure. Only TC08-05 used the script of \texttt{dev}, in which one screen text is different.
+  \item Cases that stopped because a screen text is different on \texttt{dev} ran again. Only the text (or the type of the element) was changed in the script; the steps, the data and the expected behaviour are the same (except TC09-06, see below).
+        The evidence file \path{label-adaptations.diff} shows each changed line.
+  \item The scripts that reproduce the open defects ran again.
+  \item New scenarios checked the corrections with other data: other table layouts, other questions, consent and access of review requests, and a role that an administrator really revokes.
+\end{enumerate}
+
+\Needspace{14\baselineskip}\subsection{Results of the Test Cases}
+\input{generated/tab-reg-counts}
+\RegText
+
+The first results are kept. The evidence file \path{retry-history.json} lists every run, also the failed ones. TC05-01 passed in the fourth run and TC05-02 in the third; in both cases one retry ended at a time limit while the memory of the computer was exhausted.
+
+\Needspace{20\baselineskip}\subsection{Causes and Corrections}
+\input{generated/tab-reg-causes}
+B020 and B024 were corrected in two earlier commits of \texttt{dev} (\texttt{0899c1f} and \texttt{f7500cd}).
+The review of the changes found no medicine name or test value that is fixed in the application code, no removed or skipped test, and no change of the coverage settings.
+
+\Needspace{20\baselineskip}\subsection{Verified Status of the Defects}
+\input{generated/tab-reg-defects}
+After the regression, \RegClosed{} of the 26 recorded defects are closed, \RegPartial{} are partially fixed and \RegOpen{} are open. In the baseline, 14 were closed and 12 were open.
+
+\subsection{Remaining Problems}
+\begin{itemize}
+  \item \textbf{Prescription images (B025).} The sample photo is read completely. Of 11 new generated layouts, 10 list every medicine. A table with two medicines and a tilt of 1.2 degrees still loses the second one, and its name
+        appears in the usage of the first. In six other layouts the medicines are listed without their usage. The patient must compare the list with the prescription.
+  \item \textbf{Questions about several medicines (B023).} Two or three listed medicines are answered. An unknown name, a fourth medicine and the form ``A dùng để làm gì, còn B thì sao?'' are left out without a notice.
+  \item \textbf{Open defects.} \RegOpenList
+  \item \textbf{Graphics card (B017).} The automatic setting works on a computer without the CUDA libraries. If the user forces the setting \texttt{cuda} on such a computer, speech recognition still gives no result; we ended this test after 45 seconds. The correction checks only the library \texttt{cublas}, not \texttt{cuDNN}. A computer with a complete CUDA installation was not available, so the use of a working graphics card was not tested.
+\end{itemize}
+
+\subsection{Screenshots}
+\shot[.72\textwidth]{REG-B025-photo.png}{B025 on \texttt{41783be}: both medicines of the sample photo are in the draft (TC02-02).}
+\shot[.72\textwidth]{REG-B025-open.png}{B025, remaining case: only ``Vascam'' of this generated table is listed; ``Hatacil'' is missing.}
+\shot[.72\textwidth]{REG-B023.png}{B023 on \texttt{41783be}: the answer covers both medicines of the question (TC11-12).}
+\shot[.72\textwidth]{REG-B018.png}{B018 on \texttt{41783be}: the tracking page shows the stored review request.}
+\shot[.72\textwidth]{REG-B016.png}{B016 on \texttt{41783be}: the dose history shows the doses of one medicine.}
+\shot[.72\textwidth]{REG-B021.png}{B021 on \texttt{41783be}: the message at the top of the page after an administrator revoked the role.}

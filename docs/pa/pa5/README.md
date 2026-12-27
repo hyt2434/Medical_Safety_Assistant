@@ -4,17 +4,20 @@ Tiểu Bạch is a web application that helps Vietnamese patients record the med
 
 It is a course prototype. A confirmed list means that the medicines were written down correctly. A result without warnings does not mean that the medicines are safe together. Use synthetic data only.
 
-**Version tested in PA5:** branch `dragon/chatbot-optimization`, commit `a1f7228`. All results in this folder belong to this commit, not to the current state of `dev`.
+**Version tested in PA5 (baseline):** branch `dragon/chatbot-optimization`, commit `a1f7228`. All instructions, results and coverage values in this file belong to this version, unless another version is named.
+
+**Regression version:** branch `dev`, commit `41783be`, with the corrections of pull request #183. We repeated the 152 test cases and checked the corrected defects on this version. Coverage was not measured again. `dev` is not the baseline plus the corrections: it has other changes, and pull request #172 is not merged. See [section 11](#11-regression-version-dev-41783be).
 
 ## Documents in this folder
 
 | Document | File | Source |
 |---|---|---|
 | Test Plan | [PA5-Group02-Test-Plan.pdf](test-plan/PA5-Group02-Test-Plan.pdf) | `test-plan/main.tex` |
-| Test cases: 152 cases, 148 passed, 4 failed | [PA5-Group02-Test-Cases.xlsx](test-cases/PA5-Group02-Test-Cases.xlsx) | – |
+| Test cases: 152 cases; baseline 148 passed, 4 failed; regression results in separate columns | [PA5-Group02-Test-Cases.xlsx](test-cases/PA5-Group02-Test-Cases.xlsx) | – |
 | Test report and bug report | [PA5-Group02-Test-Report.xlsx](test-report/PA5-Group02-Test-Report.xlsx) | – |
 | Automated Testing Report | [PA5-Group02-Automated-Testing-Report.pdf](automated-testing/PA5-Group02-Automated-Testing-Report.pdf) | `automated-testing/main.tex` |
 | Results, coverage per file and screenshots | [automated-testing/evidence/](automated-testing/evidence/) | – |
+| Regression results on `dev` `41783be` | [regression-41783be/](automated-testing/evidence/regression-41783be/) | – |
 | Test code that was added in PA5 | [tests/pa5/](../../../tests/pa5/README.md) | – |
 
 The reports name an archive `evidence/test-code.zip`. In this repository its 53 files are in `tests/pa5/test-code/` instead. The console logs of the testing agents (`evidence/agents/*.log`) are not in Git.
@@ -33,6 +36,7 @@ To build a PDF, run `latexmk -xelatex -output-directory=build main.tex` in `test
 8. [Running the tests](#8-running-the-tests)
 9. [Coverage reports](#9-coverage-reports)
 10. [Known limitations and troubleshooting](#10-known-limitations-and-troubleshooting)
+11. [Regression version: dev 41783be](#11-regression-version-dev-41783be)
 
 ## 1. Features
 
@@ -296,7 +300,7 @@ The web application alone is below the 80% target. The value of 82.3% meets it o
 
 ## 10. Known limitations and troubleshooting
 
-**Limitations**
+**Limitations of the baseline `a1f7228`** (for the corrected defects see [section 11](#11-regression-version-dev-41783be))
 
 - Interaction checks use DDInter, which does not contain every interaction. The application says so next to each result.
 - Reading a prescription image can miss a medicine or mix two lines (B022, B025). Compare the number of medicines and every field with the prescription.
@@ -320,3 +324,25 @@ The web application alone is below the 80% target. The value of 82.3% meets it o
 | Chat answers are very slow | Close other large programs; the model needs up to 12 GB of memory |
 | Sign-in returns 403 on another port | Add the address to `AUTH_ALLOWED_ORIGINS` in `.env` and restart |
 | `Port ... is occupied` | Stop the earlier run, or start with `--port` and `--api-port` |
+
+## 11. Regression version: dev 41783be
+
+| Result | Baseline `a1f7228` | `dev` `41783be`, scripts unchanged | `dev` `41783be`, after changes of screen texts |
+|---|---|---|---|
+| Test cases passed | 148 of 152 | 125 of 152 | 150 of 152 |
+| Failed | 4 | 20 | 2 |
+| Not run | 0 | 7 | 0 |
+
+The third column shows the results after documented script adaptations. Most failures of the first run come from different screen texts on `dev`. We changed only these texts in the scripts and repeated the cases. TC09-06 was repeated with two medicines, because `dev` shows the filter only then. TC11-04 (B015) and TC10-05 (a page that is not part of `dev`) still fail.
+
+| Defects (26) | Baseline | `dev` `41783be` |
+|---|---|---|
+| Closed | 14 | 20 |
+| Partially fixed | 0 | 2 (B023, B025) |
+| Open | 12 | 4 (B015, B019, B022, B026) |
+
+- **Installation:** as in sections 3 to 6, but check out `41783be` from the branch `dev` instead of `a1f7228`.
+- **Tests:** in a checkout of `41783be`, copy only these files from [tests/pa5/test-code/](../../../tests/pa5/README.md) to the same paths: `apps/frontend/playwright.pa5.config.ts`, `apps/frontend/tests-live/`, `tests/acceptance/` and `tests/integration/test_image_command.py`. Do not copy the unit tests; they belong to `a1f7228`. Then unpack [regression-tests.zip](automated-testing/evidence/regression-41783be/regression-tests.zip) in the same folder. It contains the changed scripts and the new scenarios. [label-adaptations.diff](automated-testing/evidence/regression-41783be/label-adaptations.diff) shows every changed line, and [retry-history.json](automated-testing/evidence/regression-41783be/retry-history.json) lists every run, also the failed ones.
+- **Voice input:** `WHISPER_DEVICE=auto` now works on Windows without the CUDA libraries (B017). Do not set `cuda` on such a computer: the recognition still hangs. We could not test a computer with a complete CUDA installation.
+- **Prescription images:** still compare every medicine with the prescription. A tilted table can lose a medicine (B025).
+- **Details:** Automated Testing Report, section "Post-Testing Defect Resolution and Regression Testing"; Test Report workbook, sheet "Regression summary"; Test Cases workbook, sheet "Regression cycle".

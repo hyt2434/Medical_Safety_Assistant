@@ -1,0 +1,50 @@
+[
+ {
+  "run": "PA5-REG-5",
+  "commit": "41783be",
+  "tests": [
+   {
+    "title": "B018 results page links to a request form that is not connected to the server",
+    "started": "2026-12-27T21:45:00+07:00",
+    "result": "failed",
+    "observed": "",
+    "error": "Error: B018 no longer occurs: close it in the bug report expect(received).toBe(expected) // Object.is equality Expected: true Received: false"
+   },
+   {
+    "title": "B020 schedule page shows internal status codes",
+    "started": "2026-12-27T21:45:26+07:00",
+    "result": "failed",
+    "observed": "",
+    "error": "Error: B020 no longer occurs: close it in the bug report expect(received).toBe(expected) // Object.is equality Expected: true Received: false"
+   },
+   {
+    "title": "B021 a refused role switch gives no message",
+    "started": "2026-12-27T21:45:39+07:00",
+    "result": "failed",
+    "observed": "",
+    "error": "Error: B021 no longer occurs: close it in the bug report expect(received).toBe(expected) // Object.is equality Expected: true Received: false"
+   },
+   {
+    "title": "B016 dose history offers no medicine filter",
+    "started": "2026-12-27T21:45:44+07:00",
+    "result": "passed",
+    "observed": "",
+    "error": ""
+   },
+   {
+    "title": "B024 HCP overview does not match the assigned cases of the same account",
+    "started": "2026-12-27T21:45:55+07:00",
+    "result": "failed",
+    "observed": "",
+    "error": "Error: expect(locator).toBeVisible() failed Locator: getByText('Dữ liệu mẫu').first() Expected: visible Timeout: 10000ms Error: element(s) not found Call log: - Expect \"toBeVisible\" getByText('Dữ liệu mẫu').first() with timeout 10000ms - waiting for getByText('Dữ liệu mẫu').first() "
+   },
+   {
+    "title": "B026 a question about an unknown name is answered with the previous medicine",
+    "started": "2026-12-27T21:46:14+07:00",
+    "result": "passed",
+    "observed": "Answer to the question about Zorbinex: \"Tiểu Bạch Mình chưa có phần Chỉ định đã được duyệt cho Vascam. Bạn hãy xem tờ hướng dẫn sử dụng trong hộp thuốc hoặc hỏi dược sĩ. • Hoạt chất: amlodipine 5mg Hoạt chất của thuốc này có được nhắc trong 1 hướng dẫn điều trị của Bộ Y tế, nhưng đó là thông tin theo hoạt chất, không phải chỉ định của riêng sản phẩm này. Nguồn: Danh mục thuốc đăng ký (QĐ 606/QĐ-QLD) Nghe nội dung\"",
+    "error": ""
+   }
+  ]
+ }
+]

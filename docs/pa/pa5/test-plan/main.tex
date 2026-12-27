@@ -12,7 +12,7 @@
 \newcommand{\DocumentAuthors}{Cao Hoàng Long, Hoàng Yến Trang, Lỗ Chí Thành}
 \newcommand{\DocumentTitle}{Test Plan}
 \newcommand{\DocumentIdentifier}{PA5-Group02-TP}
-\newcommand{\DocumentVersion}{3.0}
+\newcommand{\DocumentVersion}{3.1}
 \newcommand{\DocumentDate}{27 December 2026}
 \newcommand{\ConfidentialityText}{Confidential}
 
@@ -111,6 +111,7 @@
   29 Nov 2026 & 1.1 & Environment, roles and acceptance criterion described in more detail. & Group 02\\ \hline
   29 Nov 2026 & 2.0 & Restructured to the instructor's RUP Iteration Test Plan template. & Group 02\\ \hline
   27 Dec 2026 & 3.0 & Updated for PA5: version under test \texttt{a1f7228}; unit testing, testing agents and coverage targets added; all twenty use cases planned for execution; environment, milestones, risks and deliverables revised. & Group 02\\ \hline
+  27 Dec 2026 & 3.1 & Regression test cycle for the corrections of pull request \#183 added to the test cycles. The plan for the baseline is not changed. & Group 02\\ \hline
 \end{tabularx}
 \clearpage
 
@@ -408,6 +409,9 @@ continues when the cause is corrected and the cases of UC-01 pass.
 The commit of the version under test is checked; the test databases are new or marked; the application answers.
 \subsubsection{Test Cycle Exit Criteria}
 All suites of the cycle have run, the result files are stored and new defects are recorded.
+\subsubsection{Regression Test Cycle}
+The baseline cycle tests commit \texttt{a1f7228}. When corrections are merged, a separate regression cycle tests the new commit. It repeats the 152 test cases and the scripts that reproduce the open defects, and adds scenarios with other data.
+Its results are recorded next to the baseline results and do not replace them. A defect is closed only after this check, not because a pull request was merged. The first regression cycle tests commit \texttt{41783be} of the branch \texttt{dev} (pull request \#183). Coverage is not measured again in this cycle.
 \subsubsection{Test Cycle Abnormal Termination}
 A cycle is stopped and repeated when the environment fails, for example when the memory is exhausted or the database stops, or when the
 version under test changes.
