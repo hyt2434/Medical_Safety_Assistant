@@ -12,7 +12,6 @@ import {
 } from "react-router-dom";
 import { Bell, Menu, LogOut, X } from "lucide-react";
 import { Brand, Modal, TextLink } from "./components";
-import { ProfileReminder } from "./ProfileReminder";
 import { NavigationTrail } from "./NavigationTrail";
 import { TieuBachLauncher } from "./TieuBach";
 import { PastelWave } from "./design";
@@ -22,12 +21,10 @@ import { useDemo } from "./state";
 import { Landing, Login, Policy } from "./pages/Public";
 import {
   ReviewTracking,
-  MedicineDetail,
   DoseHistory,
   MedicationHistory,
   HealthSummary,
   ShareSummary,
-  Caregivers,
   ReminderEditor,
   ReviewerHome,
   ReviewRecord,
@@ -214,7 +211,6 @@ function Shell() {
               onClick={() => setNotifications(true)}
             >
               <Bell size={20} />
-              <span className="notification-dot" />
             </button>
             <Link className="account-link" to={profileTo}>
               <span className="avatar">{initials(displayName)}</span>
@@ -226,7 +222,7 @@ function Shell() {
                 </strong>
                 <small>
                   {state.activeContext
-                    ? `${roleLabel[state.activeContext]} • Tài khoản mẫu`
+                    ? `${roleLabel[state.activeContext]}${state.activeContext === "patient" ? "" : " • Tài khoản mẫu"}`
                     : "Tài khoản mẫu"}
                 </small>
               </span>
@@ -283,21 +279,19 @@ function Shell() {
         <NavigationTrail />
         <FlowNavigation />
         <Outlet />
-        <ProfileReminder />
       </main>
       <TieuBachLauncher />
       <Footer />
       {notifications && (
         <Modal
-          title="Thông báo trong bản mẫu"
+          title="Thông báo"
           onClose={() => setNotifications(false)}
         >
           <p>
-            Chưa có thông báo từ máy chủ. Bạn có thể xem lịch thuốc hoặc trạng
-            thái các yêu cầu review trong phiên này.
+            Hiện chưa có thông báo mới.
           </p>
           <div className="stack">
-            {state.cases
+            {(hcp || admin ? state.cases : [])
               .filter((c) => c.source === "Người dùng phiên hiện tại")
               .map((c) => (
                 <div className="notification-item" key={c.id}>
@@ -315,19 +309,18 @@ function Shell() {
                   ? "/hcp/queue"
                   : admin
                     ? workspaceFor(state.activeContext)
-                    : "/results"
+                    : "/reminders"
               }
             >
-              Xem {hcp ? "hàng chờ" : admin ? "không gian vận hành" : "kết quả"}
+              Xem {hcp ? "hàng chờ" : admin ? "không gian vận hành" : "lịch thuốc"}
             </TextLink>
           </div>
         </Modal>
       )}
       {logoutOpen && (
-        <Modal title="Đăng xuất bản mẫu?" onClose={() => setLogoutOpen(false)}>
+        <Modal title="Đăng xuất?" onClose={() => setLogoutOpen(false)}>
           <p>
-            Dữ liệu mô phỏng được giữ trong phiên trình duyệt này. Bạn có thể
-            xóa dữ liệu tại trang đăng nhập.
+            Bạn sẽ cần đăng nhập lại để xem thông tin của mình.
           </p>
           <div className="actions">
             <button
@@ -367,9 +360,9 @@ export function Footer() {
       <div className="footer-bottom">
         <p>
           Tiểu Bạch hỗ trợ trình bày thông tin, không thay thế bác sĩ hoặc dược
-          sĩ. Không tự thay đổi thuốc theo nội dung mô phỏng.
+          sĩ. Đừng tự thay đổi thuốc khi chưa hỏi bác sĩ.
         </p>
-        <span>© 2026 Tiểu Bạch · Prototype</span>
+        <span>© 2026 Tiểu Bạch · Bản thử nghiệm</span>
       </div>
     </footer>
   );
@@ -404,13 +397,14 @@ export function App() {
             <Route path="/profile" element={<Profile />} />
             <Route path="/review-request" element={<RequestReview />} />
             <Route path="/review-tracking" element={<ReviewTracking />} />
-            <Route path="/medications/:id" element={<MedicineDetail />} />
+            <Route path="/medications/:id" element={<Navigate to="/medications" replace />} />
             <Route path="/cabinet" element={<Cabinet />} />
             <Route path="/medication-history" element={<MedicationHistory />} />
             <Route path="/dose-history" element={<DoseHistory />} />
             <Route path="/health-summary" element={<HealthSummary />} />
             <Route path="/share-summary" element={<ShareSummary />} />
-            <Route path="/caregivers" element={<Caregivers />} />
+            {/* G9.2: hidden until invitations really reach a caregiver. The page stays in Flows.tsx. */}
+            <Route path="/caregivers" element={<Navigate to="/profile" replace />} />
             <Route path="/reminders/new" element={<ReminderEditor />} />
             <Route path="/reminders/edit/:id" element={<ReminderEditor />} />
           </Route>
@@ -496,12 +490,11 @@ function FlowNavigation() {
   const { state } = useDemo();
   let links: string[][] = [];
   if (state.activeContext === "patient") {
-    if (/^\/(profile|health-summary|share-summary|caregivers)/.test(pathname))
+    if (/^\/(profile|health-summary|share-summary)/.test(pathname))
       links = [
         ["/profile", "Hồ sơ & tùy chọn"],
         ["/health-summary", "Tóm tắt sức khỏe"],
         ["/share-summary", "Chia sẻ với HCP"],
-        ["/caregivers", "Người thân"],
       ];
     if (/^\/(medications|cabinet|medication-history)/.test(pathname))
       links = [

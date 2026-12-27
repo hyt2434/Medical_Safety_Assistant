@@ -175,7 +175,7 @@ test("patient creates schedule, consents to review, activates approval and corre
     .last()
     .click();
   await expect(page).toHaveURL("/dose-history");
-  await expect(page.getByText("SKIPPED", { exact: false })).toBeVisible();
+  await expect(page.getByRole("main").getByText(/· Bỏ qua$/)).toBeVisible();
   expect(calls.filter((c) => c.path.endsWith("/doses"))).toHaveLength(2);
 });
 

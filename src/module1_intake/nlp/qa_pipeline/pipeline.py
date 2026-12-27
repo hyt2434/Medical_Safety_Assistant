@@ -2,6 +2,7 @@
 import re
 
 from ..models import Intent, StrictModel
+from ..presentation import messages_vi as M
 from ..understanding.providers import OllamaProvider
 from ..understanding.validation import fold
 from ..understanding.routing import application_help
@@ -50,7 +51,8 @@ class HybridQA:
 
     def answer(self, intent: Intent, query: RetrievalQuery) -> Answer:
         if intent in {Intent.CREATE_REMINDER, Intent.GENERATE_PATIENT_SUMMARY, Intent.UNSUPPORTED}:
-            return Answer(text=DEFERRED, status='DEFERRED', coverage='NOT_IMPLEMENTED')
+            text = {Intent.GENERATE_PATIENT_SUMMARY: M.DEFERRED_SUMMARY, Intent.CREATE_REMINDER: M.DEFERRED_REMINDER}.get(intent, DEFERRED)
+            return Answer(text=text, status='DEFERRED', coverage='NOT_IMPLEMENTED')
         if intent == Intent.MEDICATION_QA and query.kind == 'document':
             result = self.documents.retrieve(query)
         else:

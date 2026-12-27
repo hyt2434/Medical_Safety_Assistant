@@ -175,7 +175,7 @@ test('a new result is brought into view, and a later error does not hide saved w
   const state = await open(page, { assessed: false });
   const assessed = details({ findings: [ddi('MAJOR', 'Major')] });
   await page.route('**/api/v1/intake/actions', route => { state.details = assessed; return route.fulfill({ json: assessed.review }); });
-  const assess = page.getByRole('button', { name: 'Nhận diện và đánh giá tương tác', exact: true });
+  const assess = page.getByRole('button', { name: 'Kiểm tra tương tác', exact: true });
   await assess.click();
   const title = results(page).getByRole('heading', { level: 2 });
   await expect(title).toBeFocused(); await expect(title).toBeInViewport();

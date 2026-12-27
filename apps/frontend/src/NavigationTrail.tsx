@@ -12,7 +12,6 @@ const pages: Record<string, string> = {
   "/dose-history": "Lịch sử dùng thuốc",
   "/health-summary": "Tóm tắt sức khỏe",
   "/share-summary": "Chia sẻ với HCP",
-  "/caregivers": "Người thân đồng hành",
   "/reminders/new": "Tạo lời nhắc",
   "/reviewer": "Đối soát dữ liệu",
   "/reviewer/history": "Lịch sử duyệt",

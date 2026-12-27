@@ -366,6 +366,7 @@ export function LiveHcpCase() {
     </>
   );
 }
+const doseStatus = { PENDING: "Chưa ghi nhận", TAKEN: "Đã uống", SKIPPED: "Bỏ qua", MISSED: "Đã quên" };
 function Doses({
   rows,
   busy,
@@ -388,7 +389,7 @@ function Doses({
             </strong>
             <p>
               {new Date(d.scheduled_for).toLocaleDateString("vi-VN")} ·{" "}
-              {d.status}
+              {doseStatus[d.status]}
             </p>
           </div>
           <div className="actions">

@@ -1,10 +1,22 @@
 import { useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { ArrowRight, History, Mic, Phone, Search, Send, ShieldCheck, Square, Volume2 } from "lucide-react";
 import { Badge, Card, CardHeading, Notice } from "./components";
 import { TieuBachAvatar } from "./TieuBach";
 import type { DisplayBlock, IntakeDetails } from "./api";
 import { MedicationCard } from "./MedicationCard";
+
+/** Enter sends and Shift+Enter adds a line. Enter that ends a Vietnamese IME composition stays with the keyboard. */
+export function sendOnEnter(event: KeyboardEvent<HTMLTextAreaElement>, send: () => void) {
+  if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing || event.keyCode === 229) return;
+  event.preventDefault();
+  if (!event.repeat) send();
+}
+
+// The server stores a pressed button as its action code.
+const actionNames: Record<string, string> = { ASSESS: "Kiểm tra tương tác", IDENTIFY: "Nhận diện thuốc" };
+const shownText = (item: IntakeDetails["messages"][number]) =>
+  item.role === "USER" && actionNames[item.text_content || ""] || item.text_content || "";
 
 /** Natural Vietnamese progress for one pending answer; wording changes with the elapsed time only. */
 export function waitingText(seconds: number, assistantState = "unknown") {
@@ -41,7 +53,7 @@ export function IntakeChat({ messages, blocks = [], value, onChange, onSend, dis
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState("");
   const [speechError, setSpeechError] = useState("");
-  const scroll = useRef<HTMLDivElement>(null);
+  const scroll = useRef<HTMLDivElement>(null), input = useRef<HTMLTextAreaElement>(null), typing = useRef(false);
   const exchanges = messages.filter(item => ["USER", "ASSISTANT"].includes(item.role));
   const questions = exchanges.filter(item => item.role === "USER");
   // Blocks are persisted on each assistant message, so chips and the 115 action survive a reload.
@@ -50,7 +62,23 @@ export function IntakeChat({ messages, blocks = [], value, onChange, onSend, dis
   const blocksOf = (item: IntakeDetails["messages"][number]) => (item === lastAssistant ? latestBlocks : item.display_blocks) || [];
   const isEmergency = (items?: DisplayBlock[]) => (items || []).some(block => block.type === "warning" && block.level === "emergency");
   const chips = latestBlocks.flatMap(block => block.type === "chips" ? block.options || [] : []).slice(0, 6);
-  useEffect(() => { scroll.current?.scrollTo({ top: scroll.current.scrollHeight }); }, [messages, pending]);
+  // Open the newest answer at its first line: that is where a warning's severity stands.
+  const lastQuestion = exchanges.reduce((last, item, index) => item.role === "USER" ? index : last, -1);
+  const answerId = exchanges[lastQuestion + 1]?.id;
+  useEffect(() => {
+    const box = scroll.current, answer = answerId ? document.getElementById(`chat-${answerId}`) : null;
+    if (!box) return;
+    const top = pending || !answer ? box.scrollHeight
+      : box.scrollTop + answer.getBoundingClientRect().top - box.getBoundingClientRect().top - 12;
+    box.scrollTo({ top });
+  }, [messages, pending, answerId]);
+  // The box is locked while an answer is prepared; give the cursor back to someone who sent with Enter.
+  useEffect(() => { if (!disabled && typing.current) { typing.current = false; input.current?.focus({ preventScroll: true }); } }, [disabled]);
+  function send(fromKeyboard: boolean) {
+    if (disabled || !value.trim()) return;
+    typing.current = fromKeyboard;
+    onSend(value);
+  }
   useEffect(() => () => { if ("speechSynthesis" in window) speechSynthesis.cancel(); }, []);
   function read(text: string) {
     if (!("speechSynthesis" in window)) { setSpeechError("Trình duyệt chưa hỗ trợ đọc văn bản."); return; }
@@ -65,7 +93,7 @@ export function IntakeChat({ messages, blocks = [], value, onChange, onSend, dis
       <div className="chat-messages" ref={scroll} role="log" aria-label="Hội thoại đã lưu" aria-live="polite">
         {!exchanges.length && <div className="chat-message assistant"><small>Tiểu Bạch</small><p>Bạn muốn hỏi gì về thuốc?</p></div>}
         {exchanges.map(item => <div key={item.id} id={`chat-${item.id}`} tabIndex={-1} className={`chat-message ${item.role === "USER" ? "user" : "assistant"}${selected === item.id ? " selected" : ""}`}>
-          <small>{item.role === "USER" ? "Bạn" : "Tiểu Bạch"}</small><p style={{ whiteSpace: "pre-wrap" }}>{item.text_content}</p>
+          <small>{item.role === "USER" ? "Bạn" : "Tiểu Bạch"}</small><p style={{ whiteSpace: "pre-wrap" }}>{shownText(item)}</p>
           {item.role === "ASSISTANT" && blocksOf(item).filter(block => block.type === "medication_card").slice(0, 3).map((block, index) =>
             <MedicationCard key={index} block={block} />)}
           {item.role === "ASSISTANT" && isEmergency(blocksOf(item)) &&
@@ -77,9 +105,10 @@ export function IntakeChat({ messages, blocks = [], value, onChange, onSend, dis
           <button key={option} type="button" disabled={disabled} onClick={() => onSend(option)}>{option}<ArrowRight size={16} /></button>)}</div>}
       </div>
       <div id="chat-voice" hidden={!voiceOpen}>{voiceOpen && voicePanel}</div>
-      <form className="chat-compose" onSubmit={event => { event.preventDefault(); onSend(value); }}>
+      <form className="chat-compose" onSubmit={event => { event.preventDefault(); send(false); }}>
         <label className="sr-only" htmlFor="chat-input">Tin nhắn</label>
-        <textarea id="chat-input" value={value} maxLength={12000} disabled={disabled} onChange={event => onChange(event.target.value)} placeholder="Bạn muốn hỏi điều gì?" rows={2} />
+        <textarea id="chat-input" ref={input} value={value} maxLength={12000} disabled={disabled} enterKeyHint="send" title="Enter để gửi, Shift+Enter để xuống dòng"
+          onChange={event => onChange(event.target.value)} onKeyDown={event => sendOnEnter(event, () => send(true))} placeholder="Bạn muốn hỏi điều gì?" rows={2} />
         <button className="icon-button" type="button" aria-label="Nhập bằng giọng nói" title="Nhập bằng giọng nói" aria-expanded={voiceOpen} aria-controls="chat-voice" disabled={voiceToggleDisabled} onClick={onToggleVoice}><Mic size={20} /></button>
         <button className="button" disabled={disabled || !value.trim()} aria-label="Gửi tin nhắn" type="submit"><Send size={20} /><span>Gửi</span></button>
       </form>
@@ -94,10 +123,10 @@ export function IntakeChat({ messages, blocks = [], value, onChange, onSend, dis
       <Card className="chat-history-card">
         <CardHeading icon={<History size={21} />} title="Lịch sử câu hỏi" detail={`${questions.length} câu hỏi`} />
         {questions.length > 0 && <div className="search-input"><Search size={17} /><input aria-label="Tìm trong lịch sử câu hỏi" placeholder="Tìm câu đã hỏi..." value={search} onChange={event => setSearch(event.target.value)} /></div>}
-        <nav className="question-history" aria-label="Lịch sử câu hỏi">{questions.filter(item => (item.text_content || "").toLocaleLowerCase("vi").includes(search.toLocaleLowerCase("vi"))).reverse().map(item =>
+        <nav className="question-history" aria-label="Lịch sử câu hỏi">{questions.filter(item => shownText(item).toLocaleLowerCase("vi").includes(search.toLocaleLowerCase("vi"))).reverse().map(item =>
           <button key={item.id} className={selected === item.id ? "selected" : ""} onClick={() => {
             setSelected(item.id); document.getElementById(`chat-${item.id}`)?.scrollIntoView({ block: "nearest" });
-          }}><span>{item.text_content}</span></button>)}</nav>
+          }}><span>{shownText(item)}</span></button>)}</nav>
         {!questions.length && <p className="history-empty">Chưa có câu hỏi.</p>}
       </Card>
       <Notice>Trợ lý không chẩn đoán, kê đơn hoặc thay đổi thuốc.</Notice>

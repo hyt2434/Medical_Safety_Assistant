@@ -10,7 +10,7 @@ from ..models import DialogueAct, Intent, Medication, Reply, Understanding
 from ..integration.persistence import CoreStore, Repository, medication, input_payload, message_metadata, manual_selection
 from ..understanding.providers import InferenceError, Provider, understand
 from ..qa_pipeline.structured import APP_HELP, DEFERRED, SAFETY, Reference, reference_answer
-from ..understanding.routing import clarification_required, complete_intents, detect, requested_workflows
+from ..understanding.routing import clarification_required, complete_intents, detect, is_confirmation, requested_workflows
 from ..understanding.brand_names import restore_brand_names
 from ..understanding.per_medication import is_written_again, merge_waiting, unread_names, validate_each
 from ..understanding.corrections import ADVICE, SEVERAL_ENTRIES, parse_correction, parse_status
@@ -25,7 +25,6 @@ from ..qa_pipeline.structured import CoreReferenceRetriever, RetrievalQuery
 
 
 TERMINAL = {"COMPLETED", "CANCELLED", "FAILED"}
-CONFIRM = {"xac nhan", "toi xac nhan"}
 UNKNOWN_FIELDS = {"khong ro", "khong biet", "khong nho"}
 # G8.6 B1: "bỏ qua" settles an unread medicine only while that is what is being asked (or its retry was not read).
 # G8.8: with several waiting, only after the question that names the one to leave out.
@@ -494,7 +493,7 @@ class Chatbot:
     def send(self, identity, text: str, *, expected_revision: int, _voice=None) -> Reply:
         if not text.strip() or len(text) > 12000:
             raise ValueError("Message must contain 1–12000 characters")
-        if _control(text) in CONFIRM:
+        if is_confirmation(text):
             return self.confirm(identity, expected_revision=expected_revision,
                                 request_key=uuid5(UUID(str(identity)), f"confirm:{expected_revision}"),
                                 explicit_confirmation=True, _voice=_voice)

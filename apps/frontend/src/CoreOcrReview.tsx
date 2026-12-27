@@ -382,7 +382,7 @@ export function CoreOcrReview({ review, sources, busy, hasDirty, onDirty, onSave
     </>}
     {stage === "results" && !completed && <Notice>Bạn cần xem lại và xác nhận toa trước khi đánh giá. <Link to="/verify">Đến bước xác nhận</Link></Notice>}
     {stage === "results" && completed && <>
-      <div className="button-row"><button className="button" disabled={busy} onClick={onAssess}>Nhận diện và đánh giá tương tác</button>
+      <div className="button-row"><button className="button" disabled={busy} onClick={onAssess}>Kiểm tra tương tác</button>
         <button className="button secondary" disabled={busy} onClick={onRevise}>Sửa danh sách đã xác nhận</button></div>
     </>}
     {stage === "results" && <IdentificationResults key={revision} review={review} busy={busy} onChoose={onChoose} />}

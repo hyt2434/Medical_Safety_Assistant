@@ -8,7 +8,7 @@ async function login(page: Page, email: string, password: string) {
   expect(response.status()).toBe(200);
   await page.goto("/dashboard");
 }
-test("patient can create and revoke local sharing, create reminders, and keep caregiver invitations", async ({
+test("patient can create and revoke local sharing, and create reminders", async ({
   page,
 }) => {
   await login(page, "mai", "Mai-patient-2026");
@@ -22,12 +22,6 @@ test("patient can create and revoke local sharing, create reminders, and keep ca
   await expect(
     page.getByRole("button", { name: "Thu hồi bản chia sẻ" }),
   ).toHaveCount(0);
-  await page.goto("/caregivers");
-  await page.getByLabel("Email / số liên hệ").fill("nguoi-than@example.com");
-  await page.getByRole("button", { name: "Lưu lời mời" }).click();
-  await page.reload();
-  await expect(page.getByRole("main")).toContainText("nguoi-than@example.com");
-  await expect(page.getByRole("main")).toContainText("Chưa gửi");
   await page.goto("/reminders/new");
   await expect(
     page.getByRole("button", { name: "Lưu lời nhắc" }),
