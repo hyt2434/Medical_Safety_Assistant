@@ -293,73 +293,7 @@ function DemoDoseHistory() {
 }
 export { MedicationHistory } from "./History";
 export { HealthSummary } from "./Summary";
-export function ShareSummary() {
-  const [scopes, setScopes] = useState(["Thuốc đã xác nhận"]);
-  const { records, add, remove, error } = useLocalRecords("sharing");
-  return (
-    <>
-      <PageHeading
-        title="Chia sẻ tóm tắt với HCP"
-      />
-      <LocalNotice />
-      <div className="flow-split">
-        <Card>
-          <CardHeading title="Phạm vi chia sẻ" />
-          <form
-            className="flow-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              add("Bản chia sẻ mẫu", scopes.join(" · "));
-            }}
-          >
-            {[
-              "Thuốc đã xác nhận",
-              "Kết quả tương tác mẫu",
-              "Lịch sử ghi nhận",
-            ].map((scope) => (
-              <label className="settings-row" key={scope}>
-                <span>{scope}</span>
-                <input
-                  type="checkbox"
-                  checked={scopes.includes(scope)}
-                  onChange={(e) =>
-                    setScopes(
-                      e.target.checked
-                        ? [...scopes, scope]
-                        : scopes.filter((s) => s !== scope),
-                    )
-                  }
-                />
-              </label>
-            ))}
-            <button className="button" disabled={!scopes.length}>
-              Tạo quyền chia sẻ
-            </button>
-          </form>
-          {error && <p role="alert">{error}</p>}
-          {records.map((r) => (
-            <div className="choice-row" key={r.id}>
-              <strong>{r.title}</strong>
-              <p>{r.detail}</p>
-              <small>{formatDate(r.at)}</small>
-              <button className="button danger" onClick={() => remove(r.id)}>
-                Thu hồi bản chia sẻ
-              </button>
-            </div>
-          ))}
-        </Card>
-        <Card>
-          <CardHeading title="Ai có thể xem?" />
-          <Notice tone="warning">
-            Bản mẫu chỉ lưu lựa chọn trong phiên; chưa tạo quyền truy cập cho
-            HCP và chưa gửi tóm tắt ra ngoài.
-          </Notice>
-          <TextLink to="/health-summary">Kiểm tra tóm tắt</TextLink>
-        </Card>
-      </div>
-    </>
-  );
-}
+export { ShareSummary } from "./ShareSummary";
 export function Caregivers() {
   const [contact, setContact] = useState("");
   const [days, setDays] = useState("30");

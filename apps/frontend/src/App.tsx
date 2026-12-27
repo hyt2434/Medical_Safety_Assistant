@@ -419,7 +419,7 @@ export function App() {
             <Route path="/hcp/patients/:id" element={<HcpPatientSummary />} />
             <Route
               path="/hcp/patients/:id/summary"
-              element={<HcpPatientSummary summary />}
+              element={<HcpPatientSummary />}
             />
             <Route path="/hcp/case/:id" element={<HcpCase />} />
             <Route path="/hcp/assessment/:id?" element={<HcpAssessment />} />

@@ -148,6 +148,18 @@ export const summaryApi = {
   confirm: (body: Pick<SummaryDraft, 'workflow_id' | 'draft_revision' | 'digest'> & { request_key: string; confirm: true }) =>
     api<Summary>('/api/v1/summaries/confirm',json('POST',body)),
 };
+export type SummaryShare = { id: string; hcp_id: string; hcp_name: string | null; summary_id: string; version: number; sections: string[];
+  granted_at: string; expires_at: string | null; revoked_at: string | null; status: 'ACTIVE' | 'EXPIRED' | 'REVOKED' };
+export type SharedPatient = { id: string; full_name: string | null; granted_at: string; expires_at: string | null };
+export type SharedSummary = Omit<SummaryContent, 'gaps'>;
+export const sharingApi = {
+  list: () => api<SummaryShare[]>('/api/v1/summary-shares'),
+  share: (body: { summary_id: string; hcp_id: string; sections: string[]; expires_in_days: number | null; consent: true }) =>
+    api('/api/v1/summary-shares',json('POST',body)),
+  revoke: (id: string) => api('/api/v1/summary-shares/'+id+'/revoke',json('POST')),
+  patients: () => api<SharedPatient[]>('/api/v1/hcp/patients'),
+  patientSummary: (id: string) => api<SharedSummary>('/api/v1/hcp/patients/'+id+'/summary'),
+};
 export const hcpApi = {
   providers: () => api<HcpProvider[]>('/api/v1/hcp/providers'),
   cases: (mine=false) => api<HcpRecord[]>('/api/v1/hcp/cases'+(mine ? '/mine' : '')),

@@ -916,3 +916,43 @@ button,input,select,textarea {font-family:var(--font-body);font-synthesis:none}
 .summary-section li {
   overflow-wrap: anywhere;
 }
+
+/* Summary sharing */
+.share-form {
+  max-width: 640px;
+}
+.share-list {
+  margin-top: var(--space-lg);
+}
+.share-sections {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.share-sections legend {
+  margin-bottom: var(--space-xs);
+  font-weight: 600;
+}
+.share-sections label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 44px;
+}
+.share-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-md) 0;
+  border-top: 1px solid var(--color-border);
+}
+.share-row > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.share-row p {
+  margin: 0;
+}

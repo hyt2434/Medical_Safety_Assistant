@@ -8,20 +8,10 @@ async function login(page: Page, email: string, password: string) {
   expect(response.status()).toBe(200);
   await page.goto("/dashboard");
 }
-test("patient can create and revoke local sharing, create reminders, and keep caregiver invitations", async ({
+test("patient can create reminders and keep caregiver invitations", async ({
   page,
 }) => {
   await login(page, "mai", "Mai-patient-2026");
-  await page.goto("/share-summary");
-  await page.getByRole("button", { name: "Tạo quyền chia sẻ" }).click();
-  await page.reload();
-  await expect(
-    page.getByRole("button", { name: "Thu hồi bản chia sẻ" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Thu hồi bản chia sẻ" }).click();
-  await expect(
-    page.getByRole("button", { name: "Thu hồi bản chia sẻ" }),
-  ).toHaveCount(0);
   await page.goto("/caregivers");
   await page.getByLabel("Email / số liên hệ").fill("nguoi-than@example.com");
   await page.getByRole("button", { name: "Lưu lời mời" }).click();
