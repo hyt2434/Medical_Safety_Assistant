@@ -1,0 +1,1257 @@
+{
+ "agent": "A07",
+ "component": "Patient record: profile, cabinet, history, summary, sharing",
+ "sources": [
+  "src/patient_record/*",
+  "apps/backend/api/routes/profile.py",
+  "apps/backend/api/routes/cabinet.py",
+  "apps/backend/api/routes/history.py",
+  "apps/backend/api/routes/summaries.py",
+  "apps/backend/api/routes/sharing.py"
+ ],
+ "generated_file": "tests/unit/generated/test_agent_record.py",
+ "generated": 92,
+ "total": 203,
+ "passed": 203,
+ "failed": 0,
+ "skipped": 0,
+ "seconds": 52.9,
+ "coverage": {
+  "statements": {
+   "covered": 439,
+   "total": 485,
+   "pct": 90.5
+  },
+  "branches": {
+   "covered": 77,
+   "total": 86,
+   "pct": 89.5
+  },
+  "functions": {
+   "covered": 62,
+   "total": 68,
+   "pct": 91.2
+  }
+ },
+ "exit_code": 0,
+ "tests": [
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_01_cabinetitem_limits[normal: valid request]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_01_cabinetitem_limits[error: unknown field]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_01_cabinetitem_limits[error: name missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_01_cabinetitem_limits[boundary: name below minimum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_01_cabinetitem_limits[boundary: name at minimum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_01_cabinetitem_limits[boundary: name at maximum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_01_cabinetitem_limits[boundary: name above maximum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_01_cabinetitem_limits[error: name is null]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_01_cabinetitem_limits[error: name only spaces]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_01_cabinetitem_limits[boundary: expires_on at first day]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_01_cabinetitem_limits[boundary: expires_on at last day]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_01_cabinetitem_limits[normal: expires_on left empty]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_01_cabinetitem_limits[boundary: expires_on before first day]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_01_cabinetitem_limits[boundary: expires_on after last day]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_01_cabinetitem_limits[error: expires_on not a calendar day]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_01_cabinetitem_limits[normal: use_status = CURRENT]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_01_cabinetitem_limits[normal: use_status = DISCONTINUED]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_01_cabinetitem_limits[normal: use_status = UNKNOWN]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_01_cabinetitem_limits[error: use_status unknown value]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_01_cabinetitem_limits[error: use_status is empty]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_02_item_limits[normal: valid request]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_02_item_limits[error: unknown field]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_02_item_limits[error: text missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_02_item_limits[boundary: text below minimum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_02_item_limits[boundary: text at minimum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_02_item_limits[boundary: text at maximum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_02_item_limits[boundary: text above maximum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_02_item_limits[error: text is null]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_02_item_limits[error: text only spaces]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_02_item_limits[normal: source = SELF]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_02_item_limits[normal: source = CLINICIAN]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_02_item_limits[normal: source = DOCUMENT]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_02_item_limits[error: source unknown value]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_02_item_limits[error: source is empty]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_02_item_limits[normal: uncertain on]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_02_item_limits[normal: uncertain off]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_02_item_limits[error: uncertain is text]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_02_item_limits[error: uncertain is null]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_03_medicationuse_limits[normal: valid request]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_03_medicationuse_limits[error: unknown field]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_03_medicationuse_limits[error: use_status missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_03_medicationuse_limits[error: use_status current with an end date]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_03_medicationuse_limits[boundary: end_date same day]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_03_medicationuse_limits[boundary: end_date one day before start]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_04_categoryrequest_limits[normal: valid request]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_04_categoryrequest_limits[error: unknown field]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_04_categoryrequest_limits[error: state missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_04_categoryrequest_limits[error: items missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_04_categoryrequest_limits[error: confirm missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_04_categoryrequest_limits[error: state none reported with items]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_04_categoryrequest_limits[boundary: items 50 items]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_04_categoryrequest_limits[boundary: items 51 items]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_04_categoryrequest_limits[boundary: items none while known]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_04_categoryrequest_limits[error: confirm refused]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_04_categoryrequest_limits[error: confirm is null]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_05_confirmrequest_limits[normal: valid request]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_05_confirmrequest_limits[error: unknown field]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_05_confirmrequest_limits[error: draft_revision missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_05_confirmrequest_limits[error: digest missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_05_confirmrequest_limits[error: confirm missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_05_confirmrequest_limits[boundary: draft_revision below minimum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_05_confirmrequest_limits[boundary: draft_revision at minimum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_05_confirmrequest_limits[error: draft_revision not a number]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_05_confirmrequest_limits[boundary: digest 63 characters]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_05_confirmrequest_limits[boundary: digest 65 characters]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_05_confirmrequest_limits[error: digest not hexadecimal]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_05_confirmrequest_limits[error: confirm refused]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_05_confirmrequest_limits[error: confirm is null]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_06_sharerequest_limits[normal: valid request]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_06_sharerequest_limits[error: unknown field]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_06_sharerequest_limits[error: expires_in_days missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_06_sharerequest_limits[error: sections missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_06_sharerequest_limits[error: consent missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_06_sharerequest_limits[error: hcp_id missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_06_sharerequest_limits[boundary: expires_in_days below minimum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_06_sharerequest_limits[boundary: expires_in_days at minimum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_06_sharerequest_limits[error: expires_in_days not a number]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_06_sharerequest_limits[boundary: expires_in_days at maximum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_06_sharerequest_limits[boundary: expires_in_days above maximum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_06_sharerequest_limits[normal: expires_in_days without end]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_06_sharerequest_limits[boundary: sections none]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_06_sharerequest_limits[boundary: sections 20]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_06_sharerequest_limits[boundary: sections 21]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_06_sharerequest_limits[error: consent refused]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_06_sharerequest_limits[error: consent is null]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_06_sharerequest_limits[error: hcp_id not an identifier]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_06_sharerequest_limits[error: hcp_id is empty]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_07_expiry_status_rules[boundary: no date]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_07_expiry_status_rules[boundary: expired yesterday]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_07_expiry_status_rules[boundary: expires today]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_07_expiry_status_rules[boundary: 30 days left]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_record",
+   "name": "test_07_expiry_status_rules[boundary: 31 days left]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/backend/test_cabinet",
+   "name": "test_expiry_status_boundaries[-1-EXPIRED]",
+   "result": "Passed",
+   "seconds": 0.005
+  },
+  {
+   "file": "tests/backend/test_cabinet",
+   "name": "test_expiry_status_boundaries[0-EXPIRING]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/backend/test_cabinet",
+   "name": "test_expiry_status_boundaries[30-EXPIRING]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_cabinet",
+   "name": "test_expiry_status_boundaries[31-VALID]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_cabinet",
+   "name": "test_expiry_status_boundaries[None-UNKNOWN]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_cabinet",
+   "name": "test_patient_lists_adds_updates_and_removes",
+   "result": "Passed",
+   "seconds": 1.007
+  },
+  {
+   "file": "tests/backend/test_cabinet",
+   "name": "test_link_uses_the_active_catalog_and_an_unchanged_link_keeps_its_build",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/backend/test_cabinet",
+   "name": "test_unknown_product_or_missing_catalog_is_a_conflict[build-2]",
+   "result": "Passed",
+   "seconds": 0.647
+  },
+  {
+   "file": "tests/backend/test_cabinet",
+   "name": "test_unknown_product_or_missing_catalog_is_a_conflict[]",
+   "result": "Passed",
+   "seconds": 0.652
+  },
+  {
+   "file": "tests/backend/test_cabinet",
+   "name": "test_removed_item_cannot_be_changed_or_removed_again",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_cabinet",
+   "name": "test_invalid_input_is_refused[body0]",
+   "result": "Passed",
+   "seconds": 0.785
+  },
+  {
+   "file": "tests/backend/test_cabinet",
+   "name": "test_invalid_input_is_refused[body1]",
+   "result": "Passed",
+   "seconds": 0.751
+  },
+  {
+   "file": "tests/backend/test_cabinet",
+   "name": "test_invalid_input_is_refused[body2]",
+   "result": "Passed",
+   "seconds": 0.76
+  },
+  {
+   "file": "tests/backend/test_cabinet",
+   "name": "test_invalid_input_is_refused[body3]",
+   "result": "Passed",
+   "seconds": 0.776
+  },
+  {
+   "file": "tests/backend/test_cabinet",
+   "name": "test_invalid_input_is_refused[body4]",
+   "result": "Passed",
+   "seconds": 0.765
+  },
+  {
+   "file": "tests/backend/test_cabinet",
+   "name": "test_invalid_input_is_refused[body5]",
+   "result": "Passed",
+   "seconds": 0.75
+  },
+  {
+   "file": "tests/backend/test_cabinet",
+   "name": "test_invalid_input_is_refused[body6]",
+   "result": "Passed",
+   "seconds": 0.751
+  },
+  {
+   "file": "tests/backend/test_cabinet",
+   "name": "test_invalid_input_is_refused[body7]",
+   "result": "Passed",
+   "seconds": 0.783
+  },
+  {
+   "file": "tests/backend/test_cabinet",
+   "name": "test_invalid_input_is_refused[body8]",
+   "result": "Passed",
+   "seconds": 0.753
+  },
+  {
+   "file": "tests/backend/test_cabinet",
+   "name": "test_only_a_signed_in_patient_has_access",
+   "result": "Passed",
+   "seconds": 0.889
+  },
+  {
+   "file": "tests/backend/test_profile",
+   "name": "test_categories_without_a_source_are_not_provided",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/backend/test_profile",
+   "name": "test_none_and_unknown_are_kept_apart_and_project_no_fact[NONE_REPORTED-None]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_profile",
+   "name": "test_none_and_unknown_are_kept_apart_and_project_no_fact[UNKNOWN-UNKNOWN]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_profile",
+   "name": "test_saving_appends_a_patient_confirmed_version",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_profile",
+   "name": "test_medicine_use_is_also_stored_as_a_separate_record",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_profile",
+   "name": "test_stale_version_is_a_conflict_without_writes[None]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_profile",
+   "name": "test_stale_version_is_a_conflict_without_writes[version1]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_profile",
+   "name": "test_first_save_with_a_version_is_a_conflict_and_confirmation_is_required",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_profile",
+   "name": "test_patient_reads_and_saves_through_the_api",
+   "result": "Passed",
+   "seconds": 0.756
+  },
+  {
+   "file": "tests/backend/test_profile",
+   "name": "test_invalid_input_is_refused_before_saving[allergies-changes0]",
+   "result": "Passed",
+   "seconds": 0.792
+  },
+  {
+   "file": "tests/backend/test_profile",
+   "name": "test_invalid_input_is_refused_before_saving[allergies-changes1]",
+   "result": "Passed",
+   "seconds": 0.749
+  },
+  {
+   "file": "tests/backend/test_profile",
+   "name": "test_invalid_input_is_refused_before_saving[allergies-changes2]",
+   "result": "Passed",
+   "seconds": 0.81
+  },
+  {
+   "file": "tests/backend/test_profile",
+   "name": "test_invalid_input_is_refused_before_saving[allergies-changes3]",
+   "result": "Passed",
+   "seconds": 0.772
+  },
+  {
+   "file": "tests/backend/test_profile",
+   "name": "test_invalid_input_is_refused_before_saving[allergies-changes4]",
+   "result": "Passed",
+   "seconds": 0.915
+  },
+  {
+   "file": "tests/backend/test_profile",
+   "name": "test_invalid_input_is_refused_before_saving[allergies-changes5]",
+   "result": "Passed",
+   "seconds": 0.789
+  },
+  {
+   "file": "tests/backend/test_profile",
+   "name": "test_invalid_input_is_refused_before_saving[allergies-changes6]",
+   "result": "Passed",
+   "seconds": 0.79
+  },
+  {
+   "file": "tests/backend/test_profile",
+   "name": "test_invalid_input_is_refused_before_saving[allergies-changes7]",
+   "result": "Passed",
+   "seconds": 0.75
+  },
+  {
+   "file": "tests/backend/test_profile",
+   "name": "test_invalid_input_is_refused_before_saving[allergies-changes8]",
+   "result": "Passed",
+   "seconds": 0.781
+  },
+  {
+   "file": "tests/backend/test_profile",
+   "name": "test_invalid_input_is_refused_before_saving[medication_use-changes9]",
+   "result": "Passed",
+   "seconds": 0.767
+  },
+  {
+   "file": "tests/backend/test_profile",
+   "name": "test_invalid_input_is_refused_before_saving[medication_use-changes10]",
+   "result": "Passed",
+   "seconds": 0.747
+  },
+  {
+   "file": "tests/backend/test_profile",
+   "name": "test_invalid_input_is_refused_before_saving[medication_use-changes11]",
+   "result": "Passed",
+   "seconds": 0.768
+  },
+  {
+   "file": "tests/backend/test_profile",
+   "name": "test_invalid_input_is_refused_before_saving[unknown_category-changes12]",
+   "result": "Passed",
+   "seconds": 0.747
+  },
+  {
+   "file": "tests/backend/test_profile",
+   "name": "test_only_a_signed_in_patient_has_access",
+   "result": "Passed",
+   "seconds": 0.877
+  },
+  {
+   "file": "tests/backend/test_history",
+   "name": "test_filters_and_page_become_query_values",
+   "result": "Passed",
+   "seconds": 0.798
+  },
+  {
+   "file": "tests/backend/test_history",
+   "name": "test_no_filter_returns_the_first_page",
+   "result": "Passed",
+   "seconds": 0.779
+  },
+  {
+   "file": "tests/backend/test_history",
+   "name": "test_invalid_filters_are_refused[params0]",
+   "result": "Passed",
+   "seconds": 0.741
+  },
+  {
+   "file": "tests/backend/test_history",
+   "name": "test_invalid_filters_are_refused[params1]",
+   "result": "Passed",
+   "seconds": 0.789
+  },
+  {
+   "file": "tests/backend/test_history",
+   "name": "test_invalid_filters_are_refused[params2]",
+   "result": "Passed",
+   "seconds": 0.753
+  },
+  {
+   "file": "tests/backend/test_history",
+   "name": "test_invalid_filters_are_refused[params3]",
+   "result": "Passed",
+   "seconds": 0.754
+  },
+  {
+   "file": "tests/backend/test_history",
+   "name": "test_invalid_filters_are_refused[params4]",
+   "result": "Passed",
+   "seconds": 0.747
+  },
+  {
+   "file": "tests/backend/test_history",
+   "name": "test_invalid_filters_are_refused[params5]",
+   "result": "Passed",
+   "seconds": 0.749
+  },
+  {
+   "file": "tests/backend/test_history",
+   "name": "test_invalid_filters_are_refused[params6]",
+   "result": "Passed",
+   "seconds": 0.765
+  },
+  {
+   "file": "tests/backend/test_history",
+   "name": "test_invalid_filters_are_refused[params7]",
+   "result": "Passed",
+   "seconds": 0.759
+  },
+  {
+   "file": "tests/backend/test_history",
+   "name": "test_invalid_filters_are_refused[params8]",
+   "result": "Passed",
+   "seconds": 0.76
+  },
+  {
+   "file": "tests/backend/test_history",
+   "name": "test_medication_shows_only_patient_fields",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/backend/test_history",
+   "name": "test_assessment_keeps_coverage_and_limitations[finished0]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_history",
+   "name": "test_assessment_keeps_coverage_and_limitations[None]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_history",
+   "name": "test_record_of_another_patient_is_denied",
+   "result": "Passed",
+   "seconds": 0.765
+  },
+  {
+   "file": "tests/backend/test_history",
+   "name": "test_only_a_signed_in_patient_has_access_and_nothing_can_be_written",
+   "result": "Passed",
+   "seconds": 0.97
+  },
+  {
+   "file": "tests/backend/test_summaries",
+   "name": "test_profile_lines_keep_source_uncertainty_and_missing_answers",
+   "result": "Passed",
+   "seconds": 0.003
+  },
+  {
+   "file": "tests/backend/test_summaries",
+   "name": "test_safety_lines_never_hide_a_limit[changes0-missing0-Ch\\u01b0a th\\u1ea5y c\\u1ea3nh b\\xe1o, \\u0111i\\u1ec1u n\\xe0y kh\\xf4ng c\\xf3 ngh\\u0129a l\\xe0 an to\\xe0n]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_summaries",
+   "name": "test_safety_lines_never_hide_a_limit[changes1-missing1-Ch\\u01b0a ki\\u1ec3m tra \\u0111\\u1ee7 do thi\\u1ebfu d\\u1eef li\\u1ec7u]",
+   "result": "Passed",
+   "seconds": 0.003
+  },
+  {
+   "file": "tests/backend/test_summaries",
+   "name": "test_safety_lines_never_hide_a_limit[changes2-missing2-Ch\\u01b0a ki\\u1ec3m tra \\u0111\\u1ee7 do thi\\u1ebfu d\\u1eef li\\u1ec7u]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_summaries",
+   "name": "test_safety_lines_never_hide_a_limit[changes3-missing3-L\\u1ea7n ki\\u1ec3m tra b\\u1ecb l\\u1ed7i, k\\u1ebft qu\\u1ea3 ch\\u01b0a \\u0111\\u1ea7y \\u0111\\u1ee7]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_summaries",
+   "name": "test_safety_lines_never_hide_a_limit[changes4-missing4-Danh s\\xe1ch thu\\u1ed1c \\u0111\\xe3 thay \\u0111\\u1ed5i sau l\\u1ea7n ki\\u1ec3m tra n\\xe0y]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_summaries",
+   "name": "test_safety_lines_never_hide_a_limit[changes5-missing5-Ch\\u01b0a \\u0111\\u01b0\\u1ee3c ki\\u1ec3m tra: Panadol]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_summaries",
+   "name": "test_findings_are_named_and_no_assessment_is_stated",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_summaries",
+   "name": "test_adherence_separates_skipped_and_unrecorded_doses",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_summaries",
+   "name": "test_confirm_extends_the_latest_summary_with_the_checked_medicines",
+   "result": "Passed",
+   "seconds": 0.788
+  },
+  {
+   "file": "tests/backend/test_summaries",
+   "name": "test_repeated_confirmation_returns_the_saved_summary_once",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/backend/test_summaries",
+   "name": "test_changed_records_or_missing_draft_need_a_new_draft[context0]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/backend/test_summaries",
+   "name": "test_changed_records_or_missing_draft_need_a_new_draft[context1]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_summaries",
+   "name": "test_overview_reports_newer_records",
+   "result": "Passed",
+   "seconds": 0.757
+  },
+  {
+   "file": "tests/backend/test_summaries",
+   "name": "test_no_data_has_its_own_error_code",
+   "result": "Passed",
+   "seconds": 0.754
+  },
+  {
+   "file": "tests/backend/test_summaries",
+   "name": "test_invalid_confirmation_is_refused[changes0]",
+   "result": "Passed",
+   "seconds": 0.753
+  },
+  {
+   "file": "tests/backend/test_summaries",
+   "name": "test_invalid_confirmation_is_refused[changes1]",
+   "result": "Passed",
+   "seconds": 0.759
+  },
+  {
+   "file": "tests/backend/test_summaries",
+   "name": "test_invalid_confirmation_is_refused[changes2]",
+   "result": "Passed",
+   "seconds": 0.778
+  },
+  {
+   "file": "tests/backend/test_summaries",
+   "name": "test_invalid_confirmation_is_refused[changes3]",
+   "result": "Passed",
+   "seconds": 0.769
+  },
+  {
+   "file": "tests/backend/test_summaries",
+   "name": "test_invalid_confirmation_is_refused[changes4]",
+   "result": "Passed",
+   "seconds": 0.79
+  },
+  {
+   "file": "tests/backend/test_summaries",
+   "name": "test_only_a_signed_in_patient_has_access",
+   "result": "Passed",
+   "seconds": 0.901
+  },
+  {
+   "file": "tests/backend/test_sharing",
+   "name": "test_share_grants_only_chosen_sections_until_the_chosen_time[None]",
+   "result": "Passed",
+   "seconds": 0.763
+  },
+  {
+   "file": "tests/backend/test_sharing",
+   "name": "test_share_grants_only_chosen_sections_until_the_chosen_time[1]",
+   "result": "Passed",
+   "seconds": 0.744
+  },
+  {
+   "file": "tests/backend/test_sharing",
+   "name": "test_share_grants_only_chosen_sections_until_the_chosen_time[365]",
+   "result": "Passed",
+   "seconds": 0.746
+  },
+  {
+   "file": "tests/backend/test_sharing",
+   "name": "test_new_share_replaces_the_active_one_of_the_same_clinician",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_sharing",
+   "name": "test_unavailable_recipient_section_or_consent_creates_no_access[hcp0-sections0-True-active linked]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_sharing",
+   "name": "test_unavailable_recipient_section_or_consent_creates_no_access[hcp1-sections1-True-sections]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_sharing",
+   "name": "test_unavailable_recipient_section_or_consent_creates_no_access[hcp2-sections2-True-sections]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_sharing",
+   "name": "test_unavailable_recipient_section_or_consent_creates_no_access[hcp3-sections3-False-consent]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_sharing",
+   "name": "test_invalid_request_is_refused[changes0]",
+   "result": "Passed",
+   "seconds": 0.767
+  },
+  {
+   "file": "tests/backend/test_sharing",
+   "name": "test_invalid_request_is_refused[changes1]",
+   "result": "Passed",
+   "seconds": 0.861
+  },
+  {
+   "file": "tests/backend/test_sharing",
+   "name": "test_invalid_request_is_refused[changes2]",
+   "result": "Passed",
+   "seconds": 0.766
+  },
+  {
+   "file": "tests/backend/test_sharing",
+   "name": "test_invalid_request_is_refused[changes3]",
+   "result": "Passed",
+   "seconds": 0.745
+  },
+  {
+   "file": "tests/backend/test_sharing",
+   "name": "test_invalid_request_is_refused[changes4]",
+   "result": "Passed",
+   "seconds": 0.771
+  },
+  {
+   "file": "tests/backend/test_sharing",
+   "name": "test_invalid_request_is_refused[changes5]",
+   "result": "Passed",
+   "seconds": 0.769
+  },
+  {
+   "file": "tests/backend/test_sharing",
+   "name": "test_invalid_request_is_refused[changes6]",
+   "result": "Passed",
+   "seconds": 0.758
+  },
+  {
+   "file": "tests/backend/test_sharing",
+   "name": "test_patient_list_names_recipient_and_shared_titles",
+   "result": "Passed",
+   "seconds": 0.759
+  },
+  {
+   "file": "tests/backend/test_sharing",
+   "name": "test_revoke_returns_only_the_revocation",
+   "result": "Passed",
+   "seconds": 0.785
+  },
+  {
+   "file": "tests/backend/test_sharing",
+   "name": "test_clinician_reads_shared_lines_without_record_references",
+   "result": "Passed",
+   "seconds": 0.77
+  },
+  {
+   "file": "tests/backend/test_sharing",
+   "name": "test_no_active_grant_shows_nothing",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_sharing",
+   "name": "test_each_side_needs_its_own_role",
+   "result": "Passed",
+   "seconds": 0.985
+  },
+  {
+   "file": "tests/unit/test_summary_text",
+   "name": "test_missing_allergies_are_stated_but_optional_groups_are_not",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_summary_text",
+   "name": "test_declared_items_keep_source_period_and_doubt",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_summary_text",
+   "name": "test_medicine_line_leaves_out_what_is_unknown",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_summary_text",
+   "name": "test_safety_section_never_claims_safety[None-findings0-missing0-Ch\\u01b0a ki\\u1ec3m tra an to\\xe0n thu\\u1ed1c]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_summary_text",
+   "name": "test_safety_section_never_claims_safety[assessment1-findings1-missing1-Ch\\u01b0a th\\u1ea5y c\\u1ea3nh b\\xe1o, \\u0111i\\u1ec1u n\\xe0y kh\\xf4ng c\\xf3 ngh\\u0129a l\\xe0 an to\\xe0n]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_summary_text",
+   "name": "test_safety_section_never_claims_safety[assessment2-findings2-missing2-Ch\\u01b0a ki\\u1ec3m tra \\u0111\\u1ee7 do thi\\u1ebfu d\\u1eef li\\u1ec7u]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_summary_text",
+   "name": "test_safety_section_never_claims_safety[assessment3-findings3-missing3-L\\u1ea7n ki\\u1ec3m tra b\\u1ecb l\\u1ed7i, k\\u1ebft qu\\u1ea3 ch\\u01b0a \\u0111\\u1ea7y \\u0111\\u1ee7]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_summary_text",
+   "name": "test_safety_section_never_claims_safety[assessment4-findings4-missing4-Danh s\\xe1ch thu\\u1ed1c \\u0111\\xe3 thay \\u0111\\u1ed5i sau l\\u1ea7n ki\\u1ec3m tra n\\xe0y]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_summary_text",
+   "name": "test_safety_section_never_claims_safety[assessment5-findings5-missing5-Ch\\u01b0a \\u0111\\u01b0\\u1ee3c ki\\u1ec3m tra: Loral]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_summary_text",
+   "name": "test_safety_section_never_claims_safety[assessment6-findings6-missing6-Nghi\\xeam tr\\u1ecdng: t\\u01b0\\u01a1ng t\\xe1c thu\\u1ed1c (Hatacil 500, Thu\\u1ed1c ch\\u01b0a r\\xf5 t\\xean)]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_summary_text",
+   "name": "test_adherence_counts_every_due_dose",
+   "result": "Passed",
+   "seconds": 0.0
+  }
+ ]
+}

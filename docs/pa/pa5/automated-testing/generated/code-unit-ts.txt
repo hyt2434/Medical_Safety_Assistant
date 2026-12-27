@@ -1,0 +1,12 @@
+  it("creates a schedule from a confirmed medicine", async () => {
+    const { api, user } = await open("/reminders/new", "patient", { "POST /api/v1/reminders/schedules":
+        fixture("schedules:off")[0] });
+    await screen.findByRole("option", { name: "Hatacil 500" });
+    await user.selectOptions(screen.getByLabelText("Thuốc đã xác nhận"), "Hatacil 500");
+    const times = screen.getByLabelText(/^Giờ dùng/);
+    await user.clear(times); await user.type(times, "08:00, 20:00");
+    await user.click(screen.getByLabelText(/Tôi xác nhận lịch này/));
+    await user.click(screen.getByRole("button", { name: "Lưu lịch dùng thuốc" }));
+    await see("Tuân thủ 7 ngày");
+    expect(api.sent("POST", "/api/v1/reminders/schedules")[0].body).toMatchObject({ times: ["08:00",
+        "20:00"], dose_raw: "1 viên", timezone: "Asia/Ho_Chi_Minh", confirm: true });

@@ -1,0 +1,20 @@
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|L{3.7cm}|L{7.4cm}|R{1.1cm}|R{1.2cm}|R{1.1cm}|}
+\caption{Additional system scenarios (API)}\label{tab:scenarios}\\
+\hline \textbf{Group} & \textbf{Situations} & \textbf{Tests} & \textbf{Passed} & \textbf{Failed}\\ \hline
+\endfirsthead
+\hline \textbf{Group} & \textbf{Situations} & \textbf{Tests} & \textbf{Passed} & \textbf{Failed}\\ \hline
+\endhead
+Prescription images & Numbered lists, tables, forms, receipts, blurred, cropped, rotated and empty images & 26 & 26 & 0\\ \hline
+Corrections in the chat & Change of strength, removal, several medicines, contradictory and unknown entries & 25 & 25 & 0\\ \hline
+First start & The document index is missing or damaged when the server starts & 6 & 6 & 0\\ \hline
+Emergencies and interruptions & Emergency text during an intake, repeated requests, stop of the server while a message is processed & 9 & 9 & 0\\ \hline
+Catalogue and document questions & Ingredient, use, side effects, two products, unknown names, questions without a stored answer & 25 & 24 & 1\\ \hline
+Failure of the language model & Simulated: model unreachable, too slow, damaged or incomplete answers & 19 & 19 & 0\\ \hline
+Difficult identification & Similar names, missing strengths, products with several manufacturers & 5 & 5 & 0\\ \hline
+Access rights and sessions & Roles, consent, HCP review, support tickets, expired and closed sessions & 19 & 19 & 0\\ \hline
+Voice input & Empty, damaged, very short, silent and wrongly labelled recordings & 18 & 18 & 0\\ \hline
+\textbf{Sum} &  & 152 & 151 & 1\\ \hline
+\end{longtable}
+}

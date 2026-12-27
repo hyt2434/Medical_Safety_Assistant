@@ -1,0 +1,22 @@
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|L{1.0cm}|L{4.1cm}|L{1.4cm}|L{1.7cm}|L{6.6cm}|}
+\caption{Defects that were open in the baseline}\label{tab:regdefects}\\
+\hline \textbf{ID} & \textbf{Title} & \textbf{Baseline} & \textbf{dev} & \textbf{Result of the check}\\ \hline
+\endfirsthead
+\hline \textbf{ID} & \textbf{Title} & \textbf{Baseline} & \textbf{dev} & \textbf{Result of the check}\\ \hline
+\endhead
+B015 & Vague statement is stored as a medicine & Open & Open & TC11-04 fails again: “thuốc huyết áp” is stored as a medicine.\\ \hline
+B016 & Dose history has no medicine filter & Open & Closed & The filter works with two medicines and is hidden for one medicine and for an empty history.\\ \hline
+B017 & Speech recognition hangs with an NVIDIA card without CUDA & Open & Closed & Real transcription with device=auto finished three of three times. A forced device=cuda still hangs without the CUDA libraries.\\ \hline
+B018 & Request pages are not connected to the server & Open & Closed & The request form and the tracking page read and store real cases; consent and access were checked.\\ \hline
+B019 & Speech recognition misspells a brand name & Open & Open & The transcript still contains “panadô”.\\ \hline
+B020 & Internal status codes on the reminder page & Open & Closed & The page shows Vietnamese status names.\\ \hline
+B021 & Refused role switch gives no message & Open & Closed & After a real revocation the page shows a message and keeps the workspace.\\ \hline
+B022 & Usage is mixed into the medicine name & Open & Open & The usage line is still mixed into the medicine name.\\ \hline
+B023 & Second medicine in a question is ignored & Open & Partially fixed & Two and three listed medicines work. An unknown name, a fourth medicine and the form “còn B thì sao?” are ignored without a notice.\\ \hline
+B024 & HCP overview shows sample cases & Open & Closed & The overview shows the cases of the server.\\ \hline
+B025 & Second medicine of the prescription is missing & Open & Partially fixed & The sample photo is read completely. One of 11 new layouts still lost the second medicine.\\ \hline
+B026 & Unknown name is answered with the previous medicine & Open & Open & An unknown name is still answered with the previous medicine.\\ \hline
+\end{longtable}
+}

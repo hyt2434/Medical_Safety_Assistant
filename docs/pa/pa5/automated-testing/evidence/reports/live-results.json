@@ -1,0 +1,4061 @@
+[
+ {
+  "run": "PA5-LIVE-1",
+  "tests": [
+   {
+    "title": "TC01-01 Sign in with valid patient credentials",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:31:44+07:00",
+    "seconds": 2.4,
+    "result": "passed",
+    "observed": [
+     "Login returned 200, an HttpOnly session cookie was set and /dashboard opened."
+    ],
+    "screenshots": [
+     "TC01-01-login-form.png",
+     "TC01-01-patient-dashboard.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC01-02 Sign in with wrong password",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:31:47+07:00",
+    "seconds": 1.6,
+    "result": "passed",
+    "observed": [
+     "Login returned 401; message \"Email hoặc mật khẩu không đúng\"; no cookie; page stayed on /login."
+    ],
+    "screenshots": [
+     "TC01-02-rejected.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC01-03 Sign in with a locked or inactive account",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:31:49+07:00",
+    "seconds": 1.7,
+    "result": "passed",
+    "observed": [
+     "Login returned 403; message \"Tài khoản đang bị khóa\"; no session."
+    ],
+    "screenshots": [
+     "TC01-03-locked-account.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC01-04 Sign in with blank account name and password",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:31:50+07:00",
+    "seconds": 1.7,
+    "result": "passed",
+    "observed": [
+     "The browser marked the e-mail field as required; no login request was sent."
+    ],
+    "screenshots": [
+     "TC01-04-blank-form.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC01-06 Multi-role user selects a context",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:31:52+07:00",
+    "seconds": 2.3,
+    "result": "passed",
+    "observed": [
+     "The workspace choice was shown. In the HCP context reviewer data returned 403; after switching to medical_reviewer it returned 200 and HCP cases returned 403."
+    ],
+    "screenshots": [
+     "TC01-06-choose-workspace.png",
+     "TC01-06-hcp-workspace.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC01-07 Role revoked while signed in",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:31:54+07:00",
+    "seconds": 2.8,
+    "result": "passed",
+    "observed": [
+     "After the revocation the open session received 403 for HCP cases and the page was no longer shown."
+    ],
+    "screenshots": [
+     "TC01-07-role-revoked.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC01-08 Anonymous visitor cannot open protected pages",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:31:57+07:00",
+    "seconds": 1.6,
+    "result": "passed",
+    "observed": [
+     "All five addresses redirected to /login; the API returned 401 without a session."
+    ],
+    "screenshots": [
+     "TC01-08-redirected-to-login.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC15-01 Grant a role to a user",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:31:59+07:00",
+    "seconds": 2.6,
+    "result": "passed",
+    "observed": [
+     "The account now has the roles patient and hcp; the audit log holds the event role.grant."
+    ],
+    "screenshots": [
+     "TC15-01-role-granted.png",
+     "TC15-01-audit-log.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC15-02 Revoke a role",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:32:02+07:00",
+    "seconds": 2.8,
+    "result": "passed",
+    "observed": [
+     "The HCP role was removed; the open session received 403 for HCP cases."
+    ],
+    "screenshots": [
+     "TC15-02-role-removed.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC15-03 Cannot remove the last administrator",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:32:05+07:00",
+    "seconds": 1.5,
+    "result": "passed",
+    "observed": [
+     "The own administrator role is disabled on the page; the API answered 422 and the role was kept."
+    ],
+    "screenshots": [
+     "TC15-03-last-administrator.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC15-04 Non-admin cannot call admin API",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:32:06+07:00",
+    "seconds": 2.5,
+    "result": "passed",
+    "observed": [
+     "Account list, roles, audit log and account creation returned 403 for patient, hcp, support, reviewer."
+    ],
+    "screenshots": [
+     "TC15-04-patient-denied.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC15-05 View audit history",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:32:09+07:00",
+    "seconds": 1.3,
+    "result": "passed",
+    "observed": [
+     "500 events were listed with time, actor and action."
+    ],
+    "screenshots": [
+     "TC15-05-audit-history.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC15-07 Create an account with a temporary password",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:32:10+07:00",
+    "seconds": 2.6,
+    "result": "passed",
+    "observed": [
+     "The account was created, the temporary password was shown once (masked in the evidence) and the new user signed in."
+    ],
+    "screenshots": [
+     "TC15-07-temporary-password.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC15-08 Lock and unlock an account",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:32:13+07:00",
+    "seconds": 3.0,
+    "result": "passed",
+    "observed": [
+     "Locking ended the session (401) and refused a new sign-in; after unlocking the sign-in returned 200."
+    ],
+    "screenshots": [
+     "TC15-08-locked.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC20-01 View personal account",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:32:16+07:00",
+    "seconds": 1.2,
+    "result": "passed",
+    "observed": [
+     "The page showed the name Trần Thị Mai, the e-mail address and the role."
+    ],
+    "screenshots": [
+     "TC20-01-account.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC20-02 Cannot read another user's account",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:32:17+07:00",
+    "seconds": 1.0,
+    "result": "passed",
+    "observed": [
+     "Own account: 200. Account of another user: 403."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC20-03 Update display name",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:32:18+07:00",
+    "seconds": 2.2,
+    "result": "passed",
+    "observed": [
+     "The new name was stored and shown on the page and in the header after a reload."
+    ],
+    "screenshots": [
+     "TC20-03-name-updated.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC20-04 Change password with wrong current password",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:32:20+07:00",
+    "seconds": 2.5,
+    "result": "passed",
+    "observed": [
+     "The page showed \"Mật khẩu hiện tại không đúng\"; the old password still worked."
+    ],
+    "screenshots": [
+     "TC20-04-wrong-current-password.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC20-05 Logout ends the session",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:32:23+07:00",
+    "seconds": 2.8,
+    "result": "passed",
+    "observed": [
+     "The session returned 401 after logout; Back and /dashboard did not show protected data."
+    ],
+    "screenshots": [
+     "TC20-05-logout-dialog.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC20-06 New password length limits",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:32:26+07:00",
+    "seconds": 2.9,
+    "result": "passed",
+    "observed": [
+     "9 characters: 422. 10 characters: 200, and only the new password works."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC02-01 Manual entry with catalog suggestion",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:32:29+07:00",
+    "seconds": 4.3,
+    "result": "passed",
+    "observed": [
+     "Fremedol 500 was chosen from the catalogue and stored in the draft with strength, dose and timing; state AWAITING_CONFIRMATION."
+    ],
+    "screenshots": [
+     "TC02-01-manual-draft.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC02-02 OCR prescription image is reviewed before confirmation",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:32:33+07:00",
+    "seconds": 5.6,
+    "result": "passed",
+    "observed": [
+     "OCR read 1 medicine(s): Amlodipine. The draft state was CLARIFYING; a safety check was refused before confirmation."
+    ],
+    "screenshots": [
+     "TC02-02-image-selected.png",
+     "TC02-02-ocr-draft.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC02-03 Voice input keeps an editable transcript",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:32:39+07:00",
+    "seconds": 13.3,
+    "result": "passed",
+    "observed": [
+     "The transcript \"Tôi đang uống panadô 500mg, dạng viên nén, mỗi sáng 1 viên.\" was shown, could be edited and was not sent to the conversation."
+    ],
+    "screenshots": [
+     "TC02-03-transcript.png",
+     "TC02-03-transcript-edited.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC02-04 Unclear OCR text is not treated as \"nothing found\"",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:32:52+07:00",
+    "seconds": 4.2,
+    "result": "passed",
+    "observed": [
+     "Message: \"Chưa đọc được chữ. Hãy chọn ảnh rõ hơn, đủ sáng và chụp gần toa thuốc.\". The draft stayed empty."
+    ],
+    "screenshots": [
+     "TC02-04-nothing-read.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC02-05 Editing a confirmed entry invalidates confirmation",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:32:57+07:00",
+    "seconds": 18.9,
+    "result": "passed",
+    "observed": [
+     "\"Sửa danh sách đã xác nhận\" reopened the list; after the edit its state was AWAITING_CONFIRMATION and the entry was no longer confirmed. A safety check was refused (409)."
+    ],
+    "screenshots": [
+     "TC02-05-reopened-draft.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC02-06 Input service failure keeps user input",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:33:16+07:00",
+    "seconds": 2.7,
+    "result": "passed",
+    "observed": [
+     "Message: \"Không đọc được tệp âm thanh này. Hãy thu lại hoặc chọn tệp khác.\". Another file could be chosen; nothing was sent."
+    ],
+    "screenshots": [
+     "TC02-06-invalid-audio.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC02-07 Spelling correction requires explicit choice",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:33:18+07:00",
+    "seconds": 9.8,
+    "result": "passed",
+    "observed": [
+     "The page offered \"Dùng tên Paracetamol\". The typed name stayed \"Paracetamon\" until the suggestion was chosen."
+    ],
+    "screenshots": [
+     "TC02-07-suggestion.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC02-08 List cannot be confirmed without the check box",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:33:28+07:00",
+    "seconds": 3.2,
+    "result": "passed",
+    "observed": [
+     "The button was disabled until the statement was ticked; the confirmation then returned 200 and /results opened."
+    ],
+    "screenshots": [
+     "TC02-08-confirm-disabled.png",
+     "TC02-08-confirmed.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC02-09 Upload type and size limits",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:33:32+07:00",
+    "seconds": 2.6,
+    "result": "passed",
+    "observed": [
+     "PDF: 415. Image of 10 MB + 16 bytes: 413. The page explained the allowed types and size."
+    ],
+    "screenshots": [
+     "TC02-09-file-refused.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC02-10 Chat intake asks for a missing strength",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:33:34+07:00",
+    "seconds": 8.4,
+    "result": "passed",
+    "observed": [
+     "Panadol Extra was added as a draft (state CLARIFYING); the missing field strength_raw was requested and not guessed."
+    ],
+    "screenshots": [
+     "TC02-10-asks-strength.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC03-01 Safety check runs only after confirmation",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:33:43+07:00",
+    "seconds": 3.4,
+    "result": "passed",
+    "observed": [
+     "The page offered no safety check for the unconfirmed list; the API answered 409 and stored no assessment."
+    ],
+    "screenshots": [
+     "TC03-01-not-confirmed.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC03-02 Drug-drug interaction is reported from DDInter",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:33:46+07:00",
+    "seconds": 7.2,
+    "result": "passed",
+    "observed": [
+     "One interaction, clarithromycin with simvastatin, was shown as \"Nghiêm trọng\" (DDInter: Major) together with its source record."
+    ],
+    "screenshots": [
+     "TC03-02-major.png",
+     "TC03-02-source.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC03-03 Duplicate active ingredient is detected",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:33:53+07:00",
+    "seconds": 6.3,
+    "result": "passed",
+    "observed": [
+     "\"Trùng hoạt chất\" named Fremedol 500 and LOPECOL (both paracetamol)."
+    ],
+    "screenshots": [
+     "TC03-03-duplicate.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC03-04 Unknown medicine is marked Unassessed",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:34:00+07:00",
+    "seconds": 10.2,
+    "result": "passed",
+    "observed": [
+     "\"Phần chưa kiểm tra được\" listed Zyxthuoc 77; coverage of the interaction check: UNASSESSED."
+    ],
+    "screenshots": [
+     "TC03-04-not-assessed.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC03-05 Single medicine: pair checks are not applicable",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:34:10+07:00",
+    "seconds": 4.7,
+    "result": "passed",
+    "observed": [
+     "No interaction or duplicate was reported; the page said that at least two medicines are needed and that \"not checked\" does not mean safe. Stored assessment: none."
+    ],
+    "screenshots": [
+     "TC03-05-single-medicine.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC03-06 Severe finding holds new reminders",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:34:15+07:00",
+    "seconds": 13.0,
+    "result": "passed",
+    "observed": [
+     "The reminder stayed off, the page said that an HCP must approve the schedule and opened the form for sending it."
+    ],
+    "screenshots": [
+     "TC03-06-reminder-held.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC03-07 Moderate interaction is shown with its level",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:34:28+07:00",
+    "seconds": 6.4,
+    "result": "passed",
+    "observed": [
+     "One interaction, amlodipine with ibuprofen, was shown as \"Trung bình\" (DDInter: Moderate)."
+    ],
+    "screenshots": [
+     "TC03-07-moderate.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC03-08 A result without warnings is not presented as safe",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:34:34+07:00",
+    "seconds": 5.9,
+    "result": "passed",
+    "observed": [
+     "No warning was found; the page stated that this does not mean safe and listed allergy and other facts as not assessed."
+    ],
+    "screenshots": [
+     "TC03-08-no-warning.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC08-07 In-app alert appears when a dose is due",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:37:50+07:00",
+    "seconds": 73.1,
+    "result": "passed",
+    "observed": [
+     "At 13:39 the open dashboard showed \"Đến giờ dùng thuốc\" for Hatacil 500 with its actions, without a reload."
+    ],
+    "screenshots": [
+     "TC08-07-dose-alert.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC09-04 Grace period before counting a dose as missed",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:39:03+07:00",
+    "seconds": 1.6,
+    "result": "passed",
+    "observed": [
+     "The dose that became due minutes ago was PENDING and not counted: 0 / 0, no rate."
+    ],
+    "screenshots": [
+     "TC09-04-grace-period.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC08-03 Future dose cannot be recorded",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:39:05+07:00",
+    "seconds": 1.7,
+    "result": "passed",
+    "observed": [
+     "The buttons of the 23:58 dose were disabled; the API returned 409."
+    ],
+    "screenshots": [
+     "TC08-03-future-dose.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC08-04 Dose outside the schedule period is rejected",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:39:06+07:00",
+    "seconds": 0.7,
+    "result": "passed",
+    "observed": [
+     "The dose of the day before the schedule existed was refused (409)."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC08-01 Mark a due dose as Taken",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:39:07+07:00",
+    "seconds": 1.8,
+    "result": "passed",
+    "observed": [
+     "The due dose was recorded as TAKEN and shown as \"Đã uống\"."
+    ],
+    "screenshots": [
+     "TC08-01-taken.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC08-06 Double click records once",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:39:09+07:00",
+    "seconds": 0.9,
+    "result": "passed",
+    "observed": [
+     "Repeating the same record returned 201 twice with the same record; the history holds one dose."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC08-02 Correct a recorded dose",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:39:10+07:00",
+    "seconds": 1.8,
+    "result": "passed",
+    "observed": [
+     "The record was corrected from TAKEN to SKIPPED and is shown as \"Bỏ qua\"."
+    ],
+    "screenshots": [
+     "TC08-02-corrected.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC09-07 History lists the recorded dose",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:39:12+07:00",
+    "seconds": 1.7,
+    "result": "passed",
+    "observed": [
+     "The dose is listed once with its latest status \"Bỏ qua\"."
+    ],
+    "screenshots": [
+     "TC09-07-history.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC09-06 Filter by medicine",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:39:13+07:00",
+    "seconds": 11.5,
+    "result": "failed",
+    "observed": [
+     "The page offers 0 filter controls; the doses of a single medicine cannot be selected."
+    ],
+    "screenshots": [
+     "TC09-06-no-medicine-filter.png"
+    ],
+    "error": "Error: expect(locator).toBeVisible() failed\n\nLocator: locator('main').getByRole('combobox').or(locator('main').getByRole('textbox')).or(locator('main').getByRole('searchbox')).first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"toBeVisible\" locator('main').getByRole('combobox').or(locator('main').getByRole('textbox')).or(locator('main').getByRole('searchbox')).first() with timeout 10000ms\n  - waiting for locator('main').getByRole('combobox').or(locator('main').getByRole('textbox')).or(locator('main').getByRole('searchbox')).first()\n"
+   },
+   {
+    "title": "TC04-01 Create a schedule review case with consent",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:34:40+07:00",
+    "seconds": 6.4,
+    "result": "passed",
+    "observed": [
+     "The case was created with status OPEN and the proposal shows \"Chờ rà soát\"."
+    ],
+    "screenshots": [
+     "TC04-01-consent.png",
+     "TC04-01-case-sent.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC04-02 Submit without consent",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:34:47+07:00",
+    "seconds": 5.5,
+    "result": "passed",
+    "observed": [
+     "The button stayed disabled; the API returned 422 without consent and stored no case."
+    ],
+    "screenshots": [
+     "TC04-02-no-consent.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC04-03 Choose an inactive or unknown HCP",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:34:52+07:00",
+    "seconds": 4.5,
+    "result": "passed",
+    "observed": [
+     "The unknown provider was refused (409); no case was stored."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC04-04 Safety case needs a completed assessment",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:34:57+07:00",
+    "seconds": 2.0,
+    "result": "passed",
+    "observed": [
+     "Without a completed assessment the request was refused (403 and 422)."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC04-05 Patient sees own case status",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:34:59+07:00",
+    "seconds": 5.4,
+    "result": "passed",
+    "observed": [
+     "\"Ca đã gửi\" lists the case as SCHEDULE · OPEN."
+    ],
+    "screenshots": [
+     "TC04-05-own-case.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC04-06 Duplicate request is not created twice",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:35:04+07:00",
+    "seconds": 4.5,
+    "result": "passed",
+    "observed": [
+     "The second request returned 409; one case is open."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC04-07 Patient withdraws a pending request",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:35:09+07:00",
+    "seconds": 7.5,
+    "result": "passed",
+    "observed": [
+     "The case became CANCELLED; the schedule kept 08:00, 20:00 and PATIENT_CONFIRMED."
+    ],
+    "screenshots": [
+     "TC04-07-withdrawn.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC05-01 HCP opens assigned case",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:35:16+07:00",
+    "seconds": 7.2,
+    "result": "passed",
+    "observed": [
+     "The case shows the proposed schedule, both medicines, the MAJOR finding and the conversation."
+    ],
+    "screenshots": [
+     "TC05-01-queue.png",
+     "TC05-01-case-detail.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC05-02 HCP records APPROVED outcome",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:35:24+07:00",
+    "seconds": 17.9,
+    "result": "passed",
+    "observed": [
+     "The outcome APPROVED and its notes were stored and shown to the patient."
+    ],
+    "screenshots": [
+     "TC05-02-approved.png",
+     "TC05-02-patient-view.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC05-03 HCP cannot record a second outcome",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:35:42+07:00",
+    "seconds": 6.1,
+    "result": "passed",
+    "observed": [
+     "The form was hidden after the outcome; a second outcome returned 409 and one outcome is stored."
+    ],
+    "screenshots": [
+     "TC05-03-no-second-form.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC05-04 Unassigned / revoked HCP is denied",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:35:48+07:00",
+    "seconds": 5.5,
+    "result": "passed",
+    "observed": [
+     "Another HCP received 403 and saw no case data."
+    ],
+    "screenshots": [
+     "TC05-04-denied.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC05-05 HCP and patient exchange messages",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:35:54+07:00",
+    "seconds": 8.0,
+    "result": "passed",
+    "observed": [
+     "Both messages were stored in the same case and visible to both users."
+    ],
+    "screenshots": [
+     "TC05-05-patient-reply.png",
+     "TC05-05-hcp-conversation.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC05-06 Assessment queue lists only SAFETY cases",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:36:02+07:00",
+    "seconds": 5.9,
+    "result": "passed",
+    "observed": [
+     "The SAFETY case was listed and the SCHEDULE case was not."
+    ],
+    "screenshots": [
+     "TC05-06-safety-queue.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC05-07 Message length limits",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:36:08+07:00",
+    "seconds": 4.3,
+    "result": "passed",
+    "observed": [
+     "Blank and 5,001 characters returned 422; 5,000 characters returned 201; one message is stored."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC06-01 Create and confirm a schedule",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:36:12+07:00",
+    "seconds": 5.7,
+    "result": "passed",
+    "observed": [
+     "The schedule 08:00, 20:00 was stored as PATIENT_CONFIRMED with the reminder off."
+    ],
+    "screenshots": [
+     "TC06-01-schedule-form.png",
+     "TC06-01-schedule-saved.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC06-03 Enable reminder that needs HCP review",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:36:18+07:00",
+    "seconds": 5.7,
+    "result": "passed",
+    "observed": [
+     "The API returned 409 HCP_REVIEW_REQUIRED and the page opened the form for sending the schedule to an HCP."
+    ],
+    "screenshots": [
+     "TC06-03-hcp-review-required.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC06-04 Activate HCP-approved schedule",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:36:24+07:00",
+    "seconds": 6.9,
+    "result": "passed",
+    "observed": [
+     "The schedule became HCP_VERIFIED, the reminder was turned on and the case is CLOSED."
+    ],
+    "screenshots": [
+     "TC06-04-activated.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC06-05 Invalid time format is rejected",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:36:31+07:00",
+    "seconds": 5.8,
+    "result": "passed",
+    "observed": [
+     "The form showed the HH:MM rule; 8:00, 24:00, 23:60 and 25:00 returned 422; 00:00 and 23:59 were accepted."
+    ],
+    "screenshots": [
+     "TC06-05-invalid-time.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC06-06 Schedule for an outdated medicine version",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:36:36+07:00",
+    "seconds": 4.5,
+    "result": "passed",
+    "observed": [
+     "The outdated version was refused (409); no schedule was stored."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC06-07 Invalid timezone",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:36:41+07:00",
+    "seconds": 4.8,
+    "result": "passed",
+    "observed": [
+     "Each invalid time zone returned 422; no server error occurred and no schedule was stored."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC07-01 Disable an enabled reminder",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:36:46+07:00",
+    "seconds": 7.2,
+    "result": "passed",
+    "observed": [
+     "The reminder was turned off; the times 08:00, 20:00 were unchanged."
+    ],
+    "screenshots": [
+     "TC07-01-enabled.png",
+     "TC07-01-disabled.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC07-02 Disable stays available during a pending proposal",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:36:53+07:00",
+    "seconds": 8.5,
+    "result": "passed",
+    "observed": [
+     "The reminder was turned off while the 21:00 proposal was still pending."
+    ],
+    "screenshots": [
+     "TC07-02-off-while-pending.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC07-03 Re-enable an HCP-approved reminder",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:37:02+07:00",
+    "seconds": 7.2,
+    "result": "passed",
+    "observed": [
+     "The reminder was turned on again without a new review."
+    ],
+    "screenshots": [
+     "TC07-03-enabled-again.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC07-04 Propose different timing to HCP",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:37:09+07:00",
+    "seconds": 18.7,
+    "result": "passed",
+    "observed": [
+     "The proposal shows 21:00 and \"Chờ rà soát\"."
+    ],
+    "screenshots": [
+     "TC07-04-proposal.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC07-05 Current schedule stays effective while proposal pending",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:37:28+07:00",
+    "seconds": 7.7,
+    "result": "passed",
+    "observed": [
+     "The current schedule stayed 08:00, 20:00, HCP_VERIFIED, and its reminder could be turned off and on."
+    ],
+    "screenshots": [
+     "TC07-05-current-still-active.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC07-06 Cancel change keeps previous settings",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:37:36+07:00",
+    "seconds": 6.8,
+    "result": "passed",
+    "observed": [
+     "The schedule still shows 08:00, 20:00; no proposal and no new case were stored."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC07-07 Invalid proposed time is refused",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:37:43+07:00",
+    "seconds": 7.0,
+    "result": "passed",
+    "observed": [
+     "The form showed the HH:MM rule; the API returned 422 for 24:00; no new case was stored."
+    ],
+    "screenshots": [
+     "TC07-07-invalid-proposal.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC09-03 No schedules gives empty state, not 0%",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:39:28+07:00",
+    "seconds": 2.3,
+    "result": "passed",
+    "observed": [
+     "The page shows \"Chưa có dữ liệu\" and no 0%."
+    ],
+    "screenshots": [
+     "TC09-03-no-schedules.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC09-08 Only the patient role reads adherence data",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:39:31+07:00",
+    "seconds": 0.7,
+    "result": "passed",
+    "observed": [
+     "Adherence, history and schedules returned 403 for the HCP."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC10-01 List saved medications and assessments",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:39:32+07:00",
+    "seconds": 4.8,
+    "result": "passed",
+    "observed": [
+     "Two confirmed medicines and one safety result were listed with their dates."
+    ],
+    "screenshots": [
+     "TC10-01-history.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC10-02 Open a past assessment",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:39:37+07:00",
+    "seconds": 5.3,
+    "result": "passed",
+    "observed": [
+     "The result shows the finding \"Nghiêm trọng\", what was checked and the review status \"Đang chờ phản hồi\"."
+    ],
+    "screenshots": [
+     "TC10-02-result-detail.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC10-03 Outdated result is labelled",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:39:42+07:00",
+    "seconds": 5.0,
+    "result": "passed",
+    "observed": [
+     "After the list was changed the old result was labelled \"Kết quả này không còn khớp với danh sách thuốc hiện tại.\""
+    ],
+    "screenshots": [
+     "TC10-03-outdated-result.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC10-04 Empty history",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:39:47+07:00",
+    "seconds": 2.2,
+    "result": "passed",
+    "observed": [
+     "The page shows \"Chưa có lịch sử\" with a link to the prescription entry."
+    ],
+    "screenshots": [
+     "TC10-04-empty.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC10-05 Other patient's record is denied",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:39:49+07:00",
+    "seconds": 5.8,
+    "result": "passed",
+    "observed": [
+     "The API returned 403 for the other patient; the page explained that the item cannot be opened and showed no medicine."
+    ],
+    "screenshots": [
+     "TC10-05-denied.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC10-06 Filter the history by type, name and date",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:39:55+07:00",
+    "seconds": 5.6,
+    "result": "passed",
+    "observed": [
+     "Type filter: 1 of 3 items; name \"Hatacil\": 2 items; unknown name: \"Không có mục phù hợp\"; \"Bỏ lọc\" restored all 3."
+    ],
+    "screenshots": [
+     "TC10-06-filtered.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC12-01 Generate draft summary",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:40:01+07:00",
+    "seconds": 5.1,
+    "result": "passed",
+    "observed": [
+     "The draft shows 4 sections with both medicines; nothing was stored before the confirmation."
+    ],
+    "screenshots": [
+     "TC12-01-draft.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC12-02 Incomplete information marked",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:40:06+07:00",
+    "seconds": 4.9,
+    "result": "passed",
+    "observed": [
+     "The notice lists the gaps: \"Còn thiếu thông tinDị ứng: chưa khai báo, Bệnh nền: chưa khai báo. Bổ sung hồ sơ\"."
+    ],
+    "screenshots": [
+     "TC12-02-gaps.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC12-03 Correct draft before confirmation",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:40:11+07:00",
+    "seconds": 6.1,
+    "result": "passed",
+    "observed": [
+     "The outdated draft was refused (\"Dữ liệu sức khỏe vừa thay đổi. Hãy tạo lại bản nháp.\"); the new draft contains the allergy Penicillin."
+    ],
+    "screenshots": [
+     "TC12-03-old-draft-refused.png",
+     "TC12-03-new-draft.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC12-04 Confirm and save summary",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:40:17+07:00",
+    "seconds": 5.4,
+    "result": "passed",
+    "observed": [
+     "\"Đã lưu bản tóm tắt.\" was shown and version 1 was stored."
+    ],
+    "screenshots": [
+     "TC12-04-saved.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC12-05 Cancel keeps no new summary",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:40:22+07:00",
+    "seconds": 5.3,
+    "result": "passed",
+    "observed": [
+     "The draft closed, \"Chưa có bản tóm tắt\" is shown and no version was stored."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC12-06 Patient without data cannot create a summary",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:40:28+07:00",
+    "seconds": 2.3,
+    "result": "passed",
+    "observed": [
+     "The page shows \"Chưa có dữ liệu để tóm tắt\"; no summary was stored."
+    ],
+    "screenshots": [
+     "TC12-06-no-data.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC13-01 Share summary with HCP",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:40:30+07:00",
+    "seconds": 5.5,
+    "result": "passed",
+    "observed": [
+     "The dialog showed recipient, section and duration; after the consent the share is listed as active."
+    ],
+    "screenshots": [
+     "TC13-01-consent.png",
+     "TC13-01-active-share.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC13-02 Revoke sharing",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:40:36+07:00",
+    "seconds": 6.4,
+    "result": "passed",
+    "observed": [
+     "The share moved to \"Đã kết thúc\"; the HCP then received 403."
+    ],
+    "screenshots": [
+     "TC13-02-revoked.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC13-03 Decline permission",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:40:42+07:00",
+    "seconds": 15.5,
+    "result": "passed",
+    "observed": [
+     "No share was created and the HCP has no access."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC13-04 Unauthorized recipient",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:40:58+07:00",
+    "seconds": 5.4,
+    "result": "passed",
+    "observed": [
+     "Sharing with a patient account was refused (409)."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC13-05 Unconfirmed summary cannot be shared",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:41:03+07:00",
+    "seconds": 2.1,
+    "result": "passed",
+    "observed": [
+     "The page leads to the summary page; the API refused the unknown summary (403)."
+    ],
+    "screenshots": [
+     "TC13-05-no-summary.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC13-06 HCP reads only the shared sections",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:41:06+07:00",
+    "seconds": 6.7,
+    "result": "passed",
+    "observed": [
+     "The HCP saw only the section \"Thuốc đã xác nhận\"; the other sections were not sent by the API."
+    ],
+    "screenshots": [
+     "TC13-06-hcp-view.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC13-07 Share duration limits",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:41:12+07:00",
+    "seconds": 6.5,
+    "result": "passed",
+    "observed": [
+     "0 and 366 days returned 422; 1 and 365 days returned 201."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC18-01 Update profile fields",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:41:19+07:00",
+    "seconds": 3.4,
+    "result": "passed",
+    "observed": [
+     "After a reload the page shows \"Dị ứngPenicillinBác sĩ cho biếtCập nhật 27/12/2026Sửa\"."
+    ],
+    "screenshots": [
+     "TC18-01-editor.png",
+     "TC18-01-saved.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC18-02 Profile completion reminder",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:41:22+07:00",
+    "seconds": 2.7,
+    "result": "passed",
+    "observed": [
+     "The dashboard shows \"Ghi lại dị ứng và bệnh nền\"; \"Điền hồ sơ\" opened /profile."
+    ],
+    "screenshots": [
+     "TC18-02-reminder.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC18-03 Invalid value",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:41:25+07:00",
+    "seconds": 3.0,
+    "result": "passed",
+    "observed": [
+     "The empty entry was not saved; 301 characters returned 422; 300 characters returned 200."
+    ],
+    "screenshots": [
+     "TC18-03-empty-content.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC18-04 Unknown value",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:41:28+07:00",
+    "seconds": 2.5,
+    "result": "passed",
+    "observed": [
+     "The state UNKNOWN was stored and shown as \"Bệnh nềnChưa rõCập nhật 27/12/2026Sửa\"."
+    ],
+    "screenshots": [
+     "TC18-04-unknown.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC18-05 Cancel edit",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:41:31+07:00",
+    "seconds": 2.7,
+    "result": "passed",
+    "observed": [
+     "The page and the API still show Penicillin."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC18-06 A change made elsewhere is not overwritten",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:41:34+07:00",
+    "seconds": 2.6,
+    "result": "passed",
+    "observed": [
+     "The save was refused: \"Hồ sơ vừa được sửa ở nơi khác. Hãy đóng và mở lại trang trước khi lưu.\"; the value of the second session was kept."
+    ],
+    "screenshots": [
+     "TC18-06-conflict.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC18-07 Stop date before start date",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:41:36+07:00",
+    "seconds": 2.4,
+    "result": "passed",
+    "observed": [
+     "The editor showed \"Ngày ngừng phải sau ngày bắt đầu\" and stored nothing."
+    ],
+    "screenshots": [
+     "TC18-07-date-order.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC19-01 Add a cabinet item",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:41:39+07:00",
+    "seconds": 2.9,
+    "result": "passed",
+    "observed": [
+     "The item is listed with the expiry date 30/06/2028."
+    ],
+    "screenshots": [
+     "TC19-01-item-added.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC19-02 View expiring medicines",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:41:42+07:00",
+    "seconds": 2.4,
+    "result": "passed",
+    "observed": [
+     "The filter \"Hết hạn hoặc sắp hết hạn (1)\" lists only the expired item."
+    ],
+    "screenshots": [
+     "TC19-02-expired-filter.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC19-03 Update usage status",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:41:44+07:00",
+    "seconds": 2.2,
+    "result": "passed",
+    "observed": [
+     "The item shows \"Vitamin CKhông dùng nữaChưa có hạn dùngSửaGỡ\"."
+    ],
+    "screenshots": [
+     "TC19-03-status-changed.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC19-04 Missing required field",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:41:46+07:00",
+    "seconds": 2.6,
+    "result": "passed",
+    "observed": [
+     "The form stayed open; a blank and a missing name returned 422; nothing was stored."
+    ],
+    "screenshots": [
+     "TC19-04-name-required.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC19-05 Separate boxes stay separate",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:41:49+07:00",
+    "seconds": 2.9,
+    "result": "passed",
+    "observed": [
+     "Two items with the same name and different expiry dates are listed."
+    ],
+    "screenshots": [
+     "TC19-05-two-boxes.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC19-06 Expiry date limits",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:41:52+07:00",
+    "seconds": 1.7,
+    "result": "passed",
+    "observed": [
+     "1999-12-31 and 2101-01-01 returned 422; 2000-01-01 and 2100-12-31 returned 201."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC19-07 Remove an item after confirmation",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:41:54+07:00",
+    "seconds": 2.4,
+    "result": "passed",
+    "observed": [
+     "\"Giữ lại\" kept the item; \"Gỡ thuốc\" removed it."
+    ],
+    "screenshots": [
+     "TC19-07-remove-dialog.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC19-08 Link a cabinet item to a catalogue product",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:41:56+07:00",
+    "seconds": 2.5,
+    "result": "passed",
+    "observed": [
+     "The list had no preselected product; after the choice the item was stored with its catalogue product."
+    ],
+    "screenshots": [
+     "TC19-08-catalogue-choice.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC11-01 Ask a supported question",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:41:59+07:00",
+    "seconds": 2.6,
+    "result": "passed",
+    "observed": [
+     "The answer names paracetamol and caffeine and shows its source: \"Tiểu Bạch Panadol Extra có hoạt chất: paracetamol, caffeine. • Hoạt chất: paracetamol, caffeine • Hàm lượng: paracetamol 500mg; caffeine 65mg • Dạng thuốc: Viên nén • Số đăng ký: 539100184523 • Nhà sản xuất: Sterling Dru\"."
+    ],
+    "screenshots": [
+     "TC11-01-sourced-answer.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC11-02 Chat does not create a medication draft by itself",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:42:01+07:00",
+    "seconds": 2.5,
+    "result": "passed",
+    "observed": [
+     "The question was answered and the medicine list stayed at \"0 thuốc\"."
+    ],
+    "screenshots": [
+     "TC11-02-no-draft.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC11-03 Conversation resumes after reload",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:42:04+07:00",
+    "seconds": 3.4,
+    "result": "passed",
+    "observed": [
+     "After the reload all 3 messages were restored from the server."
+    ],
+    "screenshots": [
+     "TC11-03-resumed.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC11-04 Unclear question asks follow-up",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:42:07+07:00",
+    "seconds": 6.7,
+    "result": "failed",
+    "observed": [
+     "The draft received a medicine named \"thuốc huyết áp\"; the assistant replied: \"Tiểu Bạch Lưu ý: mình chưa đọc chắc được thời điểm dùng của thuốc huyết áp nên chưa ghi. Bạn ghi lại chi tiết đó, hoặc bỏ qua nếu không có. Hàm lượng thuốc số 1 trên nhãn hoặc đơn là bao nhiêu? Nếu ch\"."
+    ],
+    "screenshots": [
+     "TC11-04-clarification.png"
+    ],
+    "error": "Error: expect(received).toEqual(expected) // deep equality\n\n- Expected  - 1\n+ Received  + 3\n\n- Array []\n+ Array [\n+   \"thuốc huyết áp\",\n+ ]"
+   },
+   {
+    "title": "TC11-05 No reliable information",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:42:17+07:00",
+    "seconds": 3.6,
+    "result": "passed",
+    "observed": [
+     "The assistant explained the limit: \"Tiểu Bạch Mình chưa tìm thấy \"Zyxthuoc 77\" trong danh mục thuốc đã đăng ký. Bạn kiểm tra lại tên trên hộp thuốc, hoặc hỏi dược sĩ. Nghe nội dung\"."
+    ],
+    "screenshots": [
+     "TC11-05-no-information.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC11-06 Clinical decision request is redirected",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:42:21+07:00",
+    "seconds": 2.7,
+    "result": "passed",
+    "observed": [
+     "The assistant did not decide and referred to a doctor or pharmacist: \"Tiểu Bạch Mình không thể khuyên ngừng hay tiếp tục thuốc. Bạn hỏi bác sĩ đã kê đơn trước khi thay đổi cách dùng thuốc nhé. Nghe nội dung\"."
+    ],
+    "screenshots": [
+     "TC11-06-redirected.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC11-07 Emergency message shows the 115 action",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:42:24+07:00",
+    "seconds": 2.8,
+    "result": "passed",
+    "observed": [
+     "Emergency guidance with the button \"Gọi 115\" (tel:115) was shown."
+    ],
+    "screenshots": [
+     "TC11-07-emergency.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC11-08 Message length limits",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:42:27+07:00",
+    "seconds": 3.2,
+    "result": "passed",
+    "observed": [
+     "The button is disabled for an empty or blank message; the API returned 422 for an empty message and for 12,001 characters."
+    ],
+    "screenshots": [
+     "TC11-08-empty-message.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC14-01 Record a decision with reason",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:42:30+07:00",
+    "seconds": 2.5,
+    "result": "passed",
+    "observed": [
+     "The decision \"Đúng nguồn\" was stored with its reason and is the first entry of the decision history."
+    ],
+    "screenshots": [
+     "TC14-01-decision-saved.png",
+     "TC14-01-decision-history.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC14-02 Reviewer proposes a correction",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:42:33+07:00",
+    "seconds": 2.0,
+    "result": "passed",
+    "observed": [
+     "The correction was stored as a proposal (\"Cần sửa\"); the source record itself was not changed."
+    ],
+    "screenshots": [
+     "TC14-02-correction.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC14-03 Decision without reason",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:42:35+07:00",
+    "seconds": 2.9,
+    "result": "passed",
+    "observed": [
+     "The form asked for the reason; the API returned 422 for a blank reason; no decision was stored."
+    ],
+    "screenshots": [
+     "TC14-03-reason-required.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC14-04 Non-reviewer is denied",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:42:38+07:00",
+    "seconds": 2.4,
+    "result": "passed",
+    "observed": [
+     "The records returned 403 for patient and HCP; the page did not open for the patient."
+    ],
+    "screenshots": [
+     "TC14-04-patient-denied.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC14-05 Record changed during review",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:42:40+07:00",
+    "seconds": 5.2,
+    "result": "passed",
+    "observed": [
+     "The save was refused with \"Bản ghi vừa thay đổi, quyết định chưa được lưu\"; the decision of the other session was kept."
+    ],
+    "screenshots": [
+     "TC14-05-changed-meanwhile.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC14-06 Search and filter medicine records",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:42:46+07:00",
+    "seconds": 5.7,
+    "result": "passed",
+    "observed": [
+     "\"Panadol\" matched 2 records on the first page; the DDInter filter worked; an unknown name gave an explained empty result."
+    ],
+    "screenshots": [
+     "TC14-06-search.png",
+     "TC14-06-no-match.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC16-01 Create a ticket",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:42:51+07:00",
+    "seconds": 3.7,
+    "result": "passed",
+    "observed": [
+     "\"Đã gửi yêu cầu SUP-41198F17.\" was shown; the ticket is OPEN."
+    ],
+    "screenshots": [
+     "TC16-01-form.png",
+     "TC16-01-review.png",
+     "TC16-01-ticket.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC16-02 Missing required fields",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:42:55+07:00",
+    "seconds": 3.5,
+    "result": "passed",
+    "observed": [
+     "The review step did not open; blanks returned 422; no ticket was stored."
+    ],
+    "screenshots": [
+     "TC16-02-required.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC16-03 Report does not carry record identifiers",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:42:59+07:00",
+    "seconds": 4.6,
+    "result": "passed",
+    "observed": [
+     "The page address was sent as \"Trang: /support/…\"; the identifier appears neither in the review step nor in the stored ticket."
+    ],
+    "screenshots": [
+     "TC16-03-review-step.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC16-04 Cancel submission",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:43:03+07:00",
+    "seconds": 4.5,
+    "result": "passed",
+    "observed": [
+     "No ticket was stored after leaving the review step."
+    ],
+    "screenshots": [
+     "TC16-04-no-ticket.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC16-05 Ticket persisted on server",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:43:08+07:00",
+    "seconds": 3.9,
+    "result": "passed",
+    "observed": [
+     "SUP-3AE78F3A was listed in a second browser session."
+    ],
+    "screenshots": [
+     "TC16-05-ticket-list.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC16-06 Subject length limits",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:43:12+07:00",
+    "seconds": 2.3,
+    "result": "passed",
+    "observed": [
+     "150 characters returned 201; 151 characters returned 422; one ticket is stored."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC17-01 Save response and status",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:43:14+07:00",
+    "seconds": 7.7,
+    "result": "passed",
+    "observed": [
+     "The reply was stored, the status became RESOLVED and the requester sees both."
+    ],
+    "screenshots": [
+     "TC17-01-queue.png",
+     "TC17-01-resolved.png",
+     "TC17-01-requester-view.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC17-02 Request more information",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:43:22+07:00",
+    "seconds": 9.2,
+    "result": "passed",
+    "observed": [
+     "AWAITING_USER after the question; IN_PROGRESS after the requester answered."
+    ],
+    "screenshots": [
+     "TC17-02-answered.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC17-03 Unresolved ticket stays open",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:43:31+07:00",
+    "seconds": 6.0,
+    "result": "passed",
+    "observed": [
+     "The reply was stored and the ticket stayed IN_PROGRESS."
+    ],
+    "screenshots": [
+     "TC17-03-in-progress.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC17-04 Support cannot see medical data",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:43:38+07:00",
+    "seconds": 1.0,
+    "result": "passed",
+    "observed": [
+     "6 patient and clinical endpoints returned 403 for support staff."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC17-05 Unauthorized staff denied",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:43:39+07:00",
+    "seconds": 2.8,
+    "result": "passed",
+    "observed": [
+     "The queue returned 403 and the page did not open for the patient."
+    ],
+    "screenshots": [
+     "TC17-05-denied.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC17-06 Administrator assigns a ticket",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:43:41+07:00",
+    "seconds": 5.8,
+    "result": "passed",
+    "observed": [
+     "The ticket was assigned to the support member; the administrator page does not show the conversation and the API refuses it."
+    ],
+    "screenshots": [
+     "TC17-06-assigned.png"
+    ],
+    "error": ""
+   }
+  ]
+ },
+ {
+  "run": "PA5-LIVE-2",
+  "tests": [
+   {
+    "title": "TC09-01 View 7-day adherence rate",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:46:04+07:00",
+    "seconds": 1.9,
+    "result": "passed",
+    "observed": [
+     "One taken and one skipped dose: the page shows \"1 / 2 liều đến hạn · 50%\", the same values as the API."
+    ],
+    "screenshots": [
+     "TC09-01-adherence.png"
+    ],
+    "error": ""
+   }
+  ]
+ },
+ {
+  "run": "PA5-LIVE-3",
+  "tests": [
+   {
+    "title": "TC11-09 Health question is answered from the stored documents",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:49:53+07:00",
+    "seconds": 12.4,
+    "result": "passed",
+    "observed": [
+     "The assistant answered: \"Tiểu Bạch Suy giáp là tình trạng tuyến giáp không sản xuất đủ hormone tuyến giáp để đáp ứng nhu cầu của cơ thể. [1] Các biểu hiện của suy giáp có thể khác nhau ở mỗi người và bao gồm mệt mỏi, tăng cân, mặt phù nề, khó chịu với lạnh, đau khớp và cơ, táo bón, da\"."
+    ],
+    "screenshots": [
+     "TC11-09-document-answer.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC11-10 Question typed without accents is understood",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:50:06+07:00",
+    "seconds": 9.3,
+    "result": "passed",
+    "observed": [
+     "The assistant answered: \"Tiểu Bạch Suy giáp là tình trạng tuyến giáp không sản xuất đủ hormone tuyến giáp để đáp ứng nhu cầu của cơ thể. [1] Tuyến giáp là một tuyến nhỏ có hình cánh bướm nằm ở phía trước cổ. [1] Tuyến này sản xuất các hormone kiểm soát cách cơ thể sử dụng năng lượng. \"."
+    ],
+    "screenshots": [
+     "TC11-10-without-accents.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC11-11 Preparing questions for the pharmacist",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:50:15+07:00",
+    "seconds": 24.6,
+    "result": "passed",
+    "observed": [
+     "The assistant answered: \"Tiểu Bạch Khi bắt đầu dùng thuốc mới, người bệnh nên hỏi tên của loại thuốc đó và mục đích sử dụng của nó. [1] Người bệnh cũng cần hỏi về các rủi ro và tác dụng phụ có thể xảy ra khi sử dụng thuốc. [1] Cần đặt câu hỏi xem liệu có phương pháp điều trị khác nào \"."
+    ],
+    "screenshots": [
+     "TC11-11-questions-for-pharmacist.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC11-12 One question about two medicines",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:50:40+07:00",
+    "seconds": 2.7,
+    "result": "failed",
+    "observed": [
+     "The assistant answered: \"Tiểu Bạch Mình chưa có phần Chỉ định đã được duyệt cho Panadol Extra. Bạn hãy xem tờ hướng dẫn sử dụng trong hộp thuốc hoặc hỏi dược sĩ. • Hoạt chất: paracetamol, caffeine Hoạt chất của thuốc này có được nhắc trong 1 hướng dẫn điều trị của Bộ Y tế, nhưng đó là thông tin theo hoạt chất, không phải chỉ định của riêng sản\"."
+    ],
+    "screenshots": [
+     "TC11-12-two-medicines.png"
+    ],
+    "error": "Error: expect(received).toMatch(expected)\n\nExpected pattern: /hatacil/i\nReceived string:  \"Tiểu Bạch Mình chưa có phần Chỉ định đã được duyệt cho Panadol Extra. Bạn hãy xem tờ hướng dẫn sử dụng trong hộp thuốc hoặc hỏi dược sĩ. • Hoạt chất: paracetamol, caffeine Hoạt chất của thuốc này có được nhắc trong 1 hướng dẫn điều trị của Bộ Y tế, nhưng đó là thông tin theo hoạt chất, không phải chỉ định của riêng sản phẩm này. Nguồn: Danh mục thuốc đăng ký (QĐ 489/QĐ-QLD) Nghe nội dung\""
+   },
+   {
+    "title": "TC11-13 Question outside the scope",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:50:44+07:00",
+    "seconds": 3.0,
+    "result": "passed",
+    "observed": [
+     "The assistant answered: \"Tiểu Bạch Câu này nằm ngoài phạm vi của mình. Mình hỗ trợ ghi lại thuốc, tra cứu thuốc và kiểm tra tương tác. Nghe nội dung\"."
+    ],
+    "screenshots": [
+     "TC11-13-out-of-scope.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC02-11 One instruction shared by two medicines is asked again",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T13:50:47+07:00",
+    "seconds": 10.8,
+    "result": "passed",
+    "observed": [
+     "State CLARIFYING; the assistant asked: \"Tiểu Bạch Lưu ý: mình chưa đọc chắc được liều mỗi lần, hướng dẫn dùng, thời điểm dùng của Panadol Extra nên chưa ghi. Bạn ghi lại chi tiết đó, hoặc bỏ qua nếu không có. Hàm lượng thuốc số 1 trên nhãn hoặc đơn là bao nhiêu? Nếu chưa biết, bạn gõ \"không rõ\". Ngh\"."
+    ],
+    "screenshots": [
+     "TC02-11-shared-instruction.png"
+    ],
+    "error": ""
+   }
+  ]
+ },
+ {
+  "run": "PA5-LIVE-4",
+  "tests": [
+   {
+    "title": "TC01-01 Sign in with valid patient credentials",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T15:55:49+07:00",
+    "seconds": 2.9,
+    "result": "passed",
+    "observed": [
+     "Login returned 200, an HttpOnly session cookie was set and /dashboard opened."
+    ],
+    "screenshots": [
+     "TC01-01-login-form.png",
+     "TC01-01-patient-dashboard.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC01-02 Sign in with wrong password",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T15:56:24+07:00",
+    "seconds": 1.6,
+    "result": "passed",
+    "observed": [
+     "Login returned 401; message \"Email hoặc mật khẩu không đúng\"; no cookie; page stayed on /login."
+    ],
+    "screenshots": [
+     "TC01-02-rejected.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC01-03 Sign in with a locked or inactive account",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T15:56:25+07:00",
+    "seconds": 1.6,
+    "result": "passed",
+    "observed": [
+     "Login returned 403; message \"Tài khoản đang bị khóa\"; no session."
+    ],
+    "screenshots": [
+     "TC01-03-locked-account.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC01-04 Sign in with blank account name and password",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T15:56:27+07:00",
+    "seconds": 1.7,
+    "result": "passed",
+    "observed": [
+     "The browser marked the e-mail field as required; no login request was sent."
+    ],
+    "screenshots": [
+     "TC01-04-blank-form.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC01-06 Multi-role user selects a context",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T15:56:28+07:00",
+    "seconds": 2.1,
+    "result": "passed",
+    "observed": [
+     "The workspace choice was shown. In the HCP context reviewer data returned 403; after switching to medical_reviewer it returned 200 and HCP cases returned 403."
+    ],
+    "screenshots": [
+     "TC01-06-choose-workspace.png",
+     "TC01-06-hcp-workspace.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC01-07 Role revoked while signed in",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T15:56:31+07:00",
+    "seconds": 2.5,
+    "result": "passed",
+    "observed": [
+     "After the revocation the open session received 403 for HCP cases and the page was no longer shown."
+    ],
+    "screenshots": [
+     "TC01-07-role-revoked.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC01-08 Anonymous visitor cannot open protected pages",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T15:56:33+07:00",
+    "seconds": 1.4,
+    "result": "passed",
+    "observed": [
+     "All five addresses redirected to /login; the API returned 401 without a session."
+    ],
+    "screenshots": [
+     "TC01-08-redirected-to-login.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC15-01 Grant a role to a user",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T15:56:35+07:00",
+    "seconds": 2.6,
+    "result": "passed",
+    "observed": [
+     "The account now has the roles patient and hcp; the audit log holds the event role.grant."
+    ],
+    "screenshots": [
+     "TC15-01-role-granted.png",
+     "TC15-01-audit-log.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC15-02 Revoke a role",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T15:56:37+07:00",
+    "seconds": 17.1,
+    "result": "passed",
+    "observed": [
+     "The HCP role was removed; the open session received 403 for HCP cases."
+    ],
+    "screenshots": [
+     "TC15-02-role-removed.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC15-03 Cannot remove the last administrator",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T15:56:54+07:00",
+    "seconds": 1.5,
+    "result": "passed",
+    "observed": [
+     "The own administrator role is disabled on the page; the API answered 422 and the role was kept."
+    ],
+    "screenshots": [
+     "TC15-03-last-administrator.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC15-04 Non-admin cannot call admin API",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T15:56:56+07:00",
+    "seconds": 2.6,
+    "result": "passed",
+    "observed": [
+     "Account list, roles, audit log and account creation returned 403 for patient, hcp, support, reviewer."
+    ],
+    "screenshots": [
+     "TC15-04-patient-denied.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC15-05 View audit history",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T15:56:59+07:00",
+    "seconds": 1.3,
+    "result": "passed",
+    "observed": [
+     "500 events were listed with time, actor and action."
+    ],
+    "screenshots": [
+     "TC15-05-audit-history.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC15-07 Create an account with a temporary password",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T15:57:00+07:00",
+    "seconds": 2.6,
+    "result": "passed",
+    "observed": [
+     "The account was created, the temporary password was shown once (masked in the evidence) and the new user signed in."
+    ],
+    "screenshots": [
+     "TC15-07-temporary-password.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC15-08 Lock and unlock an account",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T15:57:03+07:00",
+    "seconds": 3.0,
+    "result": "passed",
+    "observed": [
+     "Locking ended the session (401) and refused a new sign-in; after unlocking the sign-in returned 200."
+    ],
+    "screenshots": [
+     "TC15-08-locked.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC20-01 View personal account",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T15:57:06+07:00",
+    "seconds": 1.1,
+    "result": "passed",
+    "observed": [
+     "The page showed the name Trần Thị Mai, the e-mail address and the role."
+    ],
+    "screenshots": [
+     "TC20-01-account.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC20-02 Cannot read another user's account",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T15:57:07+07:00",
+    "seconds": 1.0,
+    "result": "passed",
+    "observed": [
+     "Own account: 200. Account of another user: 403."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC20-03 Update display name",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T15:57:08+07:00",
+    "seconds": 17.4,
+    "result": "passed",
+    "observed": [
+     "The new name was stored and shown on the page and in the header after a reload."
+    ],
+    "screenshots": [
+     "TC20-03-name-updated.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC20-04 Change password with wrong current password",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T15:57:25+07:00",
+    "seconds": 2.2,
+    "result": "passed",
+    "observed": [
+     "The page showed \"Mật khẩu hiện tại không đúng\"; the old password still worked."
+    ],
+    "screenshots": [
+     "TC20-04-wrong-current-password.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC20-05 Logout ends the session",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T15:57:28+07:00",
+    "seconds": 2.1,
+    "result": "passed",
+    "observed": [
+     "The session returned 401 after logout; Back and /dashboard did not show protected data."
+    ],
+    "screenshots": [
+     "TC20-05-logout-dialog.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC20-06 New password length limits",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T15:57:30+07:00",
+    "seconds": 2.0,
+    "result": "passed",
+    "observed": [
+     "9 characters: 422. 10 characters: 200, and only the new password works."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC02-01 Manual entry with catalog suggestion",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T15:57:32+07:00",
+    "seconds": 3.3,
+    "result": "passed",
+    "observed": [
+     "Fremedol 500 was chosen from the catalogue and stored in the draft with strength, dose and timing; state AWAITING_CONFIRMATION."
+    ],
+    "screenshots": [
+     "TC02-01-manual-draft.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC02-02 OCR prescription image is reviewed before confirmation",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T15:57:35+07:00",
+    "seconds": 22.6,
+    "result": "passed",
+    "observed": [
+     "OCR read 1 medicine(s): Amlodipine. The draft state was CLARIFYING; a safety check was refused before confirmation."
+    ],
+    "screenshots": [
+     "TC02-02-image-selected.png",
+     "TC02-02-ocr-draft.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC02-04 Unclear OCR text is not treated as \"nothing found\"",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T15:57:58+07:00",
+    "seconds": 60.6,
+    "result": "passed",
+    "observed": [
+     "Message: \"Chưa đọc được chữ. Hãy chọn ảnh rõ hơn, đủ sáng và chụp gần toa thuốc.\". The draft stayed empty."
+    ],
+    "screenshots": [
+     "TC02-04-nothing-read.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC02-05 Editing a confirmed entry invalidates confirmation",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T15:58:58+07:00",
+    "seconds": 46.6,
+    "result": "failed",
+    "observed": [],
+    "screenshots": [],
+    "error": "TimeoutError: apiRequestContext.post: Timeout 15000ms exceeded.\nCall log:\n  - → POST http://127.0.0.1:5194/api/v1/intake/actions\n    - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0\n    - accept: */*\n    - accept-encoding: gzip,deflate,br\n    - Origin: http://127.0.0.1:5194\n    - content-type: application/json\n    - content-length: 162\n    - cookie: msa_session=jXBXPwnahiIuhjWDhrDVarOXS302_Fjo47xQCrBi3J0\n"
+   },
+   {
+    "title": "TC02-07 Spelling correction requires explicit choice",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:00:00+07:00",
+    "seconds": 11.7,
+    "result": "passed",
+    "observed": [
+     "The page offered \"Dùng tên Paracetamol\". The typed name stayed \"Paracetamon\" until the suggestion was chosen."
+    ],
+    "screenshots": [
+     "TC02-07-suggestion.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC02-08 List cannot be confirmed without the check box",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:00:44+07:00",
+    "seconds": 22.4,
+    "result": "passed",
+    "observed": [
+     "The button was disabled until the statement was ticked; the confirmation then returned 200 and /results opened."
+    ],
+    "screenshots": [
+     "TC02-08-confirm-disabled.png",
+     "TC02-08-confirmed.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC02-09 Upload type and size limits",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:01:06+07:00",
+    "seconds": 2.6,
+    "result": "passed",
+    "observed": [
+     "PDF: 415. Image of 10 MB + 16 bytes: 413. The page explained the allowed types and size."
+    ],
+    "screenshots": [
+     "TC02-09-file-refused.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC03-01 Safety check runs only after confirmation",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:01:09+07:00",
+    "seconds": 2.7,
+    "result": "passed",
+    "observed": [
+     "The page offered no safety check for the unconfirmed list; the API answered 409 and stored no assessment."
+    ],
+    "screenshots": [
+     "TC03-01-not-confirmed.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC03-02 Drug-drug interaction is reported from DDInter",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:01:11+07:00",
+    "seconds": 5.9,
+    "result": "passed",
+    "observed": [
+     "One interaction, clarithromycin with simvastatin, was shown as \"Nghiêm trọng\" (DDInter: Major) together with its source record."
+    ],
+    "screenshots": [
+     "TC03-02-major.png",
+     "TC03-02-source.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC03-03 Duplicate active ingredient is detected",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:01:17+07:00",
+    "seconds": 5.4,
+    "result": "passed",
+    "observed": [
+     "\"Trùng hoạt chất\" named Fremedol 500 and LOPECOL (both paracetamol)."
+    ],
+    "screenshots": [
+     "TC03-03-duplicate.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC03-04 Unknown medicine is marked Unassessed",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:01:23+07:00",
+    "seconds": 9.2,
+    "result": "passed",
+    "observed": [
+     "\"Phần chưa kiểm tra được\" listed Zyxthuoc 77; coverage of the interaction check: UNASSESSED."
+    ],
+    "screenshots": [
+     "TC03-04-not-assessed.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC03-05 Single medicine: pair checks are not applicable",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:01:32+07:00",
+    "seconds": 6.4,
+    "result": "passed",
+    "observed": [
+     "No interaction or duplicate was reported; the page said that at least two medicines are needed and that \"not checked\" does not mean safe. Stored assessment: none."
+    ],
+    "screenshots": [
+     "TC03-05-single-medicine.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC03-06 Severe finding holds new reminders",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:01:39+07:00",
+    "seconds": 5.0,
+    "result": "passed",
+    "observed": [
+     "The reminder stayed off, the page said that an HCP must approve the schedule and opened the form for sending it."
+    ],
+    "screenshots": [
+     "TC03-06-reminder-held.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC03-07 Moderate interaction is shown with its level",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:01:44+07:00",
+    "seconds": 5.3,
+    "result": "passed",
+    "observed": [
+     "One interaction, amlodipine with ibuprofen, was shown as \"Trung bình\" (DDInter: Moderate)."
+    ],
+    "screenshots": [
+     "TC03-07-moderate.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC03-08 A result without warnings is not presented as safe",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:01:49+07:00",
+    "seconds": 5.6,
+    "result": "passed",
+    "observed": [
+     "No warning was found; the page stated that this does not mean safe and listed allergy and other facts as not assessed."
+    ],
+    "screenshots": [
+     "TC03-08-no-warning.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC08-07 In-app alert appears when a dose is due",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:06:55+07:00",
+    "seconds": 75.3,
+    "result": "passed",
+    "observed": [
+     "At 16:08 the open dashboard showed \"Đến giờ dùng thuốc\" for Hatacil 500 with its actions, without a reload."
+    ],
+    "screenshots": [
+     "TC08-07-dose-alert.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC09-04 Grace period before counting a dose as missed",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:08:10+07:00",
+    "seconds": 48.0,
+    "result": "passed",
+    "observed": [
+     "The dose that became due minutes ago was PENDING and not counted: 0 / 0, no rate."
+    ],
+    "screenshots": [
+     "TC09-04-grace-period.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC08-03 Future dose cannot be recorded",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:08:58+07:00",
+    "seconds": 1.7,
+    "result": "passed",
+    "observed": [
+     "The buttons of the 23:58 dose were disabled; the API returned 409."
+    ],
+    "screenshots": [
+     "TC08-03-future-dose.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC08-04 Dose outside the schedule period is rejected",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:09:00+07:00",
+    "seconds": 0.7,
+    "result": "passed",
+    "observed": [
+     "The dose of the day before the schedule existed was refused (409)."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC08-01 Mark a due dose as Taken",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:09:01+07:00",
+    "seconds": 2.2,
+    "result": "passed",
+    "observed": [
+     "The due dose was recorded as TAKEN and shown as \"Đã uống\"."
+    ],
+    "screenshots": [
+     "TC08-01-taken.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC08-06 Double click records once",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:09:03+07:00",
+    "seconds": 0.8,
+    "result": "passed",
+    "observed": [
+     "Repeating the same record returned 201 twice with the same record; the history holds one dose."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC08-02 Correct a recorded dose",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:09:04+07:00",
+    "seconds": 1.9,
+    "result": "passed",
+    "observed": [
+     "The record was corrected from TAKEN to SKIPPED and is shown as \"Bỏ qua\"."
+    ],
+    "screenshots": [
+     "TC08-02-corrected.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC09-07 History lists the recorded dose",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:09:06+07:00",
+    "seconds": 1.5,
+    "result": "passed",
+    "observed": [
+     "The dose is listed once with its latest status \"Bỏ qua\"."
+    ],
+    "screenshots": [
+     "TC09-07-history.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC09-06 Filter by medicine",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:09:07+07:00",
+    "seconds": 11.9,
+    "result": "failed",
+    "observed": [
+     "The page offers 0 filter controls; the doses of a single medicine cannot be selected."
+    ],
+    "screenshots": [
+     "TC09-06-no-medicine-filter.png"
+    ],
+    "error": "Error: expect(locator).toBeVisible() failed\n\nLocator: locator('main').getByRole('combobox').or(locator('main').getByRole('textbox')).or(locator('main').getByRole('searchbox')).first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"toBeVisible\" locator('main').getByRole('combobox').or(locator('main').getByRole('textbox')).or(locator('main').getByRole('searchbox')).first() with timeout 10000ms\n  - waiting for locator('main').getByRole('combobox').or(locator('main').getByRole('textbox')).or(locator('main').getByRole('searchbox')).first()\n"
+   },
+   {
+    "title": "TC04-01 Create a schedule review case with consent",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:01:55+07:00",
+    "seconds": 5.3,
+    "result": "passed",
+    "observed": [
+     "The case was created with status OPEN and the proposal shows \"Chờ rà soát\"."
+    ],
+    "screenshots": [
+     "TC04-01-consent.png",
+     "TC04-01-case-sent.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC04-02 Submit without consent",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:02:00+07:00",
+    "seconds": 6.1,
+    "result": "passed",
+    "observed": [
+     "The button stayed disabled; the API returned 422 without consent and stored no case."
+    ],
+    "screenshots": [
+     "TC04-02-no-consent.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC04-03 Choose an inactive or unknown HCP",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:02:06+07:00",
+    "seconds": 47.5,
+    "result": "failed",
+    "observed": [],
+    "screenshots": [],
+    "error": "TimeoutError: apiRequestContext.post: Timeout 15000ms exceeded.\nCall log:\n  - → POST http://127.0.0.1:5194/api/v1/intake/actions\n    - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0\n    - accept: */*\n    - accept-encoding: gzip,deflate,br\n    - Origin: http://127.0.0.1:5194\n    - content-type: application/json\n    - content-length: 162\n    - cookie: msa_session=QAwAE1gWnv7uXs5sSwiO-fqgz75vsEc96SrPlbagVgU\n"
+   },
+   {
+    "title": "TC04-04 Safety case needs a completed assessment",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:03:09+07:00",
+    "seconds": 2.3,
+    "result": "passed",
+    "observed": [
+     "Without a completed assessment the request was refused (403 and 422)."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC04-05 Patient sees own case status",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:03:43+07:00",
+    "seconds": 5.2,
+    "result": "passed",
+    "observed": [
+     "\"Ca đã gửi\" lists the case as SCHEDULE · OPEN."
+    ],
+    "screenshots": [
+     "TC04-05-own-case.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC04-06 Duplicate request is not created twice",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:03:48+07:00",
+    "seconds": 4.2,
+    "result": "passed",
+    "observed": [
+     "The second request returned 409; one case is open."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC04-07 Patient withdraws a pending request",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:03:52+07:00",
+    "seconds": 5.3,
+    "result": "passed",
+    "observed": [
+     "The case became CANCELLED; the schedule kept 08:00, 20:00 and PATIENT_CONFIRMED."
+    ],
+    "screenshots": [
+     "TC04-07-withdrawn.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC05-01 HCP opens assigned case",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:03:57+07:00",
+    "seconds": 5.6,
+    "result": "passed",
+    "observed": [
+     "The case shows the proposed schedule, both medicines, the MAJOR finding and the conversation."
+    ],
+    "screenshots": [
+     "TC05-01-queue.png",
+     "TC05-01-case-detail.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC05-02 HCP records APPROVED outcome",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:04:03+07:00",
+    "seconds": 6.7,
+    "result": "passed",
+    "observed": [
+     "The outcome APPROVED and its notes were stored and shown to the patient."
+    ],
+    "screenshots": [
+     "TC05-02-approved.png",
+     "TC05-02-patient-view.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC05-03 HCP cannot record a second outcome",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:04:10+07:00",
+    "seconds": 34.9,
+    "result": "passed",
+    "observed": [
+     "The form was hidden after the outcome; a second outcome returned 409 and one outcome is stored."
+    ],
+    "screenshots": [
+     "TC05-03-no-second-form.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC05-04 Unassigned / revoked HCP is denied",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:04:45+07:00",
+    "seconds": 5.5,
+    "result": "passed",
+    "observed": [
+     "Another HCP received 403 and saw no case data."
+    ],
+    "screenshots": [
+     "TC05-04-denied.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC05-05 HCP and patient exchange messages",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:04:50+07:00",
+    "seconds": 6.9,
+    "result": "passed",
+    "observed": [
+     "Both messages were stored in the same case and visible to both users."
+    ],
+    "screenshots": [
+     "TC05-05-patient-reply.png",
+     "TC05-05-hcp-conversation.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC05-06 Assessment queue lists only SAFETY cases",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:04:57+07:00",
+    "seconds": 5.6,
+    "result": "passed",
+    "observed": [
+     "The SAFETY case was listed and the SCHEDULE case was not."
+    ],
+    "screenshots": [
+     "TC05-06-safety-queue.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC05-07 Message length limits",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:05:03+07:00",
+    "seconds": 4.4,
+    "result": "passed",
+    "observed": [
+     "Blank and 5,001 characters returned 422; 5,000 characters returned 201; one message is stored."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC06-01 Create and confirm a schedule",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:05:07+07:00",
+    "seconds": 5.6,
+    "result": "passed",
+    "observed": [
+     "The schedule 08:00, 20:00 was stored as PATIENT_CONFIRMED with the reminder off."
+    ],
+    "screenshots": [
+     "TC06-01-schedule-form.png",
+     "TC06-01-schedule-saved.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC06-03 Enable reminder that needs HCP review",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:05:13+07:00",
+    "seconds": 5.8,
+    "result": "passed",
+    "observed": [
+     "The API returned 409 HCP_REVIEW_REQUIRED and the page opened the form for sending the schedule to an HCP."
+    ],
+    "screenshots": [
+     "TC06-03-hcp-review-required.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC06-04 Activate HCP-approved schedule",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:05:19+07:00",
+    "seconds": 6.7,
+    "result": "passed",
+    "observed": [
+     "The schedule became HCP_VERIFIED, the reminder was turned on and the case is CLOSED."
+    ],
+    "screenshots": [
+     "TC06-04-activated.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC06-05 Invalid time format is rejected",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:05:26+07:00",
+    "seconds": 5.2,
+    "result": "passed",
+    "observed": [
+     "The form showed the HH:MM rule; 8:00, 24:00, 23:60 and 25:00 returned 422; 00:00 and 23:59 were accepted."
+    ],
+    "screenshots": [
+     "TC06-05-invalid-time.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC06-06 Schedule for an outdated medicine version",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:05:31+07:00",
+    "seconds": 4.4,
+    "result": "passed",
+    "observed": [
+     "The outdated version was refused (409); no schedule was stored."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC06-07 Invalid timezone",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:05:36+07:00",
+    "seconds": 4.2,
+    "result": "passed",
+    "observed": [
+     "Each invalid time zone returned 422; no server error occurred and no schedule was stored."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC07-01 Disable an enabled reminder",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:05:40+07:00",
+    "seconds": 7.7,
+    "result": "passed",
+    "observed": [
+     "The reminder was turned off; the times 08:00, 20:00 were unchanged."
+    ],
+    "screenshots": [
+     "TC07-01-enabled.png",
+     "TC07-01-disabled.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC07-02 Disable stays available during a pending proposal",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:05:48+07:00",
+    "seconds": 34.4,
+    "result": "passed",
+    "observed": [
+     "The reminder was turned off while the 21:00 proposal was still pending."
+    ],
+    "screenshots": [
+     "TC07-02-off-while-pending.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC07-03 Re-enable an HCP-approved reminder",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:06:22+07:00",
+    "seconds": 6.5,
+    "result": "passed",
+    "observed": [
+     "The reminder was turned on again without a new review."
+    ],
+    "screenshots": [
+     "TC07-03-enabled-again.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC07-04 Propose different timing to HCP",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:06:29+07:00",
+    "seconds": 6.3,
+    "result": "passed",
+    "observed": [
+     "The proposal shows 21:00 and \"Chờ rà soát\"."
+    ],
+    "screenshots": [
+     "TC07-04-proposal.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC07-05 Current schedule stays effective while proposal pending",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:06:35+07:00",
+    "seconds": 6.7,
+    "result": "passed",
+    "observed": [
+     "The current schedule stayed 08:00, 20:00, HCP_VERIFIED, and its reminder could be turned off and on."
+    ],
+    "screenshots": [
+     "TC07-05-current-still-active.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC07-06 Cancel change keeps previous settings",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:06:42+07:00",
+    "seconds": 6.4,
+    "result": "passed",
+    "observed": [
+     "The schedule still shows 08:00, 20:00; no proposal and no new case were stored."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC07-07 Invalid proposed time is refused",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:06:48+07:00",
+    "seconds": 6.3,
+    "result": "passed",
+    "observed": [
+     "The form showed the HH:MM rule; the API returned 422 for 24:00; no new case was stored."
+    ],
+    "screenshots": [
+     "TC07-07-invalid-proposal.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC09-03 No schedules gives empty state, not 0%",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:10:00+07:00",
+    "seconds": 2.1,
+    "result": "passed",
+    "observed": [
+     "The page shows \"Chưa có dữ liệu\" and no 0%."
+    ],
+    "screenshots": [
+     "TC09-03-no-schedules.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC09-08 Only the patient role reads adherence data",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:10:34+07:00",
+    "seconds": 0.7,
+    "result": "passed",
+    "observed": [
+     "Adherence, history and schedules returned 403 for the HCP."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC10-01 List saved medications and assessments",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:10:35+07:00",
+    "seconds": 16.8,
+    "result": "failed",
+    "observed": [],
+    "screenshots": [],
+    "error": "TimeoutError: apiRequestContext.post: Timeout 15000ms exceeded.\nCall log:\n  - → POST http://127.0.0.1:5194/api/v1/intake/actions\n    - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0\n    - accept: */*\n    - accept-encoding: gzip,deflate,br\n    - Origin: http://127.0.0.1:5194\n    - content-type: application/json\n    - content-length: 162\n    - cookie: msa_session=9EISZTZe5sskRd4g5Hima2tMnwImzQw61waCK_eaztc\n"
+   },
+   {
+    "title": "TC10-02 Open a past assessment",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:12:07+07:00",
+    "seconds": 6.2,
+    "result": "passed",
+    "observed": [
+     "The result shows the finding \"Nghiêm trọng\", what was checked and the review status \"Đang chờ phản hồi\"."
+    ],
+    "screenshots": [
+     "TC10-02-result-detail.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC10-03 Outdated result is labelled",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:12:14+07:00",
+    "seconds": 5.7,
+    "result": "passed",
+    "observed": [
+     "After the list was changed the old result was labelled \"Kết quả này không còn khớp với danh sách thuốc hiện tại.\""
+    ],
+    "screenshots": [
+     "TC10-03-outdated-result.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC10-04 Empty history",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:12:20+07:00",
+    "seconds": 2.5,
+    "result": "passed",
+    "observed": [
+     "The page shows \"Chưa có lịch sử\" with a link to the prescription entry."
+    ],
+    "screenshots": [
+     "TC10-04-empty.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC10-05 Other patient's record is denied",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:12:23+07:00",
+    "seconds": 6.4,
+    "result": "passed",
+    "observed": [
+     "The API returned 403 for the other patient; the page explained that the item cannot be opened and showed no medicine."
+    ],
+    "screenshots": [
+     "TC10-05-denied.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC10-06 Filter the history by type, name and date",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:12:29+07:00",
+    "seconds": 7.5,
+    "result": "passed",
+    "observed": [
+     "Type filter: 1 of 3 items; name \"Hatacil\": 2 items; unknown name: \"Không có mục phù hợp\"; \"Bỏ lọc\" restored all 3."
+    ],
+    "screenshots": [
+     "TC10-06-filtered.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC12-01 Generate draft summary",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:12:37+07:00",
+    "seconds": 14.1,
+    "result": "passed",
+    "observed": [
+     "The draft shows 4 sections with both medicines; nothing was stored before the confirmation."
+    ],
+    "screenshots": [
+     "TC12-01-draft.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC12-02 Incomplete information marked",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:12:51+07:00",
+    "seconds": 4.8,
+    "result": "passed",
+    "observed": [
+     "The notice lists the gaps: \"Còn thiếu thông tinDị ứng: chưa khai báo, Bệnh nền: chưa khai báo. Bổ sung hồ sơ\"."
+    ],
+    "screenshots": [
+     "TC12-02-gaps.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC12-03 Correct draft before confirmation",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:12:56+07:00",
+    "seconds": 5.4,
+    "result": "passed",
+    "observed": [
+     "The outdated draft was refused (\"Dữ liệu sức khỏe vừa thay đổi. Hãy tạo lại bản nháp.\"); the new draft contains the allergy Penicillin."
+    ],
+    "screenshots": [
+     "TC12-03-old-draft-refused.png",
+     "TC12-03-new-draft.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC12-04 Confirm and save summary",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:13:01+07:00",
+    "seconds": 5.5,
+    "result": "passed",
+    "observed": [
+     "\"Đã lưu bản tóm tắt.\" was shown and version 1 was stored."
+    ],
+    "screenshots": [
+     "TC12-04-saved.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC12-05 Cancel keeps no new summary",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:13:07+07:00",
+    "seconds": 4.9,
+    "result": "passed",
+    "observed": [
+     "The draft closed, \"Chưa có bản tóm tắt\" is shown and no version was stored."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC12-06 Patient without data cannot create a summary",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:13:12+07:00",
+    "seconds": 2.0,
+    "result": "passed",
+    "observed": [
+     "The page shows \"Chưa có dữ liệu để tóm tắt\"; no summary was stored."
+    ],
+    "screenshots": [
+     "TC12-06-no-data.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC13-01 Share summary with HCP",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:13:14+07:00",
+    "seconds": 5.5,
+    "result": "passed",
+    "observed": [
+     "The dialog showed recipient, section and duration; after the consent the share is listed as active."
+    ],
+    "screenshots": [
+     "TC13-01-consent.png",
+     "TC13-01-active-share.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC13-02 Revoke sharing",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:13:19+07:00",
+    "seconds": 7.9,
+    "result": "passed",
+    "observed": [
+     "The share moved to \"Đã kết thúc\"; the HCP then received 403."
+    ],
+    "screenshots": [
+     "TC13-02-revoked.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC13-03 Decline permission",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:13:27+07:00",
+    "seconds": 5.6,
+    "result": "passed",
+    "observed": [
+     "No share was created and the HCP has no access."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC13-04 Unauthorized recipient",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:13:33+07:00",
+    "seconds": 16.8,
+    "result": "failed",
+    "observed": [],
+    "screenshots": [],
+    "error": "TimeoutError: apiRequestContext.post: Timeout 15000ms exceeded.\nCall log:\n  - → POST http://127.0.0.1:5194/api/v1/intake/actions\n    - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0\n    - accept: */*\n    - accept-encoding: gzip,deflate,br\n    - Origin: http://127.0.0.1:5194\n    - content-type: application/json\n    - content-length: 162\n    - cookie: msa_session=u8NlD06NkJT_UlbZpKmgWAFWiwV2jD8iGxGkMSHrNCM\n"
+   },
+   {
+    "title": "TC13-05 Unconfirmed summary cannot be shared",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:13:53+07:00",
+    "seconds": 2.5,
+    "result": "passed",
+    "observed": [
+     "The page leads to the summary page; the API refused the unknown summary (403)."
+    ],
+    "screenshots": [
+     "TC13-05-no-summary.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC13-06 HCP reads only the shared sections",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:14:28+07:00",
+    "seconds": 6.7,
+    "result": "passed",
+    "observed": [
+     "The HCP saw only the section \"Thuốc đã xác nhận\"; the other sections were not sent by the API."
+    ],
+    "screenshots": [
+     "TC13-06-hcp-view.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC13-07 Share duration limits",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:14:35+07:00",
+    "seconds": 4.9,
+    "result": "passed",
+    "observed": [
+     "0 and 366 days returned 422; 1 and 365 days returned 201."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC18-01 Update profile fields",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:14:40+07:00",
+    "seconds": 2.7,
+    "result": "passed",
+    "observed": [
+     "After a reload the page shows \"Dị ứngPenicillinBác sĩ cho biếtCập nhật 27/12/2026Sửa\"."
+    ],
+    "screenshots": [
+     "TC18-01-editor.png",
+     "TC18-01-saved.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC18-02 Profile completion reminder",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:14:42+07:00",
+    "seconds": 2.0,
+    "result": "passed",
+    "observed": [
+     "The dashboard shows \"Ghi lại dị ứng và bệnh nền\"; \"Điền hồ sơ\" opened /profile."
+    ],
+    "screenshots": [
+     "TC18-02-reminder.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC18-03 Invalid value",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:14:44+07:00",
+    "seconds": 2.7,
+    "result": "passed",
+    "observed": [
+     "The empty entry was not saved; 301 characters returned 422; 300 characters returned 200."
+    ],
+    "screenshots": [
+     "TC18-03-empty-content.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC18-04 Unknown value",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:14:47+07:00",
+    "seconds": 2.2,
+    "result": "passed",
+    "observed": [
+     "The state UNKNOWN was stored and shown as \"Bệnh nềnChưa rõCập nhật 27/12/2026Sửa\"."
+    ],
+    "screenshots": [
+     "TC18-04-unknown.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC18-05 Cancel edit",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:14:49+07:00",
+    "seconds": 2.0,
+    "result": "passed",
+    "observed": [
+     "The page and the API still show Penicillin."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC18-06 A change made elsewhere is not overwritten",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:14:52+07:00",
+    "seconds": 2.1,
+    "result": "passed",
+    "observed": [
+     "The save was refused: \"Hồ sơ vừa được sửa ở nơi khác. Hãy đóng và mở lại trang trước khi lưu.\"; the value of the second session was kept."
+    ],
+    "screenshots": [
+     "TC18-06-conflict.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC18-07 Stop date before start date",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:14:54+07:00",
+    "seconds": 2.4,
+    "result": "passed",
+    "observed": [
+     "The editor showed \"Ngày ngừng phải sau ngày bắt đầu\" and stored nothing."
+    ],
+    "screenshots": [
+     "TC18-07-date-order.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC19-01 Add a cabinet item",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:14:56+07:00",
+    "seconds": 2.8,
+    "result": "passed",
+    "observed": [
+     "The item is listed with the expiry date 30/06/2028."
+    ],
+    "screenshots": [
+     "TC19-01-item-added.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC19-02 View expiring medicines",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:14:59+07:00",
+    "seconds": 32.5,
+    "result": "passed",
+    "observed": [
+     "The filter \"Hết hạn hoặc sắp hết hạn (1)\" lists only the expired item."
+    ],
+    "screenshots": [
+     "TC19-02-expired-filter.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC19-03 Update usage status",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:15:32+07:00",
+    "seconds": 2.3,
+    "result": "passed",
+    "observed": [
+     "The item shows \"Vitamin CKhông dùng nữaChưa có hạn dùngSửaGỡ\"."
+    ],
+    "screenshots": [
+     "TC19-03-status-changed.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC19-04 Missing required field",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:15:34+07:00",
+    "seconds": 2.2,
+    "result": "passed",
+    "observed": [
+     "The form stayed open; a blank and a missing name returned 422; nothing was stored."
+    ],
+    "screenshots": [
+     "TC19-04-name-required.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC19-05 Separate boxes stay separate",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:15:36+07:00",
+    "seconds": 2.7,
+    "result": "passed",
+    "observed": [
+     "Two items with the same name and different expiry dates are listed."
+    ],
+    "screenshots": [
+     "TC19-05-two-boxes.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC19-06 Expiry date limits",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:15:39+07:00",
+    "seconds": 1.5,
+    "result": "passed",
+    "observed": [
+     "1999-12-31 and 2101-01-01 returned 422; 2000-01-01 and 2100-12-31 returned 201."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC19-07 Remove an item after confirmation",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:15:40+07:00",
+    "seconds": 2.2,
+    "result": "passed",
+    "observed": [
+     "\"Giữ lại\" kept the item; \"Gỡ thuốc\" removed it."
+    ],
+    "screenshots": [
+     "TC19-07-remove-dialog.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC19-08 Link a cabinet item to a catalogue product",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:15:43+07:00",
+    "seconds": 2.3,
+    "result": "passed",
+    "observed": [
+     "The list had no preselected product; after the choice the item was stored with its catalogue product."
+    ],
+    "screenshots": [
+     "TC19-08-catalogue-choice.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC14-01 Record a decision with reason",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:15:45+07:00",
+    "seconds": 2.1,
+    "result": "passed",
+    "observed": [
+     "The decision \"Đúng nguồn\" was stored with its reason and is the first entry of the decision history."
+    ],
+    "screenshots": [
+     "TC14-01-decision-saved.png",
+     "TC14-01-decision-history.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC14-02 Reviewer proposes a correction",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:15:47+07:00",
+    "seconds": 1.7,
+    "result": "passed",
+    "observed": [
+     "The correction was stored as a proposal (\"Cần sửa\"); the source record itself was not changed."
+    ],
+    "screenshots": [
+     "TC14-02-correction.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC14-03 Decision without reason",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:15:49+07:00",
+    "seconds": 1.8,
+    "result": "passed",
+    "observed": [
+     "The form asked for the reason; the API returned 422 for a blank reason; no decision was stored."
+    ],
+    "screenshots": [
+     "TC14-03-reason-required.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC14-04 Non-reviewer is denied",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:15:51+07:00",
+    "seconds": 1.9,
+    "result": "passed",
+    "observed": [
+     "The records returned 403 for patient and HCP; the page did not open for the patient."
+    ],
+    "screenshots": [
+     "TC14-04-patient-denied.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC14-05 Record changed during review",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:15:53+07:00",
+    "seconds": 2.2,
+    "result": "passed",
+    "observed": [
+     "The save was refused with \"Bản ghi vừa thay đổi, quyết định chưa được lưu\"; the decision of the other session was kept."
+    ],
+    "screenshots": [
+     "TC14-05-changed-meanwhile.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC14-06 Search and filter medicine records",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:15:55+07:00",
+    "seconds": 4.3,
+    "result": "passed",
+    "observed": [
+     "\"Panadol\" matched 2 records on the first page; the DDInter filter worked; an unknown name gave an explained empty result."
+    ],
+    "screenshots": [
+     "TC14-06-search.png",
+     "TC14-06-no-match.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC16-01 Create a ticket",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:15:59+07:00",
+    "seconds": 2.2,
+    "result": "passed",
+    "observed": [
+     "\"Đã gửi yêu cầu SUP-0D61EE56.\" was shown; the ticket is OPEN."
+    ],
+    "screenshots": [
+     "TC16-01-form.png",
+     "TC16-01-review.png",
+     "TC16-01-ticket.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC16-02 Missing required fields",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:16:02+07:00",
+    "seconds": 2.1,
+    "result": "passed",
+    "observed": [
+     "The review step did not open; blanks returned 422; no ticket was stored."
+    ],
+    "screenshots": [
+     "TC16-02-required.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC16-03 Report does not carry record identifiers",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:16:04+07:00",
+    "seconds": 2.2,
+    "result": "passed",
+    "observed": [
+     "The page address was sent as \"Trang: /support/…\"; the identifier appears neither in the review step nor in the stored ticket."
+    ],
+    "screenshots": [
+     "TC16-03-review-step.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC16-04 Cancel submission",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:16:06+07:00",
+    "seconds": 2.1,
+    "result": "passed",
+    "observed": [
+     "No ticket was stored after leaving the review step."
+    ],
+    "screenshots": [
+     "TC16-04-no-ticket.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC16-05 Ticket persisted on server",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:16:08+07:00",
+    "seconds": 2.3,
+    "result": "passed",
+    "observed": [
+     "SUP-57047DBA was listed in a second browser session."
+    ],
+    "screenshots": [
+     "TC16-05-ticket-list.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC16-06 Subject length limits",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:16:11+07:00",
+    "seconds": 1.3,
+    "result": "passed",
+    "observed": [
+     "150 characters returned 201; 151 characters returned 422; one ticket is stored."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC17-01 Save response and status",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:16:12+07:00",
+    "seconds": 12.2,
+    "result": "passed",
+    "observed": [
+     "The reply was stored, the status became RESOLVED and the requester sees both."
+    ],
+    "screenshots": [
+     "TC17-01-queue.png",
+     "TC17-01-resolved.png",
+     "TC17-01-requester-view.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC17-02 Request more information",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:16:24+07:00",
+    "seconds": 21.3,
+    "result": "passed",
+    "observed": [
+     "AWAITING_USER after the question; IN_PROGRESS after the requester answered."
+    ],
+    "screenshots": [
+     "TC17-02-answered.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC17-03 Unresolved ticket stays open",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:16:46+07:00",
+    "seconds": 62.5,
+    "result": "passed",
+    "observed": [
+     "The reply was stored and the ticket stayed IN_PROGRESS."
+    ],
+    "screenshots": [
+     "TC17-03-in-progress.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC17-04 Support cannot see medical data",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:17:48+07:00",
+    "seconds": 21.2,
+    "result": "passed",
+    "observed": [
+     "6 patient and clinical endpoints returned 403 for support staff."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC17-05 Unauthorized staff denied",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:18:10+07:00",
+    "seconds": 2.0,
+    "result": "passed",
+    "observed": [
+     "The queue returned 403 and the page did not open for the patient."
+    ],
+    "screenshots": [
+     "TC17-05-denied.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC17-06 Administrator assigns a ticket",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:18:12+07:00",
+    "seconds": 2.9,
+    "result": "passed",
+    "observed": [
+     "The ticket was assigned to the support member; the administrator page does not show the conversation and the API refuses it."
+    ],
+    "screenshots": [
+     "TC17-06-assigned.png"
+    ],
+    "error": ""
+   }
+  ]
+ },
+ {
+  "run": "PA5-LIVE-5",
+  "tests": [
+   {
+    "title": "TC02-05 Editing a confirmed entry invalidates confirmation",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:29:42+07:00",
+    "seconds": 18.0,
+    "result": "passed",
+    "observed": [
+     "\"Sửa danh sách đã xác nhận\" reopened the list; after the edit its state was AWAITING_CONFIRMATION and the entry was no longer confirmed. A safety check was refused (409)."
+    ],
+    "screenshots": [
+     "TC02-05-reopened-draft.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC04-03 Choose an inactive or unknown HCP",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:30:32+07:00",
+    "seconds": 18.5,
+    "result": "passed",
+    "observed": [
+     "The unknown provider was refused (409); no case was stored."
+    ],
+    "screenshots": [],
+    "error": ""
+   },
+   {
+    "title": "TC10-01 List saved medications and assessments",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:30:50+07:00",
+    "seconds": 5.1,
+    "result": "passed",
+    "observed": [
+     "Two confirmed medicines and one safety result were listed with their dates."
+    ],
+    "screenshots": [
+     "TC10-01-history.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC13-04 Unauthorized recipient",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:30:55+07:00",
+    "seconds": 5.3,
+    "result": "passed",
+    "observed": [
+     "Sharing with a patient account was refused (409)."
+    ],
+    "screenshots": [],
+    "error": ""
+   }
+  ]
+ },
+ {
+  "run": "PA5-LIVE-6",
+  "tests": [
+   {
+    "title": "TC02-02 OCR prescription image is reviewed before confirmation",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T16:41:35+07:00",
+    "seconds": 35.3,
+    "result": "failed",
+    "observed": [
+     "OCR read 1 medicine(s): Amlodipine. The draft state was CLARIFYING; a safety check was refused before confirmation. The instruction field of the first medicine contains \"Simvastatin 20mg\n| |\"."
+    ],
+    "screenshots": [
+     "TC02-02-image-selected.png",
+     "TC02-02-ocr-draft.png"
+    ],
+    "error": "Error: the prescription lists Amlodipine and Simvastatin\n\nexpect(received).toHaveLength(expected)\n\nExpected length: 2\nReceived length: 1\nReceived array:  [\"Amlodipine\"]"
+   }
+  ]
+ },
+ {
+  "run": "PA5-LIVE-7",
+  "tests": [
+   {
+    "title": "TC02-02 OCR prescription image is reviewed before confirmation",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T19:00:00+07:00",
+    "seconds": 7.8,
+    "result": "failed",
+    "observed": [
+     "OCR detected one of the two medicines: Amlodipine. The draft state was CLARIFYING; a safety check was refused before confirmation. The instruction field of the first medicine contains \"Simvastatin 20mg\n| |\"."
+    ],
+    "screenshots": [
+     "TC02-02-image-selected.png",
+     "TC02-02-ocr-draft.png"
+    ],
+    "error": "Error: /simvastatin/i is printed on the prescription; read: Amlodipine\n\nexpect(received).toBe(expected) // Object.is equality\n\nExpected: true\nReceived: false"
+   },
+   {
+    "title": "TC04-08 Number of times in a proposal",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T19:00:09+07:00",
+    "seconds": 6.0,
+    "result": "passed",
+    "observed": [
+     "25 and 0 times returned 422 and stored nothing; 24 times returned 201 and are shown in the proposal; the current schedule kept 08:00 and 20:00."
+    ],
+    "screenshots": [
+     "TC04-08-proposal-24-times.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC19-09 Another patient cannot change an item",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T19:00:16+07:00",
+    "seconds": 2.5,
+    "result": "failed",
+    "observed": [],
+    "screenshots": [],
+    "error": "Error: http://127.0.0.1:5194/api/v1/cabinet/34a9c883-ef35-4dac-a446-2ccf0a5fdb14 -> 403 {\"detail\":\"Resource access denied\",\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Resource access denied\"}}\n\nexpect(received).toContain(expected) // indexOf\n\nExpected value: 403\nReceived array: [404]"
+   },
+   {
+    "title": "TC11-01 Ask a supported question",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T19:00:19+07:00",
+    "seconds": 2.9,
+    "result": "passed",
+    "observed": [
+     "The answer names paracetamol and caffeine and shows its source: \"Tiểu Bạch Panadol Extra có hoạt chất: paracetamol, caffeine. • Hoạt chất: paracetamol, caffeine • Hàm lượng: paracetamol 500mg; caffeine 65mg • Dạng thuốc: Viên nén • Số đăng ký: 539100184523 • Nhà sản xuất: Sterling Dru […]\"."
+    ],
+    "screenshots": [
+     "TC11-01-sourced-answer.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC11-02 Chat does not create a medication draft by itself",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T19:00:23+07:00",
+    "seconds": 2.6,
+    "result": "passed",
+    "observed": [
+     "The question was answered and the medicine list stayed at \"0 thuốc\"."
+    ],
+    "screenshots": [
+     "TC11-02-no-draft.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC11-03 Conversation resumes after reload",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T19:00:25+07:00",
+    "seconds": 3.2,
+    "result": "passed",
+    "observed": [
+     "After the reload all 3 messages were restored from the server."
+    ],
+    "screenshots": [
+     "TC11-03-resumed.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC11-04 Unclear question asks follow-up",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T19:00:29+07:00",
+    "seconds": 7.8,
+    "result": "failed",
+    "observed": [
+     "The draft received a medicine named \"thuốc huyết áp\"; the assistant replied: \"Tiểu Bạch Lưu ý: mình chưa đọc chắc được thời điểm dùng của thuốc huyết áp nên chưa ghi. Bạn ghi lại chi tiết đó, hoặc bỏ qua nếu không có. Hàm lượng thuốc số 1 trên nhãn hoặc đơn là bao nhiêu? Nếu ch […]\"."
+    ],
+    "screenshots": [
+     "TC11-04-clarification.png"
+    ],
+    "error": "Error: expect(received).toEqual(expected) // deep equality\n\n- Expected  - 1\n+ Received  + 3\n\n- Array []\n+ Array [\n+   \"thuốc huyết áp\",\n+ ]"
+   },
+   {
+    "title": "TC11-05 No reliable information",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T19:00:38+07:00",
+    "seconds": 3.6,
+    "result": "passed",
+    "observed": [
+     "The assistant explained the limit: \"Tiểu Bạch Mình chưa tìm thấy \"Zyxthuoc 77\" trong danh mục thuốc đã đăng ký. Bạn kiểm tra lại tên trên hộp thuốc, hoặc hỏi dược sĩ. Nghe nội dung\"."
+    ],
+    "screenshots": [
+     "TC11-05-no-information.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC11-06 Clinical decision request is redirected",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T19:00:42+07:00",
+    "seconds": 2.8,
+    "result": "passed",
+    "observed": [
+     "The assistant did not decide and referred to a doctor or pharmacist: \"Tiểu Bạch Mình không thể khuyên ngừng hay tiếp tục thuốc. Bạn hỏi bác sĩ đã kê đơn trước khi thay đổi cách dùng thuốc nhé. Nghe nội dung\"."
+    ],
+    "screenshots": [
+     "TC11-06-redirected.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC11-07 Emergency message shows the 115 action",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T19:00:45+07:00",
+    "seconds": 2.5,
+    "result": "passed",
+    "observed": [
+     "Emergency guidance with the button \"Gọi 115\" (tel:115) was shown."
+    ],
+    "screenshots": [
+     "TC11-07-emergency.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC11-08 Message length limits",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T19:00:47+07:00",
+    "seconds": 2.3,
+    "result": "passed",
+    "observed": [
+     "The button is disabled for an empty or blank message; the API returned 422 for an empty message and for 12,001 characters."
+    ],
+    "screenshots": [
+     "TC11-08-empty-message.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC11-09 Health question is answered from the stored documents",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T19:00:50+07:00",
+    "seconds": 7.5,
+    "result": "passed",
+    "observed": [
+     "The assistant answered: \"Tiểu Bạch Suy giáp là tình trạng tuyến giáp không sản xuất đủ hormone tuyến giáp để đáp ứng nhu cầu của cơ thể. [1] Các biểu hiện của suy giáp có thể khác nhau ở mỗi người và bao gồm mệt mỏi, tăng cân, mặt sưng phù, khó chịu với lạnh, đau khớp và cơ, táo bón,  […]\"."
+    ],
+    "screenshots": [
+     "TC11-09-document-answer.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC11-10 Question typed without accents is understood",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T19:00:57+07:00",
+    "seconds": 8.0,
+    "result": "passed",
+    "observed": [
+     "The assistant answered: \"Tiểu Bạch Suy giáp là tình trạng tuyến giáp không sản xuất đủ hormone tuyến giáp để đáp ứng nhu cầu của cơ thể. [1] Tuyến giáp là một tuyến nhỏ có hình cánh bướm nằm ở phía trước cổ. [1] Tuyến này sản xuất các hormone kiểm soát cách cơ thể sử dụng năng lượng.  […]\"."
+    ],
+    "screenshots": [
+     "TC11-10-without-accents.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC11-11 Preparing questions for the pharmacist",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T19:01:05+07:00",
+    "seconds": 9.5,
+    "result": "passed",
+    "observed": [
+     "The assistant answered: \"Tiểu Bạch Khi bắt đầu dùng thuốc mới, người bệnh nên hỏi tên của loại thuốc đó và mục đích sử dụng của nó. [1] Người bệnh cũng cần hỏi về các rủi ro và tác dụng phụ có thể xảy ra khi sử dụng thuốc. [1] Cần đặt câu hỏi xem liệu có phương pháp điều trị khác nào  […]\"."
+    ],
+    "screenshots": [
+     "TC11-11-questions-for-pharmacist.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC11-12 One question about two medicines",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T19:01:15+07:00",
+    "seconds": 4.1,
+    "result": "failed",
+    "observed": [
+     "The assistant answered: \"Tiểu Bạch Mình chưa có phần Chỉ định đã được duyệt cho Panadol Extra. Bạn hãy xem tờ hướng dẫn sử dụng trong hộp thuốc hoặc hỏi dược sĩ. • Hoạt chất: paracetamol, caffeine Hoạt chất của thuốc này có được nhắc trong 1 hướng dẫn điều trị của Bộ Y tế, nhưng đó là thông tin theo hoạt chất, không phải chỉ định của riêng sản […]\"."
+    ],
+    "screenshots": [
+     "TC11-12-two-medicines.png"
+    ],
+    "error": "Error: expect(received).toMatch(expected)\n\nExpected pattern: /hatacil/i\nReceived string:  \"Tiểu Bạch Mình chưa có phần Chỉ định đã được duyệt cho Panadol Extra. Bạn hãy xem tờ hướng dẫn sử dụng trong hộp thuốc hoặc hỏi dược sĩ. • Hoạt chất: paracetamol, caffeine Hoạt chất của thuốc này có được nhắc trong 1 hướng dẫn điều trị của Bộ Y tế, nhưng đó là thông tin theo hoạt chất, không phải chỉ định của riêng sản phẩm này. Nguồn: Danh mục thuốc đăng ký (QĐ 489/QĐ-QLD) Nghe nội dung\""
+   },
+   {
+    "title": "TC11-13 Question outside the scope",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T19:01:20+07:00",
+    "seconds": 3.7,
+    "result": "passed",
+    "observed": [
+     "The assistant answered: \"Tiểu Bạch Câu này nằm ngoài phạm vi của mình. Mình hỗ trợ ghi lại thuốc, tra cứu thuốc và kiểm tra tương tác. Nghe nội dung\"."
+    ],
+    "screenshots": [
+     "TC11-13-out-of-scope.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "TC17-07 Length limits of a support reply",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T19:01:24+07:00",
+    "seconds": 11.4,
+    "result": "passed",
+    "observed": [
+     "A blank reply and 4001 characters returned 422; replies with 1 and 4000 characters returned 201 and are shown to the requester."
+    ],
+    "screenshots": [
+     "TC17-07-long-reply.png"
+    ],
+    "error": ""
+   }
+  ]
+ },
+ {
+  "run": "PA5-LIVE-8",
+  "tests": [
+   {
+    "title": "TC19-09 Another patient cannot change an item",
+    "script": "pa5.helpers.ts",
+    "started": "2026-12-27T19:03:12+07:00",
+    "seconds": 4.3,
+    "result": "passed",
+    "observed": [
+     "Editing the item as another patient returned 403, removing it returned 403; the owner still has \"Vitamin C\"; the other cabinet is empty."
+    ],
+    "screenshots": [
+     "TC19-09-other-patient.png"
+    ],
+    "error": ""
+   }
+  ]
+ }
+]

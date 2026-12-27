@@ -1,0 +1,50 @@
+[
+ {
+  "run": "PA5-REG-6",
+  "commit": "41783be",
+  "tests": [
+   {
+    "title": "R18a request form: other medicines, consent needed, stored, followed, withdrawn",
+    "started": "2026-12-27T21:46:35+07:00",
+    "result": "passed",
+    "observed": "Case SAFETY OPEN; the HCP lost access after the withdrawal; another patient never had access.",
+    "error": ""
+   },
+   {
+    "title": "R18b request form names an outdated check and offers no invented record",
+    "started": "2026-12-27T21:47:04+07:00",
+    "result": "passed",
+    "observed": "With a newer unchecked list the page shows: Trang chủ Tổng quan Kết quả kiểm tra Yêu cầu chuyên gia Kết quả Yêu cầu chuyên gia Theo dõi yêu cầu Yêu cầu chuyên gia Kết quả đánh giá gần nhất 21:47:17 27/12/2026 Agigout 100, Vascam Chuyên gia nhận ca Chọn chuyên gia Ngô Gia Bảo Phạm Thu Hồi Người Dùng Thử Nhân Viên Thử Lê Minh An Phạm Thử Quyền Nhân Viên Thử Người Dùng Thử Phạm Thử Quyền Người Dùng Thử Phạm Thử Quyền Phạm Thử Quyền Tôi đồng ý ",
+    "error": ""
+   },
+   {
+    "title": "R16a filter works for two medicines and keeps every dose",
+    "started": "2026-12-27T21:58:19+07:00",
+    "result": "passed",
+    "observed": "4 rows in total, 4 rows over the two filters. One medicine selected: Trang chủ Tổng quan Lịch sử dùng thuốc Lịch thuốc Tạo lời nhắc Lịch sử dùng thuốc Lịch sử dùng thuốc Tuân thủ 7 ngày Chưa có dữ liệu Liều dùng 7 ngày Thuốc Tất cả thuốc DOMESIM 20 mg Hatacil 500 DOMESIM 20 mg 22:01, ngày 27/12/2026 Chưa ghi nhận Đã uống Bỏ qua Đã quên DOMESIM 20 mg 23:58, ngày 27/12",
+    "error": ""
+   },
+   {
+    "title": "R16b one medicine and empty history",
+    "started": "2026-12-27T21:55:06+07:00",
+    "result": "failed",
+    "observed": "Empty history: 0 filters. One medicine: 0 filters, 0 rows.",
+    "error": "Error: expect(received).toBeGreaterThan(expected) Expected: > 0 Received: 0"
+   },
+   {
+    "title": "R21 role revoked by an administrator on the real server",
+    "started": "2026-12-27T21:55:47+07:00",
+    "result": "passed",
+    "observed": "revoke 200 status 403, alert \"Đến nội dung chính Tiểu Bạch HCP Tổng quan HCP Hàng chờ Tương tác Bệnh nhân Dữ liệu dược NT Role đã bị thu hồi, hết hạn hoặc không được cấp Trang chủ Tổng quan HCP Tổng quan chuyên môn Mở hàng chờ 0 Chờ phản hồi 0 Lịch dùng thuốc 0 Đánh giá an toàn Ca cần xử l\", url http://127.0.0.1:5196/hcp, before hcp",
+    "error": ""
+   },
+   {
+    "title": "R24 HCP overview shows the assigned cases of the server",
+    "started": "2026-12-27T21:55:35+07:00",
+    "result": "passed",
+    "observed": "The server returns 143 cases; the overview shows: Trang chủ Tổng quan HCP Tổng quan chuyên môn Mở hàng chờ 63 Chờ phản hồi 56 Lịch dùng thuốc 7 Đánh giá an toàn Ca cần xử lý Rà soát lịch dùng thuốc Gửi lúc 21:55:44 27/12/2026 Chờ chuyên gia Rà soát lịch dùng thuốc Gửi lúc 21:42:21 27/12/2026 Chờ chuyên gia Rà soát lịch dùng thuốc Gửi lúc 21:40:41 27/12/2026 Chờ chuyên gia Rà soát lịch dùng thuốc Gửi lúc 21:39:40 27/12/2026 Chờ chuyên gia Rà soát lịch dùng thuốc Gửi ",
+    "error": ""
+   }
+  ]
+ }
+]

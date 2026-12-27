@@ -1,0 +1,38 @@
+\section{Testing Scope and Environment}
+\subsection{Scope}
+The tests cover the web client, the server with its five domain modules, the database schema with its row-level
+security, and the command-line tools that import and check reference data. The following points are outside the scope:
+\begin{itemize}
+  \item clinical correctness of the interaction data. The severities are taken from DDInter as they are;
+  \item accuracy of character and speech recognition on real prescriptions and real voices. The tests use generated
+        images and a synthetic recording;
+  \item performance under load and tests on mobile devices.
+\end{itemize}
+
+\subsection{Environment}
+\begin{longtable}{|L{3.6cm}|L{11.8cm}|}
+\hline \textbf{Item} & \textbf{Value}\\ \hline \endhead
+Source code & Commit \texttt{a1f7228}, in a separate checkout. No application file was changed for the tests.\\ \hline
+Computer & Windows 11 (x64), Intel Core i5-13500H, 16 GB RAM\\ \hline
+Server & Python 3.14, FastAPI, port 8024 for the live tests\\ \hline
+Database & PostgreSQL 17 in a Docker container that was created only for this test run\\ \hline
+Web client & React 19 and Vite 6 on Node.js 24, port 5194 for the live tests\\ \hline
+Browser & Microsoft Edge driven by Playwright 1.64, window 1366 $\times$ 900, language Vietnamese\\ \hline
+Language model & Ollama with \texttt{qwen3.5:9b} on the local computer\\ \hline
+Speech recognition & faster-whisper, model \texttt{small}, on the CPU\\ \hline
+Character recognition & Tesseract.js with Vietnamese and English data\\ \hline
+Reference data & Medicine catalogue with 10,670 products and the DDInter interaction index\\ \hline
+\end{longtable}
+
+\subsection{Test Data}
+All accounts, prescriptions, recordings and health facts are synthetic. The live tests create a new patient account
+for almost every case, so that one case cannot change the result of another. E-mail addresses use the reserved domain
+\texttt{example.com}.
+
+\subsection{Two Settings that Differ from the Default}
+\begin{itemize}
+  \item \texttt{WHISPER\_DEVICE=cpu}. With the default value the speech service does not answer on this computer
+        (defect B017).
+  \item The sign-in limits per account and address are higher in the live run, because all cases sign in from one
+        address. One acceptance test (\texttt{test\_auth16}) checks the limit of five attempts on a server with the default limits.
+\end{itemize}

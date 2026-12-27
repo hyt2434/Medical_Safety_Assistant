@@ -1,0 +1,4 @@
+device=auto: no result after 45 s, the process was ended
+device=auto: no result after 45 s, the process was ended
+device=auto: no result after 45 s, the process was ended
+device=cpu: finished after 4.1 s, exit 0: ["{'raw_transcript': 'Tôi đang uống panadô 500mg, dạng viên nén, mỗi sáng 1 viên.', 'confidence_score': 0.7656}"]

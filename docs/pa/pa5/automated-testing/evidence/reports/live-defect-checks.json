@@ -1,0 +1,86 @@
+[
+ {
+  "run": "PA5-DEFECTS-3",
+  "tests": [
+   {
+    "title": "B018 results page links to a request form that is not connected to the server",
+    "script": "pa5-07-defects.spec.ts",
+    "started": "2026-12-27T19:01:40+07:00",
+    "seconds": 10.6,
+    "result": "passed",
+    "observed": [],
+    "screenshots": [
+     "B018-results-navigation.png",
+     "B018-request-form.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "B020 schedule page shows internal status codes",
+    "script": "pa5-07-defects.spec.ts",
+    "started": "2026-12-27T19:01:51+07:00",
+    "seconds": 6.0,
+    "result": "passed",
+    "observed": [],
+    "screenshots": [
+     "B020-raw-status.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "B021 a refused role switch gives no message",
+    "script": "pa5-07-defects.spec.ts",
+    "started": "2026-12-27T19:01:57+07:00",
+    "seconds": 6.8,
+    "result": "passed",
+    "observed": [],
+    "screenshots": [
+     "B021-before-switch.png",
+     "B021-refused-switch.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "B016 dose history offers no medicine filter",
+    "script": "pa5-07-defects.spec.ts",
+    "started": "2026-12-27T19:02:03+07:00",
+    "seconds": 11.1,
+    "result": "passed",
+    "observed": [],
+    "screenshots": [
+     "B016-dose-history.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "B024 HCP overview does not match the assigned cases of the same account",
+    "script": "pa5-07-defects.spec.ts",
+    "started": "2026-12-27T19:02:15+07:00",
+    "seconds": 3.8,
+    "result": "passed",
+    "observed": [
+     "Lê Minh An: the server returns 103 cases; the overview lists BN00123, BN00456, BN00789."
+    ],
+    "screenshots": [
+     "B024-overview.png",
+     "B024-queue-same-account.png"
+    ],
+    "error": ""
+   },
+   {
+    "title": "B026 a question about an unknown name is answered with the previous medicine",
+    "script": "pa5-07-defects.spec.ts",
+    "started": "2026-12-27T19:02:19+07:00",
+    "seconds": 4.5,
+    "result": "passed",
+    "observed": [
+     "Answer to the question about Zorbinex: \"Tiểu Bạch Mình chưa có phần Chỉ định đã được duyệt cho Vascam. Bạn hãy xem tờ hướng dẫn sử dụng trong hộp thuốc hoặc hỏi dược sĩ. • Hoạt chất: amlodipine 5mg Hoạt chất của thuốc này có được nhắc trong 1 hướng dẫn điều trị của Bộ Y tế, nhưng đó là thông tin theo hoạt chất, không phải chỉ định của riêng sản phẩm này. Nguồn: Danh mục thuốc đăng ký (QĐ 606/QĐ-QLD) Nghe nội dung\""
+    ],
+    "screenshots": [
+     "B026-previous-medicine.png"
+    ],
+    "error": ""
+   }
+  ]
+ }
+]

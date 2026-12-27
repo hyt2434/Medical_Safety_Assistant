@@ -1,0 +1,28 @@
+\section{Automated Unit Testing}\label{sec:unit}
+\subsection{Extent}
+The unit tests of the server contain \UBrun{} tests; the unit tests of the web client contain \UFrun{} tests. They include the
+tests that the agents generate. The unit tests need no database server, no running application and no language model, so
+that they run on every computer and in the GitHub Actions workflow of the repository.
+
+\subsection{Design of the Cases}
+\begin{itemize}
+  \item \textbf{Normal cases} use a complete and valid input and check the result in detail.
+  \item \textbf{Boundary cases} use the values next to a limit. Examples: a dose is \emph{due} exactly 60 minutes after its time; a
+        medicine box with 30 days left is \emph{expiring}, one with 31 days left is \emph{valid}.
+  \item \textbf{Error cases} use missing, damaged or contradictory input and check that it is refused and that nothing is stored.
+\end{itemize}
+
+\subsection{Selected Unit Tests and Results}
+The table shows generated tests of each component with their results. Appendix~\ref{app:unit} lists all test files. The complete list
+of tests is in the evidence folder (\texttt{unit-tests.csv}).
+\input{generated/tab-unit-sample}
+
+\subsection{Examples}
+The first example reads a pharmacy receipt and checks that every purchase is marked as \emph{not confirmed} as a current medicine. The second example checks a page of the web client.
+\code{code-unit-py.txt}{tests/backend/test\_receipt\_layout.py (excerpt)}
+\code{code-unit-ts.txt}{apps/frontend/src/unit.care.test.tsx (excerpt)}
+
+\subsection{Execution}
+\shot{unit-report.png}{Report of the server unit tests, written by \texttt{scripts/test-unit.ps1} (\texttt{backend-unit.html}).}
+\shot{unit-coverage-server.png}{Coverage report of the server unit tests (\texttt{coverage.py}). The value in the title (\HeadUnit{}) combines statements and branches; the statement coverage alone is \UBst{}.}
+\shot{unit-coverage-web.png}{Coverage report of the web client unit tests (vitest, V8).}

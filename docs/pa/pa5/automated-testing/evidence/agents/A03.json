@@ -1,0 +1,2656 @@
+{
+ "agent": "A03",
+ "component": "Medication identification",
+ "sources": [
+  "src/module2_medications/*"
+ ],
+ "generated_file": "tests/unit/generated/test_agent_identification.py",
+ "generated": 21,
+ "total": 437,
+ "passed": 437,
+ "failed": 0,
+ "skipped": 0,
+ "seconds": 17.1,
+ "coverage": {
+  "statements": {
+   "covered": 1510,
+   "total": 1952,
+   "pct": 77.4
+  },
+  "branches": {
+   "covered": 620,
+   "total": 934,
+   "pct": 66.4
+  },
+  "functions": {
+   "covered": 109,
+   "total": 127,
+   "pct": 85.8
+  }
+ },
+ "exit_code": 0,
+ "tests": [
+  {
+   "file": "tests/unit/generated/test_agent_identification",
+   "name": "test_01_registration_rules[normal: old number]",
+   "result": "Passed",
+   "seconds": 0.003
+  },
+  {
+   "file": "tests/unit/generated/test_agent_identification",
+   "name": "test_01_registration_rules[normal: lower case]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_identification",
+   "name": "test_01_registration_rules[boundary: 12 digits]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_identification",
+   "name": "test_01_registration_rules[boundary: 11 digits]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/generated/test_agent_identification",
+   "name": "test_01_registration_rules[boundary: 13 digits]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_identification",
+   "name": "test_01_registration_rules[error: comment after number]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_identification",
+   "name": "test_01_registration_rules[error: empty]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_identification",
+   "name": "test_02_strength_signature_rules[normal: gram equals 1000 mg]",
+   "result": "Passed",
+   "seconds": 0.003
+  },
+  {
+   "file": "tests/unit/generated/test_agent_identification",
+   "name": "test_02_strength_signature_rules[normal: 5 mg is not 50 mg]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_identification",
+   "name": "test_02_strength_signature_rules[normal: ratio]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_identification",
+   "name": "test_02_strength_signature_rules[error: ambiguous thousands]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_identification",
+   "name": "test_02_strength_signature_rules[error: empty]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_identification",
+   "name": "test_03_split_rules[normal: two ingredients]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_identification",
+   "name": "test_03_split_rules[boundary: decimal comma kept]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_identification",
+   "name": "test_03_split_rules[boundary: comma in parentheses kept]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_identification",
+   "name": "test_03_split_rules[error: open parenthesis]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/generated/test_agent_identification",
+   "name": "test_03_split_rules[error: empty part]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_identification",
+   "name": "test_04_review_name_compatible_rules[boundary: 3 letters]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_identification",
+   "name": "test_04_review_name_compatible_rules[normal: release word differs]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_identification",
+   "name": "test_04_review_name_compatible_rules[boundary: 121 letters]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_identification",
+   "name": "test_04_review_name_compatible_rules[error: strength differs]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_less_specific_form_is_compatible[vi\\xean-Vi\\xean nang c\\u1ee9ng]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_less_specific_form_is_compatible[vi\\xean n\\xe9n-Vi\\xean n\\xe9n bao phim]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_less_specific_form_is_compatible[vien nen-Vi\\xean n\\xe9n bao phim tan trong ru\\u1ed9t]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_less_specific_form_is_compatible[vi\\xean nang-Vi\\xean nang c\\u1ee9ng ch\\u1ee9a vi h\\u1ea1t bao tan trong ru\\u1ed9t]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_less_specific_form_is_compatible[vi\\xean s\\u1ee7i-Vi\\xean n\\xe9n s\\u1ee7i b\\u1ecdt]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_less_specific_form_is_compatible[vi\\xean bao-Vi\\xean n\\xe9n bao phim]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_less_specific_form_is_compatible[vi\\xean nang m\\u1ec1m-Nang m\\u1ec1m]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_less_specific_form_is_compatible[siro-Si r\\xf4 thu\\u1ed1c]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_less_specific_form_is_compatible[kem b\\xf4i-Kem b\\xf4i da]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_less_specific_form_is_compatible[thu\\u1ed1c ti\\xeam-Dung d\\u1ecbch ti\\xeam]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_less_specific_form_is_compatible[vi\\xean n\\xe9n ph\\xf3ng th\\xedch k\\xe9o d\\xe0i-Vi\\xean n\\xe9n bao phim gi\\u1ea3i ph\\xf3ng c\\xf3 ki\\u1ec3m so\\xe1t]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_contradicting_or_more_specific_form_is_not[vi\\xean n\\xe9n-Vi\\xean nang c\\u1ee9ng]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_contradicting_or_more_specific_form_is_not[vi\\xean nang-Vi\\xean n\\xe9n]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_contradicting_or_more_specific_form_is_not[vi\\xean n\\xe9n s\\u1ee7i-Vi\\xean n\\xe9n]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_contradicting_or_more_specific_form_is_not[vi\\xean nang m\\u1ec1m-Vi\\xean nang c\\u1ee9ng]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_contradicting_or_more_specific_form_is_not[vi\\xean n\\xe9n ph\\xf3ng th\\xedch k\\xe9o d\\xe0i-Vi\\xean n\\xe9n bao phim]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_contradicting_or_more_specific_form_is_not[vi\\xean n\\xe9n bao phim tan trong ru\\u1ed9t-Vi\\xean n\\xe9n bao phim]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_contradicting_or_more_specific_form_is_not[vi\\xean bao-Vi\\xean n\\xe9n kh\\xf4ng bao]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_contradicting_or_more_specific_form_is_not[dung d\\u1ecbch u\\u1ed1ng-B\\u1ed9t pha dung d\\u1ecbch u\\u1ed1ng]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_contradicting_or_more_specific_form_is_not[dung d\\u1ecbch u\\u1ed1ng-Dung d\\u1ecbch ti\\xeam]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_contradicting_or_more_specific_form_is_not[vi\\xean n\\xe9n-Siro]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_contradicting_or_more_specific_form_is_not[vi\\xean \\u0111\\u1eb7t-Vi\\xean n\\xe9n]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_contradicting_or_more_specific_form_is_not[-Vi\\xean n\\xe9n]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_contradicting_or_more_specific_form_is_not[vi\\xean n\\xe9n-]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_closing_marks_of_a_catalog_cell_are_not_part_of_the_form",
+   "result": "Passed",
+   "seconds": 0.003
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_registered_doses_reads_tablets_only_and_never_guesses[Paracetamol 500mg-doses0]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_registered_doses_reads_tablets_only_and_never_guesses[amlodipin (d\\u01b0\\u1edbi d\\u1ea1ng amlodipin besilat 6,94mg) 5mg-doses1]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_registered_doses_reads_tablets_only_and_never_guesses[paracetamol 500mg; cafein 65mg-doses2]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_registered_doses_reads_tablets_only_and_never_guesses[m\\u1ed7i vi\\xean ch\\u1ee9a: ibuprofen 0,2g-doses3]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_registered_doses_reads_tablets_only_and_never_guesses[m\\u1ed7i 5ml ch\\u1ee9a: ibuprofen 100mg-None]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_registered_doses_reads_tablets_only_and_never_guesses[ibuprofen 100mg/5ml-None]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_registered_doses_reads_tablets_only_and_never_guesses[nimodipin 0,3% (w/v)-None]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_registered_doses_reads_tablets_only_and_never_guesses[alpha 1.000 IU-None]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_registered_doses_reads_tablets_only_and_never_guesses[alpha (5mg-None]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_registered_doses_reads_tablets_only_and_never_guesses[alpha-None]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_compatible_strength[500mg-paracetamol 500mg; cafein 65mg-True]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_compatible_strength[500mg/65mg-paracetamol 500mg; cafein 65mg-True]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_compatible_strength[0,5g-paracetamol 500mg-True]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_compatible_strength[500-paracetamol 500mg-True]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_compatible_strength[250mg-paracetamol 500mg-False]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_compatible_strength[500mg/500mg-paracetamol 500mg; cafein 65mg-False]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_compatible_strength[500mg + 65mg + 5mg-paracetamol 500mg; cafein 65mg-False]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_compatible_strength[500mg-paracetamol 100mg/5ml-None]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_miligam_is_a_spelling_of_mg_and_other_units_stay_distinct",
+   "result": "Passed",
+   "seconds": 0.007
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_single_compatible_product_is_offered_and_never_selected[supplied0-compatible0]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_single_compatible_product_is_offered_and_never_selected[supplied1-compatible1]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_single_compatible_product_is_offered_and_never_selected[supplied2-compatible2]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_an_exact_product_is_not_chosen_silently_beside_a_compatible_one",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_contradiction_is_neither_offered_nor_settled_by_a_choice[supplied0]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_contradiction_is_neither_offered_nor_settled_by_a_choice[supplied1]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_contradiction_is_neither_offered_nor_settled_by_a_choice[supplied2]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_contradiction_is_neither_offered_nor_settled_by_a_choice[supplied3]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_contradiction_is_neither_offered_nor_settled_by_a_choice[supplied4]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_the_registered_text_itself_is_settled_by_the_choice_only",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_missing_strength_cell_is_read_from_the_ingredient_text",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_an_unreadable_registered_strength_is_shown_but_never_settled",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_reading_names",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_brand_with_its_ingredient_is_offered_for_review[Alphaxon (paracetamol)]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_brand_with_its_ingredient_is_offered_for_review[Paracetamol (Alphaxon)]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_brand_with_its_ingredient_is_offered_for_review[Alphaxon (Paracetamol 500mg)]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_wrong_ingredient_or_strength_in_brackets_is_rejected[Alphaxon (warfarin)-500mg]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_wrong_ingredient_or_strength_in_brackets_is_rejected[Alphaxon (paracetamol)-250mg]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_wrong_ingredient_or_strength_in_brackets_is_rejected[Alphaxon (paracetamol 250mg)-None]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_an_ingredient_name_suggests_its_products_and_asks_for_the_brand_when_there_are_too_many",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_brand_that_is_only_an_ingredient_name_is_never_chosen_without_the_user",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_one_product_with_an_ingredient_name_still_waits_for_the_choice",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_brand_name_that_only_contains_an_ingredient_is_a_brand",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_too_many_products_of_the_ingredient_keep_the_written_brand_as_a_choice",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_name_that_repeats_its_own_strength_and_form_is_that_name",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_route_said_in_vietnamese_is_the_registered_route[ORAL-Dung d\\u1ecbch u\\u1ed1ng-u\\u1ed1ng]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_route_said_in_vietnamese_is_the_registered_route[OPHTHALMIC-Dung d\\u1ecbch nh\\u1ecf m\\u1eaft-nh\\u1ecf m\\u1eaft]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_route_said_in_vietnamese_is_the_registered_route[INTRAVENOUS-Dung d\\u1ecbch ti\\xeam-ti\\xeam t\\u0129nh m\\u1ea1ch]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_an_unregistered_route_is_asked_and_the_choice_settles_it_unless_the_form_contradicts[Vi\\xean n\\xe9n bao phim-u\\u1ed1ng-ti\\xeam]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_an_unregistered_route_is_asked_and_the_choice_settles_it_unless_the_form_contradicts[Vi\\xean n\\xe9n ng\\u1eadm-ng\\u1eadm-u\\u1ed1ng]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_an_unregistered_route_is_asked_and_the_choice_settles_it_unless_the_form_contradicts[Thu\\u1ed1c b\\u1ed9t pha ti\\xeam-ti\\xeam-u\\u1ed1ng]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_a_route_that_nothing_in_the_catalog_supports_is_never_settled",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_every_product_is_found_by_its_short_form_and_accepted_when_chosen",
+   "result": "Passed",
+   "seconds": 4.201
+  },
+  {
+   "file": "tests/unit/module2/test_compatible_identity",
+   "name": "test_no_product_is_offered_or_accepted_with_a_wrong_strength_or_shape",
+   "result": "Passed",
+   "seconds": 0.659
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_vietnamese_unicode_strength_and_form[500 mg]",
+   "result": "Passed",
+   "seconds": 0.004
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_vietnamese_unicode_strength_and_form[0,5 g]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_vietnamese_unicode_strength_and_form[500000 \\xb5g]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_vietnamese_unicode_strength_and_form[0.5g]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_unaccented_or_typo_names_are_not_guessed",
+   "result": "Passed",
+   "seconds": 0.005
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_ambiguous_products_retained_without_selection",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_core_manual_choice_preserves_source_id_product_uuid_and_ingredient_mapping",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_core_manual_choice_cannot_override_conflicting_identity[source_id]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_core_manual_choice_cannot_override_conflicting_identity[core_uuid]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_core_manual_choice_cannot_override_conflicting_identity[strength]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_core_manual_choice_cannot_override_conflicting_identity[build]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_core_manual_choice_does_not_resolve_multiple_ddinter_targets",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_supplied_attributes_never_disappear[fields0]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_supplied_attributes_never_disappear[fields1]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_supplied_attributes_never_disappear[fields2]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_supplied_attributes_never_disappear[fields3]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_supplied_attributes_never_disappear[fields4]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_supplied_attributes_never_disappear[fields5]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_missing_input_attributes_are_not_invented",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_registration_is_an_explicit_constraint",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_retained_real_catalog_registration_formats_are_exact_constraints[VD3-192-22]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_retained_real_catalog_registration_formats_are_exact_constraints[SP3-1243-22]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_retained_real_catalog_registration_formats_are_exact_constraints[GC-343-22]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_retained_real_catalog_registration_formats_are_exact_constraints[QLSP-H03-1172-19]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_real_catalog_locale_ambiguous_strengths_and_short_numeric_registration_are_not_guessed",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_indexed_anchors_never_override_conflicting_name_registration_or_strength",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_multi_component_and_multiple_targets_keep_all_source_rows",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_missing_invalid_and_partial_mappings_never_verify[targets0]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_missing_invalid_and_partial_mappings_never_verify[targets1]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_missing_invalid_and_partial_mappings_never_verify[targets2]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_missing_invalid_and_partial_mappings_never_verify[targets3]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_component_coverage_blocks_whole_product",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_build_isolation_applies_to_every_reference_table",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_returned_evidence_cannot_mutate_cached_reference",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_confirmation_never_overrides_uncertainty[fields0]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_confirmation_never_overrides_uncertainty[fields1]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_confirmation_never_overrides_uncertainty[fields2]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_concentration_and_percentage_semantics_remain_conservative",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_confirmed_handoff_rechecks_entire_boundary_before_writes[unconfirmed]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_confirmed_handoff_rechecks_entire_boundary_before_writes[digest]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_confirmed_handoff_rechecks_entire_boundary_before_writes[fields]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_confirmed_handoff_rechecks_entire_boundary_before_writes[conversation]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_confirmed_handoff_rechecks_entire_boundary_before_writes[intake]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_confirmed_handoff_rechecks_entire_boundary_before_writes[latest]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_confirmed_handoff_rechecks_entire_boundary_before_writes[duplicate]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_core",
+   "name": "test_existing_legacy_reference_and_service_contract",
+   "result": "Passed",
+   "seconds": 0.073
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[exact-CHATBOT-TEXT]",
+   "result": "Passed",
+   "seconds": 0.003
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[exact-OCR-IMAGE]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[exact-MANUAL-MANUAL]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[ambiguous-CHATBOT-TEXT]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[ambiguous-OCR-IMAGE]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[ambiguous-MANUAL-MANUAL]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[combination-CHATBOT-TEXT]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[combination-OCR-IMAGE]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[combination-MANUAL-MANUAL]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[missing-CHATBOT-TEXT]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[missing-OCR-IMAGE]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[missing-MANUAL-MANUAL]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[unmatched-CHATBOT-TEXT]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[unmatched-OCR-IMAGE]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[unmatched-MANUAL-MANUAL]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_misaligned_locators_are_rejected_before_any_input_is_persisted[locators0]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_misaligned_locators_are_rejected_before_any_input_is_persisted[locators1]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_misaligned_locators_are_rejected_before_any_input_is_persisted[locators2]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_misaligned_locators_are_rejected_before_any_input_is_persisted[not-an-array]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_nlp_exports_are_aliases_of_the_unchanged_shared_contract",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_module2_and_shared_handoff_can_import_with_all_nlp_modules_blocked",
+   "result": "Passed",
+   "seconds": 0.427
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_only_explicit_complete_equivalences_normalize[500mg/5ml-100 mg/mL]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_only_explicit_complete_equivalences_normalize[0,5g/5ml-100mg/ml]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_only_explicit_complete_equivalences_normalize[1mg/3ml-2mg/6ml]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_only_explicit_complete_equivalences_normalize[1g-1000000\\u03bcg]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_only_explicit_complete_equivalences_normalize[2 gam-2000mg]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_only_explicit_complete_equivalences_normalize[0,2% (w/v)-2mg/ml]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_only_explicit_complete_equivalences_normalize[2% kl/tt-20mg/ml]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_only_explicit_complete_equivalences_normalize[2% (w/w)-20mg/g]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_only_explicit_complete_equivalences_normalize[2% kl/kl-20mg/g]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_only_explicit_complete_equivalences_normalize[2% (v/v)-20ml/l]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_only_explicit_complete_equivalences_normalize[2% tt/tt-20ml/l]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_only_explicit_complete_equivalences_normalize[20mg/ml (2% (w/v))-100mg/5ml]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_only_explicit_complete_equivalences_normalize[1.000.000 IU-1 MIU]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_only_explicit_complete_equivalences_normalize[1,000,000 UI-1000000iu]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_only_explicit_complete_equivalences_normalize[3 tri\\u1ec7u iu-3000000IU]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_only_explicit_complete_equivalences_normalize[Paracetamol 500mg; Caffeine 65mg-caffeine 65000mcg + paracetamol 0,5g]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_only_explicit_complete_equivalences_normalize[Minoxidil 20mg/ml-minoxidil 2% (w/v)]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_basis_labels_units_and_component_associations_are_not_discarded[1mg/3ml-0.3333333333mg/ml]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_basis_labels_units_and_component_associations_are_not_discarded[2% (w/v)-2% (w/w)]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_basis_labels_units_and_component_associations_are_not_discarded[2% (v/v)-2% (w/v)]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_basis_labels_units_and_component_associations_are_not_discarded[1IU-1mg]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_basis_labels_units_and_component_associations_are_not_discarded[500mg;65mg-65mg;500mg]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_basis_labels_units_and_component_associations_are_not_discarded[Paracetamol 500mg; Caffeine 65mg-Paracetamol 65mg; Caffeine 500mg]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_basis_labels_units_and_component_associations_are_not_discarded[Amoxicillin hydrochloride 500mg-Amoxicillin 500mg]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_ambiguous_or_incomplete_strengths_stay_raw[5%]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_ambiguous_or_incomplete_strengths_stay_raw[0,01]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_ambiguous_or_incomplete_strengths_stay_raw[750.000IU]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_ambiguous_or_incomplete_strengths_stay_raw[1,578g]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_ambiguous_or_incomplete_strengths_stay_raw[1.875g/15ml]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_ambiguous_or_incomplete_strengths_stay_raw[1mIU]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_ambiguous_or_incomplete_strengths_stay_raw[1miu]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_ambiguous_or_incomplete_strengths_stay_raw[20mg/ml (5% w/v)]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_ambiguous_or_incomplete_strengths_stay_raw[A 10mg; 20mg]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_ambiguous_or_incomplete_strengths_stay_raw[A 10mg; A 20mg]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_ambiguous_or_incomplete_strengths_stay_raw[m\\u1ed7i 5ml ch\\u1ee9a amoxicillin 500mg]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_ambiguous_or_incomplete_strengths_stay_raw[A t\\u01b0\\u01a1ng \\u0111\\u01b0\\u01a1ng B 20mg]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_ambiguous_or_incomplete_strengths_stay_raw[5mg (salt]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_ambiguous_or_incomplete_strengths_stay_raw[1,000.000IU]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_ambiguous_or_incomplete_strengths_stay_raw[0mg]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_ambiguous_or_incomplete_strengths_stay_raw[5mg/0ml]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_long_decimal_values_are_never_rounded_into_the_same_identity",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_one_label_is_removed_only_with_agreeing_single_component_evidence",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_named_profile_cannot_conceal_a_missing_component",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_equivalent_concentrations_expose_duplicate_products_instead_of_selecting_one",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_ocr_and_typo_candidates_never_verify_even_when_unique_and_confirmed[Paracetamo1]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_ocr_and_typo_candidates_never_verify_even_when_unique_and_confirmed[Paracetmaol]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_ocr_and_typo_candidates_never_verify_even_when_unique_and_confirmed[Paracetmol]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_ocr_and_typo_candidates_never_verify_even_when_unique_and_confirmed[Paracetamoll]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_numeric_release_and_explicit_strength_conflicts_never_become_fuzzy_candidates",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_multi_character_ocr_proposals_and_registration_still_require_name_review",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_unsupported_strength_retains_exact_name_for_review_without_ignoring_conflict",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_attribute_only_candidates_require_two_known_attributes_and_never_establish_identity",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_broad_missing_name_request_is_not_reduced_to_an_arbitrary_product",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_matching",
+   "name": "test_fuzzy_candidates_respect_build_isolation_and_return_independent_evidence",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_product_index",
+   "name": "test_one_index_serves_every_request_and_every_chosen_product",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_product_index",
+   "name": "test_the_index_holds_no_request_or_patient_object",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_product_index",
+   "name": "test_shared_tables_are_read_only_and_answers_are_copies",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_product_index",
+   "name": "test_a_withdrawn_build_is_refused_even_when_its_index_is_ready",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_product_index",
+   "name": "test_builds_databases_and_changed_build_entries_never_share_an_index",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_product_index",
+   "name": "test_a_choice_from_another_build_is_refused",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_product_index",
+   "name": "test_an_in_memory_repository_is_never_shared",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_product_index",
+   "name": "test_concurrent_first_requests_build_once_and_keep_their_own_choice",
+   "result": "Passed",
+   "seconds": 0.016
+  },
+  {
+   "file": "tests/unit/module2/test_product_index",
+   "name": "test_a_failed_build_is_not_remembered",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_product_index",
+   "name": "test_immutable_cache_waits_per_key_and_stays_bounded",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_product_index",
+   "name": "test_confirmed_identification_uses_one_index_for_all_medicines",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ParserTests",
+   "name": "test_concentration",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ParserTests",
+   "name": "test_decimal_comma_and_combination",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ParserTests",
+   "name": "test_duplicate_and_descriptive_comma",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ParserTests",
+   "name": "test_inline_single",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ParserTests",
+   "name": "test_missing",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ParserTests",
+   "name": "test_missing_strength_does_not_destroy_ingredient",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ParserTests",
+   "name": "test_salt_is_not_stripped",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ParserTests",
+   "name": "test_slash_ambiguous_no_component_removed",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ParserTests",
+   "name": "test_source_base_declaration_preserved",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ParserTests",
+   "name": "test_strength_conflict",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ParserTests",
+   "name": "test_structured_combo_and_units",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ParserTests",
+   "name": "test_unbalanced",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_absent_pair_not_safe",
+   "result": "Passed",
+   "seconds": 0.151
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_ambiguous_brand",
+   "result": "Passed",
+   "seconds": 0.086
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_combination_preserves_all_components",
+   "result": "Passed",
+   "seconds": 0.104
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_conflicting_history_remains_review",
+   "result": "Passed",
+   "seconds": 0.121
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_form_manufacturer_constraints",
+   "result": "Passed",
+   "seconds": 0.116
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_fuzzy_suggestions_never_identify",
+   "result": "Passed",
+   "seconds": 0.153
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_ingestion_quarantine_cannot_be_promoted",
+   "result": "Passed",
+   "seconds": 0.152
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_inline_strength_disambiguates",
+   "result": "Passed",
+   "seconds": 0.098
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_invalid_prescription_context_rejected",
+   "result": "Passed",
+   "seconds": 0.089
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_major_warning_end_to_end",
+   "result": "Passed",
+   "seconds": 0.127
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_missing_strength_unique_is_candidate",
+   "result": "Passed",
+   "seconds": 0.089
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_module1_uncertainty_blocks_reviewed_product",
+   "result": "Passed",
+   "seconds": 0.07
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_multiple_prescriptions_preserve_context",
+   "result": "Passed",
+   "seconds": 0.096
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_pending_real_grant_rejected_before_creating_db",
+   "result": "Passed",
+   "seconds": 0.135
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_product_review_separate_from_mapping",
+   "result": "Passed",
+   "seconds": 0.092
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_raw_immutable_and_import_idempotent",
+   "result": "Passed",
+   "seconds": 0.126
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_real_input_cannot_use_synthetic_products",
+   "result": "Passed",
+   "seconds": 0.12
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_registration_annotations",
+   "result": "Passed",
+   "seconds": 0.124
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_registration_qualifier_conflict",
+   "result": "Passed",
+   "seconds": 0.085
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_rejected_review_does_not_verify_product",
+   "result": "Passed",
+   "seconds": 0.094
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_review_needs_hash_linked_evidence",
+   "result": "Passed",
+   "seconds": 0.094
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_strength_equivalence_and_punctuation",
+   "result": "Passed",
+   "seconds": 0.056
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_transcription_confirmation_not_identity_review",
+   "result": "Passed",
+   "seconds": 0.057
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_unicode_composition_accents_retained",
+   "result": "Passed",
+   "seconds": 0.068
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_unknown_and_ambiguous_not_silently_dropped",
+   "result": "Passed",
+   "seconds": 0.064
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_unknown_mapping_remains_unresolved",
+   "result": "Passed",
+   "seconds": 0.061
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_unsupported_combo_blocks_product",
+   "result": "Passed",
+   "seconds": 0.061
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_verified_alias",
+   "result": "Passed",
+   "seconds": 0.086
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_verified_synonym_direct_without_rxnorm",
+   "result": "Passed",
+   "seconds": 0.075
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_vietnamese_export_headers_reuse_canonicalization",
+   "result": "Passed",
+   "seconds": 0.233
+  },
+  {
+   "file": "tests/unit/module2/test_reference/DictionaryTests",
+   "name": "test_ambiguous_synonyms_not_assigned",
+   "result": "Passed",
+   "seconds": 0.019
+  },
+  {
+   "file": "tests/unit/module2/test_reference/DictionaryTests",
+   "name": "test_crosswalk_has_source_evidence",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_reference/DictionaryTests",
+   "name": "test_current_collection_scope_matches_original_csvs",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_reference/DictionaryTests",
+   "name": "test_default_constructor_refuses_full_rows",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_reference/DictionaryTests",
+   "name": "test_diabetes_exact_dictionary_not_fuzzy",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_reference/DictionaryTests",
+   "name": "test_equivalence_is_cached_and_traceable",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_reference/DictionaryTests",
+   "name": "test_legacy_bounded_dispatch_keeps_explicit_fixture_scope",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_reference/DictionaryTests",
+   "name": "test_salt_equivalence_requires_explicit_review",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_reference/AuditTests",
+   "name": "test_review_queue_contains_brand_and_registration_ambiguity",
+   "result": "Passed",
+   "seconds": 0.04
+  },
+  {
+   "file": "tests/unit/module2/test_reference/AuditTests",
+   "name": "test_strict_json_and_locators",
+   "result": "Passed",
+   "seconds": 0.01
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_complete_row_keeps_every_field_and_still_needs_review",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_header_roles[S\\u1ed1 \\u0111\\u0103ng k\\xfd c\\u0169-previous_registration_number]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_header_roles[Ng\\xe0y h\\u1ebft h\\u1ea1n-registration_expiry]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_header_roles[S\\u1ed1 GPLH-registration_number]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_header_roles[T\\xean thu\\u1ed1c-medication_name]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_header_roles[Th\\xe0nh ph\\u1ea7n-active_ingredients]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_header_roles[N\\u1ed3ng \\u0111\\u1ed9-strengths]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_header_roles[Dosage form-dosage_form]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_header_roles[Nh\\xe0 s\\u1ea3n xu\\u1ea5t-manufacturer]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_header_roles[\\u0110\\u1ecba ch\\u1ec9 c\\u01a1 s\\u1edf s\\u1ea3n xu\\u1ea5t-None]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_header_roles[Packaging-packaging]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_header_roles[STT-None]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_uncertain_values_are_left_empty[fields0-expiry_invalid_calendar_date-registration_expiry]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_uncertain_values_are_left_empty[fields1-expiry_not_an_explicit_date-registration_expiry]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_uncertain_values_are_left_empty[fields2-registration_number_ambiguous_or_unsupported-registration_number]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_uncertain_values_are_left_empty[fields3-combined_composition_requires_review-active_ingredients]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_uncertain_values_are_left_empty[fields4-combination_association_not_verified-active_ingredients]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_uncertain_values_are_left_empty[fields5-strength_unit_missing_or_unsupported-strengths]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_uncertain_values_are_left_empty[fields6-manufacturer_unavailable-manufacturer]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_conflicting_previous_numbers_and_columns",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_separate_strength_conflict_and_hidden_columns",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_malformed_capture_is_refused[<lambda>0]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_malformed_capture_is_refused[<lambda>1]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_malformed_capture_is_refused[<lambda>2]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_malformed_capture_is_refused[<lambda>3]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_malformed_capture_is_refused[<lambda>4]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_malformed_capture_is_refused[<lambda>5]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_malformed_capture_is_refused[<lambda>6]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_malformed_capture_is_refused[<lambda>7]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_malformed_capture_is_refused[<lambda>8]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_malformed_capture_is_refused[<lambda>9]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_malformed_capture_is_refused[<lambda>10]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_malformed_capture_is_refused[<lambda>11]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_malformed_capture_is_refused[<lambda>12]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_malformed_capture_is_refused[<lambda>13]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_malformed_capture_is_refused[<lambda>14]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_split_tables_need_the_same_row",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_html_fragment_matches_the_json_capture",
+   "result": "Passed",
+   "seconds": 0.007
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_unsupported_html_is_refused[<p>none</p>]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_unsupported_html_is_refused[text1]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_unsupported_html_is_refused[<table><tr><td><table></table></td></tr></table>]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_unsupported_html_is_refused[<table><tbody><tr><td>x</td></tr></tbody></table>]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_unsupported_html_is_refused[text4]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_unsupported_html_is_refused[text5]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_ambiguous_json_is_refused[{\"a\":1,\"a\":2}]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_ambiguous_json_is_refused[{\"a\":NaN}]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_projection_and_comparison_never_accept_automatically",
+   "result": "Passed",
+   "seconds": 0.003
+  },
+  {
+   "file": "tests/unit/module2/test_registration_parser",
+   "name": "test_command_writes_a_new_file_only",
+   "result": "Passed",
+   "seconds": 0.014
+  },
+  {
+   "file": "tests/unit/test_source_integration/OCRRowsTests",
+   "name": "test_bare_row_numbers_require_aligned_consecutive_sequence",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/test_source_integration/OCRRowsTests",
+   "name": "test_hospital_layout_separates_strength_quantity_and_schedule",
+   "result": "Passed",
+   "seconds": 0.011
+  },
+  {
+   "file": "tests/unit/test_source_integration/OCRRowsTests",
+   "name": "test_literal_fields_and_review_gate",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_source_integration/OCRRowsTests",
+   "name": "test_low_confidence_requires_review",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_source_integration/OCRRowsTests",
+   "name": "test_missing_strength_never_invented",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_source_integration/OCRRowsTests",
+   "name": "test_unrecognized_layout_requires_manual_review",
+   "result": "Passed",
+   "seconds": 0.005
+  },
+  {
+   "file": "tests/unit/test_source_integration/SyntheticPipelineTests",
+   "name": "test_real_input_cannot_use_synthetic_reference",
+   "result": "Passed",
+   "seconds": 0.095
+  },
+  {
+   "file": "tests/unit/test_source_integration/SyntheticPipelineTests",
+   "name": "test_reviewed_synthetic_handoff_and_immediate_warning",
+   "result": "Passed",
+   "seconds": 0.068
+  },
+  {
+   "file": "tests/unit/test_source_integration/SyntheticPipelineTests",
+   "name": "test_uncertain_transcription_blocks_reviewed_identity",
+   "result": "Passed",
+   "seconds": 0.063
+  },
+  {
+   "file": "tests/unit/test_source_integration/SyntheticPipelineTests",
+   "name": "test_unreviewed_products_never_reach_pair_lookup",
+   "result": "Passed",
+   "seconds": 0.06
+  },
+  {
+   "file": "tests/unit/test_source_integration/UnifiedBoundaryTests",
+   "name": "test_literal_salts_have_distinct_product_keys",
+   "result": "Passed",
+   "seconds": 0.004
+  },
+  {
+   "file": "tests/unit/test_source_integration/UnifiedBoundaryTests",
+   "name": "test_missing_identity_fields_block_product",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_source_integration/UnifiedBoundaryTests",
+   "name": "test_strength_units_preserve_concentration",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_source_integration/ImportIsolationTests",
+   "name": "test_historical_data_paths_stay_in_team",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_source_integration/ImportIsolationTests",
+   "name": "test_runtime_modules_resolve_to_team_source",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_every_row_repeats_an_approved_name_and_adds_one_target",
+   "result": "Passed",
+   "seconds": 0.39
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_approval_is_owner_confirmed_and_names_no_reviewer",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_a_changed_file_or_invented_reviewer_is_refused",
+   "result": "Passed",
+   "seconds": 0.158
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_quarantined_rows_are_not_active_and_doubtful_active_rows_are_listed",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_technical_inconsistencies_are_quarantined[case0-TARGET_NOT_IN_LOCAL_SOURCE]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_technical_inconsistencies_are_quarantined[case1-TARGET_NOT_IN_LOCAL_SOURCE]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_technical_inconsistencies_are_quarantined[case2-CATALOG_CHANGED_SINCE_REVIEW]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_technical_inconsistencies_are_quarantined[case3-CATION_DIFFERS]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_technical_inconsistencies_are_quarantined[case4-CATION_DIFFERS]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_technical_inconsistencies_are_quarantined[case5-SEVERAL_INGREDIENTS_IN_ONE_NAME]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_consistent_names_pass_and_a_second_target_does_not",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_routes_that_ddinter_separates_are_checked[Gentamicin-Kem b\\xf4i ngo\\xe0i da-DDINTER_HAS_AN_ENTRY_FOR_THIS_ROUTE]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_routes_that_ddinter_separates_are_checked[Gentamicin-Dung d\\u1ecbch ti\\xeam-None]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_routes_that_ddinter_separates_are_checked[Benzocaine (topical)-Vi\\xean ng\\u1eadm-TARGET_ROUTE_DIFFERS_FROM_PRODUCT]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_routes_that_ddinter_separates_are_checked[Benzocaine (topical)-Gel b\\xf4i da-None]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_the_files_are_reproducible_from_the_review_and_the_ddinter_files",
+   "result": "Passed",
+   "seconds": 1.157
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_the_previous_build_keeps_its_identity_and_the_new_one_is_pinned",
+   "result": "Passed",
+   "seconds": 1.49
+  },
+  {
+   "file": "tests/unit/test_g086_g2_recovery",
+   "name": "test_recover_partial_turn_without_duplicate_writes[receive_turn]",
+   "result": "Passed",
+   "seconds": 0.058
+  },
+  {
+   "file": "tests/unit/test_g086_g2_recovery",
+   "name": "test_recover_partial_turn_without_duplicate_writes[record_input]",
+   "result": "Passed",
+   "seconds": 0.008
+  },
+  {
+   "file": "tests/unit/test_g086_g2_recovery",
+   "name": "test_recover_partial_turn_without_duplicate_writes[record_extraction]",
+   "result": "Passed",
+   "seconds": 0.008
+  },
+  {
+   "file": "tests/unit/test_g086_g2_recovery",
+   "name": "test_recover_partial_turn_without_duplicate_writes[create_item]",
+   "result": "Passed",
+   "seconds": 0.008
+  },
+  {
+   "file": "tests/unit/test_g086_g2_recovery",
+   "name": "test_recover_partial_turn_without_duplicate_writes[append_message]",
+   "result": "Passed",
+   "seconds": 0.008
+  },
+  {
+   "file": "tests/unit/test_g086_g2_recovery",
+   "name": "test_recover_partial_turn_without_duplicate_writes[transition_workflow]",
+   "result": "Passed",
+   "seconds": 0.008
+  },
+  {
+   "file": "tests/unit/test_g086_g2_recovery",
+   "name": "test_pending_add_blocks_confirmation_and_assessment_but_not_emergency",
+   "result": "Passed",
+   "seconds": 0.012
+  },
+  {
+   "file": "tests/unit/test_g086_g2_recovery",
+   "name": "test_correction_and_receipt_failures_rollback",
+   "result": "Passed",
+   "seconds": 0.009
+  },
+  {
+   "file": "tests/unit/test_g086_g2_recovery",
+   "name": "test_conflict_legacy_foreign_owner_and_lock",
+   "result": "Passed",
+   "seconds": 0.005
+  },
+  {
+   "file": "tests/unit/test_g086_g2_recovery",
+   "name": "test_readonly_replay_after_100_messages_and_stale_review",
+   "result": "Passed",
+   "seconds": 0.015
+  },
+  {
+   "file": "tests/unit/test_g086_g2_recovery",
+   "name": "test_revision_child_and_text_confirmation_replay",
+   "result": "Passed",
+   "seconds": 0.008
+  },
+  {
+   "file": "tests/unit/test_g086_g2_recovery",
+   "name": "test_action_interrupted_after_independent_work_reuses_input_and_key",
+   "result": "Passed",
+   "seconds": 0.016
+  },
+  {
+   "file": "tests/unit/test_g086_g2_recovery",
+   "name": "test_caution_and_inference_failure_are_terminal_results_not_blank_replays",
+   "result": "Passed",
+   "seconds": 0.008
+  },
+  {
+   "file": "tests/unit/test_g086_g2_recovery",
+   "name": "test_emergency_only_is_enforced_even_if_prior_request_just_finished",
+   "result": "Passed",
+   "seconds": 0.005
+  },
+  {
+   "file": "tests/unit/test_g086_g2_recovery",
+   "name": "test_unit_joins_only_intake_writes_and_rolls_back_on_failure",
+   "result": "Passed",
+   "seconds": 0.003
+  },
+  {
+   "file": "tests/unit/test_g086_g2_recovery",
+   "name": "test_same_key_is_scoped_to_workflow_even_when_conversation_is_shared",
+   "result": "Passed",
+   "seconds": 0.006
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_four_medicines_quoted_as_one_sentence_are_each_read_from_their_own_words",
+   "result": "Passed",
+   "seconds": 0.041
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_a_repeated_strength_is_not_an_unread_detail",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_a_name_misspelled_by_the_model_is_read_as_the_user_wrote_it",
+   "result": "Passed",
+   "seconds": 0.005
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_an_identity_detail_that_was_not_written_is_left_out_and_asked[strength_raw-500mg]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_an_identity_detail_that_was_not_written_is_left_out_and_asked[strength_raw-5mg]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_an_identity_detail_that_was_not_written_is_left_out_and_asked[dosage_form_raw-vi\\xean nang]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_an_identity_detail_that_was_not_written_is_left_out_and_asked[route_raw-ti\\xeam]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_strengths_swapped_between_two_medicines_are_asked_never_exchanged",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_a_schedule_written_once_is_not_given_to_the_other_medicine_and_is_mentioned",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_a_detail_the_model_left_out_is_mentioned",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_times_are_read_as_written[Alphaxon 5mg s\\xe1ng 1 vi\\xean t\\u1ed1i 2 vi\\xean-s\\xe1ng v\\xe0 t\\u1ed1i-expected0-None]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_times_are_read_as_written[T\\xf4i u\\u1ed1ng Alphaxon 5mg m\\u1ed7i s\\xe1ng 1 vi\\xean, t\\u1ed1i 1 vi\\xean-s\\xe1ng, t\\u1ed1i-expected1-1 vi\\xean]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_a_summary_of_times_that_does_not_match_the_text_is_dropped[Alphaxon 5mg s\\xe1ng 1 vi\\xean-s\\xe1ng v\\xe0 t\\u1ed1i]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_a_summary_of_times_that_does_not_match_the_text_is_dropped[T\\xf4i u\\u1ed1ng Alphaxon 5mg s\\xe1ng 1 vi\\xean-s\\xe1ng v\\xe0 t\\u1ed1i]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_a_summary_of_times_that_does_not_match_the_text_is_dropped[Alphaxon 5mg s\\xe1ng 1 vi\\xean ho\\u1eb7c t\\u1ed1i 1 vi\\xean-s\\xe1ng v\\xe0 t\\u1ed1i]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_a_summary_of_times_that_does_not_match_the_text_is_dropped[Alphaxon 5mg s\\xe1ng 1 vi\\xean, tr\\u01b0a 1 vi\\xean, t\\u1ed1i 1 vi\\xean-s\\xe1ng v\\xe0 t\\u1ed1i]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_a_summary_of_times_that_does_not_match_the_text_is_dropped[Alphaxon 5mg s\\xe1ng 1 vi\\xean t\\u1ed1i-s\\xe1ng v\\xe0 t\\u1ed1i]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_a_readable_medicine_is_kept_and_the_other_is_named",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_a_list_after_a_negation_keeps_the_stopped_one_and_asks_about_the_other",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_a_sentence_whose_meaning_depends_on_more_than_position_is_still_refused[T\\xf4i u\\u1ed1ng Alphaxon 10mg v\\xe0 \\u0111\\xe3 ng\\u1eebng u\\u1ed1ng Betamin 5mg]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_a_sentence_whose_meaning_depends_on_more_than_position_is_still_refused[Tr\\u01b0\\u1edbc \\u0111\\xe2y t\\xf4i u\\u1ed1ng Alphaxon 10mg v\\xe0 Betamin 5mg]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_a_sentence_whose_meaning_depends_on_more_than_position_is_still_refused[H\\xecnh nh\\u01b0 t\\xf4i u\\u1ed1ng Alphaxon 10mg v\\xe0 Betamin 5mg]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_a_sentence_whose_meaning_depends_on_more_than_position_is_still_refused[T\\xf4i u\\u1ed1ng Alphaxon 10mg ho\\u1eb7c Betamin 5mg]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_a_sentence_whose_meaning_depends_on_more_than_position_is_still_refused[T\\xf4i u\\u1ed1ng Alphaxon 10mg thay b\\u1eb1ng Betamin 5mg]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_a_sentence_whose_meaning_depends_on_more_than_position_is_still_refused[T\\xf4i u\\u1ed1ng Alphaxon 10mg v\\xe0 Betamin 5mg, Alphaxon bu\\u1ed5i t\\u1ed1i]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_nothing_readable_is_still_a_refusal",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_what_the_strict_rules_accept_is_returned_unchanged",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_a_caller_that_cannot_ask_still_gets_the_strict_rules",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_a_registered_name_with_a_strength_that_the_model_left_out_is_found",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_the_list_cannot_be_confirmed_while_a_medicine_is_missing",
+   "result": "Passed",
+   "seconds": 0.004
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_the_user_can_leave_the_unread_medicine_out",
+   "result": "Passed",
+   "seconds": 0.003
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_the_user_can_write_the_unread_medicine_again",
+   "result": "Passed",
+   "seconds": 0.003
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_an_answer_about_something_else_does_not_settle_it[kh\\xf4ng r\\xf5-None]",
+   "result": "Passed",
+   "seconds": 0.004
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_an_answer_about_something_else_does_not_settle_it[\\u0111\\u1ed5i h\\xe0m l\\u01b0\\u1ee3ng thu\\u1ed1c 1 th\\xe0nh 20mg-None]",
+   "result": "Passed",
+   "seconds": 0.003
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_an_answer_about_something_else_does_not_settle_it[Alphaxon m\\u1ed7i t\\u1ed1i 1 vi\\xean-output2]",
+   "result": "Passed",
+   "seconds": 0.003
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_a_medicine_the_model_did_not_mention_is_asked_too",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_a_message_from_which_nothing_was_read_names_every_medicine",
+   "result": "Passed",
+   "seconds": 0.005
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_nothing_read_beside_an_existing_list_still_blocks_confirmation",
+   "result": "Passed",
+   "seconds": 0.003
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_writing_the_whole_message_again_settles_what_was_read",
+   "result": "Passed",
+   "seconds": 0.005
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_leaving_every_medicine_out_asks_for_one_instead_of_an_empty_review",
+   "result": "Passed",
+   "seconds": 0.003
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_a_dropped_strength_is_asked_before_confirmation",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_a_time_of_use_is_never_kept_as_a_route[sau \\u0103n tr\\u01b0a-None-timing0]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_a_time_of_use_is_never_kept_as_a_route[m\\u1ed7i t\\u1ed1i-None-timing1]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_a_time_of_use_is_never_kept_as_a_route[u\\u1ed1ng-u\\u1ed1ng-timing2]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_a_time_of_use_is_never_kept_as_a_route[u\\u1ed1ng sau \\u0103n-u\\u1ed1ng sau \\u0103n-timing3]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_a_time_of_use_is_never_kept_as_a_route[\\u0111\\u1eb7t d\\u01b0\\u1edbi l\\u01b0\\u1ee1i-\\u0111\\u1eb7t d\\u01b0\\u1edbi l\\u01b0\\u1ee1i-timing4]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_a_time_beside_another_time_is_kept_as_an_instruction",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_the_number_of_a_registered_name_is_not_left_in_the_strength[Cefuroxim 250 250mg-Cefuroxim 250-250mg]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_the_number_of_a_registered_name_is_not_left_in_the_strength[Azlobal 4 4 mg-Azlobal 4-4 mg]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_the_number_of_a_registered_name_is_not_left_in_the_strength[Cefuroxim 250, 250mg-Cefuroxim 250-250mg]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g086_per_medicine",
+   "name": "test_the_number_of_a_registered_name_is_not_left_in_the_strength[Unknownex 250 250mg-Unknownex-250 250mg]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g089_quarantine_integrity",
+   "name": "test_a_changed_quarantine_list_stops_the_import[<lambda>0]",
+   "result": "Passed",
+   "seconds": 0.447
+  },
+  {
+   "file": "tests/unit/test_g089_quarantine_integrity",
+   "name": "test_a_changed_quarantine_list_stops_the_import[<lambda>1]",
+   "result": "Passed",
+   "seconds": 0.46
+  },
+  {
+   "file": "tests/unit/test_g089_quarantine_integrity",
+   "name": "test_a_changed_quarantine_list_stops_the_import[<lambda>2]",
+   "result": "Passed",
+   "seconds": 0.464
+  },
+  {
+   "file": "tests/unit/test_g089_quarantine_integrity",
+   "name": "test_a_changed_quarantine_list_stops_the_import[<lambda>3]",
+   "result": "Passed",
+   "seconds": 0.436
+  },
+  {
+   "file": "tests/unit/test_g089_quarantine_integrity",
+   "name": "test_the_list_must_agree_with_the_approval_record",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g089_quarantine_integrity",
+   "name": "test_the_check_changes_no_mapping_and_no_build",
+   "result": "Passed",
+   "seconds": 0.197
+  },
+  {
+   "file": "tests/unit/test_g089_quarantine_integrity",
+   "name": "test_flagged_rows_describe_the_active_mapping_and_fifty_rows_wait_for_an_expert",
+   "result": "Passed",
+   "seconds": 0.1
+  }
+ ]
+}

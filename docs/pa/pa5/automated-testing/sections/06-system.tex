@@ -1,0 +1,61 @@
+\section{Automated System and UI Testing}\label{sec:system}
+\subsection{Extent}
+The workbook contains \TCall{} test cases, between \MinPerUC{} and \MaxPerUC{} for each use case: \KindPos{} positive, \KindNeg{} negative and \KindBva{} boundary cases. \TClive{} of them are live tests against the
+running application. Live scenarios use the browser, the public API, or both. The remaining \TCother{} cases need a controlled clock, test doubles or prepared answers: five run with pytest and TC08-05 runs in the web client with answers prepared by the test.
+\input{generated/tab-uc}
+
+\subsection{How a Live Test Works}
+Each script signs in with its own account, prepares the data through the public API, performs the steps in the browser and compares the page
+\emph{and} the stored data with the expected result. The observed result and the screenshots are attached to the test and copied to the workbook.
+\code{code-live.txt}{apps/frontend/tests-live/pa5-03-care.spec.ts (excerpt)}
+
+\subsection{Sign-in and Roles}
+\shot[.82\textwidth]{TC01-01-login-form.png}{TC01-01: sign-in page.}
+\shot[.82\textwidth]{TC01-06-choose-workspace.png}{TC01-06: an account with two roles chooses its workspace.}
+\shot[.82\textwidth]{TC15-04-patient-denied.png}{TC15-04: a patient cannot open the administration page.}
+\shot[.82\textwidth]{TC01-01-patient-dashboard.png}{TC01-01: dashboard of the patient after signing in.}
+
+\subsection{Entering Medicines}
+\shot[.82\textwidth]{TC02-01-manual-draft.png}{TC02-01: manual entry with a product from the catalogue.}
+\shot[.82\textwidth]{TC02-02-ocr-draft.png}{TC02-02: draft read from the sample prescription. The table on the image lists two medicines, but the draft contains only the first one (defect B025).}
+\shot[.82\textwidth]{TC02-03-transcript-edited.png}{TC02-03: the transcript of a synthetic recording is corrected before it is used.}
+\shot[.82\textwidth]{TC02-08-confirm-disabled.png}{TC02-08: the list cannot be confirmed before the patient ticks the statement.}
+
+\subsection{Safety Check}
+\shot[.82\textwidth]{TC03-02-major.png}{TC03-02: interaction of severity \emph{Major} with its warning.}
+\shot[.82\textwidth]{TC03-03-duplicate.png}{TC03-03: two products contain the same active ingredient.}
+\shot[.82\textwidth]{TC03-04-not-assessed.png}{TC03-04: a medicine that was not identified keeps the assessment incomplete.}
+
+\subsection{Chat}
+\shot[.82\textwidth]{TC11-09-document-answer.png}{TC11-09: answer to a health question with its document source.}
+\shot[.82\textwidth]{TC11-07-emergency.png}{TC11-07: emergency guidance with the action \emph{Gọi 115}.}
+
+\subsection{HCP Review}
+\shot[.82\textwidth]{TC04-01-consent.png}{TC04-01: the patient gives consent for one case.}
+\shot[.82\textwidth]{TC05-01-case-detail.png}{TC05-01: the HCP reads the shared case.}
+
+\subsection{Reminders and Adherence}
+\shot[.82\textwidth]{TC06-04-activated.png}{TC06-04: the approved schedule is active. The page also shows the raw status codes of defect B020.}
+\shot[.82\textwidth]{TC08-07-dose-alert.png}{TC08-07: alert for a dose that is due.}
+\shot[.82\textwidth]{TC09-01-adherence.png}{TC09-01: adherence of the last seven days, one of two doses taken.}
+
+\subsection{Records, Summary and Administration}
+\shot[.82\textwidth]{TC12-01-draft.png}{TC12-01: draft of the health summary.}
+\shot[.82\textwidth]{TC13-06-hcp-view.png}{TC13-06: the HCP reads only the shared sections.}
+\shot[.82\textwidth]{TC14-01-decision-saved.png}{TC14-01: decision of the medical reviewer on a reference record.}
+\shot[.82\textwidth]{TC15-01-role-granted.png}{TC15-01: the administrator grants a role.}
+\shot[.82\textwidth]{TC17-01-queue.png}{TC17-01: queue of the technical support.}
+\shot[.82\textwidth]{TC18-01-saved.png}{TC18-01: allergies in the health profile.}
+\shot[.82\textwidth]{TC19-02-expired-filter.png}{TC19-02: expired boxes in the medicine cabinet.}
+
+\subsection{Additional System Scenarios}
+The workbook follows the use cases. A second group of \ScenAll{} tests uses the public API to reach situations that are rare or hard to show in the browser. The
+language model, the character recognition and the speech recognition are real, except in the group \emph{Failure of the language model}, where the failures are simulated.
+\input{generated/tab-scenarios}
+The assistant answers one message of a conversation at a time. If a second message arrives while the first one is processed, the API returns 409, also for an
+emergency message. This is the documented design, and the web client blocks the input field during this time. After a stop of the server the emergency message is answered.
+
+\subsection{Command-Line and Database Tests}
+The import and reference tools have no web page. Their system tests call the same commands that a developer uses, with synthetic files, and
+check the written files and databases. The image command reads generated prescriptions in several layouts with the real character recognition.
+\input{generated/tab-cli}

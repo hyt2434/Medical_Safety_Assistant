@@ -1,0 +1,5 @@
+\newcommand{\RegText}{In the first run, 125 cases passed, 20 failed and 7 did not run, because their group stops after a failure. One of the failures (TC04-05) was a refused request that passed when it was repeated; TC10-05 and TC11-04 are explained below; the others stopped at a changed screen text. After the changes of the texts, 150 cases passed and 2 failed: TC10-05 (the page for the link to a single record is not part of \texttt{dev}; the access was refused correctly) and TC11-04 (defect B015, still open). Of the four cases that failed in the baseline, TC02-02 (B025), TC11-12 (B023) and TC09-06 (B016) now pass. The script of TC09-06 uses a patient with one medicine, for whom \texttt{dev} hides the filter; the case was therefore repeated with two medicines.}
+\newcommand{\RegClosed}{20}
+\newcommand{\RegPartial}{2}
+\newcommand{\RegOpen}{4}
+\newcommand{\RegOpenList}{The general statement “thuốc huyết áp” is still stored as a medicine (B015); the speech model still writes “panadô” (B019); the usage can still be mixed into the medicine name (B022); an unknown name is still answered with the data of the previous medicine (B026).}

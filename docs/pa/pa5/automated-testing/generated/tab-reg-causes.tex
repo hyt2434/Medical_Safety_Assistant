@@ -1,0 +1,16 @@
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|L{1.0cm}|L{5.7cm}|L{8.4cm}|}
+\caption{Corrections in pull request \#183}\label{tab:regcauses}\\
+\hline \textbf{ID} & \textbf{Cause} & \textbf{Correction}\\ \hline
+\endfirsthead
+\hline \textbf{ID} & \textbf{Cause} & \textbf{Correction}\\ \hline
+\endhead
+B016 & The history page had no control for one medicine. & A list is shown if the history holds two or more medicines. The page filters the loaded seven days.\\ \hline
+B017 & The speech library chose the graphics card and waited for CUDA files that were not installed. & On Windows, the automatic setting now checks the CUDA library first and uses the processor if it is missing. An explicit setting is kept.\\ \hline
+B018 & Two linked pages read the state of the prototype, not the server. & Both pages now read and send the review requests of the server, with consent. The prototype pages remain only for the preview without a database.\\ \hline
+B021 & The error of the refused switch was not shown. & The page now shows a message and keeps the current workspace.\\ \hline
+B023 & The catalogue search used only one name of the question. & Names joined by a comma or a word such as “và” are searched one by one, up to three.\\ \hline
+B025 & The row reader joined lines of a tilted photo and lost a row. & A new reader uses the headings of the table as columns and the row numbers as rows. If the table is not clear, the old reader is used.\\ \hline
+\end{longtable}
+}

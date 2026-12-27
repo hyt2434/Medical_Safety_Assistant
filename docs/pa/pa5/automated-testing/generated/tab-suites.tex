@@ -1,0 +1,22 @@
+{\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|L{0.498cm}|L{2.659cm}|L{3.075cm}|R{1.122cm}|R{0.914cm}|R{0.831cm}|R{0.914cm}|R{0.831cm}|R{0.955cm}|L{1.662cm}|}
+\caption{Results of all suites}\label{tab:suites}\\
+\hline \textbf{} & \textbf{Suite} & \textbf{Content} & \textbf{Collected} & \textbf{Passed} & \textbf{Failed} & \textbf{Known defect} & \textbf{Setup error} & \textbf{Skipped} & \textbf{Statement coverage}\\ \hline
+\endfirsthead
+\hline \textbf{} & \textbf{Suite} & \textbf{Content} & \textbf{Collected} & \textbf{Passed} & \textbf{Failed} & \textbf{Known defect} & \textbf{Setup error} & \textbf{Skipped} & \textbf{Statement coverage}\\ \hline
+\endhead
+1 & Server unit tests & pytest: \path{tests/unit,} \path{tests/backend} & 2687 & 2658 & 0 & 0 & 0 & 29 & Server 82.5\%\\ \hline
+2 & Web client unit tests & vitest: \path{apps/frontend/src} & 267 & 267 & 0 & 0 & 0 & 0 & Web 91.4\%\\ \hline
+3 & Live system tests & Playwright: tests-live, test cases of the workbook & 146 & 142 & 4 & 0 & 0 & 0 & --\\ \hline
+4 & Browser tests with prepared answers & Playwright: \path{apps/frontend/tests} & 190 & 187 & 0 & 0 & 0 & 3 & Web 85.9\%\\ \hline
+5 & API acceptance tests & pytest: \path{tests/acceptance,} tests of the project with real models & 133 & 130 & 2 & 1 & 0 & 0 & --\\ \hline
+6 & API scenario tests & pytest: four files \path{tests/acceptance/test_pa5_*.py} with real models & 127 & 126 & 1 & 0 & 0 & 0 & --\\ \hline
+7 & Model failure tests & pytest: \path{test_pa5_faults.py;} failures of the language model are simulated & 19 & 19 & 0 & 0 & 0 & 0 & Suites 3 to 7: server 66.7\%\\ \hline
+8 & First-start tests & pytest: \path{test_pa5_startup.py;} two starts without a usable document index & 6 & 6 & 0 & 0 & 0 & 0 & --\\ \hline
+9 & Command-line tests & pytest: \path{test_command_line_tools.py} & 14 & 14 & 0 & 0 & 0 & 0 & --\\ \hline
+10 & Image command tests & pytest: \path{test_image_command.py} & 11 & 10 & 0 & 1 & 0 & 0 & Suites 3 to 10: server 82.3\%\\ \hline
+11 & Database and integration tests & pytest: \path{tests/integration} and PostgreSQL parts of \path{tests/backend} & 163 & 130 & 1 & 0 & 17 & 15 & Suites 3 to 11: server 86.3\%\\ \hline
+ & All suites above the unit level & Suites 3 to 11 & 809 & 764 & 8 & 2 & 17 & 18 & --\\ \hline
+\end{longtable}
+}

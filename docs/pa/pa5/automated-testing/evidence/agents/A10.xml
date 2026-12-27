@@ -1,0 +1,559 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="267" failures="0" errors="0" time="58.1530069">
+    <testsuite name="src/medicines.test.ts" timestamp="2026-12-27T10:03:14.085Z" hostname="MSI" tests="6" failures="0" errors="0" skipped="0" time="0.005616">
+        <testcase classname="src/medicines.test.ts" name="myMedicines &gt; keeps the newest record of one medicine" time="0.002214">
+        </testcase>
+        <testcase classname="src/medicines.test.ts" name="myMedicines &gt; never merges different strengths or forms" time="0.0008391">
+        </testcase>
+        <testcase classname="src/medicines.test.ts" name="myMedicines &gt; asks about a medicine that a newer, less detailed record says was stopped" time="0.0003148">
+        </testcase>
+        <testcase classname="src/medicines.test.ts" name="myMedicines &gt; marks an unclear usage status and an unreadable name instead of guessing" time="0.0002663">
+        </testcase>
+        <testcase classname="src/medicines.test.ts" name="myMedicines &gt; does not repeat a strength that is already in the name" time="0.0002124">
+        </testcase>
+        <testcase classname="src/medicines.test.ts" name="myMedicines &gt; describes how it is taken from the confirmed record only" time="0.0002118">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/unit.access.test.tsx" timestamp="2026-12-27T10:03:14.087Z" hostname="MSI" tests="28" failures="0" errors="0" skipped="0" time="10.1179351">
+        <testcase classname="src/unit.access.test.tsx" name="UC-01 sign in &gt; signs in and opens the workspace of the role" time="0.8205285">
+        </testcase>
+        <testcase classname="src/unit.access.test.tsx" name="UC-01 sign in &gt; shows the server refusal 401" time="0.751634">
+        </testcase>
+        <testcase classname="src/unit.access.test.tsx" name="UC-01 sign in &gt; shows the server refusal 429" time="0.7633672">
+        </testcase>
+        <testcase classname="src/unit.access.test.tsx" name="UC-01 sign in &gt; shows the server refusal 403" time="0.7349105">
+        </testcase>
+        <testcase classname="src/unit.access.test.tsx" name="UC-01 sign in &gt; shows and hides the password" time="0.0898555">
+        </testcase>
+        <testcase classname="src/unit.access.test.tsx" name="UC-01 sign in &gt; sends a signed-out visitor to the sign-in page" time="0.029108">
+        </testcase>
+        <testcase classname="src/unit.access.test.tsx" name="UC-01 sign in &gt; keeps a patient out of the administration area" time="0.0184897">
+        </testcase>
+        <testcase classname="src/unit.access.test.tsx" name="UC-01 sign in &gt; switches the open role of a multi-role account" time="0.0907857">
+        </testcase>
+        <testcase classname="src/unit.access.test.tsx" name="UC-01 sign in &gt; reports a failed role switch" time="0.0901185">
+        </testcase>
+        <testcase classname="src/unit.access.test.tsx" name="UC-01 sign in &gt; signs out after confirmation and can also stay" time="0.2706309">
+        </testcase>
+        <testcase classname="src/unit.access.test.tsx" name="UC-01 sign in &gt; keeps the session when sign-out fails" time="0.1427754">
+        </testcase>
+        <testcase classname="src/unit.access.test.tsx" name="UC-01 sign in &gt; leaves the workspace when the session expires" time="0.0461046">
+        </testcase>
+        <testcase classname="src/unit.access.test.tsx" name="UC-01 sign in &gt; reconnects when the server was unreachable" time="0.0817605">
+        </testcase>
+        <testcase classname="src/unit.access.test.tsx" name="UC-01 sign in &gt; opens and closes the small-screen menu" time="0.0786355">
+        </testcase>
+        <testcase classname="src/unit.access.test.tsx" name="UC-15 accounts and roles &gt; creates an account and shows its temporary password once" time="0.9194223">
+        </testcase>
+        <testcase classname="src/unit.access.test.tsx" name="UC-15 accounts and roles &gt; reports a duplicate e-mail and keeps the form" time="0.7344526">
+        </testcase>
+        <testcase classname="src/unit.access.test.tsx" name="UC-15 accounts and roles &gt; locks, unlocks and resets a password" time="0.4000384">
+        </testcase>
+        <testcase classname="src/unit.access.test.tsx" name="UC-15 accounts and roles &gt; shows why an account could not be locked" time="0.2985638">
+        </testcase>
+        <testcase classname="src/unit.access.test.tsx" name="UC-15 accounts and roles &gt; grants a role with an expiry and reports a refused revocation" time="0.1387498">
+        </testcase>
+        <testcase classname="src/unit.access.test.tsx" name="UC-15 accounts and roles &gt; /admin/accounts reports a failed load and retries" time="0.1117063">
+        </testcase>
+        <testcase classname="src/unit.access.test.tsx" name="UC-15 accounts and roles &gt; /admin/audit reports a failed load and retries" time="0.1100028">
+        </testcase>
+        <testcase classname="src/unit.access.test.tsx" name="UC-15 accounts and roles &gt; /admin/roles reports a failed load and retries" time="0.1083327">
+        </testcase>
+        <testcase classname="src/unit.access.test.tsx" name="UC-15 accounts and roles &gt; /admin/staff reports a failed load and retries" time="0.1240763">
+        </testcase>
+        <testcase classname="src/unit.access.test.tsx" name="UC-15 accounts and roles &gt; says when the audit log is empty" time="0.0297046">
+        </testcase>
+        <testcase classname="src/unit.access.test.tsx" name="UC-20 personal account &gt; renames the account" time="0.3914128">
+        </testcase>
+        <testcase classname="src/unit.access.test.tsx" name="UC-20 personal account &gt; changes the password and clears the form" time="0.9272763">
+        </testcase>
+        <testcase classname="src/unit.access.test.tsx" name="UC-20 personal account &gt; stops two different new passwords before any request" time="0.8701537">
+        </testcase>
+        <testcase classname="src/unit.access.test.tsx" name="UC-20 personal account &gt; shows a wrong current password" time="0.9433577">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/unit.care.test.tsx" timestamp="2026-12-27T10:03:14.090Z" hostname="MSI" tests="25" failures="0" errors="0" skipped="0" time="7.2988028">
+        <testcase classname="src/unit.care.test.tsx" name="UC-06/07 reminders &gt; creates a schedule from a confirmed medicine" time="0.654152">
+        </testcase>
+        <testcase classname="src/unit.care.test.tsx" name="UC-06/07 reminders &gt; refuses the time 24:00 before any request" time="0.4673593">
+        </testcase>
+        <testcase classname="src/unit.care.test.tsx" name="UC-06/07 reminders &gt; refuses the time 8:00 before any request" time="0.3885419">
+        </testcase>
+        <testcase classname="src/unit.care.test.tsx" name="UC-06/07 reminders &gt; refuses the time 08:60 before any request" time="0.4210014">
+        </testcase>
+        <testcase classname="src/unit.care.test.tsx" name="UC-06/07 reminders &gt; refuses the time , before any request" time="0.3715349">
+        </testcase>
+        <testcase classname="src/unit.care.test.tsx" name="UC-06/07 reminders &gt; tells a person without confirmed medicines what is missing" time="0.0286008">
+        </testcase>
+        <testcase classname="src/unit.care.test.tsx" name="UC-06/07 reminders &gt; reports medicines that cannot be loaded" time="0.0503082">
+        </testcase>
+        <testcase classname="src/unit.care.test.tsx" name="UC-06/07 reminders &gt; turns a reminder off" time="0.1091773">
+        </testcase>
+        <testcase classname="src/unit.care.test.tsx" name="UC-06/07 reminders &gt; asks for an expert review when a schedule may not be switched on" time="0.6247764">
+        </testcase>
+        <testcase classname="src/unit.care.test.tsx" name="UC-06/07 reminders &gt; keeps a waiting proposal waiting" time="0.1061596">
+        </testcase>
+        <testcase classname="src/unit.care.test.tsx" name="UC-06/07 reminders &gt; activates an approved schedule" time="0.1060279">
+        </testcase>
+        <testcase classname="src/unit.care.test.tsx" name="UC-06/07 reminders &gt; shows a failed load" time="0.0299267">
+        </testcase>
+        <testcase classname="src/unit.care.test.tsx" name="UC-08/09 doses and adherence &gt; records an answer and corrects it" time="0.1846881">
+        </testcase>
+        <testcase classname="src/unit.care.test.tsx" name="UC-08/09 doses and adherence &gt; does not offer a dose that is not due yet" time="0.0603911">
+        </testcase>
+        <testcase classname="src/unit.care.test.tsx" name="UC-08/09 doses and adherence &gt; shows seven days with the adherence rate" time="0.0461768">
+        </testcase>
+        <testcase classname="src/unit.care.test.tsx" name="UC-08/09 doses and adherence &gt; alerts at the time of the dose, snoozes it and lists it under the bell" time="0.3068649">
+        </testcase>
+        <testcase classname="src/unit.care.test.tsx" name="UC-08/09 doses and adherence &gt; records every waiting dose from the alert and reports a failure" time="0.1882753">
+        </testcase>
+        <testcase classname="src/unit.care.test.tsx" name="UC-08/09 doses and adherence &gt; offers browser notifications and retries a failed list" time="0.2298456">
+        </testcase>
+        <testcase classname="src/unit.care.test.tsx" name="UC-04/05 expert review &gt; lets the patient read, answer and withdraw a case" time="0.5868754">
+        </testcase>
+        <testcase classname="src/unit.care.test.tsx" name="UC-04/05 expert review &gt; reports a case that cannot be opened or answered" time="0.3289266">
+        </testcase>
+        <testcase classname="src/unit.care.test.tsx" name="UC-04/05 expert review &gt; records the outcome APPROVED" time="0.4213455">
+        </testcase>
+        <testcase classname="src/unit.care.test.tsx" name="UC-04/05 expert review &gt; records the outcome REJECTED" time="0.4160586">
+        </testcase>
+        <testcase classname="src/unit.care.test.tsx" name="UC-04/05 expert review &gt; records the outcome CHANGES_REQUESTED" time="0.4220891">
+        </testcase>
+        <testcase classname="src/unit.care.test.tsx" name="UC-04/05 expert review &gt; sends a message and shows a refusal" time="0.6700068">
+        </testcase>
+        <testcase classname="src/unit.care.test.tsx" name="UC-04/05 expert review &gt; explains an unknown case, an empty and a failed queue" time="0.0777342">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/unit.chat.test.tsx" timestamp="2026-12-27T10:03:14.093Z" hostname="MSI" tests="32" failures="0" errors="0" skipped="0" time="8.2565444">
+        <testcase classname="src/unit.chat.test.tsx" name="UC-11 ask a medication question &gt; shows a sourced answer with the medicine card" time="0.6713996">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-11 ask a medication question &gt; shows the 115 action for an emergency" time="0.0898004">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-11 ask a medication question &gt; does not send an empty message and adds a line with Shift+Enter" time="0.2997796">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-11 ask a medication question &gt; explains a failed send 0" time="0.384965">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-11 ask a medication question &gt; explains a failed send 1" time="0.341909">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-11 ask a medication question &gt; explains a failed send 2" time="0.3739115">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-11 ask a medication question &gt; explains a failed send 3" time="0.3606521">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-11 ask a medication question &gt; explains a failed send 4" time="0.3925208">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-11 ask a medication question &gt; explains a failed send 5" time="0.3513235">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-11 ask a medication question &gt; explains a failed send 6" time="0.3206538">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-11 ask a medication question &gt; explains a failed send 7" time="0.3075521">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-11 ask a medication question &gt; explains a failed send 8" time="0.3423996">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-11 ask a medication question &gt; explains a failed send 9" time="0.3683133">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-11 ask a medication question &gt; explains a failed send 10" time="0.3559153">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-11 ask a medication question &gt; stops waiting on request and keeps the question" time="0.6979604">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-11 ask a medication question &gt; sends suggestions, searches the question history and reads aloud" time="0.4512731">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-11 ask a medication question &gt; starts a new conversation after a cancelled one" time="0.1405029">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-11 ask a medication question &gt; restores a turn that was still running before a reload" time="0.0629913">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-11 ask a medication question &gt; words 1 seconds of waiting (ready)" time="0.0004015">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-11 ask a medication question &gt; words 1 seconds of waiting (warming)" time="0.0001461">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-11 ask a medication question &gt; words 5 seconds of waiting (ready)" time="0.0001155">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-11 ask a medication question &gt; words 20 seconds of waiting (ready)" time="0.0001311">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-11 ask a medication question &gt; words 40 seconds of waiting (ready)" time="0.0001051">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-02 voice intake &gt; turns a recording into a transcript that is sent only after review" time="0.6397233">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-02 voice intake &gt; discards a transcript" time="0.1244834">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-02 voice intake &gt; explains NO_SPEECH_DETECTED" time="0.1085709">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-02 voice intake &gt; explains AUDIO_TOO_LONG" time="0.1415939">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-02 voice intake &gt; explains INVALID_AUDIO" time="0.1073972">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-02 voice intake &gt; explains ASR_UNAVAILABLE" time="0.1070539">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-02 voice intake &gt; explains OTHER" time="0.1072494">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-02 voice intake &gt; records with the microphone, converts to WAV and can cancel" time="0.4797885">
+        </testcase>
+        <testcase classname="src/unit.chat.test.tsx" name="UC-02 voice intake &gt; explains a refused microphone" time="0.1238207">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/unit.generated.test.ts" timestamp="2026-12-27T10:03:14.096Z" hostname="MSI" tests="15" failures="0" errors="0" skipped="0" time="0.0068468">
+        <testcase classname="src/unit.generated.test.ts" name="isRecentDueDose: boundary: 1 ms before the time" time="0.0018462">
+        </testcase>
+        <testcase classname="src/unit.generated.test.ts" name="isRecentDueDose: boundary: at the time" time="0.0002629">
+        </testcase>
+        <testcase classname="src/unit.generated.test.ts" name="isRecentDueDose: boundary: 60 minutes later" time="0.0001434">
+        </testcase>
+        <testcase classname="src/unit.generated.test.ts" name="isRecentDueDose: boundary: 60 minutes and 1 ms later" time="0.000137">
+        </testcase>
+        <testcase classname="src/unit.generated.test.ts" name="isRecentDueDose: error: reminder off" time="0.0001057">
+        </testcase>
+        <testcase classname="src/unit.generated.test.ts" name="isRecentDueDose: error: already taken" time="0.0000719">
+        </testcase>
+        <testcase classname="src/unit.generated.test.ts" name="isRecentDueDose: error: not due" time="0.0000847">
+        </testcase>
+        <testcase classname="src/unit.generated.test.ts" name="isWaiting: boundary: 1 ms before the time" time="0.0001524">
+        </testcase>
+        <testcase classname="src/unit.generated.test.ts" name="isWaiting: boundary: at the time" time="0.0001692">
+        </testcase>
+        <testcase classname="src/unit.generated.test.ts" name="isWaiting: normal: a day later" time="0.0000992">
+        </testcase>
+        <testcase classname="src/unit.generated.test.ts" name="isWaiting: error: skipped" time="0.0000739">
+        </testcase>
+        <testcase classname="src/unit.generated.test.ts" name="grantIsOpen: normal: no end" time="0.0001367">
+        </testcase>
+        <testcase classname="src/unit.generated.test.ts" name="grantIsOpen: boundary: ends 1 ms later" time="0.0019353">
+        </testcase>
+        <testcase classname="src/unit.generated.test.ts" name="grantIsOpen: boundary: ended 1 ms ago" time="0.0001536">
+        </testcase>
+        <testcase classname="src/unit.generated.test.ts" name="grantIsOpen: error: revoked" time="0.0000982">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/unit.intake.test.tsx" timestamp="2026-12-27T10:03:14.098Z" hostname="MSI" tests="27" failures="0" errors="0" skipped="0" time="5.5085013">
+        <testcase classname="src/unit.intake.test.tsx" name="UC-02 enter and confirm medicines &gt; adds a medicine chosen from the catalogue" time="1.137826">
+        </testcase>
+        <testcase classname="src/unit.intake.test.tsx" name="UC-02 enter and confirm medicines &gt; says when the catalogue has no match or cannot be read" time="0.8088548">
+        </testcase>
+        <testcase classname="src/unit.intake.test.tsx" name="UC-02 enter and confirm medicines &gt; refuses the image toa.gif" time="0.0765893">
+        </testcase>
+        <testcase classname="src/unit.intake.test.tsx" name="UC-02 enter and confirm medicines &gt; refuses the image toa.jpg" time="0.1086199">
+        </testcase>
+        <testcase classname="src/unit.intake.test.tsx" name="UC-02 enter and confirm medicines &gt; reads a prescription image, shows where each value came from and asks for what is missing" time="0.3165818">
+        </testcase>
+        <testcase classname="src/unit.intake.test.tsx" name="UC-02 enter and confirm medicines &gt; explains text without medicines, an unreadable image and a failed request" time="0.4037371">
+        </testcase>
+        <testcase classname="src/unit.intake.test.tsx" name="UC-02 enter and confirm medicines &gt; draws the reading area with the pointer" time="0.2331679">
+        </testcase>
+        <testcase classname="src/unit.intake.test.tsx" name="UC-02 enter and confirm medicines &gt; edits one of several medicines with a new catalogue product and saves a new version" time="0.3964014">
+        </testcase>
+        <testcase classname="src/unit.intake.test.tsx" name="UC-02 enter and confirm medicines &gt; confirms only after the list was compared with the prescription" time="0.1671014">
+        </testcase>
+        <testcase classname="src/unit.intake.test.tsx" name="UC-02 enter and confirm medicines &gt; starts a new prescription only after a second question" time="0.2248208">
+        </testcase>
+        <testcase classname="src/unit.intake.test.tsx" name="UC-02 enter and confirm medicines &gt; forgets a workflow the server no longer has" time="0.0330658">
+        </testcase>
+        <testcase classname="src/unit.intake.test.tsx" name="UC-02 enter and confirm medicines &gt; offers to reconnect when prescriptions cannot be stored" time="0.1416131">
+        </testcase>
+        <testcase classname="src/unit.intake.test.tsx" name="UC-03 medication safety &gt; runs the check and shows the severity with its source" time="0.120768">
+        </testcase>
+        <testcase classname="src/unit.intake.test.tsx" name="UC-03 medication safety &gt; shows a moderate finding" time="0.0831239">
+        </testcase>
+        <testcase classname="src/unit.intake.test.tsx" name="UC-03 medication safety &gt; shows a duplicate finding" time="0.0764269">
+        </testcase>
+        <testcase classname="src/unit.intake.test.tsx" name="UC-03 medication safety &gt; never calls an incomplete check safe" time="0.0621108">
+        </testcase>
+        <testcase classname="src/unit.intake.test.tsx" name="UC-03 medication safety &gt; lets the patient choose the product when several match, then confirm again" time="0.2200565">
+        </testcase>
+        <testcase classname="src/unit.intake.test.tsx" name="UC-03 medication safety &gt; reopens a confirmed list" time="0.1902156">
+        </testcase>
+        <testcase classname="src/unit.intake.test.tsx" name="UC-03 medication safety &gt; words the severity CONTRAINDICATED cautiously" time="0.04849">
+        </testcase>
+        <testcase classname="src/unit.intake.test.tsx" name="UC-03 medication safety &gt; words the severity MINOR cautiously" time="0.0627753">
+        </testcase>
+        <testcase classname="src/unit.intake.test.tsx" name="UC-03 medication safety &gt; words the severity UNKNOWN cautiously" time="0.031555">
+        </testcase>
+        <testcase classname="src/unit.intake.test.tsx" name="UC-03 medication safety &gt; words the severity NEW_CODE cautiously" time="0.0481016">
+        </testcase>
+        <testcase classname="src/unit.intake.test.tsx" name="UC-03 medication safety &gt; shows the finding type SOURCE_CONFLICT" time="0.0479004">
+        </testcase>
+        <testcase classname="src/unit.intake.test.tsx" name="UC-03 medication safety &gt; shows the finding type FUTURE_TYPE" time="0.0623912">
+        </testcase>
+        <testcase classname="src/unit.intake.test.tsx" name="UC-03 medication safety &gt; reports an interrupted check and one without any assessed pair" time="0.0636793">
+        </testcase>
+        <testcase classname="src/unit.intake.test.tsx" name="UC-03 medication safety &gt; explains a stopped medicine and a missing dataset" time="0.0916904">
+        </testcase>
+        <testcase classname="src/unit.intake.test.tsx" name="UC-03 medication safety &gt; keeps the saved result visible when a new check fails" time="0.2488578">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/unit.library.test.tsx" timestamp="2026-12-27T10:03:14.101Z" hostname="MSI" tests="25" failures="0" errors="0" skipped="0" time="2.7520346">
+        <testcase classname="src/unit.library.test.tsx" name="API client &gt; maps errors, codes and an empty answer" time="0.0072642">
+        </testcase>
+        <testcase classname="src/unit.library.test.tsx" name="API client &gt; tells a timeout from a cancellation" time="0.1265797">
+        </testcase>
+        <testcase classname="src/unit.library.test.tsx" name="API client &gt; announces the status 401" time="0.0018819">
+        </testcase>
+        <testcase classname="src/unit.library.test.tsx" name="API client &gt; announces the status 403" time="0.0016115">
+        </testcase>
+        <testcase classname="src/unit.library.test.tsx" name="Chat recovery &gt; reuses the key of the same text and blocks a second pending message" time="0.0016479">
+        </testcase>
+        <testcase classname="src/unit.library.test.tsx" name="Chat recovery &gt; restores only the identifiers after a reload" time="0.0010841">
+        </testcase>
+        <testcase classname="src/unit.library.test.tsx" name="Prescription text rules &gt; suggests uóng 1 viên → uống 1 viên" time="0.002132">
+        </testcase>
+        <testcase classname="src/unit.library.test.tsx" name="Prescription text rules &gt; suggests Sáng:1 viên Tối:1 viên → Sáng: 1 viên; Tối: 1 viên" time="0.0005556">
+        </testcase>
+        <testcase classname="src/unit.library.test.tsx" name="Prescription text rules &gt; suggests Uống ; sau ăn → Uống sau ăn" time="0.0003131">
+        </testcase>
+        <testcase classname="src/unit.library.test.tsx" name="Prescription text rules &gt; never invents a unit" time="0.000826">
+        </testcase>
+        <testcase classname="src/unit.library.test.tsx" name="Prescription text rules &gt; formats the strength 5OOmg" time="0.000369">
+        </testcase>
+        <testcase classname="src/unit.library.test.tsx" name="Prescription text rules &gt; formats the strength 500mg" time="0.0007739">
+        </testcase>
+        <testcase classname="src/unit.library.test.tsx" name="Prescription text rules &gt; formats the strength 500 mg" time="0.0002866">
+        </testcase>
+        <testcase classname="src/unit.library.test.tsx" name="Prescription text rules &gt; formats the strength 5mg+10mg" time="0.0001912">
+        </testcase>
+        <testcase classname="src/unit.library.test.tsx" name="Prescription text rules &gt; lists the fields that are still unknown" time="0.0004633">
+        </testcase>
+        <testcase classname="src/unit.library.test.tsx" name="Suggestions change nothing until they are chosen &gt; applies, undoes and dismisses an instruction" time="0.3041785">
+        </testcase>
+        <testcase classname="src/unit.library.test.tsx" name="Suggestions change nothing until they are chosen &gt; applies and undoes a strength format" time="0.222666">
+        </testcase>
+        <testcase classname="src/unit.library.test.tsx" name="Suggestions change nothing until they are chosen &gt; offers a spelling from the catalogue" time="1.3576028">
+        </testcase>
+        <testcase classname="src/unit.library.test.tsx" name="OCR evidence, voice level, cards &gt; pairs entries with their page area only when the counts agree" time="0.0006088">
+        </testcase>
+        <testcase classname="src/unit.library.test.tsx" name="OCR evidence, voice level, cards &gt; crops the page around the words" time="0.0046461">
+        </testcase>
+        <testcase classname="src/unit.library.test.tsx" name="OCR evidence, voice level, cards &gt; shows the microphone level or says it cannot" time="0.1330315">
+        </testcase>
+        <testcase classname="src/unit.library.test.tsx" name="OCR evidence, voice level, cards &gt; shows only the catalogue fields it has" time="0.0049587">
+        </testcase>
+        <testcase classname="src/unit.library.test.tsx" name="OCR evidence, voice level, cards &gt; knows a dose that is due now" time="0.000449">
+        </testcase>
+        <testcase classname="src/unit.library.test.tsx" name="OCR evidence, voice level, cards &gt; maps roles to workspaces" time="0.0012011">
+        </testcase>
+        <testcase classname="src/unit.library.test.tsx" name="OCR evidence, voice level, cards &gt; keeps caregiver invitations on this device" time="0.5747371">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/unit.operations.test.tsx" timestamp="2026-12-27T10:03:14.104Z" hostname="MSI" tests="18" failures="0" errors="0" skipped="0" time="8.1697327">
+        <testcase classname="src/unit.operations.test.tsx" name="UC-14 reference data review &gt; searches and filters records" time="0.7789698">
+        </testcase>
+        <testcase classname="src/unit.operations.test.tsx" name="UC-14 reference data review &gt; stores the decision Đúng nguồn with its reason" time="0.4344913">
+        </testcase>
+        <testcase classname="src/unit.operations.test.tsx" name="UC-14 reference data review &gt; stores the decision Cần sửa with its reason" time="0.4652586">
+        </testcase>
+        <testcase classname="src/unit.operations.test.tsx" name="UC-14 reference data review &gt; stores the decision Không dùng with its reason" time="0.4530392">
+        </testcase>
+        <testcase classname="src/unit.operations.test.tsx" name="UC-14 reference data review &gt; explains a refused decision 409" time="0.2346004">
+        </testcase>
+        <testcase classname="src/unit.operations.test.tsx" name="UC-14 reference data review &gt; explains a refused decision 500" time="0.2201682">
+        </testcase>
+        <testcase classname="src/unit.operations.test.tsx" name="UC-14 reference data review &gt; shows decisions of every kind, pages and an empty history" time="0.2018898">
+        </testcase>
+        <testcase classname="src/unit.operations.test.tsx" name="UC-14 reference data review &gt; searches the reference database and retries" time="0.9100323">
+        </testcase>
+        <testcase classname="src/unit.operations.test.tsx" name="UC-16/17 technical support &gt; reports an issue after a check of what is sent" time="0.9523528">
+        </testcase>
+        <testcase classname="src/unit.operations.test.tsx" name="UC-16/17 technical support &gt; keeps the report when sending fails" time="0.3254152">
+        </testcase>
+        <testcase classname="src/unit.operations.test.tsx" name="UC-16/17 technical support &gt; answers and closes a ticket as its owner" time="0.4068568">
+        </testcase>
+        <testcase classname="src/unit.operations.test.tsx" name="UC-16/17 technical support &gt; answers as staff with the status IN_PROGRESS" time="0.3574593">
+        </testcase>
+        <testcase classname="src/unit.operations.test.tsx" name="UC-16/17 technical support &gt; answers as staff with the status AWAITING_USER" time="0.3372491">
+        </testcase>
+        <testcase classname="src/unit.operations.test.tsx" name="UC-16/17 technical support &gt; answers as staff with the status RESOLVED" time="0.3603565">
+        </testcase>
+        <testcase classname="src/unit.operations.test.tsx" name="UC-16/17 technical support &gt; shows a refused answer and an unknown ticket" time="0.2519524">
+        </testcase>
+        <testcase classname="src/unit.operations.test.tsx" name="UC-16/17 technical support &gt; searches and filters the queue of a staff member" time="0.4820655">
+        </testcase>
+        <testcase classname="src/unit.operations.test.tsx" name="UC-16/17 technical support &gt; assigns a ticket and reports a refusal" time="0.5259111">
+        </testcase>
+        <testcase classname="src/unit.operations.test.tsx" name="Public pages &gt; walks through the preview on the landing page" time="0.4699385">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/unit.pages.test.tsx" timestamp="2026-12-27T10:03:14.106Z" hostname="MSI" tests="44" failures="0" errors="0" skipped="0" time="1.305806">
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; patient /dashboard" time="0.0888651">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; patient /intake" time="0.0735798">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; patient /verify" time="0.0581646">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; patient /results" time="0.0459132">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; patient /medications" time="0.0277997">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; patient /reminders" time="0.0239382">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; patient /reminders/new" time="0.0313487">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; patient /dose-history" time="0.0255183">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; patient /profile" time="0.0300247">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; patient /caregivers" time="0.0377265">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; patient /cabinet" time="0.0311312">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; patient /medication-history" time="0.0310093">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; patient /health-summary" time="0.0232217">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; patient /share-summary" time="0.0306515">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; patient /review-tracking" time="0.0305503">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; patient /chat" time="0.0315231">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; patient /account" time="0.0247748">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; patient /support" time="0.0263485">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; patient /support/new" time="0.0214282">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; patient /support/x1" time="0.0198978">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; hcp /hcp" time="0.0318207">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; hcp /hcp/queue" time="0.0124173">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; hcp /hcp/patients" time="0.0199878">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; hcp /hcp/case/c1" time="0.0131972">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; hcp /hcp/database" time="0.0137347">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; admin /admin" time="0.017077">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; admin /admin/staff" time="0.0150934">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; admin /admin/accounts" time="0.0350647">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; admin /admin/audit" time="0.0165288">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; admin /admin/roles" time="0.0155014">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; admin /admin/tickets" time="0.0158481">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; admin /admin/operations" time="0.0128005">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; support /staff" time="0.0166995">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; support /staff/tickets" time="0.03053">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; support /staff/tickets/t1" time="0.0312522">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; support /staff/directory" time="0.02625">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; reviewer /reviewer" time="0.0516666">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; reviewer /reviewer/queue" time="0.0245075">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; reviewer /reviewer/records/r1" time="0.0374566">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt; reviewer /reviewer/history" time="0.0305381">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt;  /login" time="0.0299712">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt;  /hcp/login" time="0.0309128">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt;  /policy" time="0.0304833">
+        </testcase>
+        <testcase classname="src/unit.pages.test.tsx" name="every page opens for its role &gt;  /khong-co" time="0.0307713">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/unit.prototype.test.tsx" timestamp="2026-12-27T10:03:14.110Z" hostname="MSI" tests="11" failures="0" errors="0" skipped="0" time="6.8137191">
+        <testcase classname="src/unit.prototype.test.tsx" name="Prototype: sample prescription to review &gt; goes from comparison to result, question, answer and schedule" time="2.0689676">
+        </testcase>
+        <testcase classname="src/unit.prototype.test.tsx" name="Prototype: sample prescription to review &gt; asks for missing details and explains an empty state" time="0.2499673">
+        </testcase>
+        <testcase classname="src/unit.prototype.test.tsx" name="Prototype: sample prescription to review &gt; keeps an unknown ingredient unassessed" time="0.1079405">
+        </testcase>
+        <testcase classname="src/unit.prototype.test.tsx" name="Prototype: expert workspace &gt; filters, sorts and exports the sample queue" time="0.5024948">
+        </testcase>
+        <testcase classname="src/unit.prototype.test.tsx" name="Prototype: expert workspace &gt; corrects a case, assesses and answers it" time="1.1173778">
+        </testcase>
+        <testcase classname="src/unit.prototype.test.tsx" name="Prototype: expert workspace &gt; keeps an incomplete case waiting for information and explains unknown cases" time="0.2493121">
+        </testcase>
+        <testcase classname="src/unit.prototype.test.tsx" name="Prototype: reminders &gt; records, undoes and switches sample doses" time="0.4458561">
+        </testcase>
+        <testcase classname="src/unit.prototype.test.tsx" name="Prototype: reminders &gt; stores a symptom with the level monitor" time="0.5295755">
+        </testcase>
+        <testcase classname="src/unit.prototype.test.tsx" name="Prototype: reminders &gt; stores a symptom with the level emergency" time="0.5292344">
+        </testcase>
+        <testcase classname="src/unit.prototype.test.tsx" name="Prototype: reminders &gt; stores a symptom with the level review" time="0.4949855">
+        </testcase>
+        <testcase classname="src/unit.prototype.test.tsx" name="Prototype: reminders &gt; creates and edits a sample reminder and filters the sample history" time="0.5162118">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/unit.records.test.tsx" timestamp="2026-12-27T10:03:14.112Z" hostname="MSI" tests="36" failures="0" errors="0" skipped="0" time="7.9174681">
+        <testcase classname="src/unit.records.test.tsx" name="UC-10 history &gt; filters by kind, name and date" time="0.5138218">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-10 history &gt; opens a stored check with its findings, coverage and expert answer" time="0.1398513">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-10 history &gt; opens the versions of one medicine and closes them" time="0.1670337">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-10 history &gt; opens the result a link points to and explains one that is not available" time="0.0510121">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-10 history &gt; shows an outdated check without findings or answer" time="0.0930122">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-10 history &gt; turns pages, clears filters and tells an empty history from an empty filter" time="0.4033956">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-10 history &gt; retries a failed load" time="0.0936804">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-10 history &gt; summarises {&quot;kind&quot;:&quot;ASSESSMENT&quot;,&quot;status&quot;:&quot;RUNNING&quot;}" time="0.0005433">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-10 history &gt; summarises {&quot;kind&quot;:&quot;ASSESSMENT&quot;,&quot;status&quot;:&quot;FAILED&quot;}" time="0.000245">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-10 history &gt; summarises {&quot;kind&quot;:&quot;ASSESSMENT&quot;,&quot;status&quot;:&quot;COMPLETED&quot;,&quot;coverage&quot;:&quot;ASSESSED&quot;}" time="0.0001578">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-10 history &gt; summarises {&quot;kind&quot;:&quot;ASSESSMENT&quot;,&quot;status&quot;:&quot;COMPLETED&quot;,&quot;coverage&quot;:&quot;PARTIAL&quot;}" time="0.0001246">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-10 history &gt; summarises {&quot;kind&quot;:&quot;ASSESSMENT&quot;,&quot;status&quot;:&quot;COMPLETED&quot;,&quot;severity&quot;:&quot;MAJOR&quot;,&quot;finding_count&quot;:2}" time="0.0001707">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-10 history &gt; summarises {&quot;kind&quot;:&quot;MEDICATION&quot;}" time="0.0001393">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-10 history &gt; summarises {&quot;kind&quot;:&quot;REVIEW&quot;,&quot;status&quot;:&quot;REJECTED&quot;}" time="0.0001151">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-12 health summary &gt; creates a draft, shows its gaps and stores it after confirmation" time="0.2418513">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-12 health summary &gt; cancels a draft without storing it" time="0.1622693">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-12 health summary &gt; explains a refused draft 0" time="0.0940931">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-12 health summary &gt; explains a refused draft 1" time="0.0917809">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-12 health summary &gt; explains a refused draft 2" time="0.0922607">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-12 health summary &gt; opens an older version and starts empty for a new person" time="0.1876671">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-13 share the summary &gt; shares chosen sections for a chosen time after a review" time="0.4664294">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-13 share the summary &gt; withdraws a share" time="0.0821635">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-13 share the summary &gt; reports a refused share and a failed withdrawal" time="0.5835225">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-13 share the summary &gt; needs a summary first and warns about an outdated one" time="0.1368652">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-13 share the summary &gt; lets the expert read only what is shared" time="0.3225373">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-18 health profile &gt; declares a medicine that was stopped" time="0.7258655">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-18 health profile &gt; adds and removes items and can declare none" time="0.4670585">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-18 health profile &gt; explains a failed save 0" time="0.2809049">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-18 health profile &gt; explains a failed save 1" time="0.2321491">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-18 health profile &gt; changes the text size and contrast and retries a failed load" time="0.2486814">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-18 health profile &gt; reminds a person without allergies and conditions and can be put off" time="0.1203351">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-18 health profile &gt; shows today&apos;s progress and the next dose on the dashboard" time="0.1574288">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-19 medicine cabinet &gt; adds a medicine linked to the catalogue" time="0.6193956">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-19 medicine cabinet &gt; edits and removes, and shows what went wrong" time="0.4636935">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-19 medicine cabinet &gt; filters medicines that expire and explains a failed product search" time="0.549242">
+        </testcase>
+        <testcase classname="src/unit.records.test.tsx" name="UC-19 medicine cabinet &gt; starts empty and retries a failed load" time="0.125807">
+        </testcase>
+    </testsuite>
+</testsuites>

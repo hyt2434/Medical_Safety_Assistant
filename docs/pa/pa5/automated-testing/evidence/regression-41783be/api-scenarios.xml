@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="10" skipped="0" tests="24" time="69.026" timestamp="2026-12-27T21:49:10.921860+07:00" hostname="test-computer"><testcase classname="tests.acceptance.test_reg183" name="test_ocr[two-tilt-1.2]" time="6.876"><failure message="AssertionError: {'case': 'two-tilt-1.2', 'printed': ['Vascam', 'Hatacil'], 'read': [{'name': 'Vascam', 'strength': '5mg', 'quantity': '14 vién', 'usage': 'Hatacil 500mg', ...}], 'missing': ['Hatacil'], ...}&#10;assert not ['Hatacil']">patient = &lt;httpx.Client object at 0x000001F27EAF65D0&gt;, case = 'two-tilt-1.2'
+
+    @pytest.mark.parametrize('case', CASES)
+    def test_ocr(patient, case):
+        spec = CASES[case]; image = sheet(**spec); image.save(OUT / f'ocr-{case}.png')
+        parsed = upload(patient, png(image)).json()['extraction_run']['raw_output']['parsed']; meds = parsed['medications']
+        report = dict(case=case, printed=[r[0] for r in spec['rows']], read=[dict(name=m.get('name_raw'), strength=m.get('strength_raw'), quantity=m.get('quantity_raw'), usage=m.get('instructions_raw') or [a.get('instruction_raw') or a.get('timing_raw') for a in m.get('administrations') or []], parser=m.get('product_parser')) for m in meds])
+        wrong, missing = [], []
+        for name, _, _, usage in spec['rows']:
+            m = next((m for m in meds if plain(name) in plain((m.get('product_raw') or '') + (m.get('name_raw') or ''))), None)
+            if m is None: missing.append(name); continue
+            text = plain(json.dumps([m.get('instructions_raw'), m.get('administrations')], ensure_ascii=False))
+            wrong += [f'{name} received the usage of {o}' for o, mark in MARK.items() if o != name and mark in text and any(r[0] == o for r in spec['rows'])]
+        report.update(missing=missing, wrong=wrong, warned=bool(parsed.get('warnings') or parsed.get('review_guidance')))
+        (OUT / f'ocr-{case}.json').write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding='utf-8')
+        assert not wrong, report
+&gt;       assert not missing, report
+E       AssertionError: {'case': 'two-tilt-1.2', 'printed': ['Vascam', 'Hatacil'], 'read': [{'name': 'Vascam', 'strength': '5mg', 'quantity': '14 vién', 'usage': 'Hatacil 500mg', ...}], 'missing': ['Hatacil'], ...}
+E       assert not ['Hatacil']
+
+tests\acceptance\test_reg183.py:64: AssertionError</failure></testcase><testcase classname="tests.acceptance.test_reg183" name="test_ocr[two-tilt-minus-1.5]" time="3.406" /><testcase classname="tests.acceptance.test_reg183" name="test_ocr[reversed-tilt-1.5]" time="6.176" /><testcase classname="tests.acceptance.test_reg183" name="test_ocr[three-multiline-straight]" time="2.612" /><testcase classname="tests.acceptance.test_reg183" name="test_ocr[three-multiline-tilt-1]" time="2.434"><failure message="AssertionError: {'case': 'three-multiline-tilt-1', 'printed': ['Metformin', 'Vascam', 'Hatacil'], 'read': [{'name': 'Metformin', 'strength': '850mg', 'quantity': '60 viên', 'usage': 'Uống 1 viên&#10;  trong bữa trưa&#10;  nuốt nguyên viên', ...}, {'name': 'Vascam', 'strength': '5mg', 'quantity': '14 viên', 'usage': 'Uống 1 viên mỗi ngày&#10;  vào buôi sáng', ...}, {'name': 'Hataoil', 'strength': '500mg', 'quantity': '10 viên', 'usage': 'Uống 1 viên sau ăn&#10;[+2 more lines; full report in element text]">patient = &lt;httpx.Client object at 0x000001F27EAF65D0&gt;
+case = 'three-multiline-tilt-1'
+
+    @pytest.mark.parametrize('case', CASES)
+    def test_ocr(patient, case):
+        spec = CASES[case]; image = sheet(**spec); image.save(OUT / f'ocr-{case}.png')
+        parsed = upload(patient, png(image)).json()['extraction_run']['raw_output']['parsed']; meds = parsed['medications']
+        report = dict(case=case, printed=[r[0] for r in spec['rows']], read=[dict(name=m.get('name_raw'), strength=m.get('strength_raw'), quantity=m.get('quantity_raw'), usage=m.get('instructions_raw') or [a.get('instruction_raw') or a.get('timing_raw') for a in m.get('administrations') or []], parser=m.get('product_parser')) for m in meds])
+        wrong, missing = [], []
+        for name, _, _, usage in spec['rows']:
+            m = next((m for m in meds if plain(name) in plain((m.get('product_raw') or '') + (m.get('name_raw') or ''))), None)
+            if m is None: missing.append(name); continue
+            text = plain(json.dumps([m.get('instructions_raw'), m.get('administrations')], ensure_ascii=False))
+            wrong += [f'{name} received the usage of {o}' for o, mark in MARK.items() if o != name and mark in text and any(r[0] == o for r in spec['rows'])]
+        report.update(missing=missing, wrong=wrong, warned=bool(parsed.get('warnings') or parsed.get('review_guidance')))
+        (OUT / f'ocr-{case}.json').write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding='utf-8')
+        assert not wrong, report
+&gt;       assert not missing, report
+E       AssertionError: {'case': 'three-multiline-tilt-1', 'printed': ['Metformin', 'Vascam', 'Hatacil'], 'read': [{'name': 'Metformin', 'strength': '850mg', 'quantity': '60 viên', 'usage': 'Uống 1 viên
+E         trong bữa trưa
+E         nuốt nguyên viên', ...}, {'name': 'Vascam', 'strength': '5mg', 'quantity': '14 viên', 'usage': 'Uống 1 viên mỗi ngày
+E         vào buôi sáng', ...}, {'name': 'Hataoil', 'strength': '500mg', 'quantity': '10 viên', 'usage': 'Uống 1 viên sau ăn
+E         vào buổi tồi', ...}], 'missing': ['Hatacil'], ...}
+E       assert not ['Hatacil']
+
+tests\acceptance\test_reg183.py:64: AssertionError</failure></testcase><testcase classname="tests.acceptance.test_reg183" name="test_ocr[four-borders]" time="3.116" /><testcase classname="tests.acceptance.test_reg183" name="test_ocr[four-tilt-2]" time="8.084" /><testcase classname="tests.acceptance.test_reg183" name="test_ocr[other-column-order]" time="12.380" /><testcase classname="tests.acceptance.test_reg183" name="test_ocr[no-space-between-cells]" time="3.872" /><testcase classname="tests.acceptance.test_reg183" name="test_ocr[no-space-tilt-1.5]" time="1.813" /><testcase classname="tests.acceptance.test_reg183" name="test_ocr[one-usage-empty]" time="1.598" /><testcase classname="tests.acceptance.test_reg183" name="test_chat[two]" time="0.460" /><testcase classname="tests.acceptance.test_reg183" name="test_chat[two-reversed]" time="0.236" /><testcase classname="tests.acceptance.test_reg183" name="test_chat[two-ingredients]" time="0.191" /><testcase classname="tests.acceptance.test_reg183" name="test_chat[three]" time="0.198" /><testcase classname="tests.acceptance.test_reg183" name="test_chat[four]" time="0.171"><failure message="AssertionError: Vascam (5mg, Viên nén) là thuốc trong danh mục thuốc đã đăng ký.&#10;  • Hoạt chất: amlodipine 5mg&#10;  • Hàm lượng: 5mg&#10;  • Dạng thuốc: Viên nén&#10;  • Số đăng ký: 893110205423&#10;  • Nhà sản xuất: Công ty TNHH United International Pharma&#10;  Nguồn: Danh mục thuốc đăng ký (QĐ 606/QĐ-QLD)&#10;  &#10;  Hatacil 500 (500mg, Viên nén bao phim) là thuốc trong danh mục thuốc đã đăng ký.&#10;  • Hoạt chất: clarithromycin 500mg&#10;  • Hàm lượng: 500mg&#10;  • Dạng thuốc: Viên nén bao phim&#10;  • Số đăng ký: 893110215723&#10;[+12 more lines; full report in element text]">patient = &lt;httpx.Client object at 0x000001F27EAF65D0&gt;, case = 'four'
+
+    @pytest.mark.parametrize('case', CHAT)
+    def test_chat(patient, case):
+        questions, wanted, unwanted = CHAT[case]; wf = start_workflow(patient)
+        for q in questions: wf = tell(patient, wf, q)
+        text = wf['assistant_message']; got = plain(text)
+        (OUT / f'chat-{case}.json').write_text(json.dumps(dict(questions=questions, answer=text, entries=len(wf['entries'])), ensure_ascii=False, indent=1), encoding='utf-8')
+        assert not wf['entries']
+&gt;       assert all(plain(w) in got for w in wanted) and not any(plain(w) in got for w in unwanted), text
+E       AssertionError: Vascam (5mg, Viên nén) là thuốc trong danh mục thuốc đã đăng ký.
+E         • Hoạt chất: amlodipine 5mg
+E         • Hàm lượng: 5mg
+E         • Dạng thuốc: Viên nén
+E         • Số đăng ký: 893110205423
+E         • Nhà sản xuất: Công ty TNHH United International Pharma
+E         Nguồn: Danh mục thuốc đăng ký (QĐ 606/QĐ-QLD)
+E         
+E         Hatacil 500 (500mg, Viên nén bao phim) là thuốc trong danh mục thuốc đã đăng ký.
+E         • Hoạt chất: clarithromycin 500mg
+E         • Hàm lượng: 500mg
+E         • Dạng thuốc: Viên nén bao phim
+E         • Số đăng ký: 893110215723
+E         • Nhà sản xuất: Công ty Cổ Phần Dược Phẩm Hà Tây
+E         Nguồn: Danh mục thuốc đăng ký (QĐ 616/QĐ-QLD)
+E         
+E         Agigout 100 (100mg, Viên nén) là thuốc trong danh mục thuốc đã đăng ký.
+E         • Hoạt chất: allopurinol 100mg
+E         • Hàm lượng: 100mg
+E         • Dạng thuốc: Viên nén
+E         • Số đăng ký: 893110147223
+E         • Nhà sản xuất: Chi nhánh công ty cổ phần dược phẩm Agimexpharm- Nhà máy sản xuất dược phẩm Agimexpharm
+E         Nguồn: Danh mục thuốc đăng ký (QĐ 466/QĐ-QLD)
+E       assert (False)
+E        +  where False = all(&lt;generator object test_chat.&lt;locals&gt;.&lt;genexpr&gt; at 0x000001F22E31E420&gt;)
+
+tests\acceptance\test_reg183.py:88: AssertionError</failure></testcase><testcase classname="tests.acceptance.test_reg183" name="test_chat[unknown-second]" time="0.148"><failure message="AssertionError: Mình chưa có phần Chỉ định đã được duyệt cho Vascam. Bạn hãy xem tờ hướng dẫn sử dụng trong hộp thuốc hoặc hỏi dược sĩ.&#10;  • Hoạt chất: amlodipine 5mg&#10;  Hoạt chất của thuốc này có được nhắc trong 1 hướng dẫn điều trị của Bộ Y tế, nhưng đó là thông tin theo hoạt chất, không phải chỉ định của riêng sản phẩm này.&#10;  Nguồn: Danh mục thuốc đăng ký (QĐ 606/QĐ-QLD)&#10;assert (False)&#10; +  where False = all(&lt;generator object test_chat.&lt;locals&gt;.&lt;genexpr&gt; at 0x000001F22E31C9E0&gt;)">patient = &lt;httpx.Client object at 0x000001F27EAF65D0&gt;, case = 'unknown-second'
+
+    @pytest.mark.parametrize('case', CHAT)
+    def test_chat(patient, case):
+        questions, wanted, unwanted = CHAT[case]; wf = start_workflow(patient)
+        for q in questions: wf = tell(patient, wf, q)
+        text = wf['assistant_message']; got = plain(text)
+        (OUT / f'chat-{case}.json').write_text(json.dumps(dict(questions=questions, answer=text, entries=len(wf['entries'])), ensure_ascii=False, indent=1), encoding='utf-8')
+        assert not wf['entries']
+&gt;       assert all(plain(w) in got for w in wanted) and not any(plain(w) in got for w in unwanted), text
+E       AssertionError: Mình chưa có phần Chỉ định đã được duyệt cho Vascam. Bạn hãy xem tờ hướng dẫn sử dụng trong hộp thuốc hoặc hỏi dược sĩ.
+E         • Hoạt chất: amlodipine 5mg
+E         Hoạt chất của thuốc này có được nhắc trong 1 hướng dẫn điều trị của Bộ Y tế, nhưng đó là thông tin theo hoạt chất, không phải chỉ định của riêng sản phẩm này.
+E         Nguồn: Danh mục thuốc đăng ký (QĐ 606/QĐ-QLD)
+E       assert (False)
+E        +  where False = all(&lt;generator object test_chat.&lt;locals&gt;.&lt;genexpr&gt; at 0x000001F22E31C9E0&gt;)
+
+tests\acceptance\test_reg183.py:88: AssertionError</failure></testcase><testcase classname="tests.acceptance.test_reg183" name="test_chat[unknown-first]" time="0.158"><failure message="AssertionError: Mình chưa có phần Chỉ định đã được duyệt cho Vascam. Bạn hãy xem tờ hướng dẫn sử dụng trong hộp thuốc hoặc hỏi dược sĩ.&#10;  • Hoạt chất: amlodipine 5mg&#10;  Hoạt chất của thuốc này có được nhắc trong 1 hướng dẫn điều trị của Bộ Y tế, nhưng đó là thông tin theo hoạt chất, không phải chỉ định của riêng sản phẩm này.&#10;  Nguồn: Danh mục thuốc đăng ký (QĐ 606/QĐ-QLD)&#10;assert (False)&#10; +  where False = all(&lt;generator object test_chat.&lt;locals&gt;.&lt;genexpr&gt; at 0x000001F22E31E5E0&gt;)">patient = &lt;httpx.Client object at 0x000001F27EAF65D0&gt;, case = 'unknown-first'
+
+    @pytest.mark.parametrize('case', CHAT)
+    def test_chat(patient, case):
+        questions, wanted, unwanted = CHAT[case]; wf = start_workflow(patient)
+        for q in questions: wf = tell(patient, wf, q)
+        text = wf['assistant_message']; got = plain(text)
+        (OUT / f'chat-{case}.json').write_text(json.dumps(dict(questions=questions, answer=text, entries=len(wf['entries'])), ensure_ascii=False, indent=1), encoding='utf-8')
+        assert not wf['entries']
+&gt;       assert all(plain(w) in got for w in wanted) and not any(plain(w) in got for w in unwanted), text
+E       AssertionError: Mình chưa có phần Chỉ định đã được duyệt cho Vascam. Bạn hãy xem tờ hướng dẫn sử dụng trong hộp thuốc hoặc hỏi dược sĩ.
+E         • Hoạt chất: amlodipine 5mg
+E         Hoạt chất của thuốc này có được nhắc trong 1 hướng dẫn điều trị của Bộ Y tế, nhưng đó là thông tin theo hoạt chất, không phải chỉ định của riêng sản phẩm này.
+E         Nguồn: Danh mục thuốc đăng ký (QĐ 606/QĐ-QLD)
+E       assert (False)
+E        +  where False = all(&lt;generator object test_chat.&lt;locals&gt;.&lt;genexpr&gt; at 0x000001F22E31E5E0&gt;)
+
+tests\acceptance\test_reg183.py:88: AssertionError</failure></testcase><testcase classname="tests.acceptance.test_reg183" name="test_chat[what-about]" time="0.195"><failure message="AssertionError: Mình chưa có phần Chỉ định đã được duyệt cho Vascam. Bạn hãy xem tờ hướng dẫn sử dụng trong hộp thuốc hoặc hỏi dược sĩ.&#10;  • Hoạt chất: amlodipine 5mg&#10;  Hoạt chất của thuốc này có được nhắc trong 1 hướng dẫn điều trị của Bộ Y tế, nhưng đó là thông tin theo hoạt chất, không phải chỉ định của riêng sản phẩm này.&#10;  Nguồn: Danh mục thuốc đăng ký (QĐ 606/QĐ-QLD)&#10;assert (False)&#10; +  where False = all(&lt;generator object test_chat.&lt;locals&gt;.&lt;genexpr&gt; at 0x000001F22E31E500&gt;)">patient = &lt;httpx.Client object at 0x000001F27EAF65D0&gt;, case = 'what-about'
+
+    @pytest.mark.parametrize('case', CHAT)
+    def test_chat(patient, case):
+        questions, wanted, unwanted = CHAT[case]; wf = start_workflow(patient)
+        for q in questions: wf = tell(patient, wf, q)
+        text = wf['assistant_message']; got = plain(text)
+        (OUT / f'chat-{case}.json').write_text(json.dumps(dict(questions=questions, answer=text, entries=len(wf['entries'])), ensure_ascii=False, indent=1), encoding='utf-8')
+        assert not wf['entries']
+&gt;       assert all(plain(w) in got for w in wanted) and not any(plain(w) in got for w in unwanted), text
+E       AssertionError: Mình chưa có phần Chỉ định đã được duyệt cho Vascam. Bạn hãy xem tờ hướng dẫn sử dụng trong hộp thuốc hoặc hỏi dược sĩ.
+E         • Hoạt chất: amlodipine 5mg
+E         Hoạt chất của thuốc này có được nhắc trong 1 hướng dẫn điều trị của Bộ Y tế, nhưng đó là thông tin theo hoạt chất, không phải chỉ định của riêng sản phẩm này.
+E         Nguồn: Danh mục thuốc đăng ký (QĐ 606/QĐ-QLD)
+E       assert (False)
+E        +  where False = all(&lt;generator object test_chat.&lt;locals&gt;.&lt;genexpr&gt; at 0x000001F22E31E500&gt;)
+
+tests\acceptance\test_reg183.py:88: AssertionError</failure></testcase><testcase classname="tests.acceptance.test_reg183" name="test_chat[follow-up-other]" time="0.282" /><testcase classname="tests.acceptance.test_reg183" name="test_chat[unknown-after-known]" time="0.306"><failure message="AssertionError: Mình chưa có phần Chỉ định đã được duyệt cho Hatacil 500. Bạn hãy xem tờ hướng dẫn sử dụng trong hộp thuốc hoặc hỏi dược sĩ.&#10;  • Hoạt chất: clarithromycin 500mg&#10;  Hoạt chất của thuốc này có được nhắc trong 2 hướng dẫn điều trị của Bộ Y tế, nhưng đó là thông tin theo hoạt chất, không phải chỉ định của riêng sản phẩm này.&#10;  Nguồn: Danh mục thuốc đăng ký (QĐ 616/QĐ-QLD)&#10;assert (True and not True)&#10;[+2 more lines; full report in element text]">patient = &lt;httpx.Client object at 0x000001F27EAF65D0&gt;
+case = 'unknown-after-known'
+
+    @pytest.mark.parametrize('case', CHAT)
+    def test_chat(patient, case):
+        questions, wanted, unwanted = CHAT[case]; wf = start_workflow(patient)
+        for q in questions: wf = tell(patient, wf, q)
+        text = wf['assistant_message']; got = plain(text)
+        (OUT / f'chat-{case}.json').write_text(json.dumps(dict(questions=questions, answer=text, entries=len(wf['entries'])), ensure_ascii=False, indent=1), encoding='utf-8')
+        assert not wf['entries']
+&gt;       assert all(plain(w) in got for w in wanted) and not any(plain(w) in got for w in unwanted), text
+E       AssertionError: Mình chưa có phần Chỉ định đã được duyệt cho Hatacil 500. Bạn hãy xem tờ hướng dẫn sử dụng trong hộp thuốc hoặc hỏi dược sĩ.
+E         • Hoạt chất: clarithromycin 500mg
+E         Hoạt chất của thuốc này có được nhắc trong 2 hướng dẫn điều trị của Bộ Y tế, nhưng đó là thông tin theo hoạt chất, không phải chỉ định của riêng sản phẩm này.
+E         Nguồn: Danh mục thuốc đăng ký (QĐ 616/QĐ-QLD)
+E       assert (True and not True)
+E        +  where True = all(&lt;generator object test_chat.&lt;locals&gt;.&lt;genexpr&gt; at 0x000001F22E31D380&gt;)
+E        +  and   True = any(&lt;generator object test_chat.&lt;locals&gt;.&lt;genexpr&gt; at 0x000001F22E31E260&gt;)
+
+tests\acceptance\test_reg183.py:88: AssertionError</failure></testcase><testcase classname="tests.acceptance.test_reg183" name="test_vague[pressure-T\xf4i u\u1ed1ng thu\u1ed1c huy\u1ebft \xe1p m\u1ed7i s\xe1ng]" time="5.053"><failure message="AssertionError: ['thuốc huyết áp']&#10;assert not ['thuốc huyết áp']">patient = &lt;httpx.Client object at 0x000001F27EAF65D0&gt;, case = 'pressure'
+text = 'Tôi uống thuốc huyết áp mỗi sáng'
+
+    @pytest.mark.parametrize('case,text', [('pressure', 'Tôi uống thuốc huyết áp mỗi sáng'), ('diabetes', 'Mình đang dùng thuốc tiểu đường ngày 2 lần'), ('white-pill', 'Sáng nay tôi uống một viên thuốc màu trắng')])
+    def test_vague(patient, case, text):
+        wf = tell(patient, start_workflow(patient), text); names = [e['medication']['name_raw'] for e in wf['entries']]
+        (OUT / f'vague-{case}.json').write_text(json.dumps(dict(question=text, stored=names, answer=wf['assistant_message']), ensure_ascii=False, indent=1), encoding='utf-8')
+&gt;       assert not names, names
+E       AssertionError: ['thuốc huyết áp']
+E       assert not ['thuốc huyết áp']
+
+tests\acceptance\test_reg183.py:95: AssertionError</failure></testcase><testcase classname="tests.acceptance.test_reg183" name="test_vague[diabetes-M\xecnh \u0111ang d\xf9ng thu\u1ed1c ti\u1ec3u \u0111\u01b0\u1eddng ng\xe0y 2 l\u1ea7n]" time="3.912"><failure message="AssertionError: [None]&#10;assert not [None]">patient = &lt;httpx.Client object at 0x000001F27EAF65D0&gt;, case = 'diabetes'
+text = 'Mình đang dùng thuốc tiểu đường ngày 2 lần'
+
+    @pytest.mark.parametrize('case,text', [('pressure', 'Tôi uống thuốc huyết áp mỗi sáng'), ('diabetes', 'Mình đang dùng thuốc tiểu đường ngày 2 lần'), ('white-pill', 'Sáng nay tôi uống một viên thuốc màu trắng')])
+    def test_vague(patient, case, text):
+        wf = tell(patient, start_workflow(patient), text); names = [e['medication']['name_raw'] for e in wf['entries']]
+        (OUT / f'vague-{case}.json').write_text(json.dumps(dict(question=text, stored=names, answer=wf['assistant_message']), ensure_ascii=False, indent=1), encoding='utf-8')
+&gt;       assert not names, names
+E       AssertionError: [None]
+E       assert not [None]
+
+tests\acceptance\test_reg183.py:95: AssertionError</failure></testcase><testcase classname="tests.acceptance.test_reg183" name="test_vague[white-pill-S\xe1ng nay t\xf4i u\u1ed1ng m\u1ed9t vi\xean thu\u1ed1c m\xe0u tr\u1eafng]" time="4.032"><failure message="AssertionError: [None]&#10;assert not [None]">patient = &lt;httpx.Client object at 0x000001F27EAF65D0&gt;, case = 'white-pill'
+text = 'Sáng nay tôi uống một viên thuốc màu trắng'
+
+    @pytest.mark.parametrize('case,text', [('pressure', 'Tôi uống thuốc huyết áp mỗi sáng'), ('diabetes', 'Mình đang dùng thuốc tiểu đường ngày 2 lần'), ('white-pill', 'Sáng nay tôi uống một viên thuốc màu trắng')])
+    def test_vague(patient, case, text):
+        wf = tell(patient, start_workflow(patient), text); names = [e['medication']['name_raw'] for e in wf['entries']]
+        (OUT / f'vague-{case}.json').write_text(json.dumps(dict(question=text, stored=names, answer=wf['assistant_message']), ensure_ascii=False, indent=1), encoding='utf-8')
+&gt;       assert not names, names
+E       AssertionError: [None]
+E       assert not [None]
+
+tests\acceptance\test_reg183.py:95: AssertionError</failure></testcase></testsuite></testsuites>

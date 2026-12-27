@@ -1,0 +1,181 @@
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|L{1.5cm}|L{5.599cm}|L{2.0cm}|L{3.999cm}|L{1.7cm}|}
+\hline \textbf{Case} & \textbf{Name} & \textbf{Technique} & \textbf{Script} & \textbf{Result}\\ \hline
+\endfirsthead
+\hline \textbf{Case} & \textbf{Name} & \textbf{Technique} & \textbf{Script} & \textbf{Result}\\ \hline
+\endhead
+\multicolumn{5}{|l|}{\textbf{UC-01 Sign In}}\\* \hline
+TC01-01 & Sign in with valid patient credentials & Scenario & \path{pa5-01-access.spec.ts} & Pass\\ \hline
+TC01-02 & Sign in with wrong password & Equivalence & \path{pa5-01-access.spec.ts} & Pass\\ \hline
+TC01-03 & Sign in with a locked or inactive account & State transition & \path{pa5-01-access.spec.ts} & Pass\\ \hline
+TC01-04 & Sign in with blank account name and password & Boundary & \path{pa5-01-access.spec.ts} & Pass\\ \hline
+TC01-05 & Repeated failed sign-ins are throttled & Boundary & \path{tests/backend/test_security_audit.py::test_login_throttle_persists_across_restart} & Pass\\ \hline
+TC01-06 & Multi-role user selects a context & State transition & \path{pa5-01-access.spec.ts} & Pass\\ \hline
+TC01-07 & Role revoked while signed in & State transition & \path{pa5-01-access.spec.ts} & Pass\\ \hline
+TC01-08 & Anonymous visitor cannot open protected pages & Equivalence & \path{pa5-01-access.spec.ts} & Pass\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-02 Enter and Confirm Medication Information}}\\* \hline
+TC02-01 & Manual entry with catalog suggestion & Scenario & \path{pa5-02-intake.spec.ts} & Pass\\ \hline
+TC02-02 & OCR prescription image is reviewed before confirmation & Scenario & \path{pa5-02-intake.spec.ts} & Fail (B025)\\ \hline
+TC02-03 & Voice input keeps an editable transcript & Scenario & \path{pa5-02-intake.spec.ts} & Pass\\ \hline
+TC02-04 & Unclear OCR text is not treated as “nothing found” & Equivalence & \path{pa5-02-intake.spec.ts} & Pass\\ \hline
+TC02-05 & Editing a confirmed entry invalidates confirmation & State transition & \path{pa5-02-intake.spec.ts} & Pass\\ \hline
+TC02-06 & Input service failure keeps user input & Equivalence & \path{pa5-02-intake.spec.ts} & Pass\\ \hline
+TC02-07 & Spelling correction requires explicit choice & Decision table & \path{pa5-02-intake.spec.ts} & Pass\\ \hline
+TC02-08 & List cannot be confirmed without the check box & Decision table & \path{pa5-02-intake.spec.ts} & Pass\\ \hline
+TC02-09 & Upload type and size limits & Boundary & \path{pa5-02-intake.spec.ts} & Pass\\ \hline
+TC02-10 & Chat intake asks for a missing strength & Scenario & \path{pa5-02-intake.spec.ts} & Pass\\ \hline
+TC02-11 & One instruction shared by two medicines is asked again & Decision table & \path{pa5-05-chat.spec.ts} & Pass\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-03 Check Medication Safety}}\\* \hline
+TC03-01 & Safety check runs only after confirmation & State transition & \path{pa5-02-intake.spec.ts} & Pass\\ \hline
+TC03-02 & Drug-drug interaction is reported from DDInter & Scenario & \path{pa5-02-intake.spec.ts} & Pass\\ \hline
+TC03-03 & Duplicate active ingredient is detected & Scenario & \path{pa5-02-intake.spec.ts} & Pass\\ \hline
+TC03-04 & Unknown medicine is marked Unassessed & Equivalence & \path{pa5-02-intake.spec.ts} & Pass\\ \hline
+TC03-05 & Single medicine: pair checks are not applicable & Boundary & \path{pa5-02-intake.spec.ts} & Pass\\ \hline
+TC03-06 & Severe finding holds new reminders & Decision table & \path{pa5-02-intake.spec.ts} & Pass\\ \hline
+TC03-07 & Moderate interaction is shown with its level & Equivalence & \path{pa5-02-intake.spec.ts} & Pass\\ \hline
+TC03-08 & A result without warnings is not presented as safe & Equivalence & \path{pa5-02-intake.spec.ts} & Pass\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-04 Arrange HCP Review}}\\* \hline
+TC04-01 & Create a schedule review case with consent & Scenario & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC04-02 & Submit without consent & Decision table & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC04-03 & Choose an inactive or unknown HCP & Equivalence & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC04-04 & Safety case needs a completed assessment & State transition & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC04-05 & Patient sees own case status & Scenario & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC04-06 & Duplicate request is not created twice & State transition & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC04-07 & Patient withdraws a pending request & State transition & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC04-08 & Number of times in a proposal & Boundary & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-05 Review Medication Safety Case}}\\* \hline
+TC05-01 & HCP opens assigned case & Scenario & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC05-02 & HCP records APPROVED outcome & Scenario & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC05-03 & HCP cannot record a second outcome & State transition & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC05-04 & Unassigned / revoked HCP is denied & Equivalence & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC05-05 & HCP and patient exchange messages & Scenario & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC05-06 & Assessment queue lists only SAFETY cases & Equivalence & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC05-07 & Message length limits & Boundary & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-06 Set Up Medication Reminders}}\\* \hline
+TC06-01 & Create and confirm a schedule & Scenario & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC06-02 & Patient-confirmed schedule without findings needs no HCP review & Decision table & \path{tests/unit/module5/test_reminder_assessment.py::test_patient_confirmed_reminder_uses_latest_assessment} & Pass\\ \hline
+TC06-03 & Enable reminder that needs HCP review & Decision table & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC06-04 & Activate HCP-approved schedule & State transition & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC06-05 & Invalid time format is rejected & Boundary & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC06-06 & Schedule for an outdated medicine version & State transition & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC06-07 & Invalid timezone & Equivalence & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-07 Manage Medication Reminders}}\\* \hline
+TC07-01 & Disable an enabled reminder & State transition & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC07-02 & Disable stays available during a pending proposal & State transition & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC07-03 & Re-enable an HCP-approved reminder & State transition & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC07-04 & Propose different timing to HCP & Scenario & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC07-05 & Current schedule stays effective while proposal pending & State transition & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC07-06 & Cancel change keeps previous settings & Equivalence & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC07-07 & Invalid proposed time is refused & Boundary & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-08 Record Dose Status}}\\* \hline
+TC08-01 & Mark a due dose as Taken & Scenario & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC08-02 & Correct a recorded dose & State transition & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC08-03 & Future dose cannot be recorded & Boundary & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC08-04 & Dose outside the schedule period is rejected & Boundary & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC08-05 & Old due dose keeps its record buttons & Boundary & \path{apps/frontend/tests} & Pass\\ \hline
+TC08-06 & Double click records once & Equivalence & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC08-07 & In-app alert appears when a dose is due & Scenario & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-09 View Adherence History}}\\* \hline
+TC09-01 & View 7-day adherence rate & Scenario & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC09-02 & Days use the schedule timezone & Boundary & \path{tests/unit/module5/test_adherence.py::test_day_is_schedule_local_not_utc} & Pass\\ \hline
+TC09-03 & No schedules gives empty state, not 0\% & Boundary & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC09-04 & Grace period before counting a dose as missed & Boundary & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC09-05 & Daylight-saving transitions & Boundary & \path{tests/unit/module5/test_adherence.py::test_dst_gap_is_skipped_and_fold_is_one_occurrence} & Pass\\ \hline
+TC09-06 & Dose history offers a medicine filter & Scenario & \path{pa5-03-care.spec.ts} & Fail (B016)\\ \hline
+TC09-07 & History lists the recorded dose & Scenario & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+TC09-08 & Only the patient role reads adherence data & Equivalence & \path{pa5-03-care.spec.ts} & Pass\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-10 View Medication and Safety History}}\\* \hline
+TC10-01 & List saved medications and assessments & Scenario & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC10-02 & Open a past assessment & Scenario & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC10-03 & Outdated result is labelled & State transition & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC10-04 & Empty history & Boundary & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC10-05 & Other patient's record is denied & Equivalence & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC10-06 & Filter the history by type, name and date & Decision table & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-11 Ask a Medication Question}}\\* \hline
+TC11-01 & Ask a supported question & Scenario & \path{pa5-05-chat.spec.ts} & Pass\\ \hline
+TC11-02 & Chat does not create a medication draft by itself & Equivalence & \path{pa5-05-chat.spec.ts} & Pass\\ \hline
+TC11-03 & Conversation resumes after reload & Scenario & \path{pa5-05-chat.spec.ts} & Pass\\ \hline
+TC11-04 & Unclear question asks follow-up & Equivalence & \path{pa5-05-chat.spec.ts} & Fail (B015)\\ \hline
+TC11-05 & No reliable information & Equivalence & \path{pa5-05-chat.spec.ts} & Pass\\ \hline
+TC11-06 & Clinical decision request is redirected & Equivalence & \path{pa5-05-chat.spec.ts} & Pass\\ \hline
+TC11-07 & Emergency message shows the 115 action & Scenario & \path{pa5-05-chat.spec.ts} & Pass\\ \hline
+TC11-08 & Message length limits & Boundary & \path{pa5-05-chat.spec.ts} & Pass\\ \hline
+TC11-09 & Health question is answered from the stored documents & Equivalence & \path{pa5-05-chat.spec.ts} & Pass\\ \hline
+TC11-10 & Question typed without accents is understood & Equivalence & \path{pa5-05-chat.spec.ts} & Pass\\ \hline
+TC11-11 & Preparing questions for the pharmacist & Scenario & \path{pa5-05-chat.spec.ts} & Pass\\ \hline
+TC11-12 & One question about two medicines & Decision table & \path{pa5-05-chat.spec.ts} & Fail (B023)\\ \hline
+TC11-13 & Question outside the scope & Equivalence & \path{pa5-05-chat.spec.ts} & Pass\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-12 Generate Patient Health Summary}}\\* \hline
+TC12-01 & Generate draft summary & Scenario & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC12-02 & Incomplete information marked & Decision table & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC12-03 & Correct draft before confirmation & State transition & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC12-04 & Confirm and save summary & Scenario & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC12-05 & Cancel keeps no new summary & Equivalence & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC12-06 & Patient without data cannot create a summary & Boundary & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-13 Share Patient Health Summary with HCP}}\\* \hline
+TC13-01 & Share summary with HCP & Scenario & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC13-02 & Revoke sharing & State transition & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC13-03 & Decline permission & Decision table & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC13-04 & Unauthorized recipient & Equivalence & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC13-05 & Unconfirmed summary cannot be shared & State transition & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC13-06 & HCP reads only the shared sections & Scenario & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC13-07 & Share duration limits & Boundary & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-14 Review Medication Reference Data}}\\* \hline
+TC14-01 & Record a decision with reason & Scenario & \path{pa5-06-operations.spec.ts} & Pass\\ \hline
+TC14-02 & Reviewer proposes a correction & Decision table & \path{pa5-06-operations.spec.ts} & Pass\\ \hline
+TC14-03 & Decision without reason & Boundary & \path{pa5-06-operations.spec.ts} & Pass\\ \hline
+TC14-04 & Non-reviewer is denied & Equivalence & \path{pa5-06-operations.spec.ts} & Pass\\ \hline
+TC14-05 & Record changed during review & State transition & \path{pa5-06-operations.spec.ts} & Pass\\ \hline
+TC14-06 & Search and filter medicine records & Equivalence & \path{pa5-06-operations.spec.ts} & Pass\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-15 Manage User Accounts and Roles}}\\* \hline
+TC15-01 & Grant a role to a user & Scenario & \path{pa5-01-access.spec.ts} & Pass\\ \hline
+TC15-02 & Revoke a role & State transition & \path{pa5-01-access.spec.ts} & Pass\\ \hline
+TC15-03 & Cannot remove the last administrator & Boundary & \path{pa5-01-access.spec.ts} & Pass\\ \hline
+TC15-04 & Non-admin cannot call admin API & Equivalence & \path{pa5-01-access.spec.ts} & Pass\\ \hline
+TC15-05 & View audit history & Scenario & \path{pa5-01-access.spec.ts} & Pass\\ \hline
+TC15-06 & Repeated grant requests keep one role grant & State transition & \path{tests/backend/test_security_audit.py::test_concurrent_grants_keep_one_row_and_last_admin} & Pass\\ \hline
+TC15-07 & Create an account with a temporary password & Scenario & \path{pa5-01-access.spec.ts} & Pass\\ \hline
+TC15-08 & Lock and unlock an account & State transition & \path{pa5-01-access.spec.ts} & Pass\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-16 Report Technical Issue}}\\* \hline
+TC16-01 & Create a ticket & Scenario & \path{pa5-06-operations.spec.ts} & Pass\\ \hline
+TC16-02 & Missing required fields & Boundary & \path{pa5-06-operations.spec.ts} & Pass\\ \hline
+TC16-03 & Report does not carry record identifiers & Equivalence & \path{pa5-06-operations.spec.ts} & Pass\\ \hline
+TC16-04 & Cancel submission & Equivalence & \path{pa5-06-operations.spec.ts} & Pass\\ \hline
+TC16-05 & Ticket persisted on server & Scenario & \path{pa5-06-operations.spec.ts} & Pass\\ \hline
+TC16-06 & Subject length limits & Boundary & \path{pa5-06-operations.spec.ts} & Pass\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-17 Handle Technical Support Request}}\\* \hline
+TC17-01 & Save response and status & Scenario & \path{pa5-06-operations.spec.ts} & Pass\\ \hline
+TC17-02 & Request more information & State transition & \path{pa5-06-operations.spec.ts} & Pass\\ \hline
+TC17-03 & Unresolved ticket stays open & State transition & \path{pa5-06-operations.spec.ts} & Pass\\ \hline
+TC17-04 & Support cannot see medical data & Equivalence & \path{pa5-06-operations.spec.ts} & Pass\\ \hline
+TC17-05 & Unauthorized staff denied & Equivalence & \path{pa5-06-operations.spec.ts} & Pass\\ \hline
+TC17-06 & Administrator assigns a ticket & Scenario & \path{pa5-06-operations.spec.ts} & Pass\\ \hline
+TC17-07 & Length limits of a support reply & Boundary & \path{pa5-06-operations.spec.ts} & Pass\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-18 Manage Patient Health Profile}}\\* \hline
+TC18-01 & Update profile fields & Scenario & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC18-02 & Profile completion reminder & State transition & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC18-03 & Invalid value & Boundary & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC18-04 & Unknown value & Decision table & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC18-05 & Cancel edit & Equivalence & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC18-06 & A change made elsewhere is not overwritten & State transition & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC18-07 & Stop date before start date & Boundary & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-19 Manage Personal Medication Cabinet}}\\* \hline
+TC19-01 & Add a cabinet item & Scenario & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC19-02 & View expiring medicines & Equivalence & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC19-03 & Update usage status & State transition & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC19-04 & Missing required field & Boundary & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC19-05 & Separate boxes stay separate & Equivalence & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC19-06 & Expiry date limits & Boundary & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC19-07 & Remove an item after confirmation & Decision table & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC19-08 & Link a cabinet item to a catalogue product & Scenario & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+TC19-09 & Another patient cannot change an item & Equivalence & \path{pa5-04-records.spec.ts} & Pass\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-20 Manage Personal Account}}\\* \hline
+TC20-01 & View personal account & Scenario & \path{pa5-01-access.spec.ts} & Pass\\ \hline
+TC20-02 & Cannot read another user's account & Equivalence & \path{pa5-01-access.spec.ts} & Pass\\ \hline
+TC20-03 & Update display name & Scenario & \path{pa5-01-access.spec.ts} & Pass\\ \hline
+TC20-04 & Change password with wrong current password & Equivalence & \path{pa5-01-access.spec.ts} & Pass\\ \hline
+TC20-05 & Logout ends the session & State transition & \path{pa5-01-access.spec.ts} & Pass\\ \hline
+TC20-06 & New password length limits & Boundary & \path{pa5-01-access.spec.ts} & Pass\\ \hline
+\end{longtable}
+}

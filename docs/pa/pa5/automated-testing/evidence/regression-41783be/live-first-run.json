@@ -1,0 +1,1030 @@
+[
+ {
+  "run": "PA5-REG-1",
+  "commit": "41783be",
+  "tests": [
+   {
+    "title": "TC01-01 Sign in with valid patient credentials",
+    "started": "2026-12-27T21:14:11+07:00",
+    "result": "passed",
+    "observed": "Login returned 200, an HttpOnly session cookie was set and /dashboard opened.",
+    "error": ""
+   },
+   {
+    "title": "TC01-02 Sign in with wrong password",
+    "started": "2026-12-27T21:14:15+07:00",
+    "result": "passed",
+    "observed": "Login returned 401; message \"Email hoặc mật khẩu không đúng\"; no cookie; page stayed on /login.",
+    "error": ""
+   },
+   {
+    "title": "TC01-03 Sign in with a locked or inactive account",
+    "started": "2026-12-27T21:14:16+07:00",
+    "result": "passed",
+    "observed": "Login returned 403; message \"Tài khoản đang bị khóa\"; no session.",
+    "error": ""
+   },
+   {
+    "title": "TC01-04 Sign in with blank account name and password",
+    "started": "2026-12-27T21:14:18+07:00",
+    "result": "passed",
+    "observed": "The browser marked the e-mail field as required; no login request was sent.",
+    "error": ""
+   },
+   {
+    "title": "TC01-06 Multi-role user selects a context",
+    "started": "2026-12-27T21:14:20+07:00",
+    "result": "passed",
+    "observed": "The workspace choice was shown. In the HCP context reviewer data returned 403; after switching to medical_reviewer it returned 200 and HCP cases returned 403.",
+    "error": ""
+   },
+   {
+    "title": "TC01-07 Role revoked while signed in",
+    "started": "2026-12-27T21:14:22+07:00",
+    "result": "passed",
+    "observed": "After the revocation the open session received 403 for HCP cases and the page was no longer shown.",
+    "error": ""
+   },
+   {
+    "title": "TC01-08 Anonymous visitor cannot open protected pages",
+    "started": "2026-12-27T21:14:25+07:00",
+    "result": "passed",
+    "observed": "All five addresses redirected to /login; the API returned 401 without a session.",
+    "error": ""
+   },
+   {
+    "title": "TC15-01 Grant a role to a user",
+    "started": "2026-12-27T21:14:26+07:00",
+    "result": "passed",
+    "observed": "The account now has the roles patient and hcp; the audit log holds the event role.grant.",
+    "error": ""
+   },
+   {
+    "title": "TC15-02 Revoke a role",
+    "started": "2026-12-27T21:14:30+07:00",
+    "result": "passed",
+    "observed": "The HCP role was removed; the open session received 403 for HCP cases.",
+    "error": ""
+   },
+   {
+    "title": "TC15-03 Cannot remove the last administrator",
+    "started": "2026-12-27T21:14:33+07:00",
+    "result": "passed",
+    "observed": "The own administrator role is disabled on the page; the API answered 422 and the role was kept.",
+    "error": ""
+   },
+   {
+    "title": "TC15-04 Non-admin cannot call admin API",
+    "started": "2026-12-27T21:14:34+07:00",
+    "result": "passed",
+    "observed": "Account list, roles, audit log and account creation returned 403 for patient, hcp, support, reviewer.",
+    "error": ""
+   },
+   {
+    "title": "TC15-05 View audit history",
+    "started": "2026-12-27T21:14:37+07:00",
+    "result": "passed",
+    "observed": "500 events were listed with time, actor and action.",
+    "error": ""
+   },
+   {
+    "title": "TC15-07 Create an account with a temporary password",
+    "started": "2026-12-27T21:14:39+07:00",
+    "result": "passed",
+    "observed": "The account was created, the temporary password was shown once (masked in the evidence) and the new user signed in.",
+    "error": ""
+   },
+   {
+    "title": "TC15-08 Lock and unlock an account",
+    "started": "2026-12-27T21:14:42+07:00",
+    "result": "passed",
+    "observed": "Locking ended the session (401) and refused a new sign-in; after unlocking the sign-in returned 200.",
+    "error": ""
+   },
+   {
+    "title": "TC20-01 View personal account",
+    "started": "2026-12-27T21:14:46+07:00",
+    "result": "passed",
+    "observed": "The page showed the name Trần Thị Mai, the e-mail address and the role.",
+    "error": ""
+   },
+   {
+    "title": "TC20-02 Cannot read another user's account",
+    "started": "2026-12-27T21:14:48+07:00",
+    "result": "passed",
+    "observed": "Own account: 200. Account of another user: 403.",
+    "error": ""
+   },
+   {
+    "title": "TC20-03 Update display name",
+    "started": "2026-12-27T21:14:50+07:00",
+    "result": "passed",
+    "observed": "The new name was stored and shown on the page and in the header after a reload.",
+    "error": ""
+   },
+   {
+    "title": "TC20-04 Change password with wrong current password",
+    "started": "2026-12-27T21:14:53+07:00",
+    "result": "passed",
+    "observed": "The page showed \"Mật khẩu hiện tại không đúng\"; the old password still worked.",
+    "error": ""
+   },
+   {
+    "title": "TC20-05 Logout ends the session",
+    "started": "2026-12-27T21:14:56+07:00",
+    "result": "passed",
+    "observed": "The session returned 401 after logout; Back and /dashboard did not show protected data.",
+    "error": ""
+   },
+   {
+    "title": "TC20-06 New password length limits",
+    "started": "2026-12-27T21:14:59+07:00",
+    "result": "passed",
+    "observed": "9 characters: 422. 10 characters: 200, and only the new password works.",
+    "error": ""
+   },
+   {
+    "title": "TC02-01 Manual entry with catalog suggestion",
+    "started": "2026-12-27T21:15:01+07:00",
+    "result": "passed",
+    "observed": "Fremedol 500 was chosen from the catalogue and stored in the draft with strength, dose and timing; state AWAITING_CONFIRMATION.",
+    "error": ""
+   },
+   {
+    "title": "TC02-02 OCR prescription image is reviewed before confirmation",
+    "started": "2026-12-27T21:15:05+07:00",
+    "result": "passed",
+    "observed": "OCR detected both medicines: Amlodipine, Simvastatin. The draft state was CLARIFYING; a safety check was refused before confirmation.",
+    "error": ""
+   },
+   {
+    "title": "TC02-03 Voice input keeps an editable transcript",
+    "started": "2026-12-27T21:15:11+07:00",
+    "result": "passed",
+    "observed": "The transcript \"Tôi đang uống panadô 500mg, dạng viên nén, mỗi sáng 1 viên.\" was shown, could be edited and was not sent to the conversation.",
+    "error": ""
+   },
+   {
+    "title": "TC02-04 Unclear OCR text is not treated as \"nothing found\"",
+    "started": "2026-12-27T21:15:19+07:00",
+    "result": "passed",
+    "observed": "Message: \"Chưa đọc được chữ. Hãy chọn ảnh rõ hơn, đủ sáng và chụp gần toa thuốc.\". The draft stayed empty.",
+    "error": ""
+   },
+   {
+    "title": "TC02-05 Editing a confirmed entry invalidates confirmation",
+    "started": "2026-12-27T21:15:24+07:00",
+    "result": "passed",
+    "observed": "\"Sửa danh sách đã xác nhận\" reopened the list; after the edit its state was AWAITING_CONFIRMATION and the entry was no longer confirmed. A safety check was refused (409).",
+    "error": ""
+   },
+   {
+    "title": "TC02-06 Input service failure keeps user input",
+    "started": "2026-12-27T21:15:33+07:00",
+    "result": "passed",
+    "observed": "Message: \"Không đọc được tệp âm thanh này. Hãy thu lại hoặc chọn tệp khác.\". Another file could be chosen; nothing was sent.",
+    "error": ""
+   },
+   {
+    "title": "TC02-07 Spelling correction requires explicit choice",
+    "started": "2026-12-27T21:15:37+07:00",
+    "result": "passed",
+    "observed": "The page offered \"Dùng tên Paracetamol\". The typed name stayed \"Paracetamon\" until the suggestion was chosen.",
+    "error": ""
+   },
+   {
+    "title": "TC02-08 List cannot be confirmed without the check box",
+    "started": "2026-12-27T21:15:45+07:00",
+    "result": "passed",
+    "observed": "The button was disabled until the statement was ticked; the confirmation then returned 200 and /results opened.",
+    "error": ""
+   },
+   {
+    "title": "TC02-09 Upload type and size limits",
+    "started": "2026-12-27T21:15:49+07:00",
+    "result": "passed",
+    "observed": "PDF: 415. Image of 10 MB + 16 bytes: 413. The page explained the allowed types and size.",
+    "error": ""
+   },
+   {
+    "title": "TC02-10 Chat intake asks for a missing strength",
+    "started": "2026-12-27T21:15:51+07:00",
+    "result": "passed",
+    "observed": "Panadol Extra was added as a draft (state CLARIFYING); the missing field strength_raw was requested and not guessed.",
+    "error": ""
+   },
+   {
+    "title": "TC03-01 Safety check runs only after confirmation",
+    "started": "2026-12-27T21:15:59+07:00",
+    "result": "passed",
+    "observed": "The page offered no safety check for the unconfirmed list; the API answered 409 and stored no assessment.",
+    "error": ""
+   },
+   {
+    "title": "TC03-02 Drug-drug interaction is reported from DDInter",
+    "started": "2026-12-27T21:16:03+07:00",
+    "result": "failed",
+    "observed": "",
+    "error": "TimeoutError: page.waitForResponse: Timeout 15000ms exceeded while waiting for event \"response\""
+   },
+   {
+    "title": "TC03-03 Duplicate active ingredient is detected",
+    "started": "2026-12-27T21:16:23+07:00",
+    "result": "failed",
+    "observed": "",
+    "error": "TimeoutError: page.waitForResponse: Timeout 15000ms exceeded while waiting for event \"response\""
+   },
+   {
+    "title": "TC03-04 Unknown medicine is marked Unassessed",
+    "started": "2026-12-27T21:16:43+07:00",
+    "result": "failed",
+    "observed": "",
+    "error": "TimeoutError: page.waitForResponse: Timeout 15000ms exceeded while waiting for event \"response\""
+   },
+   {
+    "title": "TC03-05 Single medicine: pair checks are not applicable",
+    "started": "2026-12-27T21:17:08+07:00",
+    "result": "failed",
+    "observed": "",
+    "error": "TimeoutError: page.waitForResponse: Timeout 15000ms exceeded while waiting for event \"response\""
+   },
+   {
+    "title": "TC03-06 Severe finding holds new reminders",
+    "started": "2026-12-27T21:17:28+07:00",
+    "result": "passed",
+    "observed": "The reminder stayed off, the page said that an HCP must approve the schedule and opened the form for sending it.",
+    "error": ""
+   },
+   {
+    "title": "TC03-07 Moderate interaction is shown with its level",
+    "started": "2026-12-27T21:17:36+07:00",
+    "result": "failed",
+    "observed": "",
+    "error": "TimeoutError: page.waitForResponse: Timeout 15000ms exceeded while waiting for event \"response\""
+   },
+   {
+    "title": "TC03-08 A result without warnings is not presented as safe",
+    "started": "2026-12-27T21:17:56+07:00",
+    "result": "failed",
+    "observed": "",
+    "error": "TimeoutError: page.waitForResponse: Timeout 15000ms exceeded while waiting for event \"response\""
+   },
+   {
+    "title": "TC08-07 In-app alert appears when a dose is due",
+    "started": "2026-12-27T21:24:36+07:00",
+    "result": "passed",
+    "observed": "At 21:26 the open dashboard showed \"Đến giờ dùng thuốc\" for Hatacil 500 with its actions, without a reload.",
+    "error": ""
+   },
+   {
+    "title": "TC09-04 Grace period before counting a dose as missed",
+    "started": "2026-12-27T21:26:07+07:00",
+    "result": "failed",
+    "observed": "",
+    "error": "Error: expect(locator).toBeVisible() failed Locator: getByText(/0 \\/ 0 liều đến hạn · Chưa có dữ liệu/) Expected: visible Timeout: 10000ms Error: element(s) not found Call log: - Expect \"toBeVisible\" getByText(/0 \\/ 0 liều đến hạn · Chưa có dữ liệu/) with timeout 10000ms - waiting for getByText(/0 \\/ 0 liều đến hạn · Chưa có dữ liệu/) - found getByRole('button', { name: 'Nhắc lại sau 7 ngày', exact: true }), intercepting action to run the handler - locator handler has finished, waiting for getByRole('button', { name: 'Nhắc lại sau 7 ngày', exact: true }) to be hidden - interception handler has"
+   },
+   {
+    "title": "TC08-03 Future dose cannot be recorded",
+    "started": "2026-12-27T21:26:20+07:00",
+    "result": "not run",
+    "observed": "",
+    "error": ""
+   },
+   {
+    "title": "TC08-04 Dose outside the schedule period is rejected",
+    "started": "2026-12-27T21:26:20+07:00",
+    "result": "not run",
+    "observed": "",
+    "error": ""
+   },
+   {
+    "title": "TC08-01 Mark a due dose as Taken",
+    "started": "2026-12-27T21:26:20+07:00",
+    "result": "not run",
+    "observed": "",
+    "error": ""
+   },
+   {
+    "title": "TC08-06 Double click records once",
+    "started": "2026-12-27T21:26:20+07:00",
+    "result": "not run",
+    "observed": "",
+    "error": ""
+   },
+   {
+    "title": "TC08-02 Correct a recorded dose",
+    "started": "2026-12-27T21:26:20+07:00",
+    "result": "not run",
+    "observed": "",
+    "error": ""
+   },
+   {
+    "title": "TC09-07 History lists the recorded dose",
+    "started": "2026-12-27T21:26:20+07:00",
+    "result": "not run",
+    "observed": "",
+    "error": ""
+   },
+   {
+    "title": "TC09-06 Dose history offers a medicine filter",
+    "started": "2026-12-27T21:26:20+07:00",
+    "result": "not run",
+    "observed": "",
+    "error": ""
+   },
+   {
+    "title": "TC04-01 Create a schedule review case with consent",
+    "started": "2026-12-27T21:18:16+07:00",
+    "result": "passed",
+    "observed": "The case was created with status OPEN and the proposal shows \"Chờ rà soát\".",
+    "error": ""
+   },
+   {
+    "title": "TC04-02 Submit without consent",
+    "started": "2026-12-27T21:18:24+07:00",
+    "result": "passed",
+    "observed": "The button stayed disabled; the API returned 422 without consent and stored no case.",
+    "error": ""
+   },
+   {
+    "title": "TC04-03 Choose an inactive or unknown HCP",
+    "started": "2026-12-27T21:18:32+07:00",
+    "result": "passed",
+    "observed": "The unknown provider was refused (409); no case was stored.",
+    "error": ""
+   },
+   {
+    "title": "TC04-04 Safety case needs a completed assessment",
+    "started": "2026-12-27T21:18:39+07:00",
+    "result": "passed",
+    "observed": "Without a completed assessment the request was refused (403 and 422).",
+    "error": ""
+   },
+   {
+    "title": "TC04-05 Patient sees own case status",
+    "started": "2026-12-27T21:18:50+07:00",
+    "result": "failed",
+    "observed": "",
+    "error": "Error: http://127.0.0.1:5196/api/v1/hcp/cases {\"detail\":\"Operation conflicts with the current record or its verification requirements\",\"error\":{\"code\":\"CONFLICT\",\"message\":\"Operation conflicts with the current record or its verification requirements\"}} expect(received).toBe(expected) // Object.is equality Expected: 201 Received: 409"
+   },
+   {
+    "title": "TC04-06 Duplicate request is not created twice",
+    "started": "2026-12-27T21:19:03+07:00",
+    "result": "passed",
+    "observed": "The second request returned 409; one case is open.",
+    "error": ""
+   },
+   {
+    "title": "TC04-07 Patient withdraws a pending request",
+    "started": "2026-12-27T21:19:17+07:00",
+    "result": "failed",
+    "observed": "",
+    "error": "Error: expect(locator).toBeVisible() failed Locator: getByText(/SCHEDULE · CANCELLED/) Expected: visible Timeout: 10000ms Error: element(s) not found Call log: - Expect \"toBeVisible\" getByText(/SCHEDULE · CANCELLED/) with timeout 10000ms - waiting for getByText(/SCHEDULE · CANCELLED/) "
+   },
+   {
+    "title": "TC04-08 Number of times in a proposal",
+    "started": "2026-12-27T21:19:41+07:00",
+    "result": "passed",
+    "observed": "25 and 0 times returned 422 and stored nothing; 24 times returned 201 and are shown in the proposal; the current schedule kept 08:00 and 20:00.",
+    "error": ""
+   },
+   {
+    "title": "TC05-01 HCP opens assigned case",
+    "started": "2026-12-27T21:19:52+07:00",
+    "result": "failed",
+    "observed": "",
+    "error": "Error: expect(locator).toBeVisible() failed Locator: getByRole('heading', { name: /SCHEDULE · OPEN/ }) Expected: visible Timeout: 10000ms Error: element(s) not found Call log: - Expect \"toBeVisible\" getByRole('heading', { name: /SCHEDULE · OPEN/ }) with timeout 10000ms - waiting for getByRole('heading', { name: /SCHEDULE · OPEN/ }) "
+   },
+   {
+    "title": "TC05-02 HCP records APPROVED outcome",
+    "started": "2026-12-27T21:20:11+07:00",
+    "result": "failed",
+    "observed": "",
+    "error": "TimeoutError: locator.selectOption: Timeout 15000ms exceeded. Call log: - waiting for getByRole('combobox', { name: 'Quyết định', exact: true }) - locator resolved to <select>…</select> - attempting select option action 2 × waiting for element to be visible and enabled - did not find some options - retrying select option action - waiting 20ms 2 × waiting for element to be visible and enabled - did not find some options - retrying select option action - waiting 100ms 27 × waiting for element to be visible and enabled - did not find some options - retrying select option action - waiting 500ms "
+   },
+   {
+    "title": "TC05-03 HCP cannot record a second outcome",
+    "started": "2026-12-27T21:20:37+07:00",
+    "result": "failed",
+    "observed": "",
+    "error": "Error: expect(locator).toBeVisible() failed Locator: getByText('CHANGES_REQUESTED: Tách giờ uống') Expected: visible Timeout: 10000ms Error: element(s) not found Call log: - Expect \"toBeVisible\" getByText('CHANGES_REQUESTED: Tách giờ uống') with timeout 10000ms - waiting for getByText('CHANGES_REQUESTED: Tách giờ uống') "
+   },
+   {
+    "title": "TC05-04 Unassigned / revoked HCP is denied",
+    "started": "2026-12-27T21:20:57+07:00",
+    "result": "passed",
+    "observed": "Another HCP received 403 and saw no case data.",
+    "error": ""
+   },
+   {
+    "title": "TC05-05 HCP and patient exchange messages",
+    "started": "2026-12-27T21:21:04+07:00",
+    "result": "passed",
+    "observed": "Both messages were stored in the same case and visible to both users.",
+    "error": ""
+   },
+   {
+    "title": "TC05-06 Assessment queue lists only SAFETY cases",
+    "started": "2026-12-27T21:21:17+07:00",
+    "result": "passed",
+    "observed": "The SAFETY case was listed and the SCHEDULE case was not.",
+    "error": ""
+   },
+   {
+    "title": "TC05-07 Message length limits",
+    "started": "2026-12-27T21:21:23+07:00",
+    "result": "passed",
+    "observed": "Blank and 5,001 characters returned 422; 5,000 characters returned 201; one message is stored.",
+    "error": ""
+   },
+   {
+    "title": "TC06-01 Create and confirm a schedule",
+    "started": "2026-12-27T21:21:28+07:00",
+    "result": "failed",
+    "observed": "",
+    "error": "Error: expect(locator).toBeVisible() failed Locator: getByText(/PATIENT_CONFIRMED/) Expected: visible Timeout: 10000ms Error: element(s) not found Call log: - Expect \"toBeVisible\" getByText(/PATIENT_CONFIRMED/) with timeout 10000ms - waiting for getByText(/PATIENT_CONFIRMED/) "
+   },
+   {
+    "title": "TC06-03 Enable reminder that needs HCP review",
+    "started": "2026-12-27T21:21:45+07:00",
+    "result": "passed",
+    "observed": "The API returned 409 HCP_REVIEW_REQUIRED and the page opened the form for sending the schedule to an HCP.",
+    "error": ""
+   },
+   {
+    "title": "TC06-04 Activate HCP-approved schedule",
+    "started": "2026-12-27T21:21:59+07:00",
+    "result": "failed",
+    "observed": "",
+    "error": "Error: expect(locator).toBeVisible() failed Locator: getByText(/HCP_VERIFIED/) Expected: visible Timeout: 10000ms Error: element(s) not found Call log: - Expect \"toBeVisible\" getByText(/HCP_VERIFIED/) with timeout 10000ms - waiting for getByText(/HCP_VERIFIED/) "
+   },
+   {
+    "title": "TC06-05 Invalid time format is rejected",
+    "started": "2026-12-27T21:22:22+07:00",
+    "result": "passed",
+    "observed": "The form showed the HH:MM rule; 8:00, 24:00, 23:60 and 25:00 returned 422; 00:00 and 23:59 were accepted.",
+    "error": ""
+   },
+   {
+    "title": "TC06-06 Schedule for an outdated medicine version",
+    "started": "2026-12-27T21:22:33+07:00",
+    "result": "passed",
+    "observed": "The outdated version was refused (409); no schedule was stored.",
+    "error": ""
+   },
+   {
+    "title": "TC06-07 Invalid timezone",
+    "started": "2026-12-27T21:22:38+07:00",
+    "result": "passed",
+    "observed": "Each invalid time zone returned 422; no server error occurred and no schedule was stored.",
+    "error": ""
+   },
+   {
+    "title": "TC07-01 Disable an enabled reminder",
+    "started": "2026-12-27T21:22:47+07:00",
+    "result": "passed",
+    "observed": "The reminder was turned off; the times 08:00, 20:00 were unchanged.",
+    "error": ""
+   },
+   {
+    "title": "TC07-02 Disable stays available during a pending proposal",
+    "started": "2026-12-27T21:23:09+07:00",
+    "result": "passed",
+    "observed": "The reminder was turned off while the 21:00 proposal was still pending.",
+    "error": ""
+   },
+   {
+    "title": "TC07-03 Re-enable an HCP-approved reminder",
+    "started": "2026-12-27T21:23:24+07:00",
+    "result": "passed",
+    "observed": "The reminder was turned on again without a new review.",
+    "error": ""
+   },
+   {
+    "title": "TC07-04 Propose different timing to HCP",
+    "started": "2026-12-27T21:23:37+07:00",
+    "result": "passed",
+    "observed": "The proposal shows 21:00 and \"Chờ rà soát\".",
+    "error": ""
+   },
+   {
+    "title": "TC07-05 Current schedule stays effective while proposal pending",
+    "started": "2026-12-27T21:23:45+07:00",
+    "result": "failed",
+    "observed": "",
+    "error": "Error: expect(locator).toContainText(expected) failed Locator: locator('.card').filter({ has: getByRole('heading', { name: 'Hatacil 500' }) }) Expected substring: \"HCP_VERIFIED\" Received string: \"Hatacil 500Liều: 1 viênGiờ dùng: 08:00, 20:00Chuyên gia đã duyệt Lịch đề xuất đang chờLiều: 1 viênGiờ dùng: 21:00Chờ rà soátTắt nhắc\" Timeout: 10000ms Call log: - Expect \"toContainText\" locator('.card').filter({ has: getByRole('heading', { name: 'Hatacil 500' }) }) with timeout 10000ms - waiting for locator('.card').filter({ has: getByRole('heading', { name: 'Hatacil 500' }) }) 23 × locator resolved t"
+   },
+   {
+    "title": "TC07-06 Cancel change keeps previous settings",
+    "started": "2026-12-27T21:24:03+07:00",
+    "result": "failed",
+    "observed": "",
+    "error": "Error: expect(locator).toBeVisible() failed Locator: getByText(/08:00, 20:00 · Asia/) Expected: visible Timeout: 10000ms Error: element(s) not found Call log: - Expect \"toBeVisible\" getByText(/08:00, 20:00 · Asia/) with timeout 10000ms - waiting for getByText(/08:00, 20:00 · Asia/) "
+   },
+   {
+    "title": "TC07-07 Invalid proposed time is refused",
+    "started": "2026-12-27T21:24:28+07:00",
+    "result": "passed",
+    "observed": "The form showed the HH:MM rule; the API returned 422 for 24:00; no new case was stored.",
+    "error": ""
+   },
+   {
+    "title": "TC09-01 View 7-day adherence rate",
+    "started": "2026-12-27T21:26:20+07:00",
+    "result": "failed",
+    "observed": "",
+    "error": "Error: expect(locator).toContainText(expected) failed Locator: locator('.card').filter({ has: getByRole('heading', { name: 'Tuân thủ 7 ngày' }) }) Expected substring: \"1 / 2 liều đến hạn · 50%\" Received string: \"Tuân thủ 7 ngàyĐã uống 1 / 2 liều đến hạn (50%)\" Timeout: 10000ms Call log: - Expect \"toContainText\" locator('.card').filter({ has: getByRole('heading', { name: 'Tuân thủ 7 ngày' }) }) with timeout 10000ms - waiting for locator('.card').filter({ has: getByRole('heading', { name: 'Tuân thủ 7 ngày' }) }) - found getByRole('button', { name: 'Nhắc lại sau 7 ngày', exact: true }), intercept"
+   },
+   {
+    "title": "TC09-03 No schedules gives empty state, not 0%",
+    "started": "2026-12-27T21:26:34+07:00",
+    "result": "passed",
+    "observed": "The page shows \"Chưa có dữ liệu\" and no 0%.",
+    "error": ""
+   },
+   {
+    "title": "TC09-08 Only the patient role reads adherence data",
+    "started": "2026-12-27T21:26:38+07:00",
+    "result": "passed",
+    "observed": "Adherence, history and schedules returned 403 for the HCP.",
+    "error": ""
+   },
+   {
+    "title": "TC10-01 List saved medications and assessments",
+    "started": "2026-12-27T21:26:40+07:00",
+    "result": "passed",
+    "observed": "Two confirmed medicines and one safety result were listed with their dates.",
+    "error": ""
+   },
+   {
+    "title": "TC10-02 Open a past assessment",
+    "started": "2026-12-27T21:26:54+07:00",
+    "result": "passed",
+    "observed": "The result shows the finding \"Nghiêm trọng\", what was checked and the review status \"Đang chờ phản hồi\".",
+    "error": ""
+   },
+   {
+    "title": "TC10-03 Outdated result is labelled",
+    "started": "2026-12-27T21:27:09+07:00",
+    "result": "passed",
+    "observed": "After the list was changed the old result was labelled \"Kết quả này không còn khớp với danh sách thuốc hiện tại.\"",
+    "error": ""
+   },
+   {
+    "title": "TC10-04 Empty history",
+    "started": "2026-12-27T21:27:19+07:00",
+    "result": "passed",
+    "observed": "The page shows \"Chưa có lịch sử\" with a link to the prescription entry.",
+    "error": ""
+   },
+   {
+    "title": "TC10-05 Other patient's record is denied",
+    "started": "2026-12-27T21:27:23+07:00",
+    "result": "failed",
+    "observed": "",
+    "error": "Error: expect(locator).toContainText(expected) failed Locator: getByRole('dialog').getByRole('alert') Expected substring: \"Không mở được mục này\" Timeout: 10000ms Error: element(s) not found Call log: - Expect \"toContainText\" getByRole('dialog').getByRole('alert') with timeout 10000ms - waiting for getByRole('dialog').getByRole('alert') - found getByRole('button', { name: 'Nhắc lại sau 7 ngày', exact: true }), intercepting action to run the handler - locator handler has finished, waiting for getByRole('button', { name: 'Nhắc lại sau 7 ngày', exact: true }) to be hidden - interception handler h"
+   },
+   {
+    "title": "TC10-06 Filter the history by type, name and date",
+    "started": "2026-12-27T21:27:44+07:00",
+    "result": "passed",
+    "observed": "Type filter: 1 of 3 items; name \"Hatacil\": 2 items; unknown name: \"Không có mục phù hợp\"; \"Bỏ lọc\" restored all 3.",
+    "error": ""
+   },
+   {
+    "title": "TC12-01 Generate draft summary",
+    "started": "2026-12-27T21:27:58+07:00",
+    "result": "passed",
+    "observed": "The draft shows 4 sections with both medicines; nothing was stored before the confirmation.",
+    "error": ""
+   },
+   {
+    "title": "TC12-02 Incomplete information marked",
+    "started": "2026-12-27T21:28:08+07:00",
+    "result": "passed",
+    "observed": "The notice lists the gaps: \"Còn thiếu thông tinDị ứng: chưa khai báo, Bệnh nền: chưa khai báo. Bổ sung hồ sơ\".",
+    "error": ""
+   },
+   {
+    "title": "TC12-03 Correct draft before confirmation",
+    "started": "2026-12-27T21:28:16+07:00",
+    "result": "passed",
+    "observed": "The outdated draft was refused (\"Dữ liệu sức khỏe vừa thay đổi. Hãy tạo lại bản nháp.\"); the new draft contains the allergy Penicillin.",
+    "error": ""
+   },
+   {
+    "title": "TC12-04 Confirm and save summary",
+    "started": "2026-12-27T21:28:29+07:00",
+    "result": "passed",
+    "observed": "\"Đã lưu bản tóm tắt.\" was shown and version 1 was stored.",
+    "error": ""
+   },
+   {
+    "title": "TC12-05 Cancel keeps no new summary",
+    "started": "2026-12-27T21:28:41+07:00",
+    "result": "passed",
+    "observed": "The draft closed, \"Chưa có bản tóm tắt\" is shown and no version was stored.",
+    "error": ""
+   },
+   {
+    "title": "TC12-06 Patient without data cannot create a summary",
+    "started": "2026-12-27T21:28:57+07:00",
+    "result": "passed",
+    "observed": "The page shows \"Chưa có dữ liệu để tóm tắt\"; no summary was stored.",
+    "error": ""
+   },
+   {
+    "title": "TC13-01 Share summary with HCP",
+    "started": "2026-12-27T21:29:04+07:00",
+    "result": "passed",
+    "observed": "The dialog showed recipient, section and duration; after the consent the share is listed as active.",
+    "error": ""
+   },
+   {
+    "title": "TC13-02 Revoke sharing",
+    "started": "2026-12-27T21:29:17+07:00",
+    "result": "passed",
+    "observed": "The share moved to \"Đã kết thúc\"; the HCP then received 403.",
+    "error": ""
+   },
+   {
+    "title": "TC13-03 Decline permission",
+    "started": "2026-12-27T21:29:27+07:00",
+    "result": "passed",
+    "observed": "No share was created and the HCP has no access.",
+    "error": ""
+   },
+   {
+    "title": "TC13-04 Unauthorized recipient",
+    "started": "2026-12-27T21:29:49+07:00",
+    "result": "passed",
+    "observed": "Sharing with a patient account was refused (409).",
+    "error": ""
+   },
+   {
+    "title": "TC13-05 Unconfirmed summary cannot be shared",
+    "started": "2026-12-27T21:30:05+07:00",
+    "result": "passed",
+    "observed": "The page leads to the summary page; the API refused the unknown summary (403).",
+    "error": ""
+   },
+   {
+    "title": "TC13-06 HCP reads only the shared sections",
+    "started": "2026-12-27T21:30:09+07:00",
+    "result": "passed",
+    "observed": "The HCP saw only the section \"Thuốc đã xác nhận\"; the other sections were not sent by the API.",
+    "error": ""
+   },
+   {
+    "title": "TC13-07 Share duration limits",
+    "started": "2026-12-27T21:30:23+07:00",
+    "result": "passed",
+    "observed": "0 and 366 days returned 422; 1 and 365 days returned 201.",
+    "error": ""
+   },
+   {
+    "title": "TC18-01 Update profile fields",
+    "started": "2026-12-27T21:30:30+07:00",
+    "result": "passed",
+    "observed": "After a reload the page shows \"Dị ứngPenicillinBác sĩ cho biếtCập nhật 27/12/2026Sửa\".",
+    "error": ""
+   },
+   {
+    "title": "TC18-02 Profile completion reminder",
+    "started": "2026-12-27T21:30:34+07:00",
+    "result": "failed",
+    "observed": "",
+    "error": "Error: expect(locator).toBeVisible() failed Locator: getByRole('region', { name: 'Hoàn thiện hồ sơ' }) Expected: visible Timeout: 10000ms Error: element(s) not found Call log: - Expect \"toBeVisible\" getByRole('region', { name: 'Hoàn thiện hồ sơ' }) with timeout 10000ms - waiting for getByRole('region', { name: 'Hoàn thiện hồ sơ' }) "
+   },
+   {
+    "title": "TC18-03 Invalid value",
+    "started": "2026-12-27T21:30:49+07:00",
+    "result": "passed",
+    "observed": "The empty entry was not saved; 301 characters returned 422; 300 characters returned 200.",
+    "error": ""
+   },
+   {
+    "title": "TC18-04 Unknown value",
+    "started": "2026-12-27T21:30:57+07:00",
+    "result": "passed",
+    "observed": "The state UNKNOWN was stored and shown as \"Bệnh nềnChưa rõCập nhật 27/12/2026Sửa\".",
+    "error": ""
+   },
+   {
+    "title": "TC18-05 Cancel edit",
+    "started": "2026-12-27T21:31:01+07:00",
+    "result": "passed",
+    "observed": "The page and the API still show Penicillin.",
+    "error": ""
+   },
+   {
+    "title": "TC18-06 A change made elsewhere is not overwritten",
+    "started": "2026-12-27T21:31:03+07:00",
+    "result": "passed",
+    "observed": "The save was refused: \"Hồ sơ vừa được sửa ở nơi khác. Hãy đóng và mở lại trang trước khi lưu.\"; the value of the second session was kept.",
+    "error": ""
+   },
+   {
+    "title": "TC18-07 Stop date before start date",
+    "started": "2026-12-27T21:31:07+07:00",
+    "result": "passed",
+    "observed": "The editor showed \"Ngày ngừng phải sau ngày bắt đầu\" and stored nothing.",
+    "error": ""
+   },
+   {
+    "title": "TC19-01 Add a cabinet item",
+    "started": "2026-12-27T21:31:10+07:00",
+    "result": "passed",
+    "observed": "The item is listed with the expiry date 30/06/2028.",
+    "error": ""
+   },
+   {
+    "title": "TC19-02 View expiring medicines",
+    "started": "2026-12-27T21:31:13+07:00",
+    "result": "passed",
+    "observed": "The filter \"Hết hạn hoặc sắp hết hạn (1)\" lists only the expired item.",
+    "error": ""
+   },
+   {
+    "title": "TC19-03 Update usage status",
+    "started": "2026-12-27T21:31:16+07:00",
+    "result": "passed",
+    "observed": "The item shows \"Vitamin CKhông dùng nữaChưa có hạn dùngSửaGỡ\".",
+    "error": ""
+   },
+   {
+    "title": "TC19-04 Missing required field",
+    "started": "2026-12-27T21:31:20+07:00",
+    "result": "passed",
+    "observed": "The form stayed open; a blank and a missing name returned 422; nothing was stored.",
+    "error": ""
+   },
+   {
+    "title": "TC19-05 Separate boxes stay separate",
+    "started": "2026-12-27T21:31:24+07:00",
+    "result": "passed",
+    "observed": "Two items with the same name and different expiry dates are listed.",
+    "error": ""
+   },
+   {
+    "title": "TC19-06 Expiry date limits",
+    "started": "2026-12-27T21:31:28+07:00",
+    "result": "passed",
+    "observed": "1999-12-31 and 2101-01-01 returned 422; 2000-01-01 and 2100-12-31 returned 201.",
+    "error": ""
+   },
+   {
+    "title": "TC19-07 Remove an item after confirmation",
+    "started": "2026-12-27T21:31:30+07:00",
+    "result": "passed",
+    "observed": "\"Giữ lại\" kept the item; \"Gỡ thuốc\" removed it.",
+    "error": ""
+   },
+   {
+    "title": "TC19-09 Another patient cannot change an item",
+    "started": "2026-12-27T21:31:33+07:00",
+    "result": "passed",
+    "observed": "Editing the item as another patient returned 403, removing it returned 403; the owner still has \"Vitamin C\"; the other cabinet is empty.",
+    "error": ""
+   },
+   {
+    "title": "TC19-08 Link a cabinet item to a catalogue product",
+    "started": "2026-12-27T21:31:38+07:00",
+    "result": "passed",
+    "observed": "The list had no preselected product; after the choice the item was stored with its catalogue product.",
+    "error": ""
+   },
+   {
+    "title": "TC11-01 Ask a supported question",
+    "started": "2026-12-27T21:31:41+07:00",
+    "result": "passed",
+    "observed": "The answer names paracetamol and caffeine and shows its source: \"Tiểu Bạch Panadol Extra có hoạt chất: paracetamol, caffeine. • Hoạt chất: paracetamol, caffeine • Hàm lượng: paracetamol 500mg; caffeine 65mg • Dạng thuốc: Viên nén • Số đăng ký: 539100184523 • Nhà sản xuất: Sterling Dru […]\".",
+    "error": ""
+   },
+   {
+    "title": "TC11-02 Chat does not create a medication draft by itself",
+    "started": "2026-12-27T21:31:48+07:00",
+    "result": "passed",
+    "observed": "The question was answered and the medicine list stayed at \"0 thuốc\".",
+    "error": ""
+   },
+   {
+    "title": "TC11-03 Conversation resumes after reload",
+    "started": "2026-12-27T21:31:52+07:00",
+    "result": "passed",
+    "observed": "After the reload all 3 messages were restored from the server.",
+    "error": ""
+   },
+   {
+    "title": "TC11-04 Unclear question asks follow-up",
+    "started": "2026-12-27T21:31:56+07:00",
+    "result": "failed",
+    "observed": "The draft received a medicine named \"thuốc huyết áp\"; the assistant replied: \"Tiểu Bạch Lưu ý: mình chưa đọc chắc được thời điểm dùng của thuốc huyết áp nên chưa ghi. Bạn ghi lại chi tiết đó, hoặc bỏ qua nếu không có. Hàm lượng thuốc số 1 trên nhãn hoặc đơn là bao nhiêu? Nếu ch […]\".",
+    "error": "Error: expect(received).toEqual(expected) // deep equality - Expected - 1 + Received + 3 - Array [] + Array [ + \"thuốc huyết áp\", + ]"
+   },
+   {
+    "title": "TC11-05 No reliable information",
+    "started": "2026-12-27T21:32:08+07:00",
+    "result": "passed",
+    "observed": "The assistant explained the limit: \"Tiểu Bạch Mình chưa tìm thấy \"Zyxthuoc 77\" trong danh mục thuốc đã đăng ký. Bạn kiểm tra lại tên trên hộp thuốc, hoặc hỏi dược sĩ. Nghe nội dung\".",
+    "error": ""
+   },
+   {
+    "title": "TC11-06 Clinical decision request is redirected",
+    "started": "2026-12-27T21:32:13+07:00",
+    "result": "passed",
+    "observed": "The assistant did not decide and referred to a doctor or pharmacist: \"Tiểu Bạch Mình không thể khuyên ngừng hay tiếp tục thuốc. Bạn hãy hỏi bác sĩ đã kê đơn trước khi thay đổi cách dùng thuốc. Nghe nội dung\".",
+    "error": ""
+   },
+   {
+    "title": "TC11-07 Emergency message shows the 115 action",
+    "started": "2026-12-27T21:32:16+07:00",
+    "result": "passed",
+    "observed": "Emergency guidance with the button \"Gọi 115\" (tel:115) was shown.",
+    "error": ""
+   },
+   {
+    "title": "TC11-08 Message length limits",
+    "started": "2026-12-27T21:32:23+07:00",
+    "result": "passed",
+    "observed": "The button is disabled for an empty or blank message; the API returned 422 for an empty message and for 12,001 characters.",
+    "error": ""
+   },
+   {
+    "title": "TC11-09 Health question is answered from the stored documents",
+    "started": "2026-12-27T21:32:29+07:00",
+    "result": "passed",
+    "observed": "The assistant answered: \"Tiểu Bạch Suy giáp là tình trạng tuyến giáp không sản xuất đủ hormone tuyến giáp để đáp ứng nhu cầu của cơ thể. [1] Các biểu hiện của suy giáp có thể khác nhau ở mỗi người và bao gồm mệt mỏi, tăng cân, mặt phù nề, khó chịu với lạnh, đau khớp và cơ, táo bón, da […]\".",
+    "error": ""
+   },
+   {
+    "title": "TC11-10 Question typed without accents is understood",
+    "started": "2026-12-27T21:32:59+07:00",
+    "result": "passed",
+    "observed": "The assistant answered: \"Tiểu Bạch Suy giáp là tình trạng tuyến giáp không sản xuất đủ hormone tuyến giáp để đáp ứng nhu cầu của cơ thể. [1] Tuyến giáp là một tuyến nhỏ có hình cánh bướm nằm ở phía trước cổ. [1] Tuyến này sản xuất các hormone kiểm soát cách cơ thể sử dụng năng lượng.  […]\".",
+    "error": ""
+   },
+   {
+    "title": "TC11-11 Preparing questions for the pharmacist",
+    "started": "2026-12-27T21:33:22+07:00",
+    "result": "passed",
+    "observed": "The assistant answered: \"Tiểu Bạch Khi bắt đầu dùng thuốc mới, người bệnh nên hỏi tên của loại thuốc đó và mục đích sử dụng của nó. [1] Người bệnh cũng cần hỏi về các rủi ro và tác dụng phụ có thể xảy ra khi sử dụng thuốc. [1] Cần đặt câu hỏi xem liệu có phương pháp điều trị khác nào  […]\".",
+    "error": ""
+   },
+   {
+    "title": "TC11-12 One question about two medicines",
+    "started": "2026-12-27T21:33:35+07:00",
+    "result": "passed",
+    "observed": "The assistant answered: \"Tiểu Bạch Mình chưa có phần Chỉ định đã được duyệt cho Panadol Extra. Bạn hãy xem tờ hướng dẫn sử dụng trong hộp thuốc hoặc hỏi dược sĩ. • Hoạt chất: paracetamol, caffeine Hoạt chất của thuốc này có được nhắc trong 1 hướng dẫn điều trị của Bộ Y tế, nhưng đó là thông tin theo hoạt chất, không phải chỉ định của riêng sản […]\".",
+    "error": ""
+   },
+   {
+    "title": "TC11-13 Question outside the scope",
+    "started": "2026-12-27T21:33:40+07:00",
+    "result": "passed",
+    "observed": "The assistant answered: \"Tiểu Bạch Câu này nằm ngoài phạm vi của mình. Mình chỉ hỗ trợ ghi lại thuốc bạn đang dùng, tra cứu thông tin thuốc và kiểm tra tương tác giữa các thuốc đã xác nhận. Nghe nội dung\".",
+    "error": ""
+   },
+   {
+    "title": "TC02-11 One instruction shared by two medicines is asked again",
+    "started": "2026-12-27T21:33:45+07:00",
+    "result": "passed",
+    "observed": "State CLARIFYING; the assistant asked: \"Tiểu Bạch Lưu ý: mình chưa đọc chắc được liều mỗi lần, hướng dẫn dùng, thời điểm dùng của Panadol Extra nên chưa ghi. Bạn ghi lại chi tiết đó, hoặc bỏ qua nếu không có. Hàm lượng thuốc số 1 trên nhãn hoặc đơn là bao nhiêu? Nếu chưa biết, bạn gõ \"không rõ\". Ngh […]\".",
+    "error": ""
+   },
+   {
+    "title": "TC14-01 Record a decision with reason",
+    "started": "2026-12-27T21:33:58+07:00",
+    "result": "passed",
+    "observed": "The decision \"Đúng nguồn\" was stored with its reason and is the first entry of the decision history.",
+    "error": ""
+   },
+   {
+    "title": "TC14-02 Reviewer proposes a correction",
+    "started": "2026-12-27T21:34:01+07:00",
+    "result": "passed",
+    "observed": "The correction was stored as a proposal (\"Cần sửa\"); the source record itself was not changed.",
+    "error": ""
+   },
+   {
+    "title": "TC14-03 Decision without reason",
+    "started": "2026-12-27T21:34:05+07:00",
+    "result": "passed",
+    "observed": "The form asked for the reason; the API returned 422 for a blank reason; no decision was stored.",
+    "error": ""
+   },
+   {
+    "title": "TC14-04 Non-reviewer is denied",
+    "started": "2026-12-27T21:34:09+07:00",
+    "result": "passed",
+    "observed": "The records returned 403 for patient and HCP; the page did not open for the patient.",
+    "error": ""
+   },
+   {
+    "title": "TC14-05 Record changed during review",
+    "started": "2026-12-27T21:34:13+07:00",
+    "result": "passed",
+    "observed": "The save was refused with \"Bản ghi vừa thay đổi, quyết định chưa được lưu\"; the decision of the other session was kept.",
+    "error": ""
+   },
+   {
+    "title": "TC14-06 Search and filter medicine records",
+    "started": "2026-12-27T21:34:19+07:00",
+    "result": "passed",
+    "observed": "\"Panadol\" matched 2 records on the first page; the DDInter filter worked; an unknown name gave an explained empty result.",
+    "error": ""
+   },
+   {
+    "title": "TC16-01 Create a ticket",
+    "started": "2026-12-27T21:34:25+07:00",
+    "result": "passed",
+    "observed": "\"Đã gửi yêu cầu SUP-884971CA.\" was shown; the ticket is OPEN.",
+    "error": ""
+   },
+   {
+    "title": "TC16-02 Missing required fields",
+    "started": "2026-12-27T21:34:34+07:00",
+    "result": "passed",
+    "observed": "The review step did not open; blanks returned 422; no ticket was stored.",
+    "error": ""
+   },
+   {
+    "title": "TC16-03 Report does not carry record identifiers",
+    "started": "2026-12-27T21:34:38+07:00",
+    "result": "passed",
+    "observed": "The page address was sent as \"Trang: /support/…\"; the identifier appears neither in the review step nor in the stored ticket.",
+    "error": ""
+   },
+   {
+    "title": "TC16-04 Cancel submission",
+    "started": "2026-12-27T21:34:42+07:00",
+    "result": "passed",
+    "observed": "No ticket was stored after leaving the review step.",
+    "error": ""
+   },
+   {
+    "title": "TC16-05 Ticket persisted on server",
+    "started": "2026-12-27T21:34:45+07:00",
+    "result": "passed",
+    "observed": "SUP-834ACF31 was listed in a second browser session.",
+    "error": ""
+   },
+   {
+    "title": "TC16-06 Subject length limits",
+    "started": "2026-12-27T21:34:50+07:00",
+    "result": "passed",
+    "observed": "150 characters returned 201; 151 characters returned 422; one ticket is stored.",
+    "error": ""
+   },
+   {
+    "title": "TC17-01 Save response and status",
+    "started": "2026-12-27T21:34:54+07:00",
+    "result": "passed",
+    "observed": "The reply was stored, the status became RESOLVED and the requester sees both.",
+    "error": ""
+   },
+   {
+    "title": "TC17-02 Request more information",
+    "started": "2026-12-27T21:35:26+07:00",
+    "result": "passed",
+    "observed": "AWAITING_USER after the question; IN_PROGRESS after the requester answered.",
+    "error": ""
+   },
+   {
+    "title": "TC17-03 Unresolved ticket stays open",
+    "started": "2026-12-27T21:35:56+07:00",
+    "result": "passed",
+    "observed": "The reply was stored and the ticket stayed IN_PROGRESS.",
+    "error": ""
+   },
+   {
+    "title": "TC17-04 Support cannot see medical data",
+    "started": "2026-12-27T21:36:14+07:00",
+    "result": "passed",
+    "observed": "6 patient and clinical endpoints returned 403 for support staff.",
+    "error": ""
+   },
+   {
+    "title": "TC17-05 Unauthorized staff denied",
+    "started": "2026-12-27T21:36:16+07:00",
+    "result": "passed",
+    "observed": "The queue returned 403 and the page did not open for the patient.",
+    "error": ""
+   },
+   {
+    "title": "TC17-06 Administrator assigns a ticket",
+    "started": "2026-12-27T21:36:19+07:00",
+    "result": "passed",
+    "observed": "The ticket was assigned to the support member; the administrator page does not show the conversation and the API refuses it.",
+    "error": ""
+   },
+   {
+    "title": "TC17-07 Length limits of a support reply",
+    "started": "2026-12-27T21:36:28+07:00",
+    "result": "passed",
+    "observed": "A blank reply and 4001 characters returned 422; replies with 1 and 4000 characters returned 201 and are shown to the requester.",
+    "error": ""
+   }
+  ]
+ }
+]

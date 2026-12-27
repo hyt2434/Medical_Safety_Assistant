@@ -1,0 +1,24 @@
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|L{7.0cm}|R{1.7cm}|R{1.7cm}|L{4.4cm}|}
+\caption{Files with the most unreached statements in the system tests}\label{tab:gaps}\\
+\hline \textbf{Source file} & \textbf{Not reached} & \textbf{Statements} & \textbf{Content of the unreached code}\\ \hline
+\endfirsthead
+\hline \textbf{Source file} & \textbf{Not reached} & \textbf{Statements} & \textbf{Content of the unreached code}\\ \hline
+\endhead
+\path{module1_intake/nlp/understanding/validation.py} & 211 & 658 & Checks for rare and contradictory answers of the language model\\ \hline
+\path{module1_intake/manual_input/suggest.py} & 159 & 159 & Older suggestion code; no page or address of the application uses it\\ \hline
+\path{module1_intake/nlp/dialogue_management/manager.py} & 153 & 585 & Rare corrections and dialogue repairs\\ \hline
+\path{shared/dav_import/saved_rxnorm.py} & 116 & 177 & Older lookup functions of a research prototype\\ \hline
+\path{module1_intake/nlp/interfaces/application_cli.py} & 108 & 108 & Command-line dialogue for developers\\ \hline
+\path{module1_intake/nlp/interfaces/application.py} & 105 & 757 & Conversation states after failures of the model or the database\\ \hline
+\path{module3_interactions/official_ddinter/acquire.py} & 78 & 98 & Download from the DDInter web site; not called, because tests use no external service\\ \hline
+\path{module1_intake/manual_input/dictionary.py} & 66 & 95 & Older loader of the medicine dictionary; not used by the application\\ \hline
+\path{module1_intake/nlp/interfaces/interactive.py} & 65 & 65 & Command-line dialogue for developers\\ \hline
+\path{module3_interactions/engine.py} & 61 & 166 & Loader of an earlier data format; the application uses the DDInter index\\ \hline
+\path{module2_medications/core.py} & 60 & 346 & Error paths of the medicine database\\ \hline
+\path{module1_intake/nlp/qa_pipeline/structured.py} & 59 & 151 & Another source of catalogue answers; not used by this configuration\\ \hline
+\path{module1_intake/nlp/qa_pipeline/catalog.py} & 53 & 386 & Rare question types\\ \hline
+\path{shared/auth/core_owner.py} & 51 & 66 & Set-up with two separate databases; PA5 used one database\\ \hline
+\end{longtable}
+}

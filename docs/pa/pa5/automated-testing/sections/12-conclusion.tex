@@ -1,0 +1,16 @@
+\section{Conclusion}
+The following results belong to the baseline \texttt{a1f7228}. The tests executed all \TCall{} test cases of the workbook: \TCpass{} passed and \TCfail{} failed. Each failed case belongs to an open defect.
+\begin{itemize}
+  \item \textbf{Unit tests:} the statement coverage is \UBst{} for the server and \UFst{} for the web client. Both values are above the target
+        of 80\%.
+  \item \textbf{System tests of the server:} the instrumented web application reached \SAst{} backend statement coverage. The application-only result falls below the 80\% target. Together with the
+        first-start and command-line tests, the system tests reached \SBst{}; this value meets the target only if these tools count as part of the system. The extended suite reached \SDst{} after including the database and integration tests. Section~\ref{sec:coverage} explains the difference.
+  \item \textbf{System tests of the web client:} the statement coverage is \SWst{}.
+  \item \textbf{Functional coverage:} all \FeatAll{} listed features are exercised by at least one system test case; the cases of \FeatClean{} features all passed.
+\end{itemize}
+Of the 14 defects known from PA4, all are closed. The PA5 tests found \NewDefects{} new defects. The executed scenarios did not reveal cross-patient access
+or the use of an unconfirmed medicine list. The most important open defects are B025 and B022 in the reading of prescription images, B015, B023 and B026 in the chat, B024 on the overview page of the HCP, and B017, which concerns the installation without Docker on computers with an NVIDIA graphics card. We recommend correcting
+these seven defects first and then running the same test commands again.
+
+\textbf{After the corrections.} In the regression cycle on \texttt{41783be}, 150 of the 152 test cases passed after the scripts were changed to the new screen texts; with the unchanged scripts, 125 passed. \RegClosed{} of the 26 defects are closed, \RegPartial{} are partially fixed (B023, B025) and \RegOpen{} are open (B015, B019, B022, B026).
+The coverage of this version was not measured. Section~\ref{sec:regression} gives the details. We recommend correcting B025 and B026 completely next, because both can give the patient incomplete or wrong information about a medicine.

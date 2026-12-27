@@ -1,0 +1,1637 @@
+{
+ "agent": "A10",
+ "component": "Web client (React pages, state and API client)",
+ "sources": [
+  "apps/frontend/src/**/*.ts",
+  "apps/frontend/src/**/*.tsx"
+ ],
+ "generated_file": "apps/frontend/src/unit.generated.test.ts",
+ "generated": 15,
+ "total": 267,
+ "passed": 267,
+ "failed": 0,
+ "skipped": 0,
+ "seconds": 14.8,
+ "coverage": {
+  "statements": {
+   "covered": 3322,
+   "total": 3632,
+   "pct": 91.5
+  },
+  "branches": {
+   "covered": 2977,
+   "total": 3647,
+   "pct": 81.6
+  },
+  "functions": {
+   "covered": 1192,
+   "total": 1312,
+   "pct": 90.9
+  }
+ },
+ "exit_code": 0,
+ "tests": [
+  {
+   "file": "src/medicines.test.ts",
+   "name": "myMedicines > keeps the newest record of one medicine",
+   "result": "Passed",
+   "seconds": 0.002214
+  },
+  {
+   "file": "src/medicines.test.ts",
+   "name": "myMedicines > never merges different strengths or forms",
+   "result": "Passed",
+   "seconds": 0.0008391
+  },
+  {
+   "file": "src/medicines.test.ts",
+   "name": "myMedicines > asks about a medicine that a newer, less detailed record says was stopped",
+   "result": "Passed",
+   "seconds": 0.0003148
+  },
+  {
+   "file": "src/medicines.test.ts",
+   "name": "myMedicines > marks an unclear usage status and an unreadable name instead of guessing",
+   "result": "Passed",
+   "seconds": 0.0002663
+  },
+  {
+   "file": "src/medicines.test.ts",
+   "name": "myMedicines > does not repeat a strength that is already in the name",
+   "result": "Passed",
+   "seconds": 0.0002124
+  },
+  {
+   "file": "src/medicines.test.ts",
+   "name": "myMedicines > describes how it is taken from the confirmed record only",
+   "result": "Passed",
+   "seconds": 0.0002118
+  },
+  {
+   "file": "src/unit.access.test.tsx",
+   "name": "UC-01 sign in > signs in and opens the workspace of the role",
+   "result": "Passed",
+   "seconds": 0.8205285
+  },
+  {
+   "file": "src/unit.access.test.tsx",
+   "name": "UC-01 sign in > shows the server refusal 401",
+   "result": "Passed",
+   "seconds": 0.751634
+  },
+  {
+   "file": "src/unit.access.test.tsx",
+   "name": "UC-01 sign in > shows the server refusal 429",
+   "result": "Passed",
+   "seconds": 0.7633672
+  },
+  {
+   "file": "src/unit.access.test.tsx",
+   "name": "UC-01 sign in > shows the server refusal 403",
+   "result": "Passed",
+   "seconds": 0.7349105
+  },
+  {
+   "file": "src/unit.access.test.tsx",
+   "name": "UC-01 sign in > shows and hides the password",
+   "result": "Passed",
+   "seconds": 0.0898555
+  },
+  {
+   "file": "src/unit.access.test.tsx",
+   "name": "UC-01 sign in > sends a signed-out visitor to the sign-in page",
+   "result": "Passed",
+   "seconds": 0.029108
+  },
+  {
+   "file": "src/unit.access.test.tsx",
+   "name": "UC-01 sign in > keeps a patient out of the administration area",
+   "result": "Passed",
+   "seconds": 0.0184897
+  },
+  {
+   "file": "src/unit.access.test.tsx",
+   "name": "UC-01 sign in > switches the open role of a multi-role account",
+   "result": "Passed",
+   "seconds": 0.0907857
+  },
+  {
+   "file": "src/unit.access.test.tsx",
+   "name": "UC-01 sign in > reports a failed role switch",
+   "result": "Passed",
+   "seconds": 0.0901185
+  },
+  {
+   "file": "src/unit.access.test.tsx",
+   "name": "UC-01 sign in > signs out after confirmation and can also stay",
+   "result": "Passed",
+   "seconds": 0.2706309
+  },
+  {
+   "file": "src/unit.access.test.tsx",
+   "name": "UC-01 sign in > keeps the session when sign-out fails",
+   "result": "Passed",
+   "seconds": 0.1427754
+  },
+  {
+   "file": "src/unit.access.test.tsx",
+   "name": "UC-01 sign in > leaves the workspace when the session expires",
+   "result": "Passed",
+   "seconds": 0.0461046
+  },
+  {
+   "file": "src/unit.access.test.tsx",
+   "name": "UC-01 sign in > reconnects when the server was unreachable",
+   "result": "Passed",
+   "seconds": 0.0817605
+  },
+  {
+   "file": "src/unit.access.test.tsx",
+   "name": "UC-01 sign in > opens and closes the small-screen menu",
+   "result": "Passed",
+   "seconds": 0.0786355
+  },
+  {
+   "file": "src/unit.access.test.tsx",
+   "name": "UC-15 accounts and roles > creates an account and shows its temporary password once",
+   "result": "Passed",
+   "seconds": 0.9194223
+  },
+  {
+   "file": "src/unit.access.test.tsx",
+   "name": "UC-15 accounts and roles > reports a duplicate e-mail and keeps the form",
+   "result": "Passed",
+   "seconds": 0.7344526
+  },
+  {
+   "file": "src/unit.access.test.tsx",
+   "name": "UC-15 accounts and roles > locks, unlocks and resets a password",
+   "result": "Passed",
+   "seconds": 0.4000384
+  },
+  {
+   "file": "src/unit.access.test.tsx",
+   "name": "UC-15 accounts and roles > shows why an account could not be locked",
+   "result": "Passed",
+   "seconds": 0.2985638
+  },
+  {
+   "file": "src/unit.access.test.tsx",
+   "name": "UC-15 accounts and roles > grants a role with an expiry and reports a refused revocation",
+   "result": "Passed",
+   "seconds": 0.1387498
+  },
+  {
+   "file": "src/unit.access.test.tsx",
+   "name": "UC-15 accounts and roles > /admin/accounts reports a failed load and retries",
+   "result": "Passed",
+   "seconds": 0.1117063
+  },
+  {
+   "file": "src/unit.access.test.tsx",
+   "name": "UC-15 accounts and roles > /admin/audit reports a failed load and retries",
+   "result": "Passed",
+   "seconds": 0.1100028
+  },
+  {
+   "file": "src/unit.access.test.tsx",
+   "name": "UC-15 accounts and roles > /admin/roles reports a failed load and retries",
+   "result": "Passed",
+   "seconds": 0.1083327
+  },
+  {
+   "file": "src/unit.access.test.tsx",
+   "name": "UC-15 accounts and roles > /admin/staff reports a failed load and retries",
+   "result": "Passed",
+   "seconds": 0.1240763
+  },
+  {
+   "file": "src/unit.access.test.tsx",
+   "name": "UC-15 accounts and roles > says when the audit log is empty",
+   "result": "Passed",
+   "seconds": 0.0297046
+  },
+  {
+   "file": "src/unit.access.test.tsx",
+   "name": "UC-20 personal account > renames the account",
+   "result": "Passed",
+   "seconds": 0.3914128
+  },
+  {
+   "file": "src/unit.access.test.tsx",
+   "name": "UC-20 personal account > changes the password and clears the form",
+   "result": "Passed",
+   "seconds": 0.9272763
+  },
+  {
+   "file": "src/unit.access.test.tsx",
+   "name": "UC-20 personal account > stops two different new passwords before any request",
+   "result": "Passed",
+   "seconds": 0.8701537
+  },
+  {
+   "file": "src/unit.access.test.tsx",
+   "name": "UC-20 personal account > shows a wrong current password",
+   "result": "Passed",
+   "seconds": 0.9433577
+  },
+  {
+   "file": "src/unit.care.test.tsx",
+   "name": "UC-06/07 reminders > creates a schedule from a confirmed medicine",
+   "result": "Passed",
+   "seconds": 0.654152
+  },
+  {
+   "file": "src/unit.care.test.tsx",
+   "name": "UC-06/07 reminders > refuses the time 24:00 before any request",
+   "result": "Passed",
+   "seconds": 0.4673593
+  },
+  {
+   "file": "src/unit.care.test.tsx",
+   "name": "UC-06/07 reminders > refuses the time 8:00 before any request",
+   "result": "Passed",
+   "seconds": 0.3885419
+  },
+  {
+   "file": "src/unit.care.test.tsx",
+   "name": "UC-06/07 reminders > refuses the time 08:60 before any request",
+   "result": "Passed",
+   "seconds": 0.4210014
+  },
+  {
+   "file": "src/unit.care.test.tsx",
+   "name": "UC-06/07 reminders > refuses the time , before any request",
+   "result": "Passed",
+   "seconds": 0.3715349
+  },
+  {
+   "file": "src/unit.care.test.tsx",
+   "name": "UC-06/07 reminders > tells a person without confirmed medicines what is missing",
+   "result": "Passed",
+   "seconds": 0.0286008
+  },
+  {
+   "file": "src/unit.care.test.tsx",
+   "name": "UC-06/07 reminders > reports medicines that cannot be loaded",
+   "result": "Passed",
+   "seconds": 0.0503082
+  },
+  {
+   "file": "src/unit.care.test.tsx",
+   "name": "UC-06/07 reminders > turns a reminder off",
+   "result": "Passed",
+   "seconds": 0.1091773
+  },
+  {
+   "file": "src/unit.care.test.tsx",
+   "name": "UC-06/07 reminders > asks for an expert review when a schedule may not be switched on",
+   "result": "Passed",
+   "seconds": 0.6247764
+  },
+  {
+   "file": "src/unit.care.test.tsx",
+   "name": "UC-06/07 reminders > keeps a waiting proposal waiting",
+   "result": "Passed",
+   "seconds": 0.1061596
+  },
+  {
+   "file": "src/unit.care.test.tsx",
+   "name": "UC-06/07 reminders > activates an approved schedule",
+   "result": "Passed",
+   "seconds": 0.1060279
+  },
+  {
+   "file": "src/unit.care.test.tsx",
+   "name": "UC-06/07 reminders > shows a failed load",
+   "result": "Passed",
+   "seconds": 0.0299267
+  },
+  {
+   "file": "src/unit.care.test.tsx",
+   "name": "UC-08/09 doses and adherence > records an answer and corrects it",
+   "result": "Passed",
+   "seconds": 0.1846881
+  },
+  {
+   "file": "src/unit.care.test.tsx",
+   "name": "UC-08/09 doses and adherence > does not offer a dose that is not due yet",
+   "result": "Passed",
+   "seconds": 0.0603911
+  },
+  {
+   "file": "src/unit.care.test.tsx",
+   "name": "UC-08/09 doses and adherence > shows seven days with the adherence rate",
+   "result": "Passed",
+   "seconds": 0.0461768
+  },
+  {
+   "file": "src/unit.care.test.tsx",
+   "name": "UC-08/09 doses and adherence > alerts at the time of the dose, snoozes it and lists it under the bell",
+   "result": "Passed",
+   "seconds": 0.3068649
+  },
+  {
+   "file": "src/unit.care.test.tsx",
+   "name": "UC-08/09 doses and adherence > records every waiting dose from the alert and reports a failure",
+   "result": "Passed",
+   "seconds": 0.1882753
+  },
+  {
+   "file": "src/unit.care.test.tsx",
+   "name": "UC-08/09 doses and adherence > offers browser notifications and retries a failed list",
+   "result": "Passed",
+   "seconds": 0.2298456
+  },
+  {
+   "file": "src/unit.care.test.tsx",
+   "name": "UC-04/05 expert review > lets the patient read, answer and withdraw a case",
+   "result": "Passed",
+   "seconds": 0.5868754
+  },
+  {
+   "file": "src/unit.care.test.tsx",
+   "name": "UC-04/05 expert review > reports a case that cannot be opened or answered",
+   "result": "Passed",
+   "seconds": 0.3289266
+  },
+  {
+   "file": "src/unit.care.test.tsx",
+   "name": "UC-04/05 expert review > records the outcome APPROVED",
+   "result": "Passed",
+   "seconds": 0.4213455
+  },
+  {
+   "file": "src/unit.care.test.tsx",
+   "name": "UC-04/05 expert review > records the outcome REJECTED",
+   "result": "Passed",
+   "seconds": 0.4160586
+  },
+  {
+   "file": "src/unit.care.test.tsx",
+   "name": "UC-04/05 expert review > records the outcome CHANGES_REQUESTED",
+   "result": "Passed",
+   "seconds": 0.4220891
+  },
+  {
+   "file": "src/unit.care.test.tsx",
+   "name": "UC-04/05 expert review > sends a message and shows a refusal",
+   "result": "Passed",
+   "seconds": 0.6700068
+  },
+  {
+   "file": "src/unit.care.test.tsx",
+   "name": "UC-04/05 expert review > explains an unknown case, an empty and a failed queue",
+   "result": "Passed",
+   "seconds": 0.0777342
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-11 ask a medication question > shows a sourced answer with the medicine card",
+   "result": "Passed",
+   "seconds": 0.6713996
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-11 ask a medication question > shows the 115 action for an emergency",
+   "result": "Passed",
+   "seconds": 0.0898004
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-11 ask a medication question > does not send an empty message and adds a line with Shift+Enter",
+   "result": "Passed",
+   "seconds": 0.2997796
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-11 ask a medication question > explains a failed send 0",
+   "result": "Passed",
+   "seconds": 0.384965
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-11 ask a medication question > explains a failed send 1",
+   "result": "Passed",
+   "seconds": 0.341909
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-11 ask a medication question > explains a failed send 2",
+   "result": "Passed",
+   "seconds": 0.3739115
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-11 ask a medication question > explains a failed send 3",
+   "result": "Passed",
+   "seconds": 0.3606521
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-11 ask a medication question > explains a failed send 4",
+   "result": "Passed",
+   "seconds": 0.3925208
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-11 ask a medication question > explains a failed send 5",
+   "result": "Passed",
+   "seconds": 0.3513235
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-11 ask a medication question > explains a failed send 6",
+   "result": "Passed",
+   "seconds": 0.3206538
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-11 ask a medication question > explains a failed send 7",
+   "result": "Passed",
+   "seconds": 0.3075521
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-11 ask a medication question > explains a failed send 8",
+   "result": "Passed",
+   "seconds": 0.3423996
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-11 ask a medication question > explains a failed send 9",
+   "result": "Passed",
+   "seconds": 0.3683133
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-11 ask a medication question > explains a failed send 10",
+   "result": "Passed",
+   "seconds": 0.3559153
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-11 ask a medication question > stops waiting on request and keeps the question",
+   "result": "Passed",
+   "seconds": 0.6979604
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-11 ask a medication question > sends suggestions, searches the question history and reads aloud",
+   "result": "Passed",
+   "seconds": 0.4512731
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-11 ask a medication question > starts a new conversation after a cancelled one",
+   "result": "Passed",
+   "seconds": 0.1405029
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-11 ask a medication question > restores a turn that was still running before a reload",
+   "result": "Passed",
+   "seconds": 0.0629913
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-11 ask a medication question > words 1 seconds of waiting (ready)",
+   "result": "Passed",
+   "seconds": 0.0004015
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-11 ask a medication question > words 1 seconds of waiting (warming)",
+   "result": "Passed",
+   "seconds": 0.0001461
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-11 ask a medication question > words 5 seconds of waiting (ready)",
+   "result": "Passed",
+   "seconds": 0.0001155
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-11 ask a medication question > words 20 seconds of waiting (ready)",
+   "result": "Passed",
+   "seconds": 0.0001311
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-11 ask a medication question > words 40 seconds of waiting (ready)",
+   "result": "Passed",
+   "seconds": 0.0001051
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-02 voice intake > turns a recording into a transcript that is sent only after review",
+   "result": "Passed",
+   "seconds": 0.6397233
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-02 voice intake > discards a transcript",
+   "result": "Passed",
+   "seconds": 0.1244834
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-02 voice intake > explains NO_SPEECH_DETECTED",
+   "result": "Passed",
+   "seconds": 0.1085709
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-02 voice intake > explains AUDIO_TOO_LONG",
+   "result": "Passed",
+   "seconds": 0.1415939
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-02 voice intake > explains INVALID_AUDIO",
+   "result": "Passed",
+   "seconds": 0.1073972
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-02 voice intake > explains ASR_UNAVAILABLE",
+   "result": "Passed",
+   "seconds": 0.1070539
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-02 voice intake > explains OTHER",
+   "result": "Passed",
+   "seconds": 0.1072494
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-02 voice intake > records with the microphone, converts to WAV and can cancel",
+   "result": "Passed",
+   "seconds": 0.4797885
+  },
+  {
+   "file": "src/unit.chat.test.tsx",
+   "name": "UC-02 voice intake > explains a refused microphone",
+   "result": "Passed",
+   "seconds": 0.1238207
+  },
+  {
+   "file": "src/unit.generated.test.ts",
+   "name": "isRecentDueDose: boundary: 1 ms before the time",
+   "result": "Passed",
+   "seconds": 0.0018462
+  },
+  {
+   "file": "src/unit.generated.test.ts",
+   "name": "isRecentDueDose: boundary: at the time",
+   "result": "Passed",
+   "seconds": 0.0002629
+  },
+  {
+   "file": "src/unit.generated.test.ts",
+   "name": "isRecentDueDose: boundary: 60 minutes later",
+   "result": "Passed",
+   "seconds": 0.0001434
+  },
+  {
+   "file": "src/unit.generated.test.ts",
+   "name": "isRecentDueDose: boundary: 60 minutes and 1 ms later",
+   "result": "Passed",
+   "seconds": 0.000137
+  },
+  {
+   "file": "src/unit.generated.test.ts",
+   "name": "isRecentDueDose: error: reminder off",
+   "result": "Passed",
+   "seconds": 0.0001057
+  },
+  {
+   "file": "src/unit.generated.test.ts",
+   "name": "isRecentDueDose: error: already taken",
+   "result": "Passed",
+   "seconds": 7.19e-05
+  },
+  {
+   "file": "src/unit.generated.test.ts",
+   "name": "isRecentDueDose: error: not due",
+   "result": "Passed",
+   "seconds": 8.47e-05
+  },
+  {
+   "file": "src/unit.generated.test.ts",
+   "name": "isWaiting: boundary: 1 ms before the time",
+   "result": "Passed",
+   "seconds": 0.0001524
+  },
+  {
+   "file": "src/unit.generated.test.ts",
+   "name": "isWaiting: boundary: at the time",
+   "result": "Passed",
+   "seconds": 0.0001692
+  },
+  {
+   "file": "src/unit.generated.test.ts",
+   "name": "isWaiting: normal: a day later",
+   "result": "Passed",
+   "seconds": 9.92e-05
+  },
+  {
+   "file": "src/unit.generated.test.ts",
+   "name": "isWaiting: error: skipped",
+   "result": "Passed",
+   "seconds": 7.39e-05
+  },
+  {
+   "file": "src/unit.generated.test.ts",
+   "name": "grantIsOpen: normal: no end",
+   "result": "Passed",
+   "seconds": 0.0001367
+  },
+  {
+   "file": "src/unit.generated.test.ts",
+   "name": "grantIsOpen: boundary: ends 1 ms later",
+   "result": "Passed",
+   "seconds": 0.0019353
+  },
+  {
+   "file": "src/unit.generated.test.ts",
+   "name": "grantIsOpen: boundary: ended 1 ms ago",
+   "result": "Passed",
+   "seconds": 0.0001536
+  },
+  {
+   "file": "src/unit.generated.test.ts",
+   "name": "grantIsOpen: error: revoked",
+   "result": "Passed",
+   "seconds": 9.82e-05
+  },
+  {
+   "file": "src/unit.intake.test.tsx",
+   "name": "UC-02 enter and confirm medicines > adds a medicine chosen from the catalogue",
+   "result": "Passed",
+   "seconds": 1.137826
+  },
+  {
+   "file": "src/unit.intake.test.tsx",
+   "name": "UC-02 enter and confirm medicines > says when the catalogue has no match or cannot be read",
+   "result": "Passed",
+   "seconds": 0.8088548
+  },
+  {
+   "file": "src/unit.intake.test.tsx",
+   "name": "UC-02 enter and confirm medicines > refuses the image toa.gif",
+   "result": "Passed",
+   "seconds": 0.0765893
+  },
+  {
+   "file": "src/unit.intake.test.tsx",
+   "name": "UC-02 enter and confirm medicines > refuses the image toa.jpg",
+   "result": "Passed",
+   "seconds": 0.1086199
+  },
+  {
+   "file": "src/unit.intake.test.tsx",
+   "name": "UC-02 enter and confirm medicines > reads a prescription image, shows where each value came from and asks for what is missing",
+   "result": "Passed",
+   "seconds": 0.3165818
+  },
+  {
+   "file": "src/unit.intake.test.tsx",
+   "name": "UC-02 enter and confirm medicines > explains text without medicines, an unreadable image and a failed request",
+   "result": "Passed",
+   "seconds": 0.4037371
+  },
+  {
+   "file": "src/unit.intake.test.tsx",
+   "name": "UC-02 enter and confirm medicines > draws the reading area with the pointer",
+   "result": "Passed",
+   "seconds": 0.2331679
+  },
+  {
+   "file": "src/unit.intake.test.tsx",
+   "name": "UC-02 enter and confirm medicines > edits one of several medicines with a new catalogue product and saves a new version",
+   "result": "Passed",
+   "seconds": 0.3964014
+  },
+  {
+   "file": "src/unit.intake.test.tsx",
+   "name": "UC-02 enter and confirm medicines > confirms only after the list was compared with the prescription",
+   "result": "Passed",
+   "seconds": 0.1671014
+  },
+  {
+   "file": "src/unit.intake.test.tsx",
+   "name": "UC-02 enter and confirm medicines > starts a new prescription only after a second question",
+   "result": "Passed",
+   "seconds": 0.2248208
+  },
+  {
+   "file": "src/unit.intake.test.tsx",
+   "name": "UC-02 enter and confirm medicines > forgets a workflow the server no longer has",
+   "result": "Passed",
+   "seconds": 0.0330658
+  },
+  {
+   "file": "src/unit.intake.test.tsx",
+   "name": "UC-02 enter and confirm medicines > offers to reconnect when prescriptions cannot be stored",
+   "result": "Passed",
+   "seconds": 0.1416131
+  },
+  {
+   "file": "src/unit.intake.test.tsx",
+   "name": "UC-03 medication safety > runs the check and shows the severity with its source",
+   "result": "Passed",
+   "seconds": 0.120768
+  },
+  {
+   "file": "src/unit.intake.test.tsx",
+   "name": "UC-03 medication safety > shows a moderate finding",
+   "result": "Passed",
+   "seconds": 0.0831239
+  },
+  {
+   "file": "src/unit.intake.test.tsx",
+   "name": "UC-03 medication safety > shows a duplicate finding",
+   "result": "Passed",
+   "seconds": 0.0764269
+  },
+  {
+   "file": "src/unit.intake.test.tsx",
+   "name": "UC-03 medication safety > never calls an incomplete check safe",
+   "result": "Passed",
+   "seconds": 0.0621108
+  },
+  {
+   "file": "src/unit.intake.test.tsx",
+   "name": "UC-03 medication safety > lets the patient choose the product when several match, then confirm again",
+   "result": "Passed",
+   "seconds": 0.2200565
+  },
+  {
+   "file": "src/unit.intake.test.tsx",
+   "name": "UC-03 medication safety > reopens a confirmed list",
+   "result": "Passed",
+   "seconds": 0.1902156
+  },
+  {
+   "file": "src/unit.intake.test.tsx",
+   "name": "UC-03 medication safety > words the severity CONTRAINDICATED cautiously",
+   "result": "Passed",
+   "seconds": 0.04849
+  },
+  {
+   "file": "src/unit.intake.test.tsx",
+   "name": "UC-03 medication safety > words the severity MINOR cautiously",
+   "result": "Passed",
+   "seconds": 0.0627753
+  },
+  {
+   "file": "src/unit.intake.test.tsx",
+   "name": "UC-03 medication safety > words the severity UNKNOWN cautiously",
+   "result": "Passed",
+   "seconds": 0.031555
+  },
+  {
+   "file": "src/unit.intake.test.tsx",
+   "name": "UC-03 medication safety > words the severity NEW_CODE cautiously",
+   "result": "Passed",
+   "seconds": 0.0481016
+  },
+  {
+   "file": "src/unit.intake.test.tsx",
+   "name": "UC-03 medication safety > shows the finding type SOURCE_CONFLICT",
+   "result": "Passed",
+   "seconds": 0.0479004
+  },
+  {
+   "file": "src/unit.intake.test.tsx",
+   "name": "UC-03 medication safety > shows the finding type FUTURE_TYPE",
+   "result": "Passed",
+   "seconds": 0.0623912
+  },
+  {
+   "file": "src/unit.intake.test.tsx",
+   "name": "UC-03 medication safety > reports an interrupted check and one without any assessed pair",
+   "result": "Passed",
+   "seconds": 0.0636793
+  },
+  {
+   "file": "src/unit.intake.test.tsx",
+   "name": "UC-03 medication safety > explains a stopped medicine and a missing dataset",
+   "result": "Passed",
+   "seconds": 0.0916904
+  },
+  {
+   "file": "src/unit.intake.test.tsx",
+   "name": "UC-03 medication safety > keeps the saved result visible when a new check fails",
+   "result": "Passed",
+   "seconds": 0.2488578
+  },
+  {
+   "file": "src/unit.library.test.tsx",
+   "name": "API client > maps errors, codes and an empty answer",
+   "result": "Passed",
+   "seconds": 0.0072642
+  },
+  {
+   "file": "src/unit.library.test.tsx",
+   "name": "API client > tells a timeout from a cancellation",
+   "result": "Passed",
+   "seconds": 0.1265797
+  },
+  {
+   "file": "src/unit.library.test.tsx",
+   "name": "API client > announces the status 401",
+   "result": "Passed",
+   "seconds": 0.0018819
+  },
+  {
+   "file": "src/unit.library.test.tsx",
+   "name": "API client > announces the status 403",
+   "result": "Passed",
+   "seconds": 0.0016115
+  },
+  {
+   "file": "src/unit.library.test.tsx",
+   "name": "Chat recovery > reuses the key of the same text and blocks a second pending message",
+   "result": "Passed",
+   "seconds": 0.0016479
+  },
+  {
+   "file": "src/unit.library.test.tsx",
+   "name": "Chat recovery > restores only the identifiers after a reload",
+   "result": "Passed",
+   "seconds": 0.0010841
+  },
+  {
+   "file": "src/unit.library.test.tsx",
+   "name": "Prescription text rules > suggests uóng 1 viên → uống 1 viên",
+   "result": "Passed",
+   "seconds": 0.002132
+  },
+  {
+   "file": "src/unit.library.test.tsx",
+   "name": "Prescription text rules > suggests Sáng:1 viên Tối:1 viên → Sáng: 1 viên; Tối: 1 viên",
+   "result": "Passed",
+   "seconds": 0.0005556
+  },
+  {
+   "file": "src/unit.library.test.tsx",
+   "name": "Prescription text rules > suggests Uống ; sau ăn → Uống sau ăn",
+   "result": "Passed",
+   "seconds": 0.0003131
+  },
+  {
+   "file": "src/unit.library.test.tsx",
+   "name": "Prescription text rules > never invents a unit",
+   "result": "Passed",
+   "seconds": 0.000826
+  },
+  {
+   "file": "src/unit.library.test.tsx",
+   "name": "Prescription text rules > formats the strength 5OOmg",
+   "result": "Passed",
+   "seconds": 0.000369
+  },
+  {
+   "file": "src/unit.library.test.tsx",
+   "name": "Prescription text rules > formats the strength 500mg",
+   "result": "Passed",
+   "seconds": 0.0007739
+  },
+  {
+   "file": "src/unit.library.test.tsx",
+   "name": "Prescription text rules > formats the strength 500 mg",
+   "result": "Passed",
+   "seconds": 0.0002866
+  },
+  {
+   "file": "src/unit.library.test.tsx",
+   "name": "Prescription text rules > formats the strength 5mg+10mg",
+   "result": "Passed",
+   "seconds": 0.0001912
+  },
+  {
+   "file": "src/unit.library.test.tsx",
+   "name": "Prescription text rules > lists the fields that are still unknown",
+   "result": "Passed",
+   "seconds": 0.0004633
+  },
+  {
+   "file": "src/unit.library.test.tsx",
+   "name": "Suggestions change nothing until they are chosen > applies, undoes and dismisses an instruction",
+   "result": "Passed",
+   "seconds": 0.3041785
+  },
+  {
+   "file": "src/unit.library.test.tsx",
+   "name": "Suggestions change nothing until they are chosen > applies and undoes a strength format",
+   "result": "Passed",
+   "seconds": 0.222666
+  },
+  {
+   "file": "src/unit.library.test.tsx",
+   "name": "Suggestions change nothing until they are chosen > offers a spelling from the catalogue",
+   "result": "Passed",
+   "seconds": 1.3576028
+  },
+  {
+   "file": "src/unit.library.test.tsx",
+   "name": "OCR evidence, voice level, cards > pairs entries with their page area only when the counts agree",
+   "result": "Passed",
+   "seconds": 0.0006088
+  },
+  {
+   "file": "src/unit.library.test.tsx",
+   "name": "OCR evidence, voice level, cards > crops the page around the words",
+   "result": "Passed",
+   "seconds": 0.0046461
+  },
+  {
+   "file": "src/unit.library.test.tsx",
+   "name": "OCR evidence, voice level, cards > shows the microphone level or says it cannot",
+   "result": "Passed",
+   "seconds": 0.1330315
+  },
+  {
+   "file": "src/unit.library.test.tsx",
+   "name": "OCR evidence, voice level, cards > shows only the catalogue fields it has",
+   "result": "Passed",
+   "seconds": 0.0049587
+  },
+  {
+   "file": "src/unit.library.test.tsx",
+   "name": "OCR evidence, voice level, cards > knows a dose that is due now",
+   "result": "Passed",
+   "seconds": 0.000449
+  },
+  {
+   "file": "src/unit.library.test.tsx",
+   "name": "OCR evidence, voice level, cards > maps roles to workspaces",
+   "result": "Passed",
+   "seconds": 0.0012011
+  },
+  {
+   "file": "src/unit.library.test.tsx",
+   "name": "OCR evidence, voice level, cards > keeps caregiver invitations on this device",
+   "result": "Passed",
+   "seconds": 0.5747371
+  },
+  {
+   "file": "src/unit.operations.test.tsx",
+   "name": "UC-14 reference data review > searches and filters records",
+   "result": "Passed",
+   "seconds": 0.7789698
+  },
+  {
+   "file": "src/unit.operations.test.tsx",
+   "name": "UC-14 reference data review > stores the decision Đúng nguồn with its reason",
+   "result": "Passed",
+   "seconds": 0.4344913
+  },
+  {
+   "file": "src/unit.operations.test.tsx",
+   "name": "UC-14 reference data review > stores the decision Cần sửa with its reason",
+   "result": "Passed",
+   "seconds": 0.4652586
+  },
+  {
+   "file": "src/unit.operations.test.tsx",
+   "name": "UC-14 reference data review > stores the decision Không dùng with its reason",
+   "result": "Passed",
+   "seconds": 0.4530392
+  },
+  {
+   "file": "src/unit.operations.test.tsx",
+   "name": "UC-14 reference data review > explains a refused decision 409",
+   "result": "Passed",
+   "seconds": 0.2346004
+  },
+  {
+   "file": "src/unit.operations.test.tsx",
+   "name": "UC-14 reference data review > explains a refused decision 500",
+   "result": "Passed",
+   "seconds": 0.2201682
+  },
+  {
+   "file": "src/unit.operations.test.tsx",
+   "name": "UC-14 reference data review > shows decisions of every kind, pages and an empty history",
+   "result": "Passed",
+   "seconds": 0.2018898
+  },
+  {
+   "file": "src/unit.operations.test.tsx",
+   "name": "UC-14 reference data review > searches the reference database and retries",
+   "result": "Passed",
+   "seconds": 0.9100323
+  },
+  {
+   "file": "src/unit.operations.test.tsx",
+   "name": "UC-16/17 technical support > reports an issue after a check of what is sent",
+   "result": "Passed",
+   "seconds": 0.9523528
+  },
+  {
+   "file": "src/unit.operations.test.tsx",
+   "name": "UC-16/17 technical support > keeps the report when sending fails",
+   "result": "Passed",
+   "seconds": 0.3254152
+  },
+  {
+   "file": "src/unit.operations.test.tsx",
+   "name": "UC-16/17 technical support > answers and closes a ticket as its owner",
+   "result": "Passed",
+   "seconds": 0.4068568
+  },
+  {
+   "file": "src/unit.operations.test.tsx",
+   "name": "UC-16/17 technical support > answers as staff with the status IN_PROGRESS",
+   "result": "Passed",
+   "seconds": 0.3574593
+  },
+  {
+   "file": "src/unit.operations.test.tsx",
+   "name": "UC-16/17 technical support > answers as staff with the status AWAITING_USER",
+   "result": "Passed",
+   "seconds": 0.3372491
+  },
+  {
+   "file": "src/unit.operations.test.tsx",
+   "name": "UC-16/17 technical support > answers as staff with the status RESOLVED",
+   "result": "Passed",
+   "seconds": 0.3603565
+  },
+  {
+   "file": "src/unit.operations.test.tsx",
+   "name": "UC-16/17 technical support > shows a refused answer and an unknown ticket",
+   "result": "Passed",
+   "seconds": 0.2519524
+  },
+  {
+   "file": "src/unit.operations.test.tsx",
+   "name": "UC-16/17 technical support > searches and filters the queue of a staff member",
+   "result": "Passed",
+   "seconds": 0.4820655
+  },
+  {
+   "file": "src/unit.operations.test.tsx",
+   "name": "UC-16/17 technical support > assigns a ticket and reports a refusal",
+   "result": "Passed",
+   "seconds": 0.5259111
+  },
+  {
+   "file": "src/unit.operations.test.tsx",
+   "name": "Public pages > walks through the preview on the landing page",
+   "result": "Passed",
+   "seconds": 0.4699385
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > patient /dashboard",
+   "result": "Passed",
+   "seconds": 0.0888651
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > patient /intake",
+   "result": "Passed",
+   "seconds": 0.0735798
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > patient /verify",
+   "result": "Passed",
+   "seconds": 0.0581646
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > patient /results",
+   "result": "Passed",
+   "seconds": 0.0459132
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > patient /medications",
+   "result": "Passed",
+   "seconds": 0.0277997
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > patient /reminders",
+   "result": "Passed",
+   "seconds": 0.0239382
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > patient /reminders/new",
+   "result": "Passed",
+   "seconds": 0.0313487
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > patient /dose-history",
+   "result": "Passed",
+   "seconds": 0.0255183
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > patient /profile",
+   "result": "Passed",
+   "seconds": 0.0300247
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > patient /caregivers",
+   "result": "Passed",
+   "seconds": 0.0377265
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > patient /cabinet",
+   "result": "Passed",
+   "seconds": 0.0311312
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > patient /medication-history",
+   "result": "Passed",
+   "seconds": 0.0310093
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > patient /health-summary",
+   "result": "Passed",
+   "seconds": 0.0232217
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > patient /share-summary",
+   "result": "Passed",
+   "seconds": 0.0306515
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > patient /review-tracking",
+   "result": "Passed",
+   "seconds": 0.0305503
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > patient /chat",
+   "result": "Passed",
+   "seconds": 0.0315231
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > patient /account",
+   "result": "Passed",
+   "seconds": 0.0247748
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > patient /support",
+   "result": "Passed",
+   "seconds": 0.0263485
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > patient /support/new",
+   "result": "Passed",
+   "seconds": 0.0214282
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > patient /support/x1",
+   "result": "Passed",
+   "seconds": 0.0198978
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > hcp /hcp",
+   "result": "Passed",
+   "seconds": 0.0318207
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > hcp /hcp/queue",
+   "result": "Passed",
+   "seconds": 0.0124173
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > hcp /hcp/patients",
+   "result": "Passed",
+   "seconds": 0.0199878
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > hcp /hcp/case/c1",
+   "result": "Passed",
+   "seconds": 0.0131972
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > hcp /hcp/database",
+   "result": "Passed",
+   "seconds": 0.0137347
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > admin /admin",
+   "result": "Passed",
+   "seconds": 0.017077
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > admin /admin/staff",
+   "result": "Passed",
+   "seconds": 0.0150934
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > admin /admin/accounts",
+   "result": "Passed",
+   "seconds": 0.0350647
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > admin /admin/audit",
+   "result": "Passed",
+   "seconds": 0.0165288
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > admin /admin/roles",
+   "result": "Passed",
+   "seconds": 0.0155014
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > admin /admin/tickets",
+   "result": "Passed",
+   "seconds": 0.0158481
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > admin /admin/operations",
+   "result": "Passed",
+   "seconds": 0.0128005
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > support /staff",
+   "result": "Passed",
+   "seconds": 0.0166995
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > support /staff/tickets",
+   "result": "Passed",
+   "seconds": 0.03053
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > support /staff/tickets/t1",
+   "result": "Passed",
+   "seconds": 0.0312522
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > support /staff/directory",
+   "result": "Passed",
+   "seconds": 0.02625
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > reviewer /reviewer",
+   "result": "Passed",
+   "seconds": 0.0516666
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > reviewer /reviewer/queue",
+   "result": "Passed",
+   "seconds": 0.0245075
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > reviewer /reviewer/records/r1",
+   "result": "Passed",
+   "seconds": 0.0374566
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role > reviewer /reviewer/history",
+   "result": "Passed",
+   "seconds": 0.0305381
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role >  /login",
+   "result": "Passed",
+   "seconds": 0.0299712
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role >  /hcp/login",
+   "result": "Passed",
+   "seconds": 0.0309128
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role >  /policy",
+   "result": "Passed",
+   "seconds": 0.0304833
+  },
+  {
+   "file": "src/unit.pages.test.tsx",
+   "name": "every page opens for its role >  /khong-co",
+   "result": "Passed",
+   "seconds": 0.0307713
+  },
+  {
+   "file": "src/unit.prototype.test.tsx",
+   "name": "Prototype: sample prescription to review > goes from comparison to result, question, answer and schedule",
+   "result": "Passed",
+   "seconds": 2.0689676
+  },
+  {
+   "file": "src/unit.prototype.test.tsx",
+   "name": "Prototype: sample prescription to review > asks for missing details and explains an empty state",
+   "result": "Passed",
+   "seconds": 0.2499673
+  },
+  {
+   "file": "src/unit.prototype.test.tsx",
+   "name": "Prototype: sample prescription to review > keeps an unknown ingredient unassessed",
+   "result": "Passed",
+   "seconds": 0.1079405
+  },
+  {
+   "file": "src/unit.prototype.test.tsx",
+   "name": "Prototype: expert workspace > filters, sorts and exports the sample queue",
+   "result": "Passed",
+   "seconds": 0.5024948
+  },
+  {
+   "file": "src/unit.prototype.test.tsx",
+   "name": "Prototype: expert workspace > corrects a case, assesses and answers it",
+   "result": "Passed",
+   "seconds": 1.1173778
+  },
+  {
+   "file": "src/unit.prototype.test.tsx",
+   "name": "Prototype: expert workspace > keeps an incomplete case waiting for information and explains unknown cases",
+   "result": "Passed",
+   "seconds": 0.2493121
+  },
+  {
+   "file": "src/unit.prototype.test.tsx",
+   "name": "Prototype: reminders > records, undoes and switches sample doses",
+   "result": "Passed",
+   "seconds": 0.4458561
+  },
+  {
+   "file": "src/unit.prototype.test.tsx",
+   "name": "Prototype: reminders > stores a symptom with the level monitor",
+   "result": "Passed",
+   "seconds": 0.5295755
+  },
+  {
+   "file": "src/unit.prototype.test.tsx",
+   "name": "Prototype: reminders > stores a symptom with the level emergency",
+   "result": "Passed",
+   "seconds": 0.5292344
+  },
+  {
+   "file": "src/unit.prototype.test.tsx",
+   "name": "Prototype: reminders > stores a symptom with the level review",
+   "result": "Passed",
+   "seconds": 0.4949855
+  },
+  {
+   "file": "src/unit.prototype.test.tsx",
+   "name": "Prototype: reminders > creates and edits a sample reminder and filters the sample history",
+   "result": "Passed",
+   "seconds": 0.5162118
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-10 history > filters by kind, name and date",
+   "result": "Passed",
+   "seconds": 0.5138218
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-10 history > opens a stored check with its findings, coverage and expert answer",
+   "result": "Passed",
+   "seconds": 0.1398513
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-10 history > opens the versions of one medicine and closes them",
+   "result": "Passed",
+   "seconds": 0.1670337
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-10 history > opens the result a link points to and explains one that is not available",
+   "result": "Passed",
+   "seconds": 0.0510121
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-10 history > shows an outdated check without findings or answer",
+   "result": "Passed",
+   "seconds": 0.0930122
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-10 history > turns pages, clears filters and tells an empty history from an empty filter",
+   "result": "Passed",
+   "seconds": 0.4033956
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-10 history > retries a failed load",
+   "result": "Passed",
+   "seconds": 0.0936804
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-10 history > summarises {\"kind\":\"ASSESSMENT\",\"status\":\"RUNNING\"}",
+   "result": "Passed",
+   "seconds": 0.0005433
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-10 history > summarises {\"kind\":\"ASSESSMENT\",\"status\":\"FAILED\"}",
+   "result": "Passed",
+   "seconds": 0.000245
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-10 history > summarises {\"kind\":\"ASSESSMENT\",\"status\":\"COMPLETED\",\"coverage\":\"ASSESSED\"}",
+   "result": "Passed",
+   "seconds": 0.0001578
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-10 history > summarises {\"kind\":\"ASSESSMENT\",\"status\":\"COMPLETED\",\"coverage\":\"PARTIAL\"}",
+   "result": "Passed",
+   "seconds": 0.0001246
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-10 history > summarises {\"kind\":\"ASSESSMENT\",\"status\":\"COMPLETED\",\"severity\":\"MAJOR\",\"finding_count\":2}",
+   "result": "Passed",
+   "seconds": 0.0001707
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-10 history > summarises {\"kind\":\"MEDICATION\"}",
+   "result": "Passed",
+   "seconds": 0.0001393
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-10 history > summarises {\"kind\":\"REVIEW\",\"status\":\"REJECTED\"}",
+   "result": "Passed",
+   "seconds": 0.0001151
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-12 health summary > creates a draft, shows its gaps and stores it after confirmation",
+   "result": "Passed",
+   "seconds": 0.2418513
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-12 health summary > cancels a draft without storing it",
+   "result": "Passed",
+   "seconds": 0.1622693
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-12 health summary > explains a refused draft 0",
+   "result": "Passed",
+   "seconds": 0.0940931
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-12 health summary > explains a refused draft 1",
+   "result": "Passed",
+   "seconds": 0.0917809
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-12 health summary > explains a refused draft 2",
+   "result": "Passed",
+   "seconds": 0.0922607
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-12 health summary > opens an older version and starts empty for a new person",
+   "result": "Passed",
+   "seconds": 0.1876671
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-13 share the summary > shares chosen sections for a chosen time after a review",
+   "result": "Passed",
+   "seconds": 0.4664294
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-13 share the summary > withdraws a share",
+   "result": "Passed",
+   "seconds": 0.0821635
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-13 share the summary > reports a refused share and a failed withdrawal",
+   "result": "Passed",
+   "seconds": 0.5835225
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-13 share the summary > needs a summary first and warns about an outdated one",
+   "result": "Passed",
+   "seconds": 0.1368652
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-13 share the summary > lets the expert read only what is shared",
+   "result": "Passed",
+   "seconds": 0.3225373
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-18 health profile > declares a medicine that was stopped",
+   "result": "Passed",
+   "seconds": 0.7258655
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-18 health profile > adds and removes items and can declare none",
+   "result": "Passed",
+   "seconds": 0.4670585
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-18 health profile > explains a failed save 0",
+   "result": "Passed",
+   "seconds": 0.2809049
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-18 health profile > explains a failed save 1",
+   "result": "Passed",
+   "seconds": 0.2321491
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-18 health profile > changes the text size and contrast and retries a failed load",
+   "result": "Passed",
+   "seconds": 0.2486814
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-18 health profile > reminds a person without allergies and conditions and can be put off",
+   "result": "Passed",
+   "seconds": 0.1203351
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-18 health profile > shows today's progress and the next dose on the dashboard",
+   "result": "Passed",
+   "seconds": 0.1574288
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-19 medicine cabinet > adds a medicine linked to the catalogue",
+   "result": "Passed",
+   "seconds": 0.6193956
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-19 medicine cabinet > edits and removes, and shows what went wrong",
+   "result": "Passed",
+   "seconds": 0.4636935
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-19 medicine cabinet > filters medicines that expire and explains a failed product search",
+   "result": "Passed",
+   "seconds": 0.549242
+  },
+  {
+   "file": "src/unit.records.test.tsx",
+   "name": "UC-19 medicine cabinet > starts empty and retries a failed load",
+   "result": "Passed",
+   "seconds": 0.125807
+  }
+ ]
+}

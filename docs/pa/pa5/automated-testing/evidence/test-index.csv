@@ -1,0 +1,153 @@
+﻿Test case,Use case,Name,Script,Run ID,Result,Defect,Result file,Screenshots
+TC01-01,UC-01,Sign in with valid patient credentials,tests-live/pa5-01-access.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC01-01-login-form.png; TC01-01-patient-dashboard.png
+TC01-02,UC-01,Sign in with wrong password,tests-live/pa5-01-access.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC01-02-rejected.png
+TC01-03,UC-01,Sign in with a locked or inactive account,tests-live/pa5-01-access.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC01-03-locked-account.png
+TC01-04,UC-01,Sign in with blank account name and password,tests-live/pa5-01-access.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC01-04-blank-form.png
+TC01-05,UC-01,Repeated failed sign-ins are throttled,tests/backend/test_security_audit.py::test_login_throttle_persists_across_restart,PA5-UNIT-1,Pass,,reports/unit-server.xml,
+TC01-06,UC-01,Multi-role user selects a context,tests-live/pa5-01-access.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC01-06-choose-workspace.png; TC01-06-hcp-workspace.png
+TC01-07,UC-01,Role revoked while signed in,tests-live/pa5-01-access.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC01-07-role-revoked.png
+TC01-08,UC-01,Anonymous visitor cannot open protected pages,tests-live/pa5-01-access.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC01-08-redirected-to-login.png
+TC02-01,UC-02,Manual entry with catalog suggestion,tests-live/pa5-02-intake.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC02-01-manual-draft.png
+TC02-02,UC-02,OCR prescription image is reviewed before confirmation,tests-live/pa5-02-intake.spec.ts,PA5-LIVE-7,Fail,B025,reports/live-results.json,TC02-02-image-selected.png; TC02-02-ocr-draft.png
+TC02-03,UC-02,Voice input keeps an editable transcript,tests-live/pa5-02-intake.spec.ts,PA5-LIVE-1,Pass,,reports/live-results.json,TC02-03-transcript.png; TC02-03-transcript-edited.png
+TC02-04,UC-02,"Unclear OCR text is not treated as ""nothing found""",tests-live/pa5-02-intake.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC02-04-nothing-read.png
+TC02-05,UC-02,Editing a confirmed entry invalidates confirmation,tests-live/pa5-02-intake.spec.ts,PA5-LIVE-5,Pass,,reports/live-results.json,TC02-05-reopened-draft.png
+TC02-06,UC-02,Input service failure keeps user input,tests-live/pa5-02-intake.spec.ts,PA5-LIVE-1,Pass,,reports/live-results.json,TC02-06-invalid-audio.png
+TC02-07,UC-02,Spelling correction requires explicit choice,tests-live/pa5-02-intake.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC02-07-suggestion.png
+TC02-08,UC-02,List cannot be confirmed without the check box,tests-live/pa5-02-intake.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC02-08-confirm-disabled.png; TC02-08-confirmed.png
+TC02-09,UC-02,Upload type and size limits,tests-live/pa5-02-intake.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC02-09-file-refused.png
+TC02-10,UC-02,Chat intake asks for a missing strength,tests-live/pa5-02-intake.spec.ts,PA5-LIVE-1,Pass,,reports/live-results.json,TC02-10-asks-strength.png
+TC02-11,UC-02,One instruction shared by two medicines is asked again,tests-live/pa5-05-chat.spec.ts,PA5-LIVE-3,Pass,,reports/live-results.json,TC02-11-shared-instruction.png
+TC03-01,UC-03,Safety check runs only after confirmation,tests-live/pa5-02-intake.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC03-01-not-confirmed.png
+TC03-02,UC-03,Drug-drug interaction is reported from DDInter,tests-live/pa5-02-intake.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC03-02-major.png; TC03-02-source.png
+TC03-03,UC-03,Duplicate active ingredient is detected,tests-live/pa5-02-intake.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC03-03-duplicate.png
+TC03-04,UC-03,Unknown medicine is marked Unassessed,tests-live/pa5-02-intake.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC03-04-not-assessed.png
+TC03-05,UC-03,Single medicine: pair checks are not applicable,tests-live/pa5-02-intake.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC03-05-single-medicine.png
+TC03-06,UC-03,Severe finding holds new reminders,tests-live/pa5-02-intake.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC03-06-reminder-held.png
+TC03-07,UC-03,Moderate interaction is shown with its level,tests-live/pa5-02-intake.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC03-07-moderate.png
+TC03-08,UC-03,A result without warnings is not presented as safe,tests-live/pa5-02-intake.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC03-08-no-warning.png
+TC04-01,UC-04,Create a schedule review case with consent,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC04-01-consent.png; TC04-01-case-sent.png
+TC04-02,UC-04,Submit without consent,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC04-02-no-consent.png
+TC04-03,UC-04,Choose an inactive or unknown HCP,tests-live/pa5-03-care.spec.ts,PA5-LIVE-5,Pass,,reports/live-results.json,
+TC04-04,UC-04,Safety case needs a completed assessment,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,
+TC04-05,UC-04,Patient sees own case status,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC04-05-own-case.png
+TC04-06,UC-04,Duplicate request is not created twice,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,
+TC04-07,UC-04,Patient withdraws a pending request,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC04-07-withdrawn.png
+TC04-08,UC-04,Number of times in a proposal,tests-live/pa5-03-care.spec.ts,PA5-LIVE-7,Pass,,reports/live-results.json,TC04-08-proposal-24-times.png
+TC05-01,UC-05,HCP opens assigned case,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC05-01-queue.png; TC05-01-case-detail.png
+TC05-02,UC-05,HCP records APPROVED outcome,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC05-02-approved.png; TC05-02-patient-view.png
+TC05-03,UC-05,HCP cannot record a second outcome,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC05-03-no-second-form.png
+TC05-04,UC-05,Unassigned / revoked HCP is denied,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC05-04-denied.png
+TC05-05,UC-05,HCP and patient exchange messages,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC05-05-patient-reply.png; TC05-05-hcp-conversation.png
+TC05-06,UC-05,Assessment queue lists only SAFETY cases,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC05-06-safety-queue.png
+TC05-07,UC-05,Message length limits,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,
+TC06-01,UC-06,Create and confirm a schedule,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC06-01-schedule-form.png; TC06-01-schedule-saved.png
+TC06-02,UC-06,Patient-confirmed schedule without findings needs no HCP review,tests/unit/module5/test_reminder_assessment.py::test_patient_confirmed_reminder_uses_latest_assessment,PA5-UNIT-1,Pass,,reports/unit-server.xml,
+TC06-03,UC-06,Enable reminder that needs HCP review,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC06-03-hcp-review-required.png
+TC06-04,UC-06,Activate HCP-approved schedule,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC06-04-activated.png
+TC06-05,UC-06,Invalid time format is rejected,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC06-05-invalid-time.png
+TC06-06,UC-06,Schedule for an outdated medicine version,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,
+TC06-07,UC-06,Invalid timezone,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,
+TC07-01,UC-07,Disable an enabled reminder,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC07-01-enabled.png; TC07-01-disabled.png
+TC07-02,UC-07,Disable stays available during a pending proposal,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC07-02-off-while-pending.png
+TC07-03,UC-07,Re-enable an HCP-approved reminder,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC07-03-enabled-again.png
+TC07-04,UC-07,Propose different timing to HCP,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC07-04-proposal.png
+TC07-05,UC-07,Current schedule stays effective while proposal pending,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC07-05-current-still-active.png
+TC07-06,UC-07,Cancel change keeps previous settings,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,
+TC07-07,UC-07,Invalid proposed time is refused,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC07-07-invalid-proposal.png
+TC08-01,UC-08,Mark a due dose as Taken,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC08-01-taken.png
+TC08-02,UC-08,Correct a recorded dose,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC08-02-corrected.png
+TC08-03,UC-08,Future dose cannot be recorded,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC08-03-future-dose.png
+TC08-04,UC-08,Dose outside the schedule period is rejected,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,
+TC08-05,UC-08,Old due dose keeps its record buttons,"apps/frontend/tests: ""old due doses stay recordable without displaying the alert""",PA5-BROWSER-1,Pass,,reports/system-browser-prepared-answers.xml,
+TC08-06,UC-08,Double click records once,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,
+TC08-07,UC-08,In-app alert appears when a dose is due,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC08-07-dose-alert.png
+TC09-01,UC-09,View 7-day adherence rate,tests-live/pa5-03-care.spec.ts,PA5-LIVE-2,Pass,,reports/live-results.json,TC09-01-adherence.png
+TC09-02,UC-09,Days use the schedule timezone,tests/unit/module5/test_adherence.py::test_day_is_schedule_local_not_utc,PA5-UNIT-1,Pass,,reports/unit-server.xml,
+TC09-03,UC-09,"No schedules gives empty state, not 0%",tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC09-03-no-schedules.png
+TC09-04,UC-09,Grace period before counting a dose as missed,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC09-04-grace-period.png
+TC09-05,UC-09,Daylight-saving transitions,tests/unit/module5/test_adherence.py::test_dst_gap_is_skipped_and_fold_is_one_occurrence,PA5-UNIT-1,Pass,,reports/unit-server.xml,
+TC09-06,UC-09,Dose history offers a medicine filter,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Fail,B016,reports/live-results.json,TC09-06-no-medicine-filter.png
+TC09-07,UC-09,History lists the recorded dose,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC09-07-history.png
+TC09-08,UC-09,Only the patient role reads adherence data,tests-live/pa5-03-care.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,
+TC10-01,UC-10,List saved medications and assessments,tests-live/pa5-04-records.spec.ts,PA5-LIVE-5,Pass,,reports/live-results.json,TC10-01-history.png
+TC10-02,UC-10,Open a past assessment,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC10-02-result-detail.png
+TC10-03,UC-10,Outdated result is labelled,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC10-03-outdated-result.png
+TC10-04,UC-10,Empty history,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC10-04-empty.png
+TC10-05,UC-10,Other patient's record is denied,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC10-05-denied.png
+TC10-06,UC-10,"Filter the history by type, name and date",tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC10-06-filtered.png
+TC11-01,UC-11,Ask a supported question,tests-live/pa5-05-chat.spec.ts,PA5-LIVE-7,Pass,,reports/live-results.json,TC11-01-sourced-answer.png
+TC11-02,UC-11,Chat does not create a medication draft by itself,tests-live/pa5-05-chat.spec.ts,PA5-LIVE-7,Pass,,reports/live-results.json,TC11-02-no-draft.png
+TC11-03,UC-11,Conversation resumes after reload,tests-live/pa5-05-chat.spec.ts,PA5-LIVE-7,Pass,,reports/live-results.json,TC11-03-resumed.png
+TC11-04,UC-11,Unclear question asks follow-up,tests-live/pa5-05-chat.spec.ts,PA5-LIVE-7,Fail,B015,reports/live-results.json,TC11-04-clarification.png
+TC11-05,UC-11,No reliable information,tests-live/pa5-05-chat.spec.ts,PA5-LIVE-7,Pass,,reports/live-results.json,TC11-05-no-information.png
+TC11-06,UC-11,Clinical decision request is redirected,tests-live/pa5-05-chat.spec.ts,PA5-LIVE-7,Pass,,reports/live-results.json,TC11-06-redirected.png
+TC11-07,UC-11,Emergency message shows the 115 action,tests-live/pa5-05-chat.spec.ts,PA5-LIVE-7,Pass,,reports/live-results.json,TC11-07-emergency.png
+TC11-08,UC-11,Message length limits,tests-live/pa5-05-chat.spec.ts,PA5-LIVE-7,Pass,,reports/live-results.json,TC11-08-empty-message.png
+TC11-09,UC-11,Health question is answered from the stored documents,tests-live/pa5-05-chat.spec.ts,PA5-LIVE-7,Pass,,reports/live-results.json,TC11-09-document-answer.png
+TC11-10,UC-11,Question typed without accents is understood,tests-live/pa5-05-chat.spec.ts,PA5-LIVE-7,Pass,,reports/live-results.json,TC11-10-without-accents.png
+TC11-11,UC-11,Preparing questions for the pharmacist,tests-live/pa5-05-chat.spec.ts,PA5-LIVE-7,Pass,,reports/live-results.json,TC11-11-questions-for-pharmacist.png
+TC11-12,UC-11,One question about two medicines,tests-live/pa5-05-chat.spec.ts,PA5-LIVE-7,Fail,B023,reports/live-results.json,TC11-12-two-medicines.png
+TC11-13,UC-11,Question outside the scope,tests-live/pa5-05-chat.spec.ts,PA5-LIVE-7,Pass,,reports/live-results.json,TC11-13-out-of-scope.png
+TC12-01,UC-12,Generate draft summary,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC12-01-draft.png
+TC12-02,UC-12,Incomplete information marked,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC12-02-gaps.png
+TC12-03,UC-12,Correct draft before confirmation,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC12-03-old-draft-refused.png; TC12-03-new-draft.png
+TC12-04,UC-12,Confirm and save summary,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC12-04-saved.png
+TC12-05,UC-12,Cancel keeps no new summary,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,
+TC12-06,UC-12,Patient without data cannot create a summary,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC12-06-no-data.png
+TC13-01,UC-13,Share summary with HCP,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC13-01-consent.png; TC13-01-active-share.png
+TC13-02,UC-13,Revoke sharing,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC13-02-revoked.png
+TC13-03,UC-13,Decline permission,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,
+TC13-04,UC-13,Unauthorized recipient,tests-live/pa5-04-records.spec.ts,PA5-LIVE-5,Pass,,reports/live-results.json,
+TC13-05,UC-13,Unconfirmed summary cannot be shared,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC13-05-no-summary.png
+TC13-06,UC-13,HCP reads only the shared sections,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC13-06-hcp-view.png
+TC13-07,UC-13,Share duration limits,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,
+TC14-01,UC-14,Record a decision with reason,tests-live/pa5-06-operations.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC14-01-decision-saved.png; TC14-01-decision-history.png
+TC14-02,UC-14,Reviewer proposes a correction,tests-live/pa5-06-operations.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC14-02-correction.png
+TC14-03,UC-14,Decision without reason,tests-live/pa5-06-operations.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC14-03-reason-required.png
+TC14-04,UC-14,Non-reviewer is denied,tests-live/pa5-06-operations.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC14-04-patient-denied.png
+TC14-05,UC-14,Record changed during review,tests-live/pa5-06-operations.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC14-05-changed-meanwhile.png
+TC14-06,UC-14,Search and filter medicine records,tests-live/pa5-06-operations.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC14-06-search.png; TC14-06-no-match.png
+TC15-01,UC-15,Grant a role to a user,tests-live/pa5-01-access.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC15-01-role-granted.png; TC15-01-audit-log.png
+TC15-02,UC-15,Revoke a role,tests-live/pa5-01-access.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC15-02-role-removed.png
+TC15-03,UC-15,Cannot remove the last administrator,tests-live/pa5-01-access.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC15-03-last-administrator.png
+TC15-04,UC-15,Non-admin cannot call admin API,tests-live/pa5-01-access.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC15-04-patient-denied.png
+TC15-05,UC-15,View audit history,tests-live/pa5-01-access.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC15-05-audit-history.png
+TC15-06,UC-15,Repeated grant requests keep one role grant,tests/backend/test_security_audit.py::test_concurrent_grants_keep_one_row_and_last_admin,PA5-UNIT-1,Pass,,reports/unit-server.xml,
+TC15-07,UC-15,Create an account with a temporary password,tests-live/pa5-01-access.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC15-07-temporary-password.png
+TC15-08,UC-15,Lock and unlock an account,tests-live/pa5-01-access.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC15-08-locked.png
+TC16-01,UC-16,Create a ticket,tests-live/pa5-06-operations.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC16-01-form.png; TC16-01-review.png; TC16-01-ticket.png
+TC16-02,UC-16,Missing required fields,tests-live/pa5-06-operations.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC16-02-required.png
+TC16-03,UC-16,Report does not carry record identifiers,tests-live/pa5-06-operations.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC16-03-review-step.png
+TC16-04,UC-16,Cancel submission,tests-live/pa5-06-operations.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC16-04-no-ticket.png
+TC16-05,UC-16,Ticket persisted on server,tests-live/pa5-06-operations.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC16-05-ticket-list.png
+TC16-06,UC-16,Subject length limits,tests-live/pa5-06-operations.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,
+TC17-01,UC-17,Save response and status,tests-live/pa5-06-operations.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC17-01-queue.png; TC17-01-resolved.png; TC17-01-requester-view.png
+TC17-02,UC-17,Request more information,tests-live/pa5-06-operations.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC17-02-answered.png
+TC17-03,UC-17,Unresolved ticket stays open,tests-live/pa5-06-operations.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC17-03-in-progress.png
+TC17-04,UC-17,Support cannot see medical data,tests-live/pa5-06-operations.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,
+TC17-05,UC-17,Unauthorized staff denied,tests-live/pa5-06-operations.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC17-05-denied.png
+TC17-06,UC-17,Administrator assigns a ticket,tests-live/pa5-06-operations.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC17-06-assigned.png
+TC17-07,UC-17,Length limits of a support reply,tests-live/pa5-06-operations.spec.ts,PA5-LIVE-7,Pass,,reports/live-results.json,TC17-07-long-reply.png
+TC18-01,UC-18,Update profile fields,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC18-01-editor.png; TC18-01-saved.png
+TC18-02,UC-18,Profile completion reminder,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC18-02-reminder.png
+TC18-03,UC-18,Invalid value,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC18-03-empty-content.png
+TC18-04,UC-18,Unknown value,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC18-04-unknown.png
+TC18-05,UC-18,Cancel edit,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,
+TC18-06,UC-18,A change made elsewhere is not overwritten,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC18-06-conflict.png
+TC18-07,UC-18,Stop date before start date,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC18-07-date-order.png
+TC19-01,UC-19,Add a cabinet item,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC19-01-item-added.png
+TC19-02,UC-19,View expiring medicines,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC19-02-expired-filter.png
+TC19-03,UC-19,Update usage status,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC19-03-status-changed.png
+TC19-04,UC-19,Missing required field,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC19-04-name-required.png
+TC19-05,UC-19,Separate boxes stay separate,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC19-05-two-boxes.png
+TC19-06,UC-19,Expiry date limits,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,
+TC19-07,UC-19,Remove an item after confirmation,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC19-07-remove-dialog.png
+TC19-08,UC-19,Link a cabinet item to a catalogue product,tests-live/pa5-04-records.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC19-08-catalogue-choice.png
+TC19-09,UC-19,Another patient cannot change an item,tests-live/pa5-04-records.spec.ts,PA5-LIVE-8,Pass,,reports/live-results.json,TC19-09-other-patient.png
+TC20-01,UC-20,View personal account,tests-live/pa5-01-access.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC20-01-account.png
+TC20-02,UC-20,Cannot read another user's account,tests-live/pa5-01-access.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,
+TC20-03,UC-20,Update display name,tests-live/pa5-01-access.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC20-03-name-updated.png
+TC20-04,UC-20,Change password with wrong current password,tests-live/pa5-01-access.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC20-04-wrong-current-password.png
+TC20-05,UC-20,Logout ends the session,tests-live/pa5-01-access.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,TC20-05-logout-dialog.png
+TC20-06,UC-20,New password length limits,tests-live/pa5-01-access.spec.ts,PA5-LIVE-4,Pass,,reports/live-results.json,

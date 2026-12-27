@@ -1,0 +1,40 @@
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|L{5.324cm}|R{1.093cm}|R{2.091cm}|R{1.14cm}|R{1.806cm}|R{1.093cm}|R{1.806cm}|}
+\caption{Coverage of the system tests}\label{tab:covsystem}\\
+\hline \textbf{Part} & \textbf{Stmt.} & \textbf{Covered} & \textbf{Method} & \textbf{Covered} & \textbf{Branch} & \textbf{Covered}\\ \hline
+\endfirsthead
+\hline \textbf{Part} & \textbf{Stmt.} & \textbf{Covered} & \textbf{Method} & \textbf{Covered} & \textbf{Branch} & \textbf{Covered}\\ \hline
+\endhead
+\multicolumn{7}{|l|}{\textbf{Server, web application only (coverage.py)}}\\* \hline
+HTTP interface & 94.1\% & 1,044 / 1,109 & 95.2\% & 139 / 146 & 80.5\% & 103 / 128\\ \hline
+Module 1: conversation & 78.2\% & 3,927 / 5,022 & 86.9\% & 312 / 359 & 63.7\% & 1,266 / 1,988\\ \hline
+Module 1: image, manual and voice input & 77.9\% & 1,899 / 2,437 & 81.5\% & 119 / 146 & 64.4\% & 554 / 860\\ \hline
+Module 2: medicine identification & 39.8\% & 776 / 1,952 & 50.4\% & 64 / 127 & 29.6\% & 276 / 934\\ \hline
+Module 3: interactions & 17.6\% & 112 / 635 & 28.6\% & 10 / 35 & 13.2\% & 41 / 310\\ \hline
+Module 4: HCP review & 92.5\% & 86 / 93 & 100.0\% & 9 / 9 & 76.5\% & 26 / 34\\ \hline
+Module 5: reminders & 92.0\% & 160 / 174 & 100.0\% & 20 / 20 & 79.7\% & 59 / 74\\ \hline
+Patient record & 90.4\% & 301 / 333 & 97.8\% & 45 / 46 & 65.4\% & 51 / 78\\ \hline
+Reference review & 92.3\% & 72 / 78 & 100.0\% & 9 / 9 & 70.0\% & 14 / 20\\ \hline
+Technical support & 93.3\% & 83 / 89 & 100.0\% & 13 / 13 & 69.2\% & 18 / 26\\ \hline
+Shared: accounts, database, import & 49.8\% & 1,496 / 3,005 & 58.1\% & 137 / 236 & 31.9\% & 358 / 1,124\\ \hline
+\textbf{Server, web application only} & 66.7\% & 9,956 / 14,927 & 76.5\% & 877 / 1,146 & 49.6\% & 2,766 / 5,576\\ \hline
+\multicolumn{7}{|l|}{\textbf{Server, system tests: web application, first start and command line (coverage.py)}}\\* \hline
+HTTP interface & 94.1\% & 1,044 / 1,109 & 95.2\% & 139 / 146 & 80.5\% & 103 / 128\\ \hline
+Module 1: conversation & 79.7\% & 4,001 / 5,022 & 89.7\% & 322 / 359 & 65.6\% & 1,305 / 1,988\\ \hline
+Module 1: image, manual and voice input & 82.1\% & 2,001 / 2,437 & 82.2\% & 120 / 146 & 69.8\% & 600 / 860\\ \hline
+Module 2: medicine identification & 86.7\% & 1,692 / 1,952 & 93.7\% & 119 / 127 & 73.3\% & 685 / 934\\ \hline
+Module 3: interactions & 65.2\% & 414 / 635 & 65.7\% & 23 / 35 & 50.3\% & 156 / 310\\ \hline
+Module 4: HCP review & 92.5\% & 86 / 93 & 100.0\% & 9 / 9 & 76.5\% & 26 / 34\\ \hline
+Module 5: reminders & 92.0\% & 160 / 174 & 100.0\% & 20 / 20 & 79.7\% & 59 / 74\\ \hline
+Patient record & 90.4\% & 301 / 333 & 97.8\% & 45 / 46 & 65.4\% & 51 / 78\\ \hline
+Reference review & 92.3\% & 72 / 78 & 100.0\% & 9 / 9 & 70.0\% & 14 / 20\\ \hline
+Technical support & 93.3\% & 83 / 89 & 100.0\% & 13 / 13 & 69.2\% & 18 / 26\\ \hline
+Shared: accounts, database, import & 81.1\% & 2,437 / 3,005 & 88.6\% & 209 / 236 & 63.8\% & 717 / 1,124\\ \hline
+\textbf{Server, system tests} & 82.3\% & 12,291 / 14,927 & 89.7\% & 1,028 / 1,146 & 67.0\% & 3,734 / 5,576\\ \hline
+\multicolumn{7}{|l|}{\textbf{Web client (istanbul)}}\\* \hline
+\textbf{Web client, browser tests} & 85.9\% & 4,417 / 5,141 & 83.3\% & 1,208 / 1,451 & 75.3\% & 3,371 / 4,477\\ \hline
+\textbf{Server and web client, system tests} & 83.3\% & 16,708 / 20,068 & 86.1\% & 2,236 / 2,597 & 70.7\% & 7,105 / 10,053\\ \hline
+Same, web application only & 71.6\% & 14,373 / 20,068 & 80.3\% & 2,085 / 2,597 & 61.0\% & 6,137 / 10,053\\ \hline
+\end{longtable}
+}

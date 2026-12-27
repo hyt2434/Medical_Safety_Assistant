@@ -1,0 +1,16 @@
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|L{2.599cm}|L{5.2cm}|L{2.0cm}|L{5.0cm}|}
+\caption{Failed tests outside the workbook}\label{tab:suitefailures}\\
+\hline \textbf{Suite} & \textbf{Test} & \textbf{Cause} & \textbf{Explanation}\\ \hline
+\endfirsthead
+\hline \textbf{Suite} & \textbf{Test} & \textbf{Cause} & \textbf{Explanation}\\ \hline
+\endhead
+API acceptance tests & \path{test_chat02_vague_input_is_not_turned_into_a_medication} & Defect B015 & A vague statement becomes a medicine in the draft.\\ \hline
+API acceptance tests & \path{test_voice01_whisper_transcribes_sample} & Defect B019 & The transcript contains ``panadô'' instead of ``Panadol''.\\ \hline
+API acceptance tests & \path{test_ocr01_sample_prescription_medications_are_extracted} & Defect B025 & The sample prescription with two medicines; already marked as an expected failure in the project.\\ \hline
+API scenario tests & \path{test_sc5_question_about_another_name_is_not_answered_with_the_previous_medicine} & Defect B026 & A question about an unknown name is answered with the previous medicine.\\ \hline
+Image command tests & \path{test_generated_prescription} & Defect B022 & Numbered page as a clean scan; kept as an expected failure.\\ \hline
+Database and integration tests & \path{test_real_ocr_review_confirmation_identity_safety_and_owner_api} & Test setting & Older test for an installation with two separate databases. A request with a foreign owner is refused with 403; the test expects 422. The request stays refused and nothing is stored.\\ \hline
+\end{longtable}
+}

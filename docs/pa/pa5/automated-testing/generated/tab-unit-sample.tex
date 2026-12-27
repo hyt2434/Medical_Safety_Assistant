@@ -1,0 +1,80 @@
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|L{4.599cm}|L{1.8cm}|L{6.599cm}|L{1.8cm}|}
+\caption{Selected generated unit tests}\label{tab:unitsample}\\
+\hline \textbf{Function or request} & \textbf{Case} & \textbf{Input} & \textbf{Result}\\ \hline
+\endfirsthead
+\hline \textbf{Function or request} & \textbf{Case} & \textbf{Input} & \textbf{Result}\\ \hline
+\endhead
+\multicolumn{4}{|l|}{\textbf{A01 Conversation and NLP}}\\* \hline
+\path{assess} & normal & medicine question is no emergency & Passed\\ \hline
+\path{assess} & normal & breathing difficulty & Passed\\ \hline
+\path{is_confirmation} & boundary & empty message & Passed\\ \hline
+\path{thanks} & boundary & empty message & Passed\\ \hline
+\path{assess} & error & empty message & Passed\\ \hline
+\path{is_confirmation} & error & question is no confirmation & Passed\\ \hline
+\multicolumn{4}{|l|}{\textbf{A02 OCR, manual entry and voice}}\\* \hline
+\path{normalize} & normal & accents and case & Passed\\ \hline
+\path{compact} & normal & punctuation & Passed\\ \hline
+\path{normalize} & boundary & empty & Passed\\ \hline
+\path{compact} & boundary & only punctuation & Passed\\ \hline
+\path{normalize} & error & null & Passed\\ \hline
+\path{to_bytes} & error & empty recording & Passed\\ \hline
+\multicolumn{4}{|l|}{\textbf{A03 Medication identification}}\\* \hline
+\path{registration} & normal & old number & Passed\\ \hline
+\path{registration} & normal & lower case & Passed\\ \hline
+\path{registration} & boundary & 12 digits & Passed\\ \hline
+\path{registration} & boundary & 11 digits & Passed\\ \hline
+\path{registration} & error & comment after number & Passed\\ \hline
+\path{registration} & error & empty & Passed\\ \hline
+\multicolumn{4}{|l|}{\textbf{A04 Interaction assessment (DDInter)}}\\* \hline
+\path{valid_id} & normal & identifier & Passed\\ \hline
+\path{pair_key} & normal & order does not matter & Passed\\ \hline
+\path{pair_key} & boundary & same drug twice & Passed\\ \hline
+\path{boundeddataset} & boundary & no rows & Passed\\ \hline
+\path{valid_id} & error & no number & Passed\\ \hline
+\path{valid_id} & error & lower case & Passed\\ \hline
+\multicolumn{4}{|l|}{\textbf{A05 HCP review, support and reference review}}\\* \hline
+\path{caserequest} & normal & valid request & Passed\\ \hline
+\path{messagerequest} & normal & valid request & Passed\\ \hline
+\path{messagerequest} & boundary & text below minimum & Passed\\ \hline
+\path{messagerequest} & boundary & text at minimum & Passed\\ \hline
+\path{caserequest} & error & unknown field & Passed\\ \hline
+\path{caserequest} & error & kind missing & Passed\\ \hline
+\multicolumn{4}{|l|}{\textbf{A06 Reminders and adherence}}\\* \hline
+\path{schedulerequest} & normal & valid request & Passed\\ \hline
+\path{schedulerequest} & normal & timezone Vietnam & Passed\\ \hline
+\path{schedulerequest} & boundary & times first minute & Passed\\ \hline
+\path{schedulerequest} & boundary & times last minute & Passed\\ \hline
+\path{schedulerequest} & error & unknown field & Passed\\ \hline
+\path{schedulerequest} & error & entry\_version\_id missing & Passed\\ \hline
+\multicolumn{4}{|l|}{\textbf{A07 Patient record: profile, cabinet, history, summary, sharing}}\\* \hline
+\path{cabinetitem} & normal & valid request & Passed\\ \hline
+\path{cabinetitem} & normal & expires\_on left empty & Passed\\ \hline
+\path{cabinetitem} & boundary & name below minimum & Passed\\ \hline
+\path{cabinetitem} & boundary & name at minimum & Passed\\ \hline
+\path{cabinetitem} & error & unknown field & Passed\\ \hline
+\path{cabinetitem} & error & name missing & Passed\\ \hline
+\multicolumn{4}{|l|}{\textbf{A08 Accounts, sessions and access control}}\\* \hline
+\path{loginbody} & normal & valid request & Passed\\ \hline
+\path{profilebody} & normal & valid request & Passed\\ \hline
+\path{loginbody} & boundary & email shortest & Passed\\ \hline
+\path{loginbody} & boundary & email too short & Passed\\ \hline
+\path{loginbody} & error & unknown field & Passed\\ \hline
+\path{loginbody} & error & email missing & Passed\\ \hline
+\multicolumn{4}{|l|}{\textbf{A09 API gateway, database access and data import}}\\* \hline
+\path{parse_strength} & normal & milligram & Passed\\ \hline
+\path{parse_strength} & normal & gram to milligram & Passed\\ \hline
+\path{medication} & boundary & evidence\_text empty & Passed\\ \hline
+\path{medication} & boundary & evidence\_text one character & Passed\\ \hline
+\path{parse_strength} & error & ambiguous thousands & Passed\\ \hline
+\path{parse_strength} & error & no unit & Passed\\ \hline
+\multicolumn{4}{|l|}{\textbf{A10 Web client (React pages, state and API client)}}\\* \hline
+\path{isWaiting} & normal & a day later & Passed\\ \hline
+\path{grantIsOpen} & normal & no end & Passed\\ \hline
+\path{isRecentDueDose} & boundary & 1 ms before the time & Passed\\ \hline
+\path{isRecentDueDose} & boundary & at the time & Passed\\ \hline
+\path{isRecentDueDose} & error & reminder off & Passed\\ \hline
+\path{isRecentDueDose} & error & already taken & Passed\\ \hline
+\end{longtable}
+}

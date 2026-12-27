@@ -1,0 +1,572 @@
+% !TeX program = xelatex
+% !TeX encoding = UTF-8
+% Test Plan -- single self-contained file (preamble, metadata, cover, body).
+% Build from this directory:  latexmk -xelatex main.tex   (or xelatex main.tex twice)
+\documentclass[10pt,letterpaper]{article}
+
+% -------------------- Metadata --------------------
+\newcommand{\ProjectName}{MEDICATION SAFETY ASSISTANT}
+\newcommand{\GroupName}{Medication Safety Assistant Team}
+\newcommand{\GroupNumber}{Group 02}
+\newcommand{\OrganizationName}{University of Science, VNU-HCM}
+\newcommand{\DocumentAuthors}{Cao Hoàng Long, Hoàng Yến Trang, Lỗ Chí Thành}
+\newcommand{\DocumentTitle}{Test Plan}
+\newcommand{\DocumentIdentifier}{PA5-Group02-TP}
+\newcommand{\DocumentVersion}{3.1}
+\newcommand{\DocumentDate}{27 December 2026}
+\newcommand{\ConfidentialityText}{Confidential}
+
+% -------------------- Fonts and layout (same as PA3 documents) --------------------
+\usepackage{fontspec}
+\defaultfontfeatures{Ligatures=TeX}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{Liberation Serif}}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{Liberation Sans}}
+\usepackage[letterpaper,margin=1in,headheight=34pt,headsep=16pt,footskip=28pt]{geometry}
+\usepackage{setspace}\setstretch{1.08}
+\usepackage{microtype}
+\usepackage{array,tabularx,longtable,booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{xcolor}
+\usepackage{tocloft}
+\usepackage[unicode,hidelinks]{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.23}
+\emergencystretch=2em
+\setcounter{tocdepth}{3}
+\setlist[itemize]{topsep=3pt,itemsep=2pt,parsep=0pt}
+\renewcommand{\contentsname}{Table of Contents}
+\titleformat{\section}{\normalfont\bfseries\fontsize{12}{15}\selectfont}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\normalfont\bfseries\normalsize}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{8pt}{3pt}
+\titlespacing*{\subsection}{0pt}{6pt}{3pt}
+\renewcommand{\cfttoctitlefont}{\hfill\normalfont\bfseries\fontsize{17}{21}\selectfont}
+\renewcommand{\cftaftertoctitle}{\hfill\mbox{}}
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftsecaftersnum}{.}
+\tocloftpagestyle{fancy}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\newcommand{\frontmattertitle}[1]{\begin{center}{\normalfont\bfseries\fontsize{16}{20}\selectfont #1\par}\end{center}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\begin{minipage}[b]{.73\textwidth}\raggedright\fontsize{9}{11}\selectfont
+  \ProjectName\\[-1pt]{\fontsize{8}{10}\selectfont\DocumentTitle\enspace(\DocumentIdentifier)}\end{minipage}}
+\fancyhead[R]{\begin{minipage}[b]{.24\textwidth}\raggedleft\fontsize{9}{11}\selectfont
+  Version \DocumentVersion\\[-1pt]{\fontsize{8}{10}\selectfont\DocumentDate}\end{minipage}}
+\fancyfoot[L]{\fontsize{8.5}{10}\selectfont\OrganizationName{} -- Course Project}
+\fancyfoot[C]{\fontsize{8}{10}\selectfont\ConfidentialityText}
+\fancyfoot[R]{\fontsize{8.5}{10}\selectfont Page \thepage\ of \pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.45pt}
+\renewcommand{\footrulewidth}{0.45pt}
+\fancypagestyle{cover}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\renewcommand{\footrulewidth}{0pt}}
+\hypersetup{pdftitle={\DocumentTitle\ - \ProjectName},pdfauthor={\DocumentAuthors}}
+
+\usepackage{needspace,etoolbox,url}\renewcommand{\UrlBreaks}{\do\/\do\_\do\.\do\-}\renewcommand{\UrlBigBreaks}{}
+\pretocmd{\section}{\Needspace{15\baselineskip}}{}{}\pretocmd{\subsection}{\Needspace{14\baselineskip}}{}{}\pretocmd{\subsubsection}{\Needspace{13\baselineskip}}{}{}
+\begin{document}
+
+% ------------------ Cover ------------------
+\thispagestyle{cover}
+\begin{center}
+  \vspace*{.35in}
+  {\bfseries\fontsize{13}{17}\selectfont \ProjectName\par}
+  \vspace*{1.50in}
+  {\bfseries\fontsize{22}{27}\selectfont \DocumentTitle\par}
+  \vspace{8pt}
+  {\fontsize{12}{16}\selectfont (Unit and System Testing)\par}
+  \vspace{.92in}
+  {\fontsize{12}{15}\selectfont Version \DocumentVersion\par}
+  \vfill
+  {\fontsize{10}{14}\selectfont
+    \begin{tabular}{@{}r@{\quad}l@{}}
+      \textbf{Document identifier:} & \DocumentIdentifier\\
+      \textbf{Prepared by:} & \GroupNumber{} -- \GroupName\\
+      \textbf{Authors:} & \DocumentAuthors\\
+      \textbf{Organization:} & \OrganizationName\\
+      \textbf{Date:} & \DocumentDate
+    \end{tabular}\par}
+  \vspace*{1.05in}
+\end{center}
+\clearpage
+
+% ------------------ Revision History ------------------
+\input{numbers}
+\frontmattertitle{Revision History}
+\vspace{7pt}
+\begin{tabularx}{\textwidth}{|L{2.10cm}|L{1.30cm}|Y|L{2.60cm}|}
+  \hline
+  \textbf{Date} & \textbf{Version} & \textbf{Description} & \textbf{Author}\\ \hline
+  28 Nov 2026 & 1.0 & System test plan for the PA4 release. & Group 02\\ \hline
+  29 Nov 2026 & 1.1 & Environment, roles and acceptance criterion described in more detail. & Group 02\\ \hline
+  29 Nov 2026 & 2.0 & Restructured to the instructor's RUP Iteration Test Plan template. & Group 02\\ \hline
+  27 Dec 2026 & 3.0 & Updated for PA5: version under test \texttt{a1f7228}; unit testing, testing agents and coverage targets added; all twenty use cases planned for execution; environment, milestones, risks and deliverables revised. & Group 02\\ \hline
+  27 Dec 2026 & 3.1 & Regression test cycle for the corrections of pull request \#183 added to the test cycles. The plan for the baseline is not changed. & Group 02\\ \hline
+\end{tabularx}
+\clearpage
+
+\tableofcontents
+\clearpage
+
+\frontmattertitle{\DocumentTitle}
+
+% Structure follows the instructor's RUP Iteration Test Plan template (rup_tstpln.dot), sections 1-13.
+\newcommand{\tech}[6]{%
+\begin{longtable}{|L{3.3cm}|L{12.2cm}|}
+\hline \textbf{Technique Objective} & #1\\ \hline
+\textbf{Technique} & #2\\ \hline
+\textbf{Oracles} & #3\\ \hline
+\textbf{Required Tools} & #4\\ \hline
+\textbf{Success Criteria} & #5\\ \hline
+\textbf{Special Considerations} & #6\\ \hline
+\end{longtable}}
+
+\newcommand{\notscope}[1]{\textit{Not planned for this iteration.} #1}
+
+% =====================================================================
+\section{Introduction}
+\subsection{Purpose}
+This Iteration Test Plan describes how the Medication Safety Assistant is tested in the PA5 iteration. The version under
+test is commit \texttt{a1f7228}. The plan:
+\begin{itemize}
+  \item identifies the items that the tests target (Section 3);
+  \item explains why and in which areas we test (Sections 2 and 4);
+  \item describes the approach for each test type (Section 5);
+  \item lists the deliverables, the environment, the people and the milestones (Sections 7 to 11).
+\end{itemize}
+
+\subsection{Scope}
+The plan covers \textbf{unit testing} of the main components and \textbf{system testing} of the integrated application
+through its web pages, its REST API and its command-line tools. The main test type is functional testing of the twenty use
+cases UC-01 to UC-20. Data integrity, user interface, security, configuration and installation are also covered. Performance,
+load, stress, volume and failover tests are excluded (Section 4.3). The clinical correctness of medical content is out of
+scope: the product is a course prototype and does not replace professional judgement.
+
+\subsection{Intended Audience}
+This plan is written for the teaching assistants who grade PA5 and for the team members who maintain and repeat the
+tests. Readers are expected to know the use-case model (PA2/PA3) and the architecture (SAD v2.0). Test cases and results
+are kept in the workbooks and in the Automated Testing Report referenced below.
+
+\subsection{Document Terminology and Acronyms}
+\begin{longtable}{|L{3.4cm}|L{12.0cm}|}
+\hline \textbf{Term} & \textbf{Meaning}\\ \hline \endhead
+UC & Use case from the Use-Case Specification (UC-01 to UC-20).\\ \hline
+Feature (F-xx) & A part of a use case that a user can recognise, for example ``Emergency guidance''. There are \FeatAll{} features. They are the unit of functional coverage.\\ \hline
+HCP & Health-care professional who reviews a patient's case.\\ \hline
+DDInter & Public dataset of drug--drug interactions that the safety check uses.\\ \hline
+Testing agent & A script that generates, runs and reports the unit tests of one component.\\ \hline
+Live system test & An automated test on the running application with a real browser, server, database and models.\\ \hline
+Statement, method and branch coverage & Share of the statements, functions and decision branches of the source code that ran during the tests.\\ \hline
+EP, BVA & Equivalence partitioning and boundary value analysis.\\ \hline
+B0xx & Identifier of a defect in the sheet \emph{Bug report} of the Test Report.\\ \hline
+\end{longtable}
+
+\subsection{References}
+\begin{longtable}{|L{6.4cm}|L{1.6cm}|L{7.5cm}|}
+\hline \textbf{Document} & \textbf{Version} & \textbf{Source}\\ \hline \endhead
+Use-Case Specification (UC-01 to UC-20) & PA3 & Group 02, PA2/PA3 submission.\\ \hline
+Software Architecture Document & 2.0 & PA4-Group02-Software-Architecture-Document.pdf.\\ \hline
+Test Plan of the previous iteration & 2.0 & PA4-Group02-Test-Plan.\\ \hline
+Test Cases workbook & PA5 & Folder \texttt{test-cases}.\\ \hline
+Test Report workbook & PA5 & Folder \texttt{test-report}.\\ \hline
+Automated Testing Report & 1.0 & Folder \texttt{automated-testing}.\\ \hline
+README & PA5 & Installation, start, test and coverage commands.\\ \hline
+Source repository & \texttt{a1f7228} & \href{https://github.com/hyt2434/Medical_Safety_Assistant}{GitHub: hyt2434/Medical\_Safety\_Assistant}, branch \texttt{dragon/chatbot-optimization}.\\ \hline
+\end{longtable}
+
+\subsection{Document Structure}
+Section 2 explains why the testing is done. Sections 3 and 4 state what is tested and what is not. Section 5 explains
+how each test type is carried out. Sections 6 to 8 define entry and exit criteria, deliverables and the workflow.
+Sections 9 to 11 list the environment, the people and the milestones. Sections 12 and 13 cover risks and management.
+
+% =====================================================================
+\section{Evaluation Mission and Test Motivation}
+\subsection{Background}
+The Medication Safety Assistant helps Vietnamese patients record the medicines they take (by hand, from a prescription
+image, by voice or in a chat), confirm the list, check it for interactions, ask an HCP to review it and follow a reminder
+schedule. The system has a React web client, a FastAPI server with five domain modules and a PostgreSQL database. In PA4
+several use cases were prototypes without a server part (UC-10, UC-12 to UC-14 and UC-16 to UC-20). In PA5 all twenty
+use cases are implemented and store their data on the server, and the chat was rebuilt.
+
+\subsection{Evaluation Mission}
+The mission of this iteration is to:
+\begin{itemize}
+  \item \textbf{verify all twenty use cases} against the specification on one frozen version;
+  \item \textbf{measure coverage} of the unit and system tests and reach the targets of the assignment;
+  \item \textbf{find important problems}, and record each with steps, severity and evidence;
+  \item \textbf{advise about quality} before the final submission, including what was not tested.
+\end{itemize}
+
+\subsection{Test Motivators}
+\begin{itemize}
+  \item \textbf{Use cases:} the assignment asks for at least three test cases for each use case and at least five automated system scenarios.
+  \item \textbf{Coverage:} at least 80\% functional coverage, 80\% statement coverage of the unit tests and 80\% statement coverage of the system tests.
+  \item \textbf{New functions:} history, summaries, sharing, reference review, tickets, health profile, cabinet and account pages.
+  \item \textbf{Safety risk:} the system must never present an unconfirmed list or a missing check as ``safe'', and an emergency must be recognised in the chat.
+  \item \textbf{Security risk:} patient data must be visible only to the patient and to HCPs with a valid consent.
+  \item \textbf{Known defects:} B001 to B014 of PA4 need a new test.
+\end{itemize}
+
+% =====================================================================
+\section{Target Test Items}
+\begin{longtable}{|L{3.6cm}|L{9.6cm}|L{2.0cm}|}
+\hline \textbf{Item} & \textbf{Description} & \textbf{Importance}\\ \hline \endhead
+\multicolumn{3}{|l|}{\textit{Produced by the team}}\\ \hline
+Web client & React and TypeScript single-page application (\texttt{apps/frontend}). & High\\ \hline
+Application server & FastAPI REST API (\texttt{apps/backend}). & High\\ \hline
+Module 1 & Intake by hand, image, voice and chat (\texttt{src/module1\_intake}). & High\\ \hline
+Module 2 & Medicine identification (\texttt{src/module2\_medications}). & High\\ \hline
+Module 3 & Interaction and duplicate check (\texttt{src/module3\_interactions}). & High\\ \hline
+Module 4 & HCP review (\texttt{src/module4\_hcp}). & High\\ \hline
+Module 5 & Reminders and adherence (\texttt{src/module5\_reminders}). & High\\ \hline
+Supporting parts & Patient record, reference review, technical support, accounts and import (\texttt{src/patient\_record}, \texttt{reference\_review}, \texttt{support}, \texttt{shared}). & High\\ \hline
+Database & Schemas created by the migrations in \texttt{db/}, with row-level security and a restricted database role. & High\\ \hline
+\multicolumn{3}{|l|}{\textit{Relied on by the product}}\\ \hline
+DBMS & PostgreSQL 17. & High\\ \hline
+Reference data & Medicine catalogue (10,670 products), DDInter interaction index and the reference articles of the assistant. & High\\ \hline
+Models & Ollama with \texttt{qwen3.5:9b}, faster-whisper \texttt{small}, Tesseract. & High\\ \hline
+Browser and operating system & Microsoft Edge on Windows 11. & Medium\\ \hline
+\end{longtable}
+
+% =====================================================================
+\section{Outline of Planned Tests}
+\subsection{Outline of Test Inclusions}
+The Test Cases workbook contains \textbf{\TCall{} test cases}. Each use case has between \MinPerUC{} and \MaxPerUC{} cases
+with positive, negative and boundary conditions: \KindPos{} positive, \KindNeg{} negative and \KindBva{} boundary cases in total. All of them are planned for
+automated execution. UC-19 was reserved for a later version in PA3; it is implemented in PA5 and therefore part of this plan.
+\begin{longtable}{|L{1.35cm}|L{5.6cm}|L{1.4cm}|L{6.7cm}|}
+\hline \textbf{ID} & \textbf{Use case} & \textbf{Cases} & \textbf{Main points to verify}\\ \hline \endhead
+UC-01 & Sign In & 8 & Valid and refused sign-in, lock, sign-in limit, workspace choice, session\\ \hline
+UC-02 & Enter and Confirm Medication Information & 11 & Four ways of input; nothing is used before the confirmation\\ \hline
+UC-03 & Check Medication Safety & 8 & Severity and source, duplicate ingredient, incomplete check\\ \hline
+UC-04 & Arrange HCP Review & 8 & Consent, tracking, withdrawal, no second request\\ \hline
+UC-05 & Review Medication Safety Case & 7 & Only assigned cases, messages, one final outcome\\ \hline
+UC-06 & Set Up Medication Reminders & 7 & Confirmed schedule, activation only after the required review\\ \hline
+UC-07 & Manage Medication Reminders & 7 & Off and on, different timing with a new review\\ \hline
+UC-08 & Record Dose Status & 7 & Taken, missed, skipped, future dose refused, due alert\\ \hline
+UC-09 & View Adherence History & 8 & Rate and records of seven days\\ \hline
+UC-10 & View Medication and Safety History & 6 & List, filters, earlier assessments\\ \hline
+UC-11 & Ask a Medication Question & 13 & Sourced answer, emergency, clarification, refusal, saved conversation\\ \hline
+UC-12 & Generate Patient Health Summary & 6 & Gaps are visible, confirmation creates a version\\ \hline
+UC-13 & Share Patient Health Summary with HCP & 7 & Scope, expiry, revocation, access of the HCP\\ \hline
+UC-14 & Review Medication Reference Data & 6 & Search, decision with reason, history\\ \hline
+UC-15 & Manage User Accounts and Roles & 8 & Accounts, locks, roles, audit log\\ \hline
+UC-16 & Report Technical Issue & 6 & Required fields, own tickets only\\ \hline
+UC-17 & Handle Technical Support Request & 7 & Queue, reply, status changes, assignment\\ \hline
+UC-18 & Manage Patient Health Profile & 7 & Add, change and end a fact, completion reminder\\ \hline
+UC-19 & Manage Personal Medication Cabinet & 9 & Quantity and expiry limits, link to the catalogue\\ \hline
+UC-20 & Manage Personal Account & 6 & Name, contact data, password rules\\ \hline
+\end{longtable}
+Unit tests cover the same components with a finer view: normal input, boundary values and error handling of the functions
+and request bodies.
+
+\subsection{Outline of Other Candidates for Potential Inclusion}
+\begin{itemize}
+  \item Sessions with patients, above all older users, on the intake and reminder pages.
+  \item Accuracy of character and speech recognition on a labelled set of real prescriptions and voices.
+  \item A complete accessibility audit (WCAG 2.1 AA).
+\end{itemize}
+
+\subsection{Outline of Test Exclusions}
+\begin{itemize}
+  \item Performance, load, stress and volume tests: the application runs on one local computer.
+  \item Failover and recovery tests: there is no redundant installation.
+  \item Clinical correctness of the interaction data: the severities of DDInter are taken as they are.
+  \item Push and e-mail notifications: reminders appear only inside the application.
+  \item The download command of the DDInter web site: the tests must not call external services.
+\end{itemize}
+
+% =====================================================================
+\section{Test Approach}
+Test cases are derived from the use-case specification with equivalence partitioning, boundary value analysis, decision
+tables, state transitions and scenarios. The technique of each case is named in the workbook. The expected result is written
+before the case is executed. The main fault model is \textbf{unsafe silent success}: a step that should be refused or
+reported as incomplete is accepted or shown as safe.
+
+All planned cases are executed by scripts, so that they can be repeated on every version. An AI coding assistant helped to
+write test cases, scripts and documents. A result is recorded only when a script really ran. The workbook names the tool, the run, the operator of the run
+and the member who is responsible for the review (Section~\ref{sec:people}).
+
+\subsection{Initial Test-Idea Catalogs and Other Reference Sources}
+\begin{itemize}
+  \item Basic, alternative and exception flows of UC-01 to UC-20.
+  \item The 114 test cases of PA4; cases that are still valid are used again.
+  \item The defects B001 to B014 of PA4.
+  \item Rules in the source code: field limits, allowed values, roles and states.
+\end{itemize}
+
+\subsection{Testing Techniques and Types}
+\subsubsection{Unit Testing}
+\tech{Verify functions, request bodies, HTTP routes, pages and state of the main components in isolation, with normal, boundary and invalid input.}
+{Run the existing unit suites with \texttt{scripts/test-unit.ps1}. In addition, \AgentCount{} testing agents generate cases from the rules of
+each component, run them with the existing tests of the component and write a report (\texttt{tests/unit/agents/agent.py}).}
+{Limits and rules of the specification; the expected value is written in the rule file and not taken from the output of the program.}
+{pytest, pytest-cov, vitest, Testing Library, V8 coverage.}
+{All unit tests pass; statement coverage of the server and of the web client is at least 80\%. Method and branch coverage are reported separately.}
+{No database and no model is needed. The unit tests run on any developer computer.}
+
+\subsubsection{Data and Database Integrity Testing}
+\tech{Check that the database rejects invalid or unauthorised data without corruption.}
+{Run \texttt{db/run\_tests.py} and the PostgreSQL parts of \texttt{tests/integration} and \texttt{tests/backend} on isolated test databases, also with the
+restricted database role.}
+{Row-level security and guard errors are raised; the tables contain exactly the expected rows afterwards.}
+{pytest, PostgreSQL 17 in a separate container.}
+{All integrity tests that can run on the test computer pass.}
+{Destructive tests refuse to run on a database without the test marker. The development database is never used.}
+
+\subsubsection{Functional Testing}
+\tech{Verify every use case against its specification, including alternative and exception flows.}
+{Run the test cases of the workbook with Playwright on the running application. The API acceptance and scenario tests and the browser tests with
+prepared answers add error states that are hard to reach otherwise: unusual prescription images, corrections in the chat, interruptions, failures of the language model, damaged recordings and refused access.}
+{Expected results of the workbook.}
+{Playwright 1.64, pytest.}
+{All \FeatAll{} features are exercised by at least one test case (target: at least 80\%); each failed case has a defect.}
+{Each case creates its own synthetic patient. The answers of the language model can differ, so the tests check the required content and not the exact text.}
+
+\subsubsection{Business Cycle Testing}
+\tech{Check that the reminder schedule behaves correctly over time.}
+{Create schedules, record doses that are past, due and in the future, and compare the adherence rate of the last seven days with the records.}
+{Future doses are refused; the rate matches the recorded doses.}
+{Playwright, pytest.}
+{All cases of UC-06 to UC-09 pass or have a defect.}
+{TC09-01 needs a dose that became due more than one hour ago. A preparation script creates it at least 65 minutes earlier.}
+
+\subsubsection{User Interface Testing}
+\tech{Verify navigation, labels, messages and layout of the pages of every role.}
+{Open the pages of each role, check headings, buttons and error messages, and take a screenshot. The browser tests with prepared answers
+also check narrow windows.}
+{Required fields are blocked with a message; there is no horizontal scrolling; no text shows internal codes.}
+{Playwright.}
+{All pages of all five roles are opened at least once.}
+{The interface language is Vietnamese. The workbook explains the text of the pages in English.}
+
+\subsubsection{Performance Profiling}
+\notscope{Response times are only observed during the functional runs.}
+\subsubsection{Load Testing}
+\notscope{There are no concurrent users in the course setting.}
+\subsubsection{Stress Testing}
+\notscope{It does not support the mission of this iteration.}
+\subsubsection{Volume Testing}
+\notscope{The complete catalogue is loaded, but larger volumes are not tested.}
+
+\subsubsection{Security and Access Control Testing}
+\tech{Verify that each role can use only its own functions and data.}
+{Sign in as each role; open protected pages and call protected addresses without a session, with the wrong role, with a role that was
+revoked, and for records of another patient; exceed the sign-in limit.}
+{Refused requests return 401, 403, 404 or 429 and contain no data of another account.}
+{Playwright, pytest.}
+{All access-control cases pass.}
+{Only synthetic accounts are used. The sign-in limits are raised for the live run; one acceptance test checks the default limit on a second server.}
+
+\subsubsection{Failover and Recovery Testing}
+\notscope{Functional tests cover the behaviour of the web client after a lost answer. API scenarios also stop the server while a message is processed, start it without a document index, and simulate failures of the language model.}
+
+\subsubsection{Configuration Testing}
+\tech{Check that the web client works in the planned browser and with different window sizes.}
+{Run the browser suites in Microsoft Edge at desktop size and at phone widths.}
+{Same behaviour and no broken layout.}
+{Playwright with Microsoft Edge.}
+{The main flows pass in each configuration.}
+{Firefox, Safari and real phones are not available.}
+
+\subsubsection{Installation Testing}
+\tech{Check that the application can be set up from a clean checkout.}
+{Create a new PostgreSQL container, run the database setup of the project, start the server and the web client from the separate checkout and sign in with a demo account.}
+{The setup ends without an error, the health address answers, and the sign-in page opens.}
+{Docker, PowerShell, \texttt{db/setup\_system.py}.}
+{The setup succeeds without a change of the source code.}
+{The DDInter data and the language model are installed separately. The complete Docker installation is not repeated in this iteration.}
+
+% =====================================================================
+\Needspace{26\baselineskip}\section{Entry and Exit Criteria}
+\subsection{Test Plan}
+\subsubsection{Test Plan Entry Criteria}
+The version is frozen by a commit and a tag, the web client builds, the migrations apply to an empty database and the demo accounts can sign in.
+\subsubsection{Test Plan Exit Criteria}
+\begin{itemize}
+  \item Every use case has at least five executed system test cases with normal, invalid and boundary input.
+  \item Functional coverage is at least 80\%, statement coverage of the unit tests at least 80\% and statement coverage of the system tests at least 80\%.
+        A missed target is reported with the measured value and the reason. The server coverage of the web application alone, of all system tests, and of the suite with integration tests is reported separately.
+  \item No open defect has the severity Critical. Each failed case has a defect.
+  \item Cases and tests that could not be executed are listed with the reason.
+\end{itemize}
+\subsubsection{Suspension and Resumption Criteria}
+Testing stops when the build fails, the database cannot be created or the sign-in fails, because these block all other tests. It
+continues when the cause is corrected and the cases of UC-01 pass.
+
+\subsection{Test Cycles}
+\subsubsection{Test Cycle Entry Criteria}
+The commit of the version under test is checked; the test databases are new or marked; the application answers.
+\subsubsection{Test Cycle Exit Criteria}
+All suites of the cycle have run, the result files are stored and new defects are recorded.
+\subsubsection{Regression Test Cycle}
+The baseline cycle tests commit \texttt{a1f7228}. When corrections are merged, a separate regression cycle tests the new commit. It repeats the 152 test cases and the scripts that reproduce the open defects, and adds scenarios with other data.
+Its results are recorded next to the baseline results and do not replace them. A defect is closed only after this check, not because a pull request was merged. The first regression cycle tests commit \texttt{41783be} of the branch \texttt{dev} (pull request \#183). Coverage is not measured again in this cycle.
+\subsubsection{Test Cycle Abnormal Termination}
+A cycle is stopped and repeated when the environment fails, for example when the memory is exhausted or the database stops, or when the
+version under test changes.
+
+% =====================================================================
+\section{Deliverables}
+\subsection{Test Evaluation Summaries}
+The sheet \emph{Test summary report} of the Test Report workbook: environment, suites, results of each use case and conclusion.
+\subsection{Reporting on Test Coverage}
+The Automated Testing Report gives functional coverage for each use case, and statement, method and branch coverage separately for the
+unit tests and the system tests. Its evidence folder contains the HTML report of the server unit tests, the result files of all suites and the coverage of every file.
+\subsection{Perceived Quality Reports}
+The conclusions of the Test Report and of the Automated Testing Report.
+\subsection{Incident Logs and Change Requests}
+The sheet \emph{Bug report} contains the new defects and the results of the new tests of B001 to B014.
+\subsection{Smoke Test Suite and Supporting Test Scripts}
+Smoke suite: the cases of UC-01 (\texttt{npx playwright test -c playwright.pa5.config.ts} \texttt{-g "@UC-01"}). Supporting scripts: \texttt{scripts/test-unit.ps1},
+\texttt{scripts/test-system.ps1} and \texttt{scripts/coverage\_server.py}.
+\subsection{Additional Work Products}
+\subsubsection{Detailed Test Results}
+Actual result, status, tool, run, date, evidence and responsible tester of each case in the Test Cases workbook.
+\subsubsection{Additional Automated Functional Test Scripts}
+\texttt{apps/frontend/tests-live/pa5-*.spec.ts} with the case list \texttt{pa5.cases.txt}, \path{tests/integration/test_command_line_tools.py},
+\path{tests/integration/test_image_command.py} and the API scenarios \path{tests/acceptance/test_pa5_ocr.py}, \path{test_pa5_dialogue.py}, \path{test_pa5_access_voice.py}, \path{test_pa5_interrupted.py}, \path{test_pa5_faults.py} and \path{test_pa5_startup.py}.
+\subsubsection{Test Guidelines}
+Use synthetic data only. Run destructive tests only on a marked test database. Record a result only for a test that ran. Do not weaken a check to make it pass.
+\subsubsection{Traceability Matrices}
+The Automated Testing Report links use case, feature, test case, script and defect.
+
+% =====================================================================
+\section{Testing Workflow}
+\begin{enumerate}
+  \item Freeze the version and create a separate checkout for the tests.
+  \item Compare the test cases of PA4 with the use cases and list the gaps.
+  \item Write the missing test cases and their scripts.
+  \item Run the unit tests and the testing agents with coverage.
+  \item Start the application with its own test database and run the live test cases.
+  \item Run the browser, acceptance, scenario, first-start, command-line and database tests, one after the other, with coverage for each layer.
+  \item Examine each failure. Correct the test when the test is wrong; record a defect when the application is wrong.
+  \item Generate the workbooks and the report from the result files.
+  \item Check the documents against the assignment and prepare the submission folder.
+\end{enumerate}
+
+% =====================================================================
+\section{Environmental Needs}
+All tests run on one Windows computer that hosts the server, the database, the models and the browser.
+
+\subsection{Base System Hardware}
+\begin{longtable}{|L{3.6cm}|L{5.9cm}|L{6.0cm}|}
+\hline \textbf{Item} & \textbf{Minimum} & \textbf{Computer used}\\ \hline \endhead
+CPU & 4 cores, x64 & Intel Core i5-13500H, 12 cores, 16 threads\\ \hline
+Memory & 8 GB, 16 GB with the language model & 16 GB\\ \hline
+Free disk space & 10 GB, plus 7 GB for the language model & Sufficient for one test run\\ \hline
+Graphics card & Not required; 8 GB makes the chat faster & NVIDIA laptop GPU\\ \hline
+Display & 1280 $\times$ 720 & Browser window 1366 $\times$ 900 in the tests\\ \hline
+Network & Only to install packages and models & Local addresses only during the tests\\ \hline
+\end{longtable}
+
+\subsection{Base Software Elements in the Test Environment}
+\begin{longtable}{|L{3.6cm}|L{4.6cm}|L{7.2cm}|}
+\hline \textbf{Component} & \textbf{Version} & \textbf{Purpose}\\ \hline \endhead
+Operating system & Windows 11 (x64) & Host of all parts\\ \hline
+Python & 3.14 & Server and domain modules\\ \hline
+Node.js & 24 & Web client and character recognition\\ \hline
+React, TypeScript, Vite & 19, 5, 6 & Web client\\ \hline
+PostgreSQL & 17 & Test databases in a separate Docker container\\ \hline
+Browser & Microsoft Edge & System tests\\ \hline
+Ollama & \texttt{qwen3.5:9b} & Conversation\\ \hline
+faster-whisper & \texttt{small} & Speech recognition\\ \hline
+Tesseract.js & Vietnamese and English & Character recognition\\ \hline
+\end{longtable}
+
+\subsection{Productivity and Support Tools}
+\begin{longtable}{|L{4.2cm}|L{11.2cm}|}
+\hline \textbf{Tool} & \textbf{Purpose}\\ \hline \endhead
+pytest, coverage.py & Server tests with JUnit, HTML and coverage reports\\ \hline
+vitest & Unit tests and coverage of the web client\\ \hline
+Playwright, istanbul & Browser tests, screenshots and coverage of the web client\\ \hline
+Microsoft Excel & Instructor templates for test cases and test report\\ \hline
+GitHub & Version control, pull requests and review of corrections\\ \hline
+XeLaTeX & Test Plan and Automated Testing Report\\ \hline
+\end{longtable}
+
+\subsection{Test Environment Configurations}
+\begin{longtable}{|L{3.6cm}|L{11.9cm}|}
+\hline \textbf{Configuration} & \textbf{Description}\\ \hline \endhead
+Unit & No server. SQLite or test doubles instead of PostgreSQL; prepared answers instead of the models.\\ \hline
+Live application & Server and web client on their own ports, a new PostgreSQL database with synthetic accounts, DDInter data and all three models.\\ \hline
+Prepared answers & \texttt{scripts/test-system.ps1} starts its own server and web client and prepares some answers in the browser.\\ \hline
+Isolated databases & Marked databases for the database, integration and restricted-role tests.\\ \hline
+\end{longtable}
+
+% =====================================================================
+\section{Responsibilities, Staffing and Training Needs}
+\subsection{People and Roles}\label{sec:people}
+Each member is responsible for the review of the test cases, results and defects of the use cases in the table. The execution was automated: scripts executed
+all PA5 cases. Cao Hoàng Long was the operator of the runs; an AI coding assistant started the commands in the session that the operator directed. The assignment does not state that a member executed a test or has finished the review.
+Each member confirms the finished review with its date in the review checklist of the team.
+\begin{longtable}{|L{3.4cm}|L{3.4cm}|L{8.7cm}|}
+\hline \textbf{Member} & \textbf{Planned role} & \textbf{Responsibility}\\ \hline \endhead
+Hoàng Yến Trang & Test manager & This plan and the Test Report; UC-01, UC-04, UC-05, UC-13, UC-15, UC-16, UC-17 and UC-20 (57 test cases).\\ \hline
+Cao Hoàng Long & Environment and data & Test environment, databases, reference data; UC-03, UC-10, UC-11, UC-12 and UC-14 (39 test cases).\\ \hline
+Lỗ Chí Thành & Test designer and reviewer & Review of cases and results; UC-02, UC-06, UC-07, UC-08, UC-09, UC-18 and UC-19 (56 test cases).\\ \hline
+\end{longtable}
+
+\subsection{Staffing and Training Needs}
+Each member needs a short introduction to three things: the commands in the README, the case list \texttt{pa5.cases.txt}, and the
+rule files of the testing agents. A new test case then needs one line in the list and one function in the test script.
+
+% =====================================================================
+\section{Iteration Milestones}
+\begin{longtable}{|L{3.2cm}|L{12.3cm}|}
+\hline \textbf{Date} & \textbf{Milestone}\\ \hline \endhead
+27 Dec 2026, morning & Version \texttt{a1f7228} frozen; requirements compared with the PA4 test cases\\ \hline
+27 Dec 2026, midday & Missing test cases, scripts and testing agents written; environment ready\\ \hline
+27 Dec 2026, afternoon & Unit, live, browser, acceptance, database and command-line tests executed with coverage\\ \hline
+27 Dec 2026, 18:00 to 19:30 & Internal review; system scenarios added, acceptance tests repeated, coverage measured for each layer\\ \hline
+27 Dec 2026, evening & Workbooks, reports and submission folder checked\\ \hline
+After submission & Correction of the open defects, beginning with B025, B022, B015, B023, B026, B024 and B017; exploratory check by the team members\\ \hline
+\end{longtable}
+
+% =====================================================================
+\section{Risks, Dependencies, Assumptions and Constraints}
+\begin{longtable}{|L{5.0cm}|L{2.2cm}|L{8.3cm}|}
+\hline \textbf{Risk or dependency} & \textbf{Type} & \textbf{Mitigation}\\ \hline \endhead
+The language model needs most of the memory of the computer & Risk & Run the suites one after the other with one browser; unload the model between suites; repeat an interrupted suite.\\ \hline
+Answers of the language model differ between runs & Risk & Check the required content (medicine, source, warning) instead of the exact text; keep the actual answer as evidence.\\ \hline
+Speech recognition does not answer with the default setting on the test computer & Risk & Use the CPU for speech recognition and record the behaviour as a defect.\\ \hline
+DDInter data are not in the repository & Dependency & Provide the separate data package (licence CC BY-NC-SA 4.0); report the check as unavailable when the data are missing.\\ \hline
+Archived research files are missing & Dependency & List the tests that need them as skipped or as setup errors.\\ \hline
+Limited time before the submission & Constraint & Execute the use-case tests first; generate the documents from the result files.\\ \hline
+Generated prescriptions and voices represent real input & Assumption & Use product names of the catalogue; do not claim accuracy for real photos and voices.\\ \hline
+\end{longtable}
+
+% =====================================================================
+\section{Management Process and Procedures}
+\subsection{Measuring and Assessing the Extent of Testing}
+Four measures are used: executed cases for each use case, functional coverage of the \FeatAll{} features, statement, method and branch coverage, and
+the number of open defects by severity.
+\subsection{Assessing the Deliverables of this Test Plan}
+The numbers in the workbooks and in the report are generated from the result files. Before the submission they are compared with each other and with the assignment.
+\subsection{Problem Reporting, Escalation and Issue Resolution}
+A failure is recorded in the sheet \emph{Bug report} with steps, expected and actual result, severity, priority and evidence. A critical
+defect stops the release and is reported to the team at once. The team decides about corrections; they are made through pull requests.
+\subsection{Managing Test Cycles}
+Each cycle belongs to one commit. The PA5 cycle belongs to \texttt{a1f7228}. The results of PA4 stay in the PA4 documents.
+\subsection{Traceability Strategies}
+Use case \textrightarrow{} feature \textrightarrow{} test case \textrightarrow{} script \textrightarrow{} defect. The case identifier is part of the title of the
+script, so a result can always be assigned to its case.
+\subsection{Review Responsibilities}
+\begin{tabularx}{\textwidth}{|Y|L{8.6cm}|}
+\hline \textbf{Name} & \textbf{Role}\\ \hline
+Hoàng Yến Trang & Test manager\\ \hline
+Cao Hoàng Long & Environment and data\\ \hline
+Lỗ Chí Thành & Test designer and reviewer\\ \hline
+\end{tabularx}
+
+\end{document}
