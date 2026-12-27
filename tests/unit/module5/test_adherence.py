@@ -20,6 +20,12 @@ def test_local_day_and_future_doses_not_in_denominator():
     assert adherence([schedule()], [], now, 1) == {'days': 1, 'taken': 0, 'total_due': 1, 'rate': 0}
 
 
+def test_each_dose_carries_the_amount_shown_in_the_alert():
+    now = instant('2026-11-27T09:00:00+07:00')
+    rows = occurrences([schedule(schedule_details={'times': ['08:00'], 'dose_raw': '1 viên'})], [], now)
+    assert [row['dose_raw'] for row in rows] == ['1 viên']
+
+
 def test_corrections_replace_original_and_skipped_remains_in_denominator():
     now = instant('2026-11-27T23:00:00+07:00')
     records = [{'id': 'r1', 'schedule_id': 's1', 'scheduled_for': instant('2026-11-27T08:00:00+07:00'), 'dose_status': 'TAKEN'},
