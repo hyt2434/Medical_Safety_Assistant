@@ -477,8 +477,13 @@ export function LiveReminders({ history = false }: { history?: boolean }) {
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [share, setShare] = useState<string | null>(null),
+    [medicine, setMedicine] = useState(""),
     [busy, setBusy] = useState(false),
     [loading, setLoading] = useState(true);
+  const medicines = [...new Set(doses.map((d) => d.name))].sort((a, b) =>
+    a.localeCompare(b, "vi"),
+  );
+  const chosen = medicines.includes(medicine) ? medicine : "";
   const load = () =>
     Promise.all([
       remindersApi.schedules(),
@@ -565,8 +570,21 @@ export function LiveReminders({ history = false }: { history?: boolean }) {
       )}
       <Card>
         <h2>{history ? "Liều dùng 7 ngày" : "Liều dùng hôm nay"}</h2>
+        {history && medicines.length > 1 && (
+          <Field label="Thuốc">
+            <select
+              value={chosen}
+              onChange={(e) => setMedicine(e.target.value)}
+            >
+              <option value="">Tất cả thuốc</option>
+              {medicines.map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </select>
+          </Field>
+        )}
         <Doses
-          rows={doses}
+          rows={chosen ? doses.filter((d) => d.name === chosen) : doses}
           busy={busy}
           onDose={(d, s) => void action(() => remindersApi.dose(d, s))}
         />

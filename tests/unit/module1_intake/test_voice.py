@@ -1,5 +1,6 @@
 import base64
 import math
+import sys
 from types import SimpleNamespace as NS
 
 import numpy as np
@@ -141,3 +142,13 @@ def test_missing_cuda_library_falls_back_to_cpu(monkeypatch):
     assert asr.transcribe(b'audio', 'vi-VN').text == 'Paracetamol'
     assert loaded == [('cpu', 'int8')] and asr.device == 'cpu'
     assert asr.transcribe(b'audio', 'vi-VN').text == 'Paracetamol' and len(loaded) == 1
+
+
+@pytest.mark.parametrize('device,ready,used', [('auto', False, 'cpu'), ('auto', True, 'auto'), ('cuda', False, 'cuda')])
+def test_the_graphics_card_is_used_only_with_its_libraries(monkeypatch, device, ready, used):
+    from module1_intake.voice import asr as module
+    chosen = []
+    monkeypatch.setitem(sys.modules, 'faster_whisper', NS(WhisperModel=lambda size, **options: chosen.append(options['device'])))
+    monkeypatch.setattr(module, '_gpu_ready', lambda: ready)
+    WhisperASR(device=device)._get_model()
+    assert chosen == [used]

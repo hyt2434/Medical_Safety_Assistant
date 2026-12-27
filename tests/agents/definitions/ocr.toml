@@ -19,6 +19,7 @@ tests = [
     "tests/backend/test_quantity_only.py",
     "tests/backend/test_receipt_*.py",
     "tests/backend/test_region_retry.py",
+    "tests/backend/test_column_table.py",
     "tests/backend/test_row_anchored.py",
     "tests/backend/test_strength_table.py",
     "tests/backend/test_tesseract_session.py",

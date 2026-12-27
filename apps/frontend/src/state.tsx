@@ -545,15 +545,10 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     }
   }
   async function chooseContext(role: RoleCode) {
-    try {
-      const payload = await api<SessionPayload>("/api/auth/switch-context", {
-        method: "POST", body: JSON.stringify({ context: role }),
-      });
-      applySession(payload);
-    } catch (error) {
-      setAuthError(error instanceof Error ? error.message : "Không thể chuyển ngữ cảnh");
-      throw error;
-    }
+    // The caller shows an error: a refusal also refreshes the session, which clears authError.
+    applySession(await api<SessionPayload>("/api/auth/switch-context", {
+      method: "POST", body: JSON.stringify({ context: role }),
+    }));
   }
   useEffect(() => watchSession({
     active: () => hasServerSession.current,

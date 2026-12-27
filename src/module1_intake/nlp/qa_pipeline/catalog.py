@@ -38,6 +38,8 @@ ACCEPTED_STATE = 'SOURCE_REGISTERED_PRODUCT_ESTABLISHED'
 # as possibly incomplete stay in the dataset/overlay but are temporarily withheld from answers.
 DISPLAYABLE = {'VERBATIM_LABEL_TEXT'}
 FAMILY_LIMIT = 30
+MAX_NAMED = 3  # Medications answered in one reply.
+LIST_WORDS = {'va', 'voi', 'hay', 'hoac', 'cung', 'thuoc'}
 # Passages are never shortened (that could drop conditions/qualifications); longer ones are withheld.
 MAX_INDICATION_CHARS = 3000
 # Folded words that must never be read as a drug name on their own.
@@ -464,10 +466,44 @@ class CatalogLookup:
             lines.append(M.STRENGTH_MISMATCH.format(given=', '.join(given), catalog=product.strength))
         return lines
 
+    @staticmethod
+    def _listed(mentions, text):
+        """The first medication and those listed next to it ("A và B", "A, B").
+
+        A name elsewhere in the sentence ("A có B không?") describes the question and is not asked about.
+        """
+        tokens, listed = key(text).split(), list(mentions[:1])
+        for mention in mentions[1:MAX_NAMED]:
+            end = listed[-1].start + len(listed[-1].key.split())
+            if mention.start < end or not set(tokens[end:mention.start]) <= LIST_WORDS:
+                break
+            listed.append(mention)
+        return listed
+
+    @staticmethod
+    def _together(answers):
+        """One reply for several medications, each with its own answer and one list of sources."""
+        if len(answers) == 1:
+            return answers[0]
+        refs = [ref for answer in answers for ref in answer.evidence_refs]
+        blocks = [b for answer in answers for b in answer.display_blocks]
+        chips = [option for b in blocks if b['type'] == 'chips' for option in b['options']]
+        same = {answer.coverage for answer in answers}
+        return Answer(text='\n\n'.join(answer.text for answer in answers),
+                      status='WORKING' if all(answer.status == 'WORKING' for answer in answers) else 'PARTIAL',
+                      coverage=same.pop() if len(same) == 1 else 'SEVERAL_MEDICATIONS', evidence_refs=refs,
+                      limitations=list(dict.fromkeys(v for answer in answers for v in answer.limitations)),
+                      facts=[fact for answer in answers for fact in answer.facts],
+                      candidates=[c for answer in answers for c in answer.candidates],
+                      display_blocks=[*(b for b in blocks if b['type'] not in ('chips', 'sources')),
+                                      *(b for b in (chips_block(chips), sources_block(refs)) if b)])
+
     def lookup(self, mentions, kind, text):
         if not mentions:
             return self.not_found(None)
-        mention = mentions[0]
+        return self._together([self._lookup_one(m, kind, text) for m in self._listed(mentions, text)])
+
+    def _lookup_one(self, mention, kind, text):
         products, hidden = self.resolve(mention)
         if mention.kind == 'ingredient':
             title = M.INGREDIENT_INTRO.format(name=mention.surface, count=len(products))
@@ -509,7 +545,9 @@ class CatalogLookup:
     def usage(self, mentions, text):
         if not mentions:
             return self.not_found(None)
-        mention = mentions[0]
+        return self._together([self._usage_one(m) for m in self._listed(mentions, text)])
+
+    def _usage_one(self, mention):
         products, _ = self.resolve(mention)
         if mention.kind == 'ingredient':
             return self._answer([M.INDICATION_INGREDIENT.format(name=mention.surface)], products=[], refs=[],

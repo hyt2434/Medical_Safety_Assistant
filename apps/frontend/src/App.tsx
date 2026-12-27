@@ -129,6 +129,8 @@ function Shell() {
   const [menu, setMenu] = useState(false);
   const [notifications, setNotifications] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const [switchError, setSwitchError] = useState("");
+  useEffect(() => setSwitchError(""), [location.pathname]);
   const patient = state.activeContext === "patient";
   const alerts = useDoseAlerts(state.accountId ?? "", patient, () => navigate("/reminders"));
   const reviewer =
@@ -235,11 +237,16 @@ function Shell() {
                 value={state.activeContext}
                 onChange={async (event) => {
                   const activeContext = event.target.value as RoleCode;
+                  setSwitchError("");
                   try {
                     await chooseContext(activeContext);
                     navigate(workspaceFor(activeContext));
-                  } catch {
-                    /* Provider displays the server error. */
+                  } catch (error) {
+                    setSwitchError(
+                      error instanceof Error
+                        ? error.message
+                        : "Không thể chuyển ngữ cảnh",
+                    );
                   }
                 }}
               >
@@ -276,7 +283,9 @@ function Shell() {
         </div>
       )}
       <main id="main" className="app-main" tabIndex={-1}>
-        {authError && <p role="alert">{authError}</p>}
+        {(switchError || authError) && (
+          <p role="alert">{switchError || authError}</p>
+        )}
         <NavigationTrail />
         <FlowNavigation />
         <Outlet />
