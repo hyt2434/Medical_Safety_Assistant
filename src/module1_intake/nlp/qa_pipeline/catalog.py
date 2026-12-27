@@ -638,7 +638,8 @@ class CatalogLookup:
         names = list(dict.fromkeys(self._name(m) for m in mentions))
         lines, chips = [], []
         if len(names) >= 2:
-            lines, chips = [M.INTERACTION_NAMED.format(count=len(names), names=', '.join(names))], ['Tôi đang dùng ' + ' và '.join(names)]
+            say = M.CHIP_USING.format(names=' và '.join(names))
+            lines, chips = [M.INTERACTION_NAMED.format(count=len(names), names=', '.join(names), say=say)], [say]
         elif not unknown:
             lines = [M.INTERACTION_ONE.format(name=names[0])]
         if unknown:

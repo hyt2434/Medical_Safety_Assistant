@@ -260,10 +260,11 @@ def _previous_use_unclear(med, source):
 # too, so status checks read a status fold: accented "dừng" reads as "ngưng", "đúng" as "chuẩn" and "dạng" (form,
 # not "đang") as "kiểu" before folding.
 # Unaccented "dung" stays the use verb, as before; a status is never inferred from a guess about missing accents.
-_ACCENTED_STOP = re.compile(r'(?<!\w)dừng(?!\w)')
+# "Nghỉ uống X" (G9.4) is a stop too, only with its accent: "nghi uong" may be "nghĩ uống" (I think that taking …).
+_ACCENTED_STOP = re.compile(r'(?<!\w)(?:dừng|nghỉ(?=\s+(?:uống|dùng|sử\s+dụng|xài)(?!\w)))(?!\w)')
 _ACCENTED_RIGHT = re.compile(r'(?<!\w)đúng(?!\w)')
 _ACCENTED_FORM = re.compile(r'(?<!\w)dạng(?!\w)')
-STOP_MARKER = re.compile(r'(?<!\w)(?:đã\s+)?dừng(?:\s+(?:uống|dùng|sử\s+dụng))?(?!\w)')
+STOP_MARKER = re.compile(r'(?<!\w)(?:đã\s+)?(?:dừng(?:\s+(?:uống|dùng|sử\s+dụng))?|nghỉ\s+(?:uống|dùng|sử\s+dụng|xài))(?!\w)')
 # "không ngưng", "chưa ngừng", "đừng ngưng": a negated stop verb is continued use, never a negation.
 _NEGATED_STOP = re.compile(r'\b(?:khong|chua|chang|dung)\s+(?:(?:he|bao gio|tung|co)\s+)?(?:da\s+)?$')
 # A negation scoped to one time, occasion or regularity ("không uống buổi trưa", "chưa uống hôm nay",
