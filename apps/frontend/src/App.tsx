@@ -13,6 +13,7 @@ import {
 import { Bell, Menu, LogOut, X } from "lucide-react";
 import { Brand, Modal, TextLink } from "./components";
 import { ProfileReminder } from "./ProfileReminder";
+import { AccountPage } from "./pages/Account";
 import { NavigationTrail } from "./NavigationTrail";
 import { TieuBachLauncher } from "./TieuBach";
 import { PastelWave } from "./design";
@@ -58,7 +59,6 @@ import {
   HcpCase,
   HcpAssessment,
   HcpConfirmation,
-  HcpProfile,
   Database,
   Admin,
 } from "./pages/Hcp";
@@ -115,7 +115,7 @@ function Shell() {
     state.activeContext === "admin" ||
     state.activeContext === "technical_support";
   // Pages of every role keep the look and menu of the current workspace.
-  const sharedPage = /^\/(chat|support)(\/|$)/.test(location.pathname);
+  const sharedPage = /^\/(account|chat|support)(\/|$)/.test(location.pathname);
   const hcp =
     location.pathname.startsWith("/hcp") ||
     location.pathname.startsWith("/reviewer") ||
@@ -171,20 +171,7 @@ function Shell() {
             ];
   const account = state.accounts.find((item) => item.id === state.accountId);
   const openContexts = state.serverRoles;
-  const displayName = hcp
-    ? state.activeContext === "hcp"
-      ? state.hcpProfile.name
-      : (account?.fullName ?? "Chuyên gia mẫu")
-    : admin
-      ? (account?.fullName ?? "Nhân sự mẫu")
-      : state.profile.name;
-  const profileTo = reviewer ? "/reviewer" : hcp
-    ? "/hcp/profile"
-    : state.activeContext === "admin"
-      ? "/admin/staff"
-      : state.activeContext === "technical_support"
-        ? "/staff/directory"
-        : "/profile";
+  const displayName = account?.fullName ?? "";
   useEffect(() => {
     setMenu(false);
     setNotifications(false);
@@ -210,6 +197,8 @@ function Shell() {
                 {label}
               </NavLink>
             ))}
+            {/* Small screens have no room for the account link beside the menu. */}
+            <NavLink className="menu-account" to="/account">Tài khoản của tôi</NavLink>
           </nav>
           <div className="header-controls">
             <button
@@ -220,13 +209,11 @@ function Shell() {
               <Bell size={20} />
               <span className="notification-dot" />
             </button>
-            <Link className="account-link" to={profileTo}>
+            <Link className="account-link" to="/account" aria-label={`Tài khoản của ${displayName}`}>
               <span className="avatar">{initials(displayName)}</span>
               <span className="account-name">
                 <strong>
-                  {state.activeContext === "hcp"
-                    ? `DS. ${displayName}`
-                    : displayName}
+                  {displayName}
                 </strong>
                 <small>
                   {state.activeContext
@@ -436,7 +423,7 @@ export function App() {
             <Route path="/hcp/case/:id" element={<HcpCase />} />
             <Route path="/hcp/assessment/:id?" element={<HcpAssessment />} />
             <Route path="/hcp/confirmation/:id" element={<HcpConfirmation />} />
-            <Route path="/hcp/profile" element={<HcpProfile />} />
+            <Route path="/hcp/profile" element={<Navigate to="/account" replace />} />
             <Route path="/hcp/database" element={<Database />} />
           </Route>
         </Route>
@@ -445,7 +432,7 @@ export function App() {
             <Route path="/admin" element={<Admin />} />
             <Route
               path="/admin/staff"
-              element={<StaffDirectoryPage editable />}
+              element={<StaffDirectoryPage />}
             />
             <Route path="/admin/accounts" element={<AdminAccounts />} />
             <Route path="/admin/audit" element={<AdminAudit />} />
@@ -463,13 +450,14 @@ export function App() {
             <Route path="/staff/report" element={<Navigate to="/support/new" replace />} />
             <Route
               path="/staff/directory"
-              element={<StaffDirectoryPage editable={false} />}
+              element={<StaffDirectoryPage />}
             />
           </Route>
         </Route>
         <Route element={<Guard />}>
           <Route element={<Shell />}>
             <Route path="/chat" element={<Chat />} />
+            <Route path="/account" element={<AccountPage />} />
             <Route path="/support" element={<MyTickets />} />
             <Route path="/support/new" element={<ReportIssue />} />
             <Route path="/support/:id" element={<TicketPage />} />

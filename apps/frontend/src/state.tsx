@@ -9,8 +9,6 @@ import {
   demoCareRelationships,
   demoDataReviews,
   demoGrants,
-  demoProfessionalProfiles,
-  demoStaffProfiles,
   grantIsOpen,
 } from "./access";
 import type {
@@ -18,10 +16,8 @@ import type {
   AuditEvent,
   CareRelationship,
   DataReviewItem,
-  ProfessionalProfile,
   RoleCode,
   RoleGrant,
-  StaffProfile,
 } from "./access";
 
 export type { RoleCode as Role } from "./access";
@@ -215,8 +211,6 @@ type DemoState = {
   activeContext: RoleCode | null;
   accounts: Account[];
   roleGrants: RoleGrant[];
-  professionalProfiles: ProfessionalProfile[];
-  staffProfiles: StaffProfile[];
   careRelationships: CareRelationship[];
   auditLog: AuditEvent[];
   dataReviews: DataReviewItem[];
@@ -230,7 +224,6 @@ type DemoState = {
   profile: Profile;
   symptoms: Symptom[];
   remindersOptIn: boolean;
-  hcpProfile: { name: string; facility: string; email: string };
   serverRoles: RoleCode[];
   serverPermissions: string[];
 };
@@ -240,8 +233,6 @@ const initial: DemoState = {
   activeContext: null,
   accounts: demoAccounts,
   roleGrants: demoGrants,
-  professionalProfiles: demoProfessionalProfiles,
-  staffProfiles: demoStaffProfiles,
   careRelationships: demoCareRelationships,
   auditLog: [],
   dataReviews: demoDataReviews,
@@ -269,11 +260,6 @@ const initial: DemoState = {
   },
   symptoms: [],
   remindersOptIn: false,
-  hcpProfile: {
-    name: "Lê Minh An",
-    facility: "Cơ sở mẫu • Chưa kết nối",
-    email: "duocsi@example.com",
-  },
   serverRoles: [],
   serverPermissions: [],
 };
@@ -306,15 +292,6 @@ function readState(): DemoState {
             Array.isArray(rest.roleGrants) && rest.roleGrants.length
               ? rest.roleGrants
               : initial.roleGrants,
-          professionalProfiles:
-            Array.isArray(rest.professionalProfiles) &&
-            rest.professionalProfiles.length
-              ? rest.professionalProfiles
-              : initial.professionalProfiles,
-          staffProfiles:
-            Array.isArray(rest.staffProfiles) && rest.staffProfiles.length
-              ? rest.staffProfiles
-              : initial.staffProfiles,
           careRelationships: Array.isArray(rest.careRelationships)
             ? rest.careRelationships
             : initial.careRelationships,
@@ -343,7 +320,6 @@ type DemoContext = {
   editDraft: (draft: Medicine[]) => void;
   updateCase: (id: string, patch: Partial<ReviewCase>) => void;
   setRoleGrant: (userId: string, roleCode: RoleCode, active: boolean) => void;
-  updateStaffProfile: (userId: string, patch: Partial<StaffProfile>) => void;
   updateDataReview: (id: string, patch: Partial<DataReviewItem>) => void;
   reset: () => void;
   storageAvailable: boolean;
@@ -524,16 +500,6 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       );
     });
   }
-  function updateStaffProfile(userId: string, patch: Partial<StaffProfile>) {
-    setState((previous) =>
-      persist({
-        ...previous,
-        staffProfiles: previous.staffProfiles.map((profile) =>
-          profile.userId === userId ? { ...profile, ...patch } : profile,
-        ),
-      }),
-    );
-  }
   function updateDataReview(id: string, patch: Partial<DataReviewItem>) {
     setState((previous) =>
       persist({
@@ -634,7 +600,6 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         editDraft,
         updateCase,
         setRoleGrant,
-        updateStaffProfile,
         updateDataReview,
         reset,
         storageAvailable,

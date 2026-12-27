@@ -7,7 +7,7 @@ const PAGES: Record<Role, string[]> = {
   patient: ["/dashboard", "/intake", "/verify", "/results", "/chat", "/reminders", "/reminders/new", "/dose-history",
     "/medications", "/profile", "/caregivers", "/health-summary", "/share-summary", "/medication-history",
     "/review-request", "/review-tracking"],
-  hcp: ["/hcp", "/hcp/queue", "/hcp/patients", "/hcp/assessment", "/hcp/profile", "/hcp/database"],
+  hcp: ["/hcp", "/hcp/queue", "/hcp/patients", "/hcp/assessment", "/account", "/hcp/database"],
   reviewer: ["/reviewer", "/reviewer/queue", "/reviewer/history", "/reviewer/sources"],
   support: ["/staff", "/staff/tickets", "/support/new", "/staff/directory"],
   admin: ["/admin", "/admin/accounts", "/admin/roles", "/admin/audit", "/admin/staff", "/admin/database", "/admin/operations"],
