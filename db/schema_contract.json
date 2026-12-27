@@ -5781,6 +5781,10 @@
           "definition": "CREATE TRIGGER no_truncate BEFORE TRUNCATE ON msa.support_messages FOR EACH STATEMENT EXECUTE FUNCTION msa.reject_change()"
         },
         {
+          "name": "ticket_open",
+          "definition": "CREATE TRIGGER ticket_open BEFORE INSERT ON msa.support_messages FOR EACH ROW EXECUTE FUNCTION msa.support_message_guard()"
+        },
+        {
           "name": "z_business_audit",
           "definition": "CREATE TRIGGER z_business_audit AFTER INSERT OR UPDATE ON msa.support_messages FOR EACH ROW EXECUTE FUNCTION msa.audit_business_change()"
         }
@@ -5905,7 +5909,7 @@
         },
         {
           "name": "domain_guard",
-          "definition": "CREATE TRIGGER domain_guard BEFORE INSERT OR DELETE OR UPDATE ON msa.support_tickets FOR EACH ROW EXECUTE FUNCTION msa.system_domain_guard()"
+          "definition": "CREATE TRIGGER domain_guard BEFORE INSERT OR DELETE OR UPDATE ON msa.support_tickets FOR EACH ROW EXECUTE FUNCTION msa.support_ticket_guard()"
         },
         {
           "name": "no_truncate",
@@ -5958,7 +5962,8 @@
       "005_schedule_runtime_guard.sql",
       "006_schedule_proposals.sql",
       "007_cabinet_items.sql",
-      "008_summary_sharing.sql"
+      "008_summary_sharing.sql",
+      "009_support_tickets.sql"
     ]
   },
   "auth": {

@@ -203,7 +203,9 @@ it does not erase historical outcomes or clinical warnings. Existing outcomes
 cannot approve another schedule revision or assessment.
 
 Support requesters and assigned permitted staff can read the appropriate ticket
-conversation; an unassigned NULL never authorizes another account. Business
+conversation; an unassigned NULL never authorizes another account. An admin assigns
+tickets without reading the conversation. The assignee sets IN_PROGRESS, AWAITING_USER
+or RESOLVED; the requester reopens or closes; CLOSED is final. Business
 mutations append audit in the same transaction, so failed writes leave neither
 partial domain records nor success audit. Audit contains row digests rather than
 duplicated source/clinical JSON. Authentication actions remain in the Auth store.
