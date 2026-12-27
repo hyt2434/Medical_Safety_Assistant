@@ -30,25 +30,6 @@ export function HcpDashboard() {
   </div>;
 }
 
-export function ReviewerHome() {
-  const { state } = useDemo();
-  const pending = state.dataReviews.filter(r => r.status !== "released");
-  return <div className="role-overview">
-    <PageHeading title="Tổng quan dữ liệu" action={<Link className="button" to="/reviewer/queue">Mở hàng chờ <ArrowRight size={18} /></Link>} />
-    <div className="overview-metrics">
-      <Metric value={state.dataReviews.filter(r => r.status === "pending").length} label="Chờ đối soát" />
-      <Metric value={state.dataReviews.filter(r => r.status === "in-review").length} label="Đang đối soát" icon="clock" />
-      <Metric value={state.dataReviews.filter(r => r.status === "released").length} label="Đã duyệt" icon="check" />
-    </div>
-    <Card><CardHeading title="Bản ghi cần đối soát" action={<Badge>Dữ liệu mẫu</Badge>} />
-      <div className="overview-list">{pending.slice(0,5).map(r => <Row key={r.id} to={`/reviewer/records/${r.id}`} title={r.title} detail={`${r.id} · ${r.value}`} status={<Badge>{r.status === "in-review" ? "Đang đối soát" : "Chờ đối soát"}</Badge>} />)}</div>
-      {!pending.length && <p>Không có bản ghi đang chờ đối soát.</p>}
-      <TextLink to="/reviewer/queue">Xem tất cả bản ghi</TextLink>
-    </Card>
-    <nav className="overview-shortcuts" aria-label="Công cụ dữ liệu"><Row to="/reviewer/sources" title="Nguồn dữ liệu" /><Row to="/reviewer/history" title="Lịch sử duyệt" /></nav>
-  </div>;
-}
-
 export function Admin() {
   return <div className="role-overview">
     <PageHeading title="Tổng quan quản trị" action={<Link className="button" to="/admin/accounts">Quản lý tài khoản <ArrowRight size={18} /></Link>} />

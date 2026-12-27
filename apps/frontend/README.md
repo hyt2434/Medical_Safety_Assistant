@@ -38,11 +38,12 @@ Kiểm thử Playwright tự tìm Chrome hoặc Edge; có thể dùng Google Chr
 | Người dùng | `/dashboard`, `/medications`, `/profile`, `/chat` |
 | Luồng toa thuốc | `/intake` → `/verify` → `/results` → `/review-request` |
 | Lịch & ghi nhận triệu chứng | `/reminders` |
-| HCP | `/hcp`, `/hcp/queue`, `/hcp/patients`, `/hcp/profile`, `/hcp/database` |
-| Medical reviewer | `/reviewer`, `/reviewer/records/:id`, `/reviewer/history`, `/reviewer/sources` |
+| HCP | `/hcp`, `/hcp/queue`, `/hcp/patients`, `/hcp/database` |
+| Medical reviewer | `/reviewer`, `/reviewer/queue`, `/reviewer/records/:id`, `/reviewer/history`, `/reviewer/sources` |
 | Luồng HCP | `/hcp/case/:id` → `/hcp/assessment/:id` → `/hcp/confirmation/:id` |
 | Quản trị | `/admin`, `/admin/staff`, `/admin/accounts`, `/admin/audit` |
 | Hỗ trợ kỹ thuật | `/staff`, `/staff/directory` — cùng bảng nhân sự với quản trị |
+| Mọi vai trò | `/account`, `/support` |
 
 Các trang Stitch được dùng làm tham chiếu về bảng màu teal/mint/kem, menu ngang, typography, thẻ thuốc, cảnh báo, biểu mẫu và bảng ca. Các màn hình xác nhận, kết quả, lịch nhắc, yêu cầu review, phản hồi, nguồn dữ liệu, quản trị và trang không tìm thấy được bổ sung theo cùng hệ thống giao diện.
 

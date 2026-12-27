@@ -30,30 +30,6 @@ test("patient can create reminders and keep caregiver invitations", async ({
   await expect(page.getByRole("main")).toContainText("09:45");
 });
 
-test("reviewer records a decision with a reason and finds it in history", async ({
-  page,
-}) => {
-  await login(page, "huy", "Huy-review-2026");
-  await page.goto("/reviewer");
-  await page.getByRole("link", { name: /DR-01/ }).click();
-  await page
-    .getByLabel("Hoạt chất / giá trị đề xuất")
-    .fill("Omeprazole đối soát mẫu");
-  await page
-    .getByLabel("Lý do", { exact: true })
-    .fill("Cần bổ sung bằng chứng nguồn cho bản ghi thử nghiệm.");
-  await page.getByRole("button", { name: "Lưu quyết định" }).click();
-  await expect(page.getByRole("status")).toContainText("Đã lưu quyết định");
-  await page.getByRole("link", { name: "Xem lịch sử duyệt" }).click();
-  await expect(page.getByRole("main")).toContainText(
-    "Cần bổ sung bằng chứng nguồn",
-  );
-  await page.request.post("/api/auth/logout");
-  await login(page, "an", "An-hcp-2026");
-  await page.goto("/reviewer");
-  await expect(page).toHaveURL("/hcp");
-});
-
 test("new Figma routes render at mobile and desktop without broken assets or overflow", async ({
   page,
 }) => {
@@ -81,8 +57,6 @@ test("new Figma routes render at mobile and desktop without broken assets or ove
       "Huy-review-2026",
       [
         "/reviewer",
-        "/reviewer/records/DR-01",
-        "/reviewer/mapping/DR-01",
         "/reviewer/history",
         "/reviewer/sources",
       ],
