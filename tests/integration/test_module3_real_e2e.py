@@ -269,9 +269,9 @@ def test_warning_survives_lookup_failure_and_retry(real, ddinter):
     assert finding_shown(result_answer.text, [result_answer], 'DDI', 'MAJOR')
     class BrokenComposerProvider:
         def generate_structured(self, *args):
-            raise RuntimeError('Injected composition outage')
+            raise RuntimeError('Injected composition outage')  # Never reached: stored findings need no model (G9.4).
     fallback = answer(repo, saved, GroundedComposer(BrokenComposerProvider()))
-    assert fallback.composition == 'TEMPLATE_FALLBACK' and finding_shown(fallback.text, [fallback], 'DDI', 'MAJOR')
+    assert fallback.composition == 'TEMPLATE' and finding_shown(fallback.text, [fallback], 'DDI', 'MAJOR')
     reused, _ = run_safety(repo, snap['id'], ddinter, request_key=key)
     assert reused['id'] == saved['id'] and findings(repo, reused) == retained
     retried, _ = run_safety(repo, snap['id'], ddinter, request_key=uuid4(), retry_of=saved['id'])

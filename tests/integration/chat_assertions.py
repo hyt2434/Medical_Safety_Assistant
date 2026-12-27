@@ -18,8 +18,9 @@ def finding_shown(text, answers, finding_type, severity=None):
 
 
 def check_coverage_shown(text, answers, coverage):
-    # G9.4: the reply uses the words of the results page. An incomplete check must still say that it is incomplete.
-    incomplete = coverage != 'ASSESSED' and any(words in text for words in (M.CHECK_INCOMPLETE.split('{')[0], M.CHECK_NOTHING_CHECKED))
+    # G9.4: the reply uses the words of the results page. An incomplete check must still say that it is incomplete:
+    # which medicine was not covered, or (every check of the loaded DDInter subset is PARTIAL) that the source is not exhaustive.
+    incomplete = coverage != 'ASSESSED' and any(words in text for words in (M.CHECK_INCOMPLETE.split('{')[0], M.CHECK_NOTHING_CHECKED, M.CHECK_NOT_SAFE))
     return (any(f.get('kind') == 'assessment_check' and f['coverage'] == coverage for f in facts(answers))
             and (M.ASSESSMENT_STATUS[coverage] in text or incomplete))
 
