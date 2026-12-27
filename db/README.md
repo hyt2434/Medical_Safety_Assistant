@@ -112,7 +112,8 @@ no automatic prototype-to-V4 conversion is supplied.
 `005_schedule_runtime_guard.sql` completes runtime guards without changing the
 already applied migrations; `006_schedule_proposals.sql` lets a proposed schedule
 stand beside the current one and allows one undecided schedule request per medication; `007_cabinet_items.sql`
-adds the usage status and removal time of cabinet items. The [contract](docs/CONTRACT.md) maps all domains and
+adds the usage status and removal time of cabinet items; `008_summary_sharing.sql` lets a clinician list the
+summaries that are shared with them now. The [contract](docs/CONTRACT.md) maps all domains and
 documents JSONB, deletion, schedule verification and sharing rules.
 
 For a schema-empty marked upgrade test DB and a separate system test DB, run:

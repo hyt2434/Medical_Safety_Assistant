@@ -5655,6 +5655,12 @@
           "command": "ALL",
           "using": "(user_id = msa.actor_id())",
           "with_check": null
+        },
+        {
+          "name": "shared_with_hcp",
+          "command": "SELECT",
+          "using": "((hcp_id = msa.actor_id()) AND msa.has_server_permission('clinical.case_review'::text) AND (granted_at <= statement_timestamp()) AND (revoked_at IS NULL) AND ((expires_at IS NULL) OR (expires_at > statement_timestamp())))",
+          "with_check": null
         }
       ],
       "row_security_forced": true,
@@ -5951,7 +5957,8 @@
       "004_domain_access_and_audit.sql",
       "005_schedule_runtime_guard.sql",
       "006_schedule_proposals.sql",
-      "007_cabinet_items.sql"
+      "007_cabinet_items.sql",
+      "008_summary_sharing.sql"
     ]
   },
   "auth": {
