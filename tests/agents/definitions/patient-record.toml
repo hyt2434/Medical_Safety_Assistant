@@ -1,0 +1,27 @@
+title = "Health profile, cabinet, history, summary and sharing"
+runner = "pytest"
+
+# The code this agent is responsible for: its coverage is measured on these files.
+sources = [
+    "src/patient_record/*.py",
+    "apps/backend/api/routes/profile.py",
+    "apps/backend/api/routes/cabinet.py",
+    "apps/backend/api/routes/history.py",
+    "apps/backend/api/routes/summaries.py",
+    "apps/backend/api/routes/sharing.py",
+]
+tests = [
+    "tests/backend/test_profile.py",
+    "tests/backend/test_cabinet.py",
+    "tests/backend/test_history.py",
+    "tests/backend/test_summaries.py",
+    "tests/backend/test_sharing.py",
+]
+
+# Added to prompt.md when tests are generated.
+focus = """
+Use TestClient with real Auth and a mocked repository.
+Normal: save, list, confirm, share and revoke.
+Boundary: the expiry day of a medicine and of a share, longest text, first and last page.
+Error: another patient's record, an expired or revoked share, a summary that changed after it was shown, missing consent.
+"""

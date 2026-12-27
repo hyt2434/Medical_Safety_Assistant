@@ -2,6 +2,8 @@
 .SYNOPSIS
 Run every unit test with coverage: pytest (tests/unit + tests/backend) and vitest.
 .DESCRIPTION
+The tests are run by the testing agents (tests/agents/), one agent per component. Each
+agent reports its own test cases and the coverage of its component.
 Needs no database, model or running server. Tests that read the research datasets
 (data/DDInter, data/reference; not in git) are skipped with their reason when the
 data is missing; -ResearchData makes a missing dataset fail instead.
@@ -11,7 +13,8 @@ data is missing; -ResearchData makes a missing dataset fail instead.
   .\scripts\test-unit.ps1 -FrontendOnly
   .\scripts\test-unit.ps1 -ResearchData    # on a machine that has the datasets
 
-Results: artifacts/test-results/backend-unit.html (+ .xml), frontend-unit.xml
+Agents: artifacts/agents/index.html (+ summary.json, summary.md, and a folder for each agent)
+Results: artifacts/test-results/backend-unit.xml, frontend-unit.xml
 Coverage: artifacts/coverage/backend/html/index.html (+ coverage.json, coverage.xml), artifacts/coverage/frontend-unit/index.html,
           summary table in artifacts/coverage/summary.md
 #>
@@ -40,21 +43,11 @@ Push-Location $root
 try {
     if (-not $FrontendOnly) {
         if ($ResearchData) { $env:MSA_REQUIRE_RESEARCH_DATA = '1' } else { Remove-Item Env:MSA_REQUIRE_RESEARCH_DATA -ErrorAction SilentlyContinue }
-        Write-Output '== Backend unit tests (pytest + coverage)'
-        & $python -X utf8 -m pytest tests/unit tests/backend -q -rfEs `
-            --cov --cov-report=html --cov-report=json --cov-report=xml `
-            --junitxml artifacts/test-results/backend-unit.xml `
-            --html artifacts/test-results/backend-unit.html --self-contained-html
-        if ($LASTEXITCODE) { $failed += 'backend unit tests' }
     }
-    if (-not $BackendOnly) {
-        Write-Output '== Frontend unit tests (vitest + coverage)'
-        Push-Location apps/frontend
-        try {
-            & $npm run test:unit
-            if ($LASTEXITCODE) { $failed += 'frontend unit tests' }
-        } finally { Pop-Location }
-    }
+    $selection = if ($BackendOnly) { '--runner', 'pytest' } elseif ($FrontendOnly) { '--runner', 'vitest' } else { @() }
+    Write-Output '== Testing agents (unit tests + coverage)'
+    & $python -X utf8 tests/agents/run.py @selection
+    if ($LASTEXITCODE) { $failed += 'testing agents' }
     Write-Output '== Coverage summary'
     & $python -X utf8 scripts/coverage_summary.py
     if ($LASTEXITCODE) { $failed += 'coverage summary' }
@@ -62,5 +55,5 @@ try {
     $env:MSA_REQUIRE_RESEARCH_DATA = $previous
     Pop-Location
 }
-if ($failed) { Write-Output ('Failed: ' + ($failed -join ', ') + '. See the output above and artifacts/test-results/.'); exit 1 }
+if ($failed) { Write-Output ('Failed: ' + ($failed -join ', ') + '. See the output above and artifacts/agents/index.html.'); exit 1 }
 Write-Output 'All unit tests passed.'

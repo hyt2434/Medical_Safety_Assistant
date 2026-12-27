@@ -140,7 +140,7 @@ def validate_capture(capture):
     source=urlsplit(capture.get('source_url',''))
     if source.scheme!='https' or source.hostname!='06dichvucong.dav.gov.vn' or source.path.rstrip('/')!='/congbothuoc/index' or source.query or source.fragment:
         raise ValueError('Expected canonical DAV source URL without query/session information')
-    if clean(capture.get('requested_record','')).upper()!='MYPARA 500':raise ValueError('Only MYPARA 500 is authorized')
+    if (clean(capture.get('requested_record')) or '').upper()!='MYPARA 500':raise ValueError('Only MYPARA 500 is authorized')
     parts=capture.get('grid_parts',[])
     if not isinstance(parts,list):raise ValueError('grid_parts must be a list')
     if len(parts) not in (1,2):raise ValueError('Expected one table or two linked table parts')
@@ -202,7 +202,7 @@ def convert(capture):
         result['field_evidence'][field]=items
         if not value:continue
         result[field]=[value] if field in {'active_ingredients','strengths'} else value
-    if clean(result['medication_name'] or '').upper()!='MYPARA 500':
+    if (clean(result['medication_name']) or '').upper()!='MYPARA 500':
         raise ValueError('The mapped medication-name field is not exactly MYPARA 500')
     ingredient_items=buckets.get('active_ingredients',[])
     if ingredient_items and any('ham luong' in header_key(i['header'].get('header_text')) for i in ingredient_items):

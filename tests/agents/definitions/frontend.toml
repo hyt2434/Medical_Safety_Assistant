@@ -1,0 +1,25 @@
+title = "Frontend utilities"
+runner = "vitest"
+
+# The code this agent is responsible for: its coverage is measured on these files.
+sources = [
+    "apps/frontend/src/access.ts",
+    "apps/frontend/src/api.ts",
+    "apps/frontend/src/chatRecovery.ts",
+    "apps/frontend/src/instructionFormatting.ts",
+    "apps/frontend/src/OcrEvidence.tsx",
+    "apps/frontend/src/reminderTiming.ts",
+    "apps/frontend/src/sessionRecovery.ts",
+]
+tests = [
+    "apps/frontend/src/**/*.test.ts",
+]
+note = "Pages and forms are tested in the browser by scripts/test-system.ps1 and are not part of this component."
+
+# Added to prompt.md when tests are generated.
+focus = """
+Use Vitest in the node environment. Stub fetch, sessionStorage and the timers.
+Normal: each request with its method, path and body.
+Boundary: the last millisecond before a grant or an alert ends, empty text, zero.
+Error: no connection, time limit, 401 and 403, blocked storage. A formatting suggestion never changes a number.
+"""

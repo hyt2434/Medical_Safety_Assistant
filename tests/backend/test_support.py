@@ -113,3 +113,71 @@ def test_directory_lists_only_accounts_that_hold_the_role_now(client):
         db.get(User, staff).account_status = 'active'
         db.scalars(select(UserRole).where(UserRole.user_id == staff)).one().revoked_at = datetime.now(timezone.utc)
     assert active_role_accounts('technical_support') == []
+
+
+STAFF_ID = uuid4()
+
+
+@pytest.mark.parametrize('by_staff,before,status,after', [
+    (True, 'OPEN', None, 'IN_PROGRESS'), (True, 'IN_PROGRESS', 'RESOLVED', 'RESOLVED'), (False, 'OPEN', None, 'OPEN'),
+    (False, 'AWAITING_USER', None, 'IN_PROGRESS'), (False, 'RESOLVED', None, 'IN_PROGRESS')])
+def test_a_reply_moves_the_ticket_to_the_right_status(repo, by_staff, before, status, after):
+    repo.permissions = frozenset({'operations.queue'})
+    repo._one.return_value = ticket(status=before, **{'assigned_support_user_id' if by_staff else 'requester_user_id': repo.owner})
+    service.SupportService(repo).reply('t', 'Synthetic', status)
+    assert repo._insert.call_args.kwargs == {'ticket_id': 't', 'author_user_id': repo.owner, 'content': 'Synthetic'}
+    assert [c.args[1] for c in repo._one.call_args_list if c.args[0].startswith('UPDATE')] == [(after, 't')]
+
+
+@pytest.mark.parametrize('before,status,message', [('CLOSED', None, 'Closed ticket'), ('OPEN', 'CLOSED', 'cannot set')])
+def test_a_refused_staff_reply_stores_nothing(repo, before, status, message):
+    repo.permissions = frozenset({'operations.queue'})
+    repo._one.return_value = ticket(status=before, assigned_support_user_id=repo.owner)
+    with pytest.raises(DomainConflict, match=message):
+        service.SupportService(repo).reply('t', 'Synthetic', status)
+    repo._insert.assert_not_called()
+
+
+@pytest.mark.parametrize('before,writes', [('RESOLVED', 1), ('CLOSED', 0)])
+def test_the_requester_closes_a_ticket_once(repo, before, writes):
+    repo._one.return_value = ticket(status=before, requester_user_id=repo.owner)
+    assert service.SupportService(repo).close('t')['role'] == 'REQUESTER'
+    assert sum(c.args[0].startswith('UPDATE') for c in repo._one.call_args_list) == writes
+
+
+def test_support_cannot_close_a_ticket(repo):
+    repo.permissions = frozenset({'operations.queue'})
+    repo._one.return_value = ticket(assigned_support_user_id=repo.owner)
+    with pytest.raises(PermissionError, match='Only the requester'):
+        service.SupportService(repo).close('t')
+
+
+@pytest.fixture
+def staffed(repo, monkeypatch):
+    monkeypatch.setattr(service, 'active_role_accounts', lambda role, user_id=None: [(STAFF_ID, 'Synthetic staff')])
+    repo._all.return_value = [{'id': STAFF_ID}]
+    return repo
+
+
+@pytest.mark.parametrize('assigned,writes', [(None, 1), (STAFF_ID, 0)])
+def test_assignment_is_saved_only_when_it_changes(staffed, assigned, writes):
+    staffed._one.side_effect = [ticket(assigned_support_user_id=assigned), ticket(assigned_support_user_id=STAFF_ID)]
+    assert service.SupportService(staffed).assign('t', STAFF_ID)['assignee_id'] == STAFF_ID
+    assert staffed._one.call_count == 1 + writes
+
+
+@pytest.mark.parametrize('row,error,message', [
+    (None, PermissionError, 'denied'), (ticket(status='CLOSED'), DomainConflict, 'Closed'),
+    (ticket(requester_user_id=STAFF_ID), DomainConflict, 'other than the requester')])
+def test_an_impossible_assignment_changes_nothing(staffed, row, error, message):
+    staffed._one.return_value = row
+    with pytest.raises(error, match=message):
+        service.SupportService(staffed).assign('t', STAFF_ID)
+    staffed._one.assert_called_once()
+
+
+def test_only_an_active_linked_support_member_can_be_assigned(staffed):
+    staffed._all.return_value = []
+    with pytest.raises(DomainConflict, match='active support member'):
+        service.SupportService(staffed).assign('t', STAFF_ID)
+    staffed._one.assert_not_called()
