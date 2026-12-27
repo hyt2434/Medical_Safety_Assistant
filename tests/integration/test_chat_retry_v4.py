@@ -142,3 +142,31 @@ def test_g086_committed_inbox_and_atomic_recovery_on_fresh_connection(dsn, stage
         assert physical() == (1, 1, 2, 2)
         assert dict(counts(observer, conversation))['USER'] == 1
         assert restored.details(start.workflow_id, request.request_key)['turn']['status'] == 'completed'
+
+
+def test_the_medicine_talked_about_is_stored_with_the_answer(dsn):
+    """G9 (B026): the context is read back from the stored answer, also in a new request on a new connection."""
+    from module1_intake.nlp.interfaces.application import ConfirmationRequest
+    from module1_intake.nlp.models import Intent
+    from module1_intake.nlp.qa_pipeline.catalog import CatalogLookup, load_index
+    catalog = CatalogLookup(load_index())
+    text = 'Tôi đang uống Panadol 500mg viên nén'
+    medication = Medication(name_raw='Panadol', strength_raw='500mg', dosage_form_raw='viên nén', evidence_text=text)
+    with psycopg.connect(dsn, autocommit=True) as db, isolated_core_owner(db) as owner:
+        def app(*replies):
+            return ApplicationService(CoreRepository(db, authenticated_owner=owner), MockProvider(list(replies)), catalog=catalog)
+
+        def say(response, words, *replies):
+            return app(*replies).send(TurnRequest(workflow_id=response.workflow_id, revision=response.revision, text=words))
+
+        r = say(app().start(task=Intent.ADD_MEDICATION), text, Understanding(medications=[medication]).model_dump_json())
+        assert r.state == 'AWAITING_CONFIRMATION', r.assistant_message
+        r = app().confirm(ConfirmationRequest(workflow_id=r.workflow_id, revision=r.revision,
+                                               request_key=uuid4(), explicit_confirmation=True))
+        assert r.state == 'COMPLETED'
+        assert 'Vascam' in say(r, 'Vascam là thuốc gì?').assistant_message
+        r = app().resume(r.workflow_id)
+        assert 'Vascam' in say(r, 'Nó dùng để làm gì?').assistant_message
+        r = app().resume(r.workflow_id)
+        other = say(r, 'Zorbinex dùng để làm gì?').assistant_message
+        assert 'Zorbinex' in other and 'Vascam' not in other
