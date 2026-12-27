@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { ArrowRight, History, Mic, Phone, Search, Send, ShieldCheck, Square, Volume2 } from "lucide-react";
 import { Badge, Card, CardHeading, Notice } from "./components";
 import { TieuBachAvatar } from "./TieuBach";
@@ -44,11 +45,11 @@ function PendingReply({ text, since, assistantState, onCancel }: { text: string;
 
 /** Original chat layout, with exchanges owned by Core rather than local demo replies. */
 export function IntakeChat({ messages, blocks = [], value, onChange, onSend, disabled, voiceOpen, voicePanel, onToggleVoice, voiceToggleDisabled,
-  pending = null, onCancel, assistantState }: {
+  pending = null, onCancel, assistantState, hasResult = false }: {
   messages: IntakeDetails["messages"]; blocks?: DisplayBlock[]; value: string; onChange: (value: string) => void;
   onSend: (text: string) => void; disabled: boolean;
   voiceOpen: boolean; voicePanel: ReactNode; onToggleVoice: () => void; voiceToggleDisabled: boolean;
-  pending?: { text: string; since: number } | null; onCancel?: () => void; assistantState?: string;
+  pending?: { text: string; since: number } | null; onCancel?: () => void; assistantState?: string; hasResult?: boolean;
 }) {
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState("");
@@ -101,6 +102,7 @@ export function IntakeChat({ messages, blocks = [], value, onChange, onSend, dis
           {item.role === "ASSISTANT" && <button className="text-button" onClick={() => read(item.text_content || "")}><Volume2 size={15} /> Nghe nội dung</button>}
         </div>)}
         {pending && <PendingReply text={pending.text} since={pending.since} assistantState={assistantState} onCancel={onCancel} />}
+        {hasResult && !pending && !isEmergency(latestBlocks) && <Link className="text-link chat-result-link" to="/results">Xem trang kết quả</Link>}
         {chips.length > 0 && !pending && <div className="chat-topics" aria-label="Gợi ý câu hỏi">{chips.map(option =>
           <button key={option} type="button" disabled={disabled} onClick={() => onSend(option)}>{option}<ArrowRight size={16} /></button>)}</div>}
       </div>

@@ -457,6 +457,7 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
       pending={pending} onCancel={() => chatAbort.current?.abort()} assistantState={assistantState}
       voiceOpen={showVoice || Boolean(voice?.draft)} voicePanel={voicePanel}
       onToggleVoice={() => setShowVoice(!showVoice)} voiceToggleDisabled={recording || Boolean(voice?.draft)}
+      hasResult={details?.review.state === "COMPLETED" && Boolean(details.review.assessment_id)}
       disabled={recording || busy || capable !== true || chatClosed || dirty.size > 0} />}
     {!chatPage && stage === "intake" && <nav className="input-mode-tabs" aria-label="Cách nhập thuốc">{([["image", FileImage, "Ảnh toa thuốc"], ["manual", PencilLine, "Nhập bằng tay"]] as const).map(([value, Icon, text]) =>
       <button type="button" className={mode === value ? "active" : ""} aria-pressed={mode === value} key={value} disabled={busy || recording} onClick={() => setMode(value)}><Icon size={20} />{text}</button>)}</nav>}
