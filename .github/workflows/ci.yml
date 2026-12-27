@@ -71,6 +71,9 @@ jobs:
           if [ -f artifacts/coverage/summary.md ]; then
             { echo '## Backend unit tests'; cat artifacts/coverage/summary.md; } >> "$GITHUB_STEP_SUMMARY"
           fi
+          if [ -f artifacts/agents/summary.md ]; then
+            { echo '## Testing agents'; cat artifacts/agents/summary.md; } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Upload test results and coverage
         if: always()
@@ -78,6 +81,7 @@ jobs:
         with:
           name: backend-unit-coverage
           path: |
+            artifacts/agents/
             artifacts/coverage/backend/
             artifacts/coverage/summary.*
             artifacts/test-results/backend-unit.*
@@ -147,6 +151,7 @@ jobs:
           name: frontend-system-coverage
           path: |
             artifacts/test-results/
+            artifacts/agents/
             artifacts/coverage/frontend-unit/
             artifacts/coverage/frontend-system/
             artifacts/coverage/backend-system/html/
