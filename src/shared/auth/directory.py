@@ -30,6 +30,12 @@ def list_accounts():
                             "revokedAt": _iso(g.revoked_at)} for code, g in grants]})
         return result
 
+def list_staff():
+    """Accounts with a current role other than patient; no grants or permissions."""
+    return [{**{key: account[key] for key in ("id", "fullName", "email", "accountStatus")}, "roles": roles}
+            for account in list_accounts() if (roles := [code for code in account["roles"] if code != "patient"])]
+
+
 def account_names(ids):
     """Display names keyed by account UUID."""
     if not ids:
