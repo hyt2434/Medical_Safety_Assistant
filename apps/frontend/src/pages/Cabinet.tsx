@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Plus } from "lucide-react";
-import { Badge, Card, EmptyState, Field, Modal, Notice, PageHeading } from "../components";
+import { Badge, Card, EmptyState, Field, Modal, Notice, PageHeading, TextLink } from "../components";
 import { api, cabinetApi } from "../api";
 import type { CabinetItem } from "../api";
 
@@ -149,6 +149,10 @@ export function Cabinet() {
   return (
     <>
       <PageHeading title="Tủ thuốc" action={items?.length ? add : undefined} />
+      <Notice title="Thuốc trong tủ chưa được kiểm tra tương tác">
+        Thuốc lưu ở đây không tự động được đưa vào bước kiểm tra tương tác, kể cả thuốc đang dùng.{" "}
+        <TextLink to="/intake?mode=manual">Nhập thuốc để kiểm tra</TextLink>
+      </Notice>
       {error && (
         <Notice tone="warning">
           {error} <button className="text-button" onClick={() => setVersion(version + 1)}>Thử lại</button>

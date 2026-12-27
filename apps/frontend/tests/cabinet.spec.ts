@@ -48,6 +48,16 @@ test("patient adds the first medicine from an empty cabinet", async ({ page }) =
   expect(bodies).toEqual([{ name: "Paracetamol 500 mg", expires_on: "2028-06-30", use_status: "CURRENT", product_id: null }]);
 });
 
+for (const [state, items] of [["an empty", []], ["a filled", [valid]]] as const)
+  test(`${state} cabinet says its medicines are not checked for interactions`, async ({ page }) => {
+    await open(page, [...items]);
+    const notice = page.locator(".notice--info");
+    await expect(notice).toContainText("Thuốc trong tủ chưa được kiểm tra tương tác");
+    await expect(notice).toContainText("không tự động được đưa vào bước kiểm tra tương tác, kể cả thuốc đang dùng");
+    await notice.getByRole("link", { name: "Nhập thuốc để kiểm tra" }).click();
+    await expect(page).toHaveURL("/intake?mode=manual");
+  });
+
 test("patient updates the expiry date and usage status", async ({ page }) => {
   const { bodies } = await open(page, [valid]);
   await page.getByRole("button", { name: "Sửa Paracetamol 500 mg" }).click();
