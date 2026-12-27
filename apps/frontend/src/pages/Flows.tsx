@@ -1,6 +1,6 @@
 import { useCareMode, LiveDoseHistory, LiveReminderEditor, LiveReviewTracking } from "./PersistentCare";
 import { useEffect, useState } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   Badge,
   Card,
@@ -174,77 +174,6 @@ function DemoReviewTracking() {
           <p>Không tự đổi thuốc hoặc liều dùng theo thông tin mô phỏng.</p>
           <TextLink to="/results">Xem kết quả trước đó</TextLink>
         </Card>
-      </div>
-    </>
-  );
-}
-export function MedicineDetail() {
-  const { authStatus } = useDemo();
-  const mode = useCareMode(authStatus);
-  if (mode === "loading") return <p role="status">Đang tải…</p>;
-  return mode === "live" ? <Navigate to="/medications" replace /> : <DemoMedicineDetail />;
-}
-function DemoMedicineDetail() {
-  const { state } = useDemo();
-  const { id } = useParams();
-  const med = state.medicines.find((m) => m.id === id);
-  if (!med)
-    return (
-      <EmptyState
-        title="Không tìm thấy thuốc"
-        description="Thuốc có thể đã bị xóa khỏi tủ thuốc."
-        action={
-          <Link to="/medications" className="button">
-            Về tủ thuốc
-          </Link>
-        }
-      />
-    );
-  return (
-    <>
-      <PageHeading
-        title={med.name}
-        description={med.strength}
-      />
-      <div className="flow-split">
-        <Card>
-          <CardHeading
-            icon={<DesignAsset name="pill" />}
-            title="Thông tin thuốc"
-          />
-          <dl className="flow-details">
-            {[
-              ["Tên trên toa", med.name],
-              ["Hoạt chất", med.ingredient || "Chưa xác định"],
-              ["Hàm lượng", med.strength],
-              ["Cách dùng", med.instruction],
-              ["Giờ trong lịch", med.time],
-            ].map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value || "Chưa có thông tin"}</dd>
-              </div>
-            ))}
-          </dl>
-          <Badge tone={med.verified ? "success" : "warning"}>
-            {med.verified ? "Đã xác nhận" : "Cần xác nhận"}
-          </Badge>
-        </Card>
-        <Card>
-          <CardHeading title="Nguồn & lịch sử" />
-          <div className="illustration-panel">
-            <DesignAsset name="clinic" />
-          </div>
-          <p>
-            Thông tin do người dùng nhập hoặc lấy từ bộ dữ liệu minh họa; chưa
-            đối chiếu DAV trực tiếp.
-          </p>
-          <TextLink to="/medication-history">Xem lịch sử thuốc</TextLink>
-        </Card>
-      </div>
-      <div className="flow-links">
-        <Link to="/medications">Về danh sách thuốc</Link>
-        <Link to="/reminders">Xem lịch nhắc</Link>
       </div>
     </>
   );

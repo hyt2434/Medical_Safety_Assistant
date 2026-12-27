@@ -32,7 +32,7 @@ async function check(browser: Browser, medicines: (typeof HATACIL)[]) {
   const page = await openIntake(browser);
   for (const medicine of medicines) await add(page, medicine);
   await confirm(page);
-  await button(page, "Nhận diện và đánh giá tương tác").click();
+  await button(page, "Kiểm tra tương tác").click();
   await idle(page);
   await expect(results(page)).toBeVisible();
   return page;
@@ -110,7 +110,7 @@ test("one medicine has nothing to be compared with", { tag: ["@UC-03", "@F-03.0"
   const page = await openIntake(browser);
   await add(page, HATACIL);
   await confirm(page);
-  await button(page, "Nhận diện và đánh giá tương tác").click();
+  await button(page, "Kiểm tra tương tác").click();
   await expect(page.getByRole("main")).toContainText("Cần ít nhất 2 thuốc");
   await expect(page.getByRole("main")).toContainText("Chưa kiểm tra không có nghĩa là an toàn");
 });
@@ -120,14 +120,14 @@ test("a check that fails keeps the list and can be repeated", { tag: ["@UC-03", 
   await add(page, HATACIL);
   await add(page, DOMESIM);
   await confirm(page);
-  await expect(button(page, "Nhận diện và đánh giá tương tác")).toBeEnabled();
+  await expect(button(page, "Kiểm tra tương tác")).toBeEnabled();
   await page.context().setOffline(true);
-  await button(page, "Nhận diện và đánh giá tương tác").click();
+  await button(page, "Kiểm tra tương tác").click();
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(results(page)).toHaveCount(0);
   await expect(page.getByRole("main")).toContainText("Hatacil 500");
   await page.context().setOffline(false);
-  await button(page, "Nhận diện và đánh giá tương tác").click();
+  await button(page, "Kiểm tra tương tác").click();
   await expect(results(page).getByRole("article").first()).toContainText("Nghiêm trọng");
 });
 

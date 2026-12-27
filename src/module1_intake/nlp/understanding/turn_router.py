@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 import re
 
 from ..models import Intent, Understanding
-from .routing import CUES, application_help, detect, explicit_backend_action
+from .routing import CUES, application_help, detect, explicit_backend_action, is_confirmation, thanks
 from .safety_gate import SafetyAssessment
 from .corrections import EDIT, parse_correction, parse_status
 from .validation import fold, record_request_marker
@@ -24,7 +24,7 @@ READ_ONLY = {EMERGENCY, REFUSE_SCOPE, APP_HELP, FAQ, MED_LOOKUP, MED_USAGE, MED_
 SHORTHAND = [(r'\b(?:ko|k|hok|hong|khg|kh)\b', 'khong'), (r'\b(?:dc|đc|dk)\b', 'duoc'), (r'\bbn\b', 'bao nhieu'),
              (r'\bsdk\b', 'so dang ky'), (r'\bj\b', 'gi'), (r'\bvs\b', 'voi'), (r'\bntn\b', 'nhu the nao')]
 
-CONTROL = {'xac nhan', 'toi xac nhan', 'huy', 'huy yeu cau', 'khong ro', 'khong biet', 'khong nho'}
+CONTROL = {'huy', 'huy yeu cau', 'khong ro', 'khong biet', 'khong nho'}
 CORRECTION = re.compile(r'^(?:(?:vui long|toi muon|hay)\s+)?(?:sua|dinh chinh|thay lai)\b')
 REFUSALS = [
     ('diagnosis', r'\b(?:chan doan|toi bi (?:benh )?gi|bi benh gi|co phai (?:toi )?bi|(?:toi|minh|con toi|me toi) co bi (?:benh )?\w+(?: \w+)? khong)\b'),
@@ -41,6 +41,15 @@ REFUSALS = [
 FAQ_SOURCES = re.compile(r'\b(?:nguon (?:du lieu|thong tin|tham khao)|(?:du lieu|thong tin)(?: \w+){0,2} (?:lay |co )?(?:tu|o) dau'
                          r'|lay (?:du lieu|thong tin) (?:tu|o) dau)\b')
 FAQ_EXPLAIN = re.compile(r'\bgiai thich ket qua\b|\bket qua (?:cua toi|kiem tra) (?:la gi|nghia la gi)\b')
+# G9.2: a whole turn that names no illness, medicine or symptom ("Có nguy hiểm không?", "Tôi phải làm gì bây giờ?").
+# Searching documents with it returns whatever is closest (dengue care after a drug interaction), so it is
+# answered from the saved check, or asked back.
+_OPENING = r'(?:(?:vay|the|the thi|vay thi|nhu vay|nhu the|dieu nay|dieu do|viec nay|ket qua nay)(?: thi)?[, ]+)?'
+NO_TOPIC = re.compile(
+    rf'{_OPENING}(?:(?:co|lieu co) (?:(?:that su|qua|rat) )?(?:nguy hiem|nghiem trong|dang lo|dang ngai|an toan|sao|nang)(?: (?:lam|gi|qua))? '
+    r'(?:khong|ko|k|hong)|nguy hiem (?:khong|ko)|co sao khong|(?:(?:gio|bay gio) )?(?:toi|minh|em|chung toi)? ?(?:(?:phai|nen|can|can phai) )?'
+    r'(?:lam gi|lam sao|lam the nao|xu ly the nao)(?: (?:bay gio|day|tiep|tiep theo|luc nay|voi ket qua nay|voi thuoc nay))?)'
+    r'(?: (?:a|vay|the|nhi|ha|bac si|ban))*[ ?.!]*')
 HOW_TO = re.compile(r'\b(?:cach (?:them|nhap|xac nhan|dung app|su dung)|huong dan su dung (?:app|ung dung)|tro giup|nhap toa|nhap don'
                     # G6.4: questions about the application itself ("cách dùng ứng dụng", "làm sao để thêm thuốc").
                     r'|cach dung (?:ung dung|phan mem)|lam (?:sao|the nao) (?:de )?(?:them|nhap|luu|xac nhan|sua|xoa) thuoc)\b')
@@ -187,8 +196,10 @@ def route(text, *, safety, mentions=(), state='COLLECTING', pending_field=None, 
     mentions = tuple(mentions)
     if safety.emergency:
         return RouteDecision(EMERGENCY, reason='safety_gate', safety=safety)
-    if stripped in CONTROL or CORRECTION.match(stripped) or explicit_backend_action(text):
+    if stripped in CONTROL or is_confirmation(text) or CORRECTION.match(stripped) or explicit_backend_action(text):
         return RouteDecision(LEGACY, reason='workflow_control', safety=safety)
+    if thanks(text):
+        return RouteDecision(APP_HELP, kind='thanks', reason='thanks', safety=safety)
     direct = parse_correction(text)
     if direct is not None and (has_entries or direct.kind == EDIT):
         # G8.2: a complete correction of recorded information, or one that must be told apart from a wish to
@@ -221,6 +232,10 @@ def route(text, *, safety, mentions=(), state='COLLECTING', pending_field=None, 
         return RouteDecision(FAQ, kind='sources', reason='faq_sources', safety=safety)
     if FAQ_EXPLAIN.search(value):
         return RouteDecision(FAQ, kind='explain_result', reason='faq_explain', safety=safety)
+    if NO_TOPIC.fullmatch(value) and not mentions:
+        if state == 'COMPLETED':
+            return RouteDecision(FAQ, kind='explain_result', reason='no_topic_after_check', safety=safety)
+        return RouteDecision(CLARIFY, kind='topic', reason='no_topic', safety=safety)
     kind = question_kind(value)
     term = CLASS_TERM.search(value)
     if term and term.group('name') in CONDITION_CLASS_NAMES and not re.match(r'(?:thuoc|nhom) ', term.group(0)):

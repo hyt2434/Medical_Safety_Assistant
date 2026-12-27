@@ -3,16 +3,12 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { IntakeWorkspace } from "../IntakeWorkspace";
 import {
-  ArrowRight,
   Bell,
   CalendarDays,
   Check,
   Clock3,
   HeartHandshake,
-  Pill,
   Plus,
-  Search,
-  ShieldCheck,
 } from "lucide-react";
 import {
   Badge,
@@ -23,228 +19,12 @@ import {
   Modal,
   Notice,
   PageHeading,
-  TextLink,
 } from "../components";
 import { formatDate, today, useDemo } from "../state";
-import { DesignAsset } from "../design";
-import type { Medicine } from "../state";
 
-import { PatientDashboard } from "./PatientDashboard";
-import { LiveMedications, LivePatientDashboard } from "./LiveHome";
-
-export function Dashboard() {
-  const { authStatus } = useDemo();
-  const mode = useCareMode(authStatus);
-  if (mode === "loading") return <p role="status">Đang tải…</p>;
-  return mode === "live" ? <LivePatientDashboard /> : <PatientDashboard />;
-}
-export function Medications() {
-  const { authStatus } = useDemo();
-  const mode = useCareMode(authStatus);
-  if (mode === "loading") return <p role="status">Đang tải…</p>;
-  return mode === "live" ? <LiveMedications /> : <DemoMedications />;
-}
+export { PatientDashboard as Dashboard } from "./PatientDashboard";
+export { Medications } from "./Medications";
 export { Profile } from "./HealthProfile";
-
-function DemoMedications() {
-  const { state, update } = useDemo();
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("all");
-  const [detail, setDetail] = useState<Medicine | null>(null);
-  const [adding, setAdding] = useState(false);
-  const filtered = state.medicines.filter(
-    (m) =>
-      `${m.name} ${m.ingredient}`
-        .toLocaleLowerCase("vi")
-        .includes(search.toLocaleLowerCase("vi")) &&
-      (filter === "all" || (filter === "verified" ? m.verified : !m.verified)),
-  );
-  return (
-    <>
-      <PageHeading
-        title="Thuốc của tôi"
-        action={
-          <button className="button" onClick={() => setAdding(true)}>
-            <Plus size={18} /> Thêm thuốc
-          </button>
-        }
-      />
-      <Notice>
-        Danh sách dưới đây là dữ liệu mô phỏng. Thuốc nhập mới được lưu ở trạng
-        thái chưa xác nhận và không tự tạo lịch nhắc.
-      </Notice>
-      <div className="toolbar">
-        <div className="search-input">
-          <Search size={19} />
-          <input
-            aria-label="Tìm thuốc hoặc hoạt chất"
-            placeholder="Tìm tên thuốc hoặc hoạt chất..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
-        <div className="tabs" aria-label="Lọc thuốc">
-          {[
-            ["all", "Tất cả"],
-            ["verified", "Đã xác nhận"],
-            ["unverified", "Cần xác nhận"],
-          ].map(([id, label]) => (
-            <button
-              aria-pressed={filter === id}
-              className={filter === id ? "active" : ""}
-              key={id}
-              onClick={() => setFilter(id)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="flow-split">
-        <Card>
-          <CardHeading
-            icon={<DesignAsset name="pill" />}
-            title="Danh sách thuốc"
-          />
-          <div className="medicine-cards">
-            {filtered.map((m) => (
-              <Card key={m.id}>
-                <CardHeading
-                  icon={<Pill />}
-                  title={m.name}
-                  detail={`${m.strength}, Hoạt chất: ${m.ingredient || "Chưa xác định"}`}
-                  action={
-                    <Badge tone={m.verified ? "success" : "warning"}>
-                      {m.verified ? "Đã xác nhận mẫu" : "Cần xác nhận"}
-                    </Badge>
-                  }
-                />
-                <div className="med-detail-line">
-                  <Clock3 size={18} />
-                  <span>
-                    {m.time}, {m.instruction}
-                  </span>
-                </div>
-                <div className="med-detail-line">
-                  <ShieldCheck size={18} />
-                  <span>Chưa có đánh giá tương tác thực tế</span>
-                </div>
-                <div className="card-bottom">
-                  <button className="text-button" onClick={() => setDetail(m)}>
-                    Xem chi tiết <ArrowRight size={16} />
-                  </button>
-                  <TextLink to="/chat">Hỏi Tiểu Bạch</TextLink>
-                </div>
-              </Card>
-            ))}
-          </div>
-        </Card>
-        <Card>
-          <CardHeading
-            icon={<DesignAsset name="pill" />}
-            title="Hiểu từng thuốc"
-          />
-          <p>Chọn thuốc để xem chi tiết.</p>
-          <div className="illustration-panel">
-            <DesignAsset name="clinic" />
-          </div>
-          <Badge>Trước khi sử dụng thuốc</Badge>
-          <TextLink to="/medication-history">Lịch sử thuốc và kết quả</TextLink>
-        </Card>
-      </div>
-      {!filtered.length && (
-        <EmptyState
-          title="Không tìm thấy thuốc"
-          description="Thử tìm theo tên khác hoặc thay bộ lọc."
-          action={
-            <button
-              className="button secondary"
-              onClick={() => {
-                setSearch("");
-                setFilter("all");
-              }}
-            >
-              Xóa bộ lọc
-            </button>
-          }
-        />
-      )}
-      {detail && (
-        <Modal
-          title={`${detail.name} ${detail.strength}`}
-          onClose={() => setDetail(null)}
-        >
-          <dl className="detail-list">
-            <dt>Hoạt chất</dt>
-            <dd>{detail.ingredient || "Chưa xác định"}</dd>
-            <dt>Cách dùng đã ghi</dt>
-            <dd>{detail.instruction}</dd>
-            <dt>Giờ uống</dt>
-            <dd>{detail.time}</dd>
-            <dt>Trạng thái</dt>
-            <dd>
-              {detail.verified
-                ? "Đã xác nhận"
-                : "Cần đối chiếu với toa gốc"}
-            </dd>
-          </dl>
-          <Notice>
-            Thông tin này không phải chỉ định. Nếu có điểm chưa rõ, hãy hỏi bác
-            sĩ hoặc dược sĩ.
-          </Notice>
-        </Modal>
-      )}
-      {adding && (
-        <Modal
-          title="Thêm thuốc vào danh sách"
-          onClose={() => setAdding(false)}
-        >
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const data = new FormData(e.currentTarget);
-              update({
-                medicines: [
-                  ...state.medicines,
-                  {
-                    id: crypto.randomUUID(),
-                    name: String(data.get("name")).trim(),
-                    strength: String(data.get("strength")).trim(),
-                    ingredient: String(data.get("ingredient")).trim(),
-                    instruction: String(data.get("instruction")).trim(),
-                    time: "08:00",
-                    verified: false,
-                  },
-                ],
-              });
-              setAdding(false);
-            }}
-          >
-            <Field label="Tên thuốc *">
-              <input name="name" required maxLength={100} />
-            </Field>
-            <Field label="Hàm lượng *">
-              <input name="strength" required placeholder="Ví dụ: 5 mg" />
-            </Field>
-            <Field label="Hoạt chất (nếu biết)">
-              <input name="ingredient" />
-            </Field>
-            <Field label="Cách dùng trên toa *">
-              <input name="instruction" required />
-            </Field>
-            <Notice>
-              Thuốc mới chưa được xác nhận. Hãy dùng luồng nhập toa để kiểm tra
-              và xác nhận trước khi đánh giá.
-            </Notice>
-            <button className="button full-width" type="submit">
-              Lưu thuốc chưa xác nhận
-            </button>
-          </form>
-        </Modal>
-      )}
-    </>
-  );
-}
 
 function DemoReminders() {
   const { state, update } = useDemo();

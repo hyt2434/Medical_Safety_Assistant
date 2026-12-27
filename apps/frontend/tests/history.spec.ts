@@ -46,8 +46,10 @@ const rows = (page: Page) => page.locator(".history-list li");
 test("history shows medicines, results and reviews with plain labels", { tag: ["@UC-10", "@F-10.0"] }, async ({ page }) => {
   await open(page, [review, assessment, medication,
     { ...assessment, id: "a2", outdated: false, profile_changed: false, finding_count: 0, severity: null, coverage: "PARTIAL" },
-    { ...assessment, id: "a3", outdated: false, finding_count: 0, severity: null }]);
-  await expect(rows(page)).toHaveCount(5);
+    { ...assessment, id: "a3", outdated: false, finding_count: 0, severity: null },
+    { ...assessment, id: "a4", finding_count: 14 }]);
+  await expect(rows(page)).toHaveCount(6);
+  await expect(rows(page).nth(5)).toContainText("14 cảnh báo, cao nhất: nghiêm trọng");
   await expect(rows(page).nth(0)).toContainText("Cần chỉnh sửa");
   await expect(rows(page).nth(1)).toContainText("1 cảnh báo, nghiêm trọng");
   await expect(rows(page).nth(1)).toContainText("Không còn khớp danh sách thuốc hiện tại");

@@ -1,41 +1,75 @@
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Plus, Clock3 } from "lucide-react";
-import { Card, CardHeading, Badge, TextLink } from "../components";
-import { today, useDemo } from "../state";
+import { ArrowRight, Clock3, Plus } from "lucide-react";
+import { historyApi, remindersApi } from "../api";
+import { Badge, CardHeading, TextLink } from "../components";
+import { LoadState } from "../LoadState";
+import { myMedicines } from "../medicines";
+import { ProfileReminder } from "../ProfileReminder";
+import { formatDate, useDemo } from "../state";
+import { useRecords } from "../useRecords";
+import type { Loaded } from "../useRecords";
+import { historySummary, listedNames } from "./History";
+
+/** Each card loads on its own: one failure never hides the others. */
+function Panel<T>({ title, state, className = "", action, children }: {
+  title: string; state: Loaded<T>; className?: string; action?: (data: T) => ReactNode; children: (data: T) => ReactNode;
+}) {
+  return <section className={`card ${className}`} aria-label={title}>
+    <CardHeading title={title} action={state.data !== null && action?.(state.data)} />
+    <LoadState state={state} />
+    {state.data !== null && children(state.data)}
+  </section>;
+}
 
 export function PatientDashboard() {
   const { state } = useDemo();
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(timer); }, []);
-  const doses = state.doses.filter(d => d.date === today() && d.enabled);
-  const done = doses.filter(d => d.state === "taken").length;
-  const next = state.doses.filter(d => d.enabled && d.state === "upcoming" && new Date(`${d.date}T${d.time}`).getTime() >= Math.floor(now / 60_000) * 60_000).sort((a,b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`))[0];
-  const unverified = state.medicines.filter(m => !m.verified).length;
+  const account = state.accounts.find((item) => item.id === state.accountId);
+  const checks = useRecords(useCallback(() => historyApi.list({ kind: "ASSESSMENT", page_size: "1" }).then((page) => page.items), []));
+  const doses = useRecords(remindersApi.today, true);
+  const medicines = useRecords(useCallback(() => remindersApi.entries().then((entries) => myMedicines(entries).current), []), true);
   return <div className="patient-home">
     <header className="patient-home-heading">
-      <div><p>Tổng quan</p><h1>Chào {state.profile.name}</h1></div>
+      <h1>Chào {account?.fullName || "bạn"}</h1>
       <Link className="button" to="/intake"><Plus size={18} /> Thêm toa thuốc</Link>
     </header>
+    <ProfileReminder />
+    <Panel title="Lần kiểm tra gần nhất" state={checks} className="patient-last-check"
+      action={([last]) => last && <Badge tone={historySummary(last).tone}>{historySummary(last).label}</Badge>}>
+      {([last]) => last ? <>
+        <p><strong>{listedNames(last.names)}</strong><br /><small>{formatDate(last.at)}</small></p>
+        {last.outdated && <p>Danh sách thuốc đã thay đổi. Bạn nên kiểm tra lại.</p>}
+        {last.profile_changed && <p>Hồ sơ sức khỏe đã thay đổi sau lần kiểm tra này.</p>}
+        {!last.severity && <p>Chưa thấy cảnh báo không có nghĩa là an toàn.</p>}
+        <TextLink to={last.assessment_id ? `/medication-history?assessment=${last.assessment_id}` : "/medication-history"}>Xem kết quả</TextLink>
+      </> : <><p className="patient-home-empty">Bạn chưa kiểm tra tương tác thuốc lần nào.</p>
+        <TextLink to="/intake">Nhập toa để kiểm tra</TextLink></>}
+    </Panel>
     <div className="patient-home-grid">
-      <Card className="patient-today">
-        <CardHeading title="Lịch uống minh họa" detail={new Date(now).toLocaleDateString("vi-VN", {weekday:"long",day:"2-digit",month:"2-digit",year:"numeric"})} />
-        <p className="patient-home-empty">Lịch mẫu, không dùng để uống thuốc. Xem lịch thật tại “Lịch thuốc”.</p>
-        <Link className="patient-next-dose" to="/reminders">
-          <Clock3 size={24} aria-hidden="true" />
-          <div><span>Lần tiếp theo (mẫu)</span><strong>{next ? <time dateTime={`${next.date}T${next.time}`}>{next.time}, {new Date(`${next.date}T${next.time}`).toLocaleDateString("vi-VN", {day:"2-digit",month:"2-digit",year:"numeric"})}</time> : "Chưa có lịch mẫu sắp tới"}</strong>{next && <p>{next.name}</p>}</div>
-          <ArrowRight size={18} aria-hidden="true" />
-        </Link>
-        {doses.length ? <div className="patient-day-progress"><div><span>Đã ghi nhận hôm nay</span><strong>{done}/{doses.length} lần</strong></div><progress value={done} max={doses.length} aria-label="Số lần uống đã ghi nhận" /></div> : <p className="patient-home-empty">Bạn chưa có lịch uống trong hôm nay.</p>}
-        <TextLink to="/reminders">Mở lịch thuốc</TextLink>
-      </Card>
-      <Card className="patient-home-medicines">
-        <CardHeading title="Thuốc của tôi" action={<Badge>{state.medicines.length} thuốc</Badge>} />
-        {unverified > 0 && <p className="patient-review-count">{unverified} thuốc cần đối chiếu thông tin</p>}
-        <div className="patient-home-list">{state.medicines.slice(0,3).map(m => <Link to={`/medications/${m.id}`} key={m.id}><div><strong>{m.name} {m.strength}</strong><span>{m.verified ? "Đã xác nhận mẫu" : "Cần xác nhận"}</span></div><ArrowRight size={18} aria-hidden="true" /></Link>)}</div>
-        {!state.medicines.length && <p className="patient-home-empty">Chưa có thuốc trong danh sách.</p>}
-        <TextLink to="/medications">Xem danh sách thuốc</TextLink>
-      </Card>
+      <Panel title="Lịch uống hôm nay" state={doses}>
+        {(rows) => {
+          const taken = rows.filter((row) => row.status === "TAKEN").length;
+          const waiting = rows.filter((row) => row.status === "PENDING" && row.due).length;
+          const next = rows.filter((row) => row.status === "PENDING" && !row.due).sort((a, b) => a.scheduled_for.localeCompare(b.scheduled_for))[0];
+          return rows.length ? <>
+            {next && <Link className="patient-next-dose" to="/reminders"><Clock3 size={24} aria-hidden="true" />
+              <div><span>Lần tiếp theo</span><strong>{next.time}, {next.name}</strong></div><ArrowRight size={18} aria-hidden="true" /></Link>}
+            <div className="patient-day-progress"><div><span>Đã ghi nhận uống</span><strong>{taken}/{rows.length} liều</strong></div>
+              <progress value={taken} max={rows.length} aria-label="Số liều đã ghi nhận uống" /></div>
+            {waiting > 0 && <p>{waiting} liều đã đến giờ, chưa ghi nhận.</p>}
+            <TextLink to="/reminders">Mở lịch thuốc</TextLink>
+          </> : <><p className="patient-home-empty">Hôm nay chưa có lịch dùng thuốc.</p><TextLink to="/reminders">Mở lịch thuốc</TextLink></>;
+        }}
+      </Panel>
+      <Panel title="Thuốc đang dùng" state={medicines} action={(items) => items.length > 0 && <Badge>{items.length} thuốc</Badge>}>
+        {(items) => items.length ? <>
+          <ul className="my-medicines">{items.slice(0, 3).map((item) => <li key={item.id}>
+            <div><strong>{item.title}</strong>{item.usage && <p>{item.usage}</p>}</div>
+            {item.unclear && <Badge tone="warning">Chưa rõ còn dùng</Badge>}</li>)}</ul>
+          <TextLink to="/medications">Xem danh sách thuốc</TextLink>
+        </> : <><p className="patient-home-empty">Chưa có thuốc nào được xác nhận.</p><TextLink to="/medications">Xem danh sách thuốc</TextLink></>}
+      </Panel>
     </div>
     <Link className="patient-chat-shortcut" to="/chat"><span>Hỏi Tiểu Bạch</span><ArrowRight size={18} /></Link>
   </div>;

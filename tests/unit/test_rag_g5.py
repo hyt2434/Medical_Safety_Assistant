@@ -267,7 +267,7 @@ def test_unresolvable_topic_reference_asks_for_the_topic_without_retrieval(text)
     service = ApplicationService(FakeCore(), MockProvider(), documents=Forbidden())
     start = service.start()
     response = service.send(TurnRequest(workflow_id=start.workflow_id, revision=start.revision, text=text))
-    assert 'bệnh hay chủ đề nào' in response.assistant_message and not response.entries
+    assert 'bệnh hay triệu chứng nào' in response.assistant_message and not response.entries
 
 
 # -- G5 review fixes: evidence alignment, partial retention, emergency priority ----------------
@@ -330,7 +330,7 @@ def test_suspected_heart_attack_or_stroke_is_answered_before_any_retrieval(text)
     service = ApplicationService(FakeCore(), MockProvider(), documents=Forbidden())
     start = service.start()
     response = service.send(TurnRequest(workflow_id=start.workflow_id, revision=start.revision, text=text))
-    assert '115' in response.assistant_message and 'Không tự lái xe' in response.assistant_message
+    assert '115' in response.assistant_message and 'Đừng tự lái xe' in response.assistant_message
 
 
 def test_educational_heart_attack_question_still_reaches_document_rag():

@@ -359,7 +359,7 @@ def test_application_help_works_without_inference_and_same_brand_can_be_added():
     _, bot, r = conversation(provider)
     r = send(bot, r, 'cách thêm thuốc')
     # D8: assert the user-facing help content, not the internal module name it used to expose.
-    assert 'Ghi lại thuốc' in r.text and 'Module' not in r.text and provider.calls == 0
+    assert 'ghi lại thuốc' in r.text and 'Module' not in r.text and provider.calls == 0
     repo, bot, r = conversation()
     r = send(bot, r, 'Tôi đang uống A 500mg, dạng viên nén')
     r = send(bot, r, 'thêm thuốc A 250mg, dạng viên nén')

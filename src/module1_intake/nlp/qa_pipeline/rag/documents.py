@@ -33,6 +33,8 @@ HTML_SOURCES = {
         'https://www.nccih.nih.gov/health/ginger',
         'main', 'Background', 'For More Information'),
 }
+GENERAL_KNOWLEDGE = ('Chỉ giải thích kiến thức theo tài liệu; chưa xác minh phù hợp riêng cho bệnh nhân. '
+                     'Nguồn lưu trữ không xác nhận hiệu lực pháp lý hay hướng dẫn hiện hành.')
 WHO_SOURCES = ('WHO-HIS-SDS', '9789240003910')
 STOP = set('the a an and or to of in on is are be for with by from as it this that '
            'what how when should can my your i do does about have has at more '
@@ -52,6 +54,21 @@ def english_question(text):
         return False
     words = re.findall(r'[a-z]+', text.lower())
     return bool(words) and not VIETNAMESE_MARKERS.intersection(words)
+
+
+# G9.2: "what do I bring to an appointment" has one approved source. Ranking by shared words also returned
+# laboratory-test preparation, and the answer told people to fast before any visit. A question that names a test,
+# procedure, operation, pregnancy check or fasting is not general preparation and is searched as before.
+VISIT_TOPIC = 'https://medlineplus.gov/talkingwithyourdoctor.html'
+VISIT = re.compile(r'\b(?:di kham|kham benh|gap bac si|buoi kham|lan kham|di bac si)\b')
+PREPARATION = re.compile(r'\b(?:chuan bi|mang theo|mang (?:nhung )?gi|dem theo)\b')
+SPECIFIC_VISIT = re.compile(r'\b(?:xet nghiem|noi soi|sieu am|chup|mau|nuoc tieu|nhin an|nhin doi|mo|phau thuat|tiem|chich|sinh thiet'
+                            r'|thai|thu thuat|gay me|gay te|sinh)\b')
+
+
+def visit_preparation(question):
+    value = folded(question)
+    return bool(VISIT.search(value) and PREPARATION.search(value) and not SPECIFIC_VISIT.search(value))
 
 
 def folded(text):
@@ -329,6 +346,8 @@ class LocalDocumentRetriever:
             return RetrievalResult(coverage='NO_DOCUMENT_EVIDENCE', limitations=[
                 'Câu hỏi về thủ tục, bảo hiểm hoặc văn bản pháp quy nằm ngoài phạm vi tài liệu đã duyệt; '
                 'chưa đủ bằng chứng để trả lời.'])
+        if visit_preparation(query.question):
+            return self._visit_topic()
         native_terms = set(tokens(query.question))
         if english_question(query.question):
             # Already in the corpus language: no translation call.
@@ -344,6 +363,21 @@ class LocalDocumentRetriever:
         return self._select(query, query_terms, native_terms, translated,
                             *self._rank(query_terms, native_terms, translated),
                             untranslated=not translated)
+
+    def _visit_topic(self):
+        found = [p for p in self.passages if p['locator'] == VISIT_TOPIC and p['title'] == 'Talking With Your Doctor'][:4]
+        if not found:  # Never fall back to another topic's instructions.
+            return RetrievalResult(coverage='NO_DOCUMENT_EVIDENCE', limitations=[
+                'Chưa tìm được đoạn tài liệu đủ liên quan; chưa đủ bằng chứng để trả lời.', *self.issues])
+        return RetrievalResult(status='PARTIAL', coverage='DOCUMENT_EXCERPTS', facts=[self._fact(p) for p in found],
+                               limitations=[GENERAL_KNOWLEDGE, *self.issues])
+
+    @staticmethod
+    def _fact(p):
+        return VerifiedFact(fact_id=p['id'], text=p['text'], source=EvidenceRef(
+            source_id=p['id'], locator=p['locator'], sha256=p['sha256'],
+            scope=p['title'] + '; đối tượng: ' + (p['audience'] or 'chưa xác minh') +
+                  '; trích đoạn tài liệu, không phải đánh giá phù hợp riêng cho bệnh nhân'))
 
     def _eligible(self, query, query_terms, native_terms, translated, scores, matched):
         """Applies source/title rules to ``scores`` in place; returns (eligible, named_title)."""
@@ -438,10 +472,7 @@ class LocalDocumentRetriever:
             source_limit = 3 if 'mplus_topics' in p['path'] else 2
             if per_source[key] >= source_limit or scores[number] < scores[eligible[0]] * .55:
                 continue
-            chosen.append(VerifiedFact(fact_id=p['id'], text=p['text'], source=EvidenceRef(
-                source_id=p['id'], locator=p['locator'], sha256=p['sha256'],
-                scope=p['title'] + '; đối tượng: ' + (p['audience'] or 'chưa xác minh') +
-                      '; trích đoạn tài liệu, không phải đánh giá phù hợp riêng cho bệnh nhân')))
+            chosen.append(self._fact(p))
             per_source[key] += 1
             if len(chosen) == 4:
                 break
@@ -449,5 +480,4 @@ class LocalDocumentRetriever:
             limitations.insert(0, 'Chưa đủ bằng chứng phù hợp độ tuổi và câu hỏi trong kho tài liệu để trả lời.')
         return RetrievalResult(status='PARTIAL' if chosen else 'UNAVAILABLE',
             coverage='DOCUMENT_EXCERPTS' if chosen else 'NO_APPLICABLE_DOCUMENT_EVIDENCE', facts=chosen,
-            limitations=['Chỉ giải thích kiến thức theo tài liệu; chưa xác minh phù hợp riêng cho bệnh nhân. '
-                         'Nguồn lưu trữ không xác nhận hiệu lực pháp lý hay hướng dẫn hiện hành.', *limitations])
+            limitations=[GENERAL_KNOWLEDGE, *limitations])

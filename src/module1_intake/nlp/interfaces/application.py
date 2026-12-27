@@ -27,13 +27,13 @@ from ..integration.persistence import current_turn_request_key, turn_request_key
 from ..integration.persistence import manual_selection
 from ..understanding.providers import OllamaProvider
 from ..understanding.providers import InferenceError, understand
-from ..understanding.routing import detect, explicit_backend_action
+from ..understanding.routing import detect, explicit_backend_action, is_confirmation
 from ..qa_pipeline.structured import CoreRecords, entry_view, CoreAssessmentRetriever, CoreReferenceRetriever, EvidenceRef, RetrievalResult, VerifiedFact, identification_result
 from ..understanding.corrections import EDIT, parse_correction
 from ..understanding.validation import fold
 from ..understanding import turn_router as router
 from ..understanding.safety_gate import (
-    ACUTE_CATEGORIES, CLINICAL_REVIEW_STATUS, VOCABULARY_VERSION, assess as assess_safety,
+    CLINICAL_REVIEW_STATUS, VOCABULARY_VERSION, assess as assess_safety,
 )
 from ..presentation import messages_vi as M
 from ..presentation.findings import with_medicines
@@ -179,6 +179,25 @@ class ApplicationResponse(StrictModel):
     executed_action: Literal['IDENTIFY', 'ASSESS'] | None = None
     route: str | None = None  # Additive: deterministic turn route (G1); None for non-chat actions.
     display_blocks: list[dict] = Field(default_factory=list)  # Additive optional UI blocks (D7).
+
+
+def _stored_blocks(metadata):
+    return metadata.get('display_blocks') or (metadata.get('application_response') or {}).get('display_blocks') or []
+
+
+def _action_text(answers, matches, assessment_id):
+    """What the patient reads after an action: an assessment comes before the identity check (G9.2).
+
+    Identity lines are left out only when every medicine is fully identified without any issue; anything
+    incomplete stays visible. qa_results always keeps every answer and its evidence.
+    """
+    if not assessment_id:
+        return '\n\n'.join(a.text for a in answers)
+    identity, *results = answers
+    clear = all(result['ready_for_identifier_handoff'] and not result.get('issues')
+                and not result.get('ingredient_extraction', {}).get('issues')
+                and not any(i.get('unresolved_reason') for i in result['ingredients']) for _, result in matches)
+    return '\n\n'.join(a.text for a in (results if clear else [*results, identity]))
 
 
 def _help_ref(template):
@@ -338,7 +357,7 @@ class ApplicationService:
             completed = workflow['state'] == 'COMPLETED'
             response = self._document_turn(request, _voice=_voice, decision=decision)
             return response if completed else self._persist_caution(response, decision)
-        if workflow['state'] == 'COMPLETED' and fold(request.text.strip().rstrip('.!')) not in {'xac nhan', 'toi xac nhan'}:
+        if workflow['state'] == 'COMPLETED' and not is_confirmation(request.text):
             workflow = self.bot._check(request.workflow_id, request.revision)
             return self._completed_turn(request, workflow, decision=decision)  # Retained text already holds the notice.
         return self._intake_turn(request, decision, _voice)
@@ -405,13 +424,23 @@ class ApplicationService:
 
     @staticmethod
     def _emergency_message(safety):
-        categories = set(safety.categories)
-        if 'self_harm' in categories:
-            return M.EMERGENCY_SELF_HARM
-        return M.EMERGENCY_ACUTE if categories and categories <= ACUTE_CATEGORIES else M.EMERGENCY
+        return M.emergency_message(safety.categories)
+
+    def _last_emergency(self, workflow):
+        """The emergency answer given just before, so "Tôi phải làm gì bây giờ?" repeats it (G9.2)."""
+        last = next((m for m in reversed(self._messages(workflow)) if m['role'] == 'ASSISTANT'), None)
+        block = next((b for b in _stored_blocks((last or {}).get('metadata') or {})
+                      if b.get('type') == 'warning' and b.get('level') == 'emergency'), None)
+        return block and Answer(text=block['text'], status='WORKING', coverage='SAFETY_ESCALATION', display_blocks=[block],
+                                facts=[{'kind': 'safety_escalation', 'level': 'EMERGENCY', 'repeated': True,
+                                        'categories': block.get('categories', [])}])
 
     def _deterministic_answer(self, decision, text, workflow):
         route = decision.route
+        if decision.reason in {'no_topic', 'no_topic_after_check'}:
+            repeated = self._last_emergency(workflow)
+            if repeated:
+                return repeated
         if route == router.EMERGENCY:
             message = self._emergency_message(decision.safety)
             return Answer(text=message, status='WORKING', coverage='SAFETY_ESCALATION',
@@ -423,6 +452,9 @@ class ApplicationService:
         if route == router.REFUSE_SCOPE:
             return Answer(text=M.REFUSE[decision.refusal], status='WORKING', coverage='OUT_OF_SCOPE',
                           facts=[{'kind': 'scope_refusal', 'reason': decision.refusal}])
+        if route == router.APP_HELP and decision.kind == 'thanks':
+            return Answer(text=M.THANKS, status='WORKING', coverage='APPLICATION_FUNCTIONALITY',
+                          facts=[{'kind': 'application_help', 'topic': 'thanks'}])
         if route == router.APP_HELP:
             return Answer(text=M.APP_HELP_HOW_TO if decision.kind == 'how_to' else M.APP_HELP, status='WORKING',
                           coverage='APPLICATION_FUNCTIONALITY', facts=[{'kind': 'application_help', 'topic': decision.kind}],
@@ -530,7 +562,7 @@ class ApplicationService:
             answer = self._with_caution(self._deterministic_answer(decision, request.text, workflow),
                                         decision.safety, decision.route)
             intent = ROUTE_INTENT[decision.route]
-            next_action = ('SEEK_EMERGENCY_CARE' if decision.route == router.EMERGENCY else 'ASK_CLARIFICATION'
+            next_action = ('SEEK_EMERGENCY_CARE' if answer.coverage == 'SAFETY_ESCALATION' else 'ASK_CLARIFICATION'
                            if answer.coverage == 'CLARIFICATION' else 'SHOW_ANSWER')
             if _voice and workflow['state'] == 'AWAITING_CONFIRMATION':
                 self._save_voice_draft(workflow, None)  # Sent: a transcript left behind would lock the conversation.
@@ -548,7 +580,7 @@ class ApplicationService:
             ctx = deepcopy(workflow['context'])
             pending = (ctx.get('pending_questions') or [{}])[0].get('question')
             text = answer.text
-            if decision.route != router.EMERGENCY:
+            if answer.coverage != 'SAFETY_ESCALATION':
                 if workflow['state'] == 'AWAITING_CONFIRMATION':
                     text += '\n\n' + M.REVIEW_PENDING
                 elif pending:
@@ -851,6 +883,13 @@ class ApplicationService:
                     workflow_id = UUID(done['workflow_id'])
             return self._details(workflow_id, turn)
 
+    def _messages(self, workflow):
+        return self.repo._all('''SELECT id,role,text_content,metadata,created_at FROM (
+            SELECT id,role,text_content,metadata,created_at,sequence_no FROM msa.conversation_messages
+            WHERE conversation_id=%s AND user_id=%s AND NOT metadata ? 'turn_done'
+            AND NOT metadata ? 'snapshot_action' ORDER BY sequence_no DESC LIMIT 100
+            ) m ORDER BY sequence_no''', (workflow['conversation_id'], self.repo.owner))
+
     def _details(self, workflow_id, turn):
         review = self.resume(workflow_id)
         workflow = self.bot.store.workflow(workflow_id)
@@ -860,19 +899,14 @@ class ApplicationService:
             inp = self.repo._owned('intake_inputs', attempt['input_id'])
             sources[str(row['id'])] = {'input_source': inp['payload_or_locator'].get('input_source', 'TEXT'),
                                        'selected_product': manual_selection(self.repo, row)}
-        messages = self.repo._all('''SELECT id,role,text_content,metadata,created_at FROM (
-            SELECT id,role,text_content,metadata,created_at,sequence_no FROM msa.conversation_messages
-            WHERE conversation_id=%s AND user_id=%s AND NOT metadata ? 'turn_done'
-            AND NOT metadata ? 'snapshot_action' ORDER BY sequence_no DESC LIMIT 100
-            ) m ORDER BY sequence_no''', (workflow['conversation_id'], self.repo.owner))
+        messages = self._messages(workflow)
         for message in messages:
             source = (message['metadata'] or {}).get('input_source', 'TEXT')
             if source == 'MANUAL' or source.endswith('_REVIEW'):
                 message['text_content'] = 'Đã lưu thông tin người dùng xem/sửa. Xem bản nháp hiện tại bên dưới.'
             message['input_source'] = source
             metadata = message.pop('metadata') or {}
-            message['display_blocks'] = (metadata.get('display_blocks')
-                                         or (metadata.get('application_response') or {}).get('display_blocks') or [])
+            message['display_blocks'] = _stored_blocks(metadata)
         assessment = None
         if review.assessment_id:
             row = self.repo._owned('safety_assessments', review.assessment_id)
@@ -1011,7 +1045,7 @@ class ApplicationService:
             response.missing_blockers = self._identification_blockers(matches)
             response.qa_results = answers
             response.evidence_refs = [ref for answer in answers for ref in answer.evidence_refs]
-            response.assistant_message = '\n\n'.join(a.text for a in answers)
+            response.assistant_message = _action_text(answers, matches, assessment_id)
             response.assessment_id, response.snapshot_id = assessment_id, snapshot_id
             response.executed_action = 'ASSESS' if assessment_id else 'IDENTIFY' if matches else None
             response.dialogue_act = DialogueAct.REQUEST_ACTION

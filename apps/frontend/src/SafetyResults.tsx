@@ -160,7 +160,7 @@ function Gaps({ assessment, review, names }: { assessment: Assessment; review: I
     return known.length ? known : ["Thiếu thông tin nhận diện hoặc dữ liệu tương tác."];
   };
   return <section className="safety-gaps" aria-label="Phần chưa kiểm tra được">
-    {interrupted && <Notice tone="warning" title="Lần kiểm tra bị gián đoạn">Có thể còn cảnh báo chưa hiện ra. Hãy bấm “Nhận diện và đánh giá tương tác” để thử lại.</Notice>}
+    {interrupted && <Notice tone="warning" title="Lần kiểm tra bị gián đoạn">Có thể còn cảnh báo chưa hiện ra. Hãy bấm “Kiểm tra tương tác” để thử lại.</Notice>}
     <h3>Kiểm tra chưa đầy đủ</h3>
     <ul>
       {gaps.map(({ finding, medicine }, index) => <li key={index}><strong>{medicine?.name || "Một thuốc chưa rõ tên"}:</strong> {reasons(finding, medicine?.ordinal).join(" ")} Có thể còn tương tác chưa được phát hiện.</li>)}
@@ -183,7 +183,7 @@ function notAssessed(review: IntakeReview) {
   if (review.state !== "COMPLETED") return { badge: "CHƯA CÓ ĐÁNH GIÁ", title: "Thuốc chưa được đánh giá", text: "Bạn cần xác nhận danh sách thuốc trước khi kiểm tra." };
   if (missingData(review)) return { badge: "CHƯA KIỂM TRA ĐƯỢC", title: "Chưa thể kiểm tra tương tác", text: "Hệ thống chưa có dữ liệu tương tác thuốc nên chưa kiểm tra được. Danh sách thuốc của bạn vẫn được lưu; hãy thử lại sau hoặc hỏi bác sĩ, dược sĩ." };
   if (review.entries.filter(entry => !entry.medication.negation_raw).length < 2) return { badge: "CHƯA CÓ ĐÁNH GIÁ", title: "Thuốc chưa được đánh giá", text: "Cần ít nhất 2 thuốc còn đang dùng để kiểm tra tương tác. Nếu bạn còn dùng thuốc khác, hãy chọn “Sửa danh sách đã xác nhận” để thêm vào." };
-  return { badge: "CHƯA CÓ ĐÁNH GIÁ", title: "Thuốc chưa được đánh giá", text: "Bấm “Nhận diện và đánh giá tương tác” bên dưới để bắt đầu kiểm tra." };
+  return { badge: "CHƯA CÓ ĐÁNH GIÁ", title: "Thuốc chưa được đánh giá", text: "Bấm “Kiểm tra tương tác” bên dưới để bắt đầu kiểm tra." };
 }
 function headline(assessment: Assessment, warnings: SafetyFinding[]) {
   const urgent = warnings.filter(finding => groups[groupKey(finding)].urgent).length;
