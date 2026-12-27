@@ -54,33 +54,6 @@ test("reviewer records a decision with a reason and finds it in history", async 
   await expect(page).toHaveURL("/hcp");
 });
 
-test("support creates a ticket and saves its response and status", async ({
-  page,
-}) => {
-  await login(page, "khoa", "Khoa-support-2026");
-  await page.goto("/staff/report");
-  await page.getByLabel("Tiêu đề sự cố").fill("Không mở được lịch mẫu");
-  await page
-    .getByLabel("Mô tả và bước tái hiện")
-    .fill("Mở trang lịch, chọn ngày và kiểm tra thông báo.");
-  await page.getByRole("button", { name: "Tạo ticket" }).click();
-  await expect(page).toHaveURL(/\/staff\/tickets\/SUP-/);
-  await page
-    .getByRole("combobox", { name: "Trạng thái", exact: true })
-    .selectOption("doing");
-  await page
-    .getByLabel("Phản hồi", { exact: true })
-    .fill("Đã tái hiện, đang kiểm tra giao diện lịch.");
-  await page.getByRole("button", { name: "Lưu phản hồi" }).click();
-  await page.reload();
-  await expect(
-    page.getByRole("combobox", { name: "Trạng thái", exact: true }),
-  ).toHaveValue("doing");
-  await expect(page.getByRole("main")).toContainText(
-    "Đã tái hiện, đang kiểm tra",
-  );
-});
-
 test("new Figma routes render at mobile and desktop without broken assets or overflow", async ({
   page,
 }) => {
@@ -117,7 +90,7 @@ test("new Figma routes render at mobile and desktop without broken assets or ove
     [
       "khoa",
       "Khoa-support-2026",
-      ["/staff", "/staff/tickets", "/staff/report"],
+      ["/staff", "/staff/tickets", "/support/new"],
     ],
     [
       "ha",

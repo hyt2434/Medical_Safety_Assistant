@@ -1,23 +1,11 @@
 """Sharing a confirmed health summary with one clinician (UC-13)."""
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select
-
 from module4_hcp.service import HcpService, evidence
-from shared.auth.db import transaction
-from shared.auth.models import User
+from shared.auth.directory import account_names
 from shared.db.errors import DomainConflict
 
 ACTIVE = '(s.revoked_at IS NULL AND (s.expires_at IS NULL OR s.expires_at>statement_timestamp()))'
-
-
-def account_names(ids):
-    """Display names from the Auth store, keyed by the shared account UUID."""
-    if not ids:
-        return {}
-    with transaction() as db:
-        rows = db.execute(select(User.user_id, User.full_name).where(User.user_id.in_({str(value) for value in ids}))).all()
-    return {str(uid): name for uid, name in rows}
 
 
 class SharingService:

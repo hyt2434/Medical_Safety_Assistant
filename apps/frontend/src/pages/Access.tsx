@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
-import { ClipboardList, History, Users } from "lucide-react";
+import { History, Users } from "lucide-react";
 import { grantIsOpen, roleLabel } from "../access";
 import type { RoleCode, StaffProfile } from "../access";
 import {
-  Badge,
   Card,
   CardHeading,
   Field,
@@ -18,12 +17,6 @@ const reviewStatus = {
   pending: "Chờ rà soát",
   "in-review": "Đang sửa",
   released: "Đã ghi nhận mẫu",
-} as const;
-
-const ticketStatus = {
-  open: "Mới",
-  doing: "Đang xử lý",
-  done: "Đã xong",
 } as const;
 
 export function StaffTable({ editable }: { editable: boolean }) {
@@ -212,47 +205,6 @@ export function DataReview() {
           </table>
         </div>
       </Card>
-    </>
-  );
-}
-
-export function StaffHome() {
-  const { state, updateTicket } = useDemo();
-  return (
-    <>
-      <PageHeading
-        title="Không gian vận hành"
-      />
-      <div className="stack">
-        {state.supportTickets.map((ticket) => (
-          <Card key={ticket.id}>
-            <CardHeading
-              icon={<ClipboardList />}
-              title={ticket.title}
-              detail={ticket.id}
-              action={<Badge>{ticketStatus[ticket.status]}</Badge>}
-            />
-            <p>{ticket.detail}</p>
-            <Field label={`Trạng thái ${ticket.id}`}>
-              <select
-                aria-label={`Cập nhật ${ticket.id}`}
-                value={ticket.status}
-                onChange={(event) =>
-                  updateTicket(ticket.id, {
-                    status: event.target.value as typeof ticket.status,
-                  })
-                }
-              >
-                {Object.entries(ticketStatus).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          </Card>
-        ))}
-      </div>
     </>
   );
 }

@@ -11,7 +11,7 @@ import {
   PageHeading,
   TextLink,
 } from "../components";
-import { ChoiceLink, DesignAsset, Metric } from "../design";
+import { DesignAsset, Metric } from "../design";
 import { caseStatus, formatDate, today, useDemo } from "../state";
 import { api } from "../api";
 import { roleLabel } from "../access";
@@ -624,232 +624,8 @@ export function ReviewHistory() {
     </>
   );
 }
-export { SupportDashboard } from "./RoleDashboards";
+export { MyTickets, ReportIssue, SupportDashboard, TicketAssignments, TicketPage, TicketQueue } from "./Support";
 
-export function TicketQueue() {
-  const { state } = useDemo();
-  const [filter, setFilter] = useState("all");
-  const [search, setSearch] = useState("");
-  const tickets = state.supportTickets.filter(
-    (t) =>
-      (filter === "all" || t.status === filter) &&
-      `${t.id} ${t.title}`
-        .toLocaleLowerCase("vi")
-        .includes(search.toLocaleLowerCase("vi")),
-  );
-  return (
-    <>
-      <PageHeading
-        title="Hàng đợi ticket hỗ trợ"
-      />
-      <div className="two-grid">
-        <Field label="Tìm ticket">
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </Field>
-        <Field label="Trạng thái">
-          <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-            <option value="all">Tất cả</option>
-            <option value="open">Mới</option>
-            <option value="doing">Đang xử lý</option>
-            <option value="done">Đã xong</option>
-          </select>
-        </Field>
-      </div>
-      <Card>
-        <div className="flow-stack">
-          {tickets.map((t) => (
-            <ChoiceLink
-              key={t.id}
-              to={`/staff/tickets/${t.id}`}
-              title={`${t.id} · ${t.title}`}
-            >
-              {t.status === "done"
-                ? "Đã xong"
-                : t.status === "doing"
-                  ? "Đang xử lý"
-                  : "Mới"}
-            </ChoiceLink>
-          ))}
-          {!tickets.length && (
-            <EmptyState
-              title="Không có ticket phù hợp"
-              description="Thử từ khóa hoặc trạng thái khác."
-              action={
-                <button
-                  className="button secondary"
-                  onClick={() => {
-                    setFilter("all");
-                    setSearch("");
-                  }}
-                >
-                  Xóa bộ lọc
-                </button>
-              }
-            />
-          )}
-        </div>
-      </Card>
-      <Link to="/staff/report" className="button">
-        Báo cáo sự cố →
-      </Link>
-    </>
-  );
-}
-export function TicketDetail() {
-  const { state, updateTicket } = useDemo();
-  const { id } = useParams();
-  const ticket = state.supportTickets.find((t) => t.id === id);
-  const [status, setStatus] = useState(ticket?.status || "open");
-  const [response, setResponse] = useState("");
-  const { records, add, error } = useLocalRecords(`ticket-${id}`);
-  const [saved, setSaved] = useState(false);
-  if (!ticket)
-    return (
-      <EmptyState
-        title="Không tìm thấy ticket"
-        description="Mở lại hàng đợi để chọn sự cố."
-        action={<Link to="/staff/tickets">Về hàng đợi</Link>}
-      />
-    );
-  return (
-    <>
-      <PageHeading
-        title={`Chi tiết ticket ${ticket.id}`}
-      />
-      <LocalNotice />
-      <div className="flow-split">
-        <Card>
-          <CardHeading title="Nội dung và trao đổi" />
-          <div className="choice-row">
-            <strong>{ticket.title}</strong>
-            <p>{ticket.detail}</p>
-          </div>
-          {records.map((r) => (
-            <div className="choice-row" key={r.id}>
-              <strong>{r.title}</strong>
-              <p>{r.detail}</p>
-              <small>{formatDate(r.at)}</small>
-            </div>
-          ))}
-          <Notice>
-            Kiểm tra bước tái hiện và log kỹ thuật; không yêu cầu ảnh y tế hoặc
-            mật khẩu.
-          </Notice>
-        </Card>
-        <Card>
-          <CardHeading title="Thông tin xử lý" />
-          <form
-            className="flow-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!response.trim()) return;
-              updateTicket(ticket.id, { status });
-              add(
-                state.accounts.find((a) => a.id === state.accountId)
-                  ?.fullName || "Hỗ trợ",
-                response.trim(),
-              );
-              setResponse("");
-              setSaved(true);
-            }}
-          >
-            <Field label="Mã ticket">
-              <input value={ticket.id} readOnly />
-            </Field>
-            <Field label="Trạng thái">
-              <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value as typeof status)}
-              >
-                <option value="open">Mới</option>
-                <option value="doing">Đang xử lý</option>
-                <option value="done">Đã xong</option>
-              </select>
-            </Field>
-            <Field label="Phản hồi">
-              <textarea
-                required
-                value={response}
-                onChange={(e) => {
-                  setResponse(e.target.value);
-                  setSaved(false);
-                }}
-              />
-            </Field>
-            <button className="button">Lưu phản hồi</button>
-            {saved && <p role="status">Đã lưu phản hồi mẫu.</p>}
-            {error && <p role="alert">{error}</p>}
-          </form>
-        </Card>
-      </div>
-    </>
-  );
-}
-export function ReportIssue() {
-  const { state, update } = useDemo();
-  const navigate = useNavigate();
-  const [title, setTitle] = useState("");
-  const [detail, setDetail] = useState("");
-  return (
-    <>
-      <PageHeading
-        title="Báo cáo sự cố kỹ thuật"
-      />
-      <div className="flow-split">
-        <Card>
-          <form
-            className="flow-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!title.trim() || !detail.trim()) return;
-              const id = `SUP-${Date.now()}`;
-              update({
-                supportTickets: [
-                  ...state.supportTickets,
-                  {
-                    id,
-                    title: title.trim(),
-                    detail: detail.trim(),
-                    status: "open",
-                  },
-                ],
-              });
-              navigate(`/staff/tickets/${id}`);
-            }}
-          >
-            <Field label="Tiêu đề sự cố">
-              <input
-                required
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-            </Field>
-            <Field label="Mô tả và bước tái hiện">
-              <textarea
-                required
-                value={detail}
-                onChange={(e) => setDetail(e.target.value)}
-              />
-            </Field>
-            <button className="button">Tạo ticket</button>
-          </form>
-        </Card>
-        <Card>
-          <CardHeading title="Thông tin hữu ích" />
-          <p>
-            Trang đang mở, trình duyệt, bước vừa thực hiện và thông báo lỗi giúp
-            việc kiểm tra rõ ràng hơn.
-          </p>
-          <LocalNotice />
-        </Card>
-      </div>
-    </>
-  );
-}
 export function AdminRoles() {
   const [roles, setRoles] = useState<
     { code: RoleCode; name: string; permissions: string[] }[]
@@ -938,10 +714,6 @@ export function Operations() {
       />
       <div className="metrics-three">
         <Metric
-          value={state.supportTickets.filter((t) => t.status !== "done").length}
-          label="Ticket mẫu chưa đóng"
-        />
-        <Metric
           value={
             state.dataReviews.filter((r) => r.status !== "released").length
           }
@@ -959,6 +731,7 @@ export function Operations() {
           <CardHeading title="Nguồn và nhân sự" />
           <TextLink to="/admin/database">Nguồn dữ liệu dược</TextLink>
           <TextLink to="/admin/staff">Danh sách nhân sự</TextLink>
+          <TextLink to="/admin/tickets">Phân công hỗ trợ</TextLink>
         </Card>
       </div>
     </>

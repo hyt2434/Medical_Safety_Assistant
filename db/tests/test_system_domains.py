@@ -273,6 +273,39 @@ def test_support_assignment_reply_and_no_unassigned_access(domain):
     assert msg['content'] == 'Assigned technical reply'
 
 
+def test_support_ticket_assignment_and_status_rules(domain):
+    c = domain
+    ticket = c.insert('support_tickets', requester_user_id=c.owner, subject='Synthetic technical issue')
+
+    def change(column, value):
+        changed = c.db.execute(sql.SQL('UPDATE msa.support_tickets SET {}=%s WHERE id=%s RETURNING id').format(sql.Identifier(column)),
+                               (value, ticket['id'])).fetchone()
+        assert changed, 'ticket is not visible to this actor'
+    for status in ('IN_PROGRESS', 'RESOLVED', 'AWAITING_USER'):
+        with denied(c.db, 'status change denied'):
+            change('status', status)
+    with denied(c.db, 'assignment denied'):
+        change('assigned_support_user_id', c.other)
+    # An administrator assigns without the queue permission, but neither handles the ticket nor joins the conversation.
+    actor(c.db, c.other, ['operations.assign'])
+    with denied(c.db, 'another person'):
+        change('assigned_support_user_id', c.owner)
+    change('assigned_support_user_id', c.other)
+    with denied(c.db, 'status change denied'):
+        change('status', 'IN_PROGRESS')
+    actor(c.db, c.other, ['operations.queue'])
+    with denied(c.db, 'status change denied'):
+        change('status', 'CLOSED')
+    change('status', 'AWAITING_USER')
+    actor(c.db, c.owner)
+    change('status', 'IN_PROGRESS')
+    change('status', 'CLOSED')
+    with denied(c.db, 'Closed ticket'):
+        change('status', 'IN_PROGRESS')
+    with denied(c.db, 'Closed ticket'):
+        c.insert('support_messages', ticket_id=ticket['id'], author_user_id=c.owner, content='Too late')
+
+
 def test_dataset_review_does_not_modify_published_reference(domain):
     c = domain
     def reference_counts_and_hashes():
