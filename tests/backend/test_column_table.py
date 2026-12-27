@@ -26,7 +26,9 @@ def page(*rows, heading=HEADING, below='Lời dặn: tái khám khi cần', belo
 
 
 AMLO = row(60, '1', 'Amlodipine', '5 mg', '30 viên', 'Uống 1 viên mỗi ngày', 'vào buổi sáng.')
-SIMVA = row(130, '2', 'Simvastatin', '20mg', '30 viên', 'Uống 1 viên mỗi ngày', 'vào buổi tối.')
+SIMVA_CELLS = ('2', 'Simvastatin', '20mg', '30 viên', 'Uống 1 viên mỗi ngày', 'vào buổi tối.')
+SIMVA = row(130, *SIMVA_CELLS)
+FOUR_LINES_LAST = row(130, '2', 'Simvastatin', '20mg', '30 viên', 'Uống 1 viên', 'mỗi ngày', 'vào buổi tối', 'trong 30 ngày')
 METFO = row(200, '3', 'Metformin', '500mg', '60 viên', 'Uống 1 viên', 'sau ăn.')
 
 
@@ -53,6 +55,26 @@ def test_borders_are_dropped_but_a_possible_digit_stays_visible():
     [],
 ])
 def test_a_page_that_may_lose_a_medicine_is_left_to_the_other_parsers(words):
+    assert extract_column_table(words) is None
+
+
+FOUR_LINES = row(60, '1', 'Amlodipine', '5 mg', '30 viên', 'Uống 1 viên', 'mỗi ngày', 'vào buổi sáng', 'trong 30 ngày')
+
+
+def test_a_long_usage_cell_stays_with_its_own_medicine():
+    first, second = extract_column_table(page(FOUR_LINES, row(150, *SIMVA_CELLS)))['medications']
+    assert first['instructions_raw'].endswith('trong 30 ngày')
+    assert second['instructions_raw'] == 'Uống 1 viên mỗi ngày\nvào buổi tối.'
+
+
+@pytest.mark.parametrize('words', [
+    page(FOUR_LINES, row(140, *SIMVA_CELLS)),  # No clear space between the two usage cells.
+    # The two middle lines were not read, so the last line looks like the start of the next cell.
+    page([w for w in FOUR_LINES if w['text'] not in ('mỗi', 'ngày', 'vào', 'buổi', 'sáng')], row(150, *SIMVA_CELLS)),
+    page(row(60, '1', 'Amlodipine', '5 mg', '30 viên'), row(130, *SIMVA_CELLS)),  # Whose usage is it?
+    page(AMLO, FOUR_LINES_LAST, below='', below_y=400),  # The usage of the last row goes on.
+])
+def test_usage_that_may_belong_to_another_medicine_is_not_assigned(words):
     assert extract_column_table(words) is None
 
 
