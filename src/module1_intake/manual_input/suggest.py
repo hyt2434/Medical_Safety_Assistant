@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from rapidfuzz import process
-from rapidfuzz.distance import DamerauLevenshtein
+from rapidfuzz.distance import OSA, DamerauLevenshtein
 
 from .dictionary import MedicationEntry
 from .text_utils import compact, normalize
@@ -144,6 +144,17 @@ class MedicationSuggester:
             self._trunc_cache[(bucket, length)] = cached
         return cached
 
+    @staticmethod
+    def _near(q: str, keys: list[str], max_d: int) -> list[tuple[int, int]]:
+        """(khoảng cách, vị trí) của các khóa gần nhất.
+
+        OSA tính nhanh hơn Damerau-Levenshtein nhiều lần và không vượt quá 3 khi Damerau-Levenshtein <= 2,
+        nên dùng để loại trước các khóa chắc chắn quá xa; kết quả vẫn theo Damerau-Levenshtein.
+        """
+        near = process.extract(q, keys, scorer=OSA.distance, score_cutoff=1 if max_d == 1 else 3, limit=None)
+        exact = ((DamerauLevenshtein.distance(q, key), pos) for key, _, pos in near)
+        return sorted(row for row in exact if row[0] <= max_d)[:_FUZZY_KEY_LIMIT]
+
     def _qual_miss(self, idx: int, qualifiers: list[str]) -> int:
         text = self._qual_text[idx]
         return sum(1 for q in qualifiers if q not in text)
@@ -176,10 +187,7 @@ class MedicationSuggester:
             if not ids:
                 continue
             for length in (len(q), len(q) + 1):
-                for _, dist, pos in process.extract(
-                    q, self._truncated(bucket, length), scorer=DamerauLevenshtein.distance,
-                    score_cutoff=max_d, limit=_FUZZY_KEY_LIMIT,
-                ):
+                for dist, pos in self._near(q, self._truncated(bucket, length), max_d):
                     kidx = ids[pos]
                     if dist < best.get(kidx, 99):
                         best[kidx] = dist

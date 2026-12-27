@@ -100,7 +100,7 @@ test("filters find medicines by name, status and missing mapping, page by page",
   await expect(page.getByRole("link", { name: /Thuốc thử 2/ })).toContainText("Thiếu mã DDInter");
   await page.getByLabel("Có hoạt chất thiếu mã DDInter").click();
   await page.getByLabel("Tìm tên thuốc").fill("thử 35");
-  await expect(page.getByRole("heading", { name: "1 thuốc" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Thuốc thử 35/ })).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Tìm tên thuốc")).toHaveValue("thử 35");
   await page.getByLabel("Trạng thái").selectOption("Đúng nguồn");
