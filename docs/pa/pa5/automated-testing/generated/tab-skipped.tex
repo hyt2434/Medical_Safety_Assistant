@@ -1,0 +1,21 @@
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|L{4.599cm}|L{2.0cm}|L{6.599cm}|R{1.6cm}|}
+\caption{Tests that did not run and the reasons}\label{tab:skipped}\\
+\hline \textbf{Suite} & \textbf{State} & \textbf{Reason} & \textbf{Tests}\\ \hline
+\endfirsthead
+\hline \textbf{Suite} & \textbf{State} & \textbf{Reason} & \textbf{Tests}\\ \hline
+\endhead
+Server unit tests & Skipped & Archived research files are not installed & 3\\ \hline
+Server unit tests & Skipped & Windows account without the right to create links & 7\\ \hline
+Server unit tests & Skipped & Optional test with a real model or real data & 3\\ \hline
+Server unit tests & Skipped & Needs a special database that was not prepared & 8\\ \hline
+Server unit tests & Skipped & Local sample images are not part of the repository & 7\\ \hline
+Server unit tests & Skipped & Needs PostgreSQL; executed with the integration tests & 1\\ \hline
+Browser tests with prepared answers & Skipped & Needs a recorded conversation & 2\\ \hline
+Browser tests with prepared answers & Skipped & Runs only inside a guarded database test & 1\\ \hline
+Database and integration tests & Setup error & Archived research reference is not installed & 17\\ \hline
+Database and integration tests & Skipped & Optional test with a real model or real data & 13\\ \hline
+Database and integration tests & Skipped & Needs a special database that was not prepared & 2\\ \hline
+\end{longtable}
+}

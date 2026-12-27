@@ -1,0 +1,122 @@
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|L{5.2cm}|L{5.2cm}|L{4.8cm}|}
+\caption{Flows of the PA3 use-case specification and their test cases}\label{tab:flows}\\
+\hline \textbf{Flow} & \textbf{Test cases} & \textbf{Note}\\ \hline
+\endfirsthead
+\hline \textbf{Flow} & \textbf{Test cases} & \textbf{Note}\\ \hline
+\endhead
+\multicolumn{3}{|l|}{\textbf{UC-01 Sign In}}\\* \hline
+Basic flow & TC01-01, TC01-06 & --\\ \hline
+A1 Incorrect credentials & TC01-02, TC01-04, TC01-05 & --\\ \hline
+A2 Inactive or blocked account & TC01-03 & --\\ \hline
+A3 Role permissions are unavailable & TC01-07 & Role revoked during the session\\ \hline
+\multicolumn{3}{|l|}{\textbf{UC-02 Enter and Confirm Medication Information}}\\* \hline
+Basic flow & TC02-01, TC02-02, TC02-03, TC02-10 & --\\ \hline
+A1 Input is unclear or incomplete & TC02-04, TC02-07, TC02-10, TC02-11 & --\\ \hline
+A2 Input processing fails & TC02-06, TC02-09 & --\\ \hline
+A3 Patient does not confirm & TC02-05, TC02-08, TC03-01 & --\\ \hline
+\multicolumn{3}{|l|}{\textbf{UC-03 Check Medication Safety}}\\* \hline
+Basic flow & TC03-02, TC03-03, TC03-07, TC03-08 & --\\ \hline
+A1 Medicine or reference data is unavailable & TC03-04, TC03-05 & --\\ \hline
+A2 Health profile is missing or uncertain & None & Not a separate test case\\ \hline
+A3 Severe interaction & TC03-02, TC03-06 & --\\ \hline
+A4 Assessment fails & None & Only checked by unit tests\\ \hline
+\multicolumn{3}{|l|}{\textbf{UC-04 Arrange HCP Review}}\\* \hline
+Basic flow & TC04-01, TC04-05 & --\\ \hline
+A1 Sharing is not authorized & TC04-02 & --\\ \hline
+A2 No eligible HCP is available & TC04-03 & Refusal of an inactive HCP; the waiting state is not tested\\ \hline
+A3 An active request already exists & TC04-06 & --\\ \hline
+A4 Request cannot be saved & TC04-04, TC04-08 & Refused requests; no simulated database failure\\ \hline
+\multicolumn{3}{|l|}{\textbf{UC-05 Review Medication Safety Case}}\\* \hline
+Basic flow & TC05-01, TC05-02 & --\\ \hline
+A1 More information is needed & TC05-05 & --\\ \hline
+A2 Patient sends a follow-up & TC05-05 & --\\ \hline
+A3 Case remains unresolved & None & Outcome CHANGES\_REQUESTED is checked by an API scenario test\\ \hline
+A4 Proposed schedule is not confirmed & TC07-05 & The current schedule stays effective\\ \hline
+A5 Access is invalid or saving fails & TC05-03, TC05-04, TC05-07 & --\\ \hline
+\multicolumn{3}{|l|}{\textbf{UC-06 Set Up Medication Reminders}}\\* \hline
+Basic flow & TC06-01, TC06-02, TC06-04 & --\\ \hline
+A1 Schedule is missing or unverified & TC06-05, TC06-06, TC06-07 & --\\ \hline
+A2 Patient proposes new timing & TC07-04 & --\\ \hline
+A3 Severe interaction affects the medicine & TC03-06, TC06-03 & --\\ \hline
+A4 Safety check is unavailable & None & Only checked by unit tests\\ \hline
+A5 Browser notifications are unavailable & None & Not tested; TC08-07 checks the alert inside the application\\ \hline
+\multicolumn{3}{|l|}{\textbf{UC-07 Manage Medication Reminders}}\\* \hline
+Basic flow & TC07-01, TC07-03 & --\\ \hline
+A1 Patient disables notifications & TC07-01, TC07-02 & --\\ \hline
+A2 Timing differs from verified instructions & TC07-04, TC07-05, TC07-07 & --\\ \hline
+A3 Patient cancels or update fails & TC07-06 & --\\ \hline
+\multicolumn{3}{|l|}{\textbf{UC-08 Record Dose Status}}\\* \hline
+Basic flow & TC08-01, TC08-05, TC08-07 & --\\ \hline
+A1 Existing entry is corrected & TC08-02 & --\\ \hline
+A2 Patient cancels & None & Not a separate test case\\ \hline
+A3 Dose event is unavailable or save fails & TC08-03, TC08-04, TC08-06 & --\\ \hline
+\multicolumn{3}{|l|}{\textbf{UC-09 View Adherence History}}\\* \hline
+Basic flow & TC09-01, TC09-02, TC09-04, TC09-05, TC09-07 & --\\ \hline
+A1 No entries match & TC09-03, TC09-06 & The filter is missing (B016)\\ \hline
+A2 History is incomplete or unavailable & TC09-08 & Refused access; an unavailable period is not tested\\ \hline
+\multicolumn{3}{|l|}{\textbf{UC-10 View Medication and Safety History}}\\* \hline
+Basic flow & TC10-01, TC10-02, TC10-03, TC10-06 & --\\ \hline
+A1 No history is available & TC10-04 & --\\ \hline
+A2 Record is unavailable or access is denied & TC10-05 & --\\ \hline
+\multicolumn{3}{|l|}{\textbf{UC-11 Ask a Medication Question}}\\* \hline
+Basic flow & TC11-01, TC11-02, TC11-03, TC11-07 to TC11-12 & --\\ \hline
+A1 Question is unclear & TC11-04 & --\\ \hline
+A2 Patient requests source details & TC11-01, TC11-09 & --\\ \hline
+A3 Reliable information is unavailable & TC11-05 & --\\ \hline
+A4 Clinical decision or another workflow & TC11-06, TC11-13 & --\\ \hline
+\pagebreak[4] \multicolumn{3}{|l|}{\textbf{UC-12 Generate Patient Health Summary}}\\* \hline
+Basic flow & TC12-01, TC12-04 & --\\ \hline
+A1 Confirmed information is incomplete & TC12-02, TC12-06 & --\\ \hline
+A2 The draft needs correction & TC12-03 & --\\ \hline
+A3 Patient cancels or saving fails & TC12-05 & --\\ \hline
+\multicolumn{3}{|l|}{\textbf{UC-13 Share Patient Health Summary with HCP}}\\* \hline
+Basic flow & TC13-01, TC13-02, TC13-06 & --\\ \hline
+A1 Patient declines permission & TC13-03 & --\\ \hline
+A2 Recipient is unauthorized & TC13-04 & --\\ \hline
+A3 Summary is unconfirmed or unavailable & TC13-05 & --\\ \hline
+A4 Sharing fails & TC13-07 & Refused duration; no simulated database failure\\ \hline
+\multicolumn{3}{|l|}{\textbf{UC-14 Review Medication Reference Data}}\\* \hline
+Basic flow & TC14-01, TC14-06 & --\\ \hline
+A1 Source evidence is missing or inconsistent & TC14-02, TC14-03 & --\\ \hline
+A2 Record changed during review & TC14-05 & --\\ \hline
+A3 Reviewer cancels or saving fails & TC14-04 & Refused access; cancelling is not tested\\ \hline
+\multicolumn{3}{|l|}{\textbf{UC-15 Manage User Accounts and Roles}}\\* \hline
+Basic flow & TC15-05 & --\\ \hline
+A1 Create a user account & TC15-07 & --\\ \hline
+A2 Assign a role & TC15-01, TC15-02 & --\\ \hline
+A3 Deactivate an account & TC15-08 & Lock and unlock\\ \hline
+A4 Reset a password & None & Only checked by unit tests\\ \hline
+A5 Request is invalid or not permitted & TC15-03, TC15-04, TC15-06 & --\\ \hline
+A6 Administrator cancels or saving fails & None & Not a separate test case\\ \hline
+\multicolumn{3}{|l|}{\textbf{UC-16 Report Technical Issue}}\\* \hline
+Basic flow & TC16-01, TC16-05 & --\\ \hline
+A1 Required information is missing & TC16-02, TC16-06 & --\\ \hline
+A2 Attachment contains patient information & TC16-03 & The form has no attachments; the case checks record identifiers\\ \hline
+A3 User cancels or creation fails & TC16-04 & --\\ \hline
+\multicolumn{3}{|l|}{\textbf{UC-17 Handle Technical Support Request}}\\* \hline
+Basic flow & TC17-01, TC17-06, TC17-07 & --\\ \hline
+A1 More information is required & TC17-02 & --\\ \hline
+A2 The issue is not resolved & TC17-03 & --\\ \hline
+A3 Unauthorized patient data is present & TC17-04 & --\\ \hline
+A4 Access is denied or saving fails & TC17-05 & --\\ \hline
+\multicolumn{3}{|l|}{\textbf{UC-18 Manage Patient Health Profile}}\\* \hline
+Basic flow & TC18-01, TC18-02 & --\\ \hline
+A1 View only & None & Not a separate test case\\ \hline
+A2 Missing or invalid details & TC18-03, TC18-07 & --\\ \hline
+A3 Uncertain information or source & TC18-04 & --\\ \hline
+A4 Patient cancels & TC18-05 & --\\ \hline
+A5 Saving fails & TC18-06 & Conflict with a newer version\\ \hline
+\multicolumn{3}{|l|}{\textbf{UC-19 Manage Personal Medication Cabinet}}\\* \hline
+Basic flow & TC19-01, TC19-02, TC19-03, TC19-05, TC19-07, TC19-08 & PA3 has no alternative flows; the use case was planned for later and is part of PA5\\ \hline
+Invalid input or foreign item & TC19-04, TC19-06, TC19-09 & Defined for PA5\\ \hline
+\multicolumn{3}{|l|}{\textbf{UC-20 Manage Personal Account}}\\* \hline
+Basic flow & TC20-01, TC20-05 & --\\ \hline
+A1 View personal account & TC20-01, TC20-02 & --\\ \hline
+A2 Update account details & TC20-03 & --\\ \hline
+A3 Change password & TC20-04, TC20-06 & Refusals and length limits\\ \hline
+A4 Information or password is invalid & TC20-04, TC20-06 & --\\ \hline
+A5 User cancels or saving fails & None & Not a separate test case\\ \hline
+\end{longtable}
+}

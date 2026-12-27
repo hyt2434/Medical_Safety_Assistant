@@ -1,0 +1,42 @@
+> python -m shared.cli image B022-numbered-page.png --output result
+(selected fields of result/extraction.json)
+
+Medicine 1
+  text on the page: '1. Solindago oral suspension 1mg/ml 42 Chai\nUống, Sáng: 1 chai, Trưa: 1 chai, Chiều: 1 chai'
+  name read:        'Solindago oral 1 suspension Trưa: 1mg/ml 1 Chiều: 1 chai'
+  strength read:    None
+  quantity read:    '42 Chai'
+  usage read:       'Uống, Sáng: chai, chai,'
+  to be reviewed:   product_structure, strength_raw, instructions_raw
+
+Medicine 2
+  text on the page: '2. Etcoxib 90 etoricoxib90mg 14 Viên\nUống, Sáng: 1 viên'
+  name read:        'Etcoxib 90 etoricoxib90mg 1 viên'
+  strength read:    None
+  quantity read:    '14 Viên'
+  usage read:       'Uống, Sáng:'
+  to be reviewed:   product_structure, strength_raw, instructions_raw
+
+Medicine 3
+  text on the page: '3. Dotrigitin 50mg 14 Viên\nUống, Tối: 1 viên'
+  name read:        'Dotrigitin Tối: 50mg 1 viên'
+  strength read:    None
+  quantity read:    '14 Viên'
+  usage read:       'Uống,'
+  to be reviewed:   product_structure, strength_raw, instructions_raw
+
+Medicine 4
+  text on the page: '4. Mibelet 2,5 2,5mg 14 Viên\nUống, Tối: 1 viên'
+  name read:        'Mibelet Tối: 2,5 2,5mg 1 viên'
+  strength read:    None
+  quantity read:    '14 Viên'
+  usage read:       'Uống,'
+  to be reviewed:   product_structure, strength_raw, instructions_raw
+
+Medicine 5
+  text on the page: '5. Phatancum 100 100mg 30 Viên\nUống, Sáng: 1 viên, Trưa: 1 viên, Chiều: 1 viền'
+  name read:        'Phatancum 100 1 viên, 100mg Trưa: 1 viên, Chiều: 1 viền'
+  strength read:    None
+  quantity read:    '30 Viên'
+  usage read:       'Uống, Sáng:'
+  to be reviewed:   product_structure, strength_raw, instructions_raw

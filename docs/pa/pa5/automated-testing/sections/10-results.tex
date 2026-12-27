@@ -1,0 +1,42 @@
+\Needspace{40\baselineskip}\section{Test Execution Results}\label{sec:results}
+\Needspace{28\baselineskip}\subsection{Results of the Suites}
+\input{generated/tab-suites}
+All suites ran on 27 December 2026 on commit \texttt{a1f7228}. The columns have these meanings:
+\begin{itemize}
+  \item \textbf{Collected:} number of tests that the tool found. One test can check several inputs.
+  \item \textbf{Known defect:} the test is marked as an expected failure, because it shows an open defect.
+  \item \textbf{Setup error:} the test could not start, because archived research files are not installed.
+\end{itemize}
+When a test ran more than once, a later result replaces an earlier skipped or failed one. The reports of all runs are in the evidence folder.
+
+\subsection{Results of the Test Cases}
+\plot{chart-cases.pdf}{Test cases of the workbook for each use case.}
+\TCpass{} of \TCall{} test cases passed. The following cases failed:
+\input{generated/tab-failed}
+
+Some tests of the other suites failed as well. They repeat known defects or depend on the test setting:
+\input{generated/tab-suite-failures}
+
+Four tests outside the workbook failed first and passed in a second run, after the test setting or the test was corrected or the file ran alone. The table of the suites counts them as passed.
+\input{generated/tab-reruns}
+
+\Needspace{16\baselineskip}\subsection{Responsibility for the Review}\label{sec:resp}
+The execution was automated: Playwright and pytest executed all \TCall{} test cases. Each member of the team is assigned to review the cases and results of the use cases
+in the table. The assignment is the same as in Section 10.1 of the Test Plan. It does not state that a member executed a test or has finished the review.
+An AI coding assistant helped to write test cases, scripts and documents; the results come from the recorded runs.
+\input{generated/tab-responsibility}
+
+\Needspace{20\baselineskip}\subsection{Tests that Did Not Run}
+\input{generated/tab-skipped}
+
+\subsection{Execution of the System Tests}
+The complete live run took 12 minutes; the figure below shows its output. Later on the same day we repeated the cases that do not need the language model, because
+some screenshots showed pages that were still loading. In this repetition four cases (TC02-05, TC04-03, TC10-01, TC13-04) ran into time limits while the memory of the
+computer was exhausted; they passed when they were run again. The check of TC02-02 was made stricter: it now requires both medicines of the prescription and
+therefore fails (defect B025). Six cases for the chat (TC02-11, TC11-09 to TC11-13) and TC09-01 ran separately. In the evening we added TC04-08, TC17-07 and TC19-09 and repeated all chat cases. The
+first run of TC19-09 failed, because the test expected status 404; the server refuses the request with 403. We corrected the expected value to ``403 or 404'' and repeated the case. The workbook
+contains the last result of each case and the identifier of its run. The table lists all runs.
+\input{generated/tab-runs}
+
+\shot{system-report.png}{Playwright report of the browser tests with prepared answers (\texttt{scripts/test-system.ps1}).}
+\shot{live-report.png}{Formatted excerpt from the initial live run (136 cases, 134 passed, 2 failed).}

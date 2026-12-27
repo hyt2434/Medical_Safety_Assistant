@@ -1,0 +1,14 @@
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|L{3.399cm}|L{5.599cm}|L{6.0cm}|}
+\caption{Tests that failed first and passed in a second run}\label{tab:reruns}\\
+\hline \textbf{Suite} & \textbf{Test} & \textbf{Reason of the first failure}\\ \hline
+\endfirsthead
+\hline \textbf{Suite} & \textbf{Test} & \textbf{Reason of the first failure}\\ \hline
+\endhead
+Database and integration tests & \path{test_created_account_owns_its_core_data_and_changes_its_password} & The sign-in of the test account failed when all files ran together; the test passed when its file ran alone. The cause was not analysed further\\ \hline
+Database and integration tests & \path{test_postgres_migration_sessions_and_concurrent_grants} & The test database did not have the required marker; run again on a marked database\\ \hline
+API acceptance tests & \path{test_auth16_login_throttle_returns_429_with_retry_after} & The server of the live run had higher sign-in limits; run again on a server with the default limits\\ \hline
+API scenario tests & \path{test_sc4_message_survives_a_server_stop} & The test stopped the server before the message was accepted; the test now waits for this state\\ \hline
+\end{longtable}
+}

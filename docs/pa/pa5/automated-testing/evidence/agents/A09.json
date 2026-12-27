@@ -1,0 +1,1253 @@
+{
+ "agent": "A09",
+ "component": "API gateway, database access and data import",
+ "sources": [
+  "apps/backend/api/app.py",
+  "apps/backend/api/body_limit.py",
+  "apps/backend/api/deps.py",
+  "apps/backend/api/resources.py",
+  "src/shared/db/*",
+  "src/shared/dav_import/*",
+  "src/shared/intake*.py",
+  "src/shared/paths.py"
+ ],
+ "generated_file": "tests/unit/generated/test_agent_platform.py",
+ "generated": 11,
+ "total": 202,
+ "passed": 195,
+ "failed": 0,
+ "skipped": 7,
+ "seconds": 10.3,
+ "coverage": {
+  "statements": {
+   "covered": 1048,
+   "total": 2412,
+   "pct": 43.4
+  },
+  "branches": {
+   "covered": 309,
+   "total": 908,
+   "pct": 34.0
+  },
+  "functions": {
+   "covered": 75,
+   "total": 192,
+   "pct": 39.1
+  }
+ },
+ "exit_code": 0,
+ "tests": [
+  {
+   "file": "tests/unit/generated/test_agent_platform",
+   "name": "test_01_parse_strength_rules[normal: milligram]",
+   "result": "Passed",
+   "seconds": 0.003
+  },
+  {
+   "file": "tests/unit/generated/test_agent_platform",
+   "name": "test_01_parse_strength_rules[normal: gram to milligram]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_platform",
+   "name": "test_01_parse_strength_rules[error: ambiguous thousands]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_platform",
+   "name": "test_01_parse_strength_rules[error: no unit]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_platform",
+   "name": "test_01_parse_strength_rules[error: empty]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_platform",
+   "name": "test_02_medication_limits[normal: valid request]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/generated/test_agent_platform",
+   "name": "test_02_medication_limits[error: unknown field]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/generated/test_agent_platform",
+   "name": "test_02_medication_limits[error: evidence_text missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_platform",
+   "name": "test_02_medication_limits[boundary: evidence_text empty]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_platform",
+   "name": "test_02_medication_limits[boundary: evidence_text one character]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_platform",
+   "name": "test_02_medication_limits[error: evidence_text number]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/backend/test_architecture",
+   "name": "test_directory_bounded_queries_and_grant_semantics[1]",
+   "result": "Passed",
+   "seconds": 0.194
+  },
+  {
+   "file": "tests/backend/test_architecture",
+   "name": "test_directory_bounded_queries_and_grant_semantics[40]",
+   "result": "Passed",
+   "seconds": 0.064
+  },
+  {
+   "file": "tests/backend/test_architecture",
+   "name": "test_catalog_keeps_roles_with_no_permissions",
+   "result": "Passed",
+   "seconds": 0.062
+  },
+  {
+   "file": "tests/backend/test_database_config",
+   "name": "test_split_postgres_settings_preserve_password",
+   "result": "Passed",
+   "seconds": 0.004
+  },
+  {
+   "file": "tests/backend/test_database_config",
+   "name": "test_application_signs_in_with_the_restricted_role",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_database_config",
+   "name": "test_shared_database_url",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_database_config",
+   "name": "test_isolated_database_overrides_shared_connection",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_database_config",
+   "name": "test_auth_migration_model_columns_keys_nullability_and_constraints",
+   "result": "Passed",
+   "seconds": 0.047
+  },
+  {
+   "file": "tests/backend/test_database_isolation",
+   "name": "test_dotenv_reload_cannot_override_test_database",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/backend/test_database_isolation",
+   "name": "test_development_auth_database_is_refused_before_any_engine",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_database_isolation",
+   "name": "test_development_core_database_is_refused_without_a_network_attempt",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_database_isolation",
+   "name": "test_only_loopback_reserved_test_names_pass_the_guard[host=10.0.0.5 dbname=msa_core_test_v4nlpchecks]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_database_isolation",
+   "name": "test_only_loopback_reserved_test_names_pass_the_guard[host=127.0.0.1 dbname=msa_core_test_v4]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_database_isolation",
+   "name": "test_only_loopback_reserved_test_names_pass_the_guard[host=127.0.0.1 dbname=msa_core_dev]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_database_isolation",
+   "name": "test_backend_auth_api_uses_the_isolated_sqlite_store",
+   "result": "Passed",
+   "seconds": 0.846
+  },
+  {
+   "file": "tests/backend/test_domain_boundaries",
+   "name": "test_domain_composition_does_not_relax_inherited_core_transaction_guard",
+   "result": "Passed",
+   "seconds": 0.006
+  },
+  {
+   "file": "tests/backend/test_domain_boundaries",
+   "name": "test_domain_methods_cannot_join_arbitrary_outer_transactions[connection]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_domain_boundaries",
+   "name": "test_domain_methods_cannot_join_arbitrary_outer_transactions[strict]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_domain_boundaries",
+   "name": "test_domain_transaction_depth_resets_after_nested_failure",
+   "result": "Passed",
+   "seconds": 0.004
+  },
+  {
+   "file": "tests/backend/test_domain_boundaries",
+   "name": "test_structured_http_error_without_message_keeps_error_response",
+   "result": "Passed",
+   "seconds": 0.003
+  },
+  {
+   "file": "tests/backend/test_domain_boundaries",
+   "name": "test_safety_case_rejects_incomplete_or_missing_assessment[RUNNING]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/backend/test_domain_boundaries",
+   "name": "test_safety_case_rejects_incomplete_or_missing_assessment[FAILED]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_domain_boundaries",
+   "name": "test_safety_case_rejects_incomplete_or_missing_assessment[None]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_domain_boundaries",
+   "name": "test_safety_case_accepts_completed_owned_assessment",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_domain_error_mapping",
+   "name": "test_core_state_conflicts_are_409",
+   "result": "Passed",
+   "seconds": 0.004
+  },
+  {
+   "file": "tests/backend/test_domain_error_mapping",
+   "name": "test_unexpected_value_error_stays_500",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/backend/test_erd_contract/ErdContractTest",
+   "name": "test_mapping_preserves_evidence_without_confirming",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/backend/test_erd_contract/ErdContractTest",
+   "name": "test_transport_projects_literal_fields_into_core_v4_without_identity",
+   "result": "Passed",
+   "seconds": 0.004
+  },
+  {
+   "file": "tests/backend/test_g9_boundaries",
+   "name": "test_timezone_lookup_failure_is_validation_error[OSError]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/backend/test_g9_boundaries",
+   "name": "test_timezone_lookup_failure_is_validation_error[ValueError]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/backend/test_g9_boundaries",
+   "name": "test_timezone_lookup_failure_is_validation_error[ZoneInfoNotFoundError]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_g9_boundaries",
+   "name": "test_configuration_failure_is_503[ValueError-core_owner]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_g9_boundaries",
+   "name": "test_configuration_failure_is_503[ValueError-core_database_dsn]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_g9_boundaries",
+   "name": "test_configuration_failure_is_503[TypeError-core_owner]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_g9_boundaries",
+   "name": "test_configuration_failure_is_503[TypeError-core_database_dsn]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_g9_boundaries",
+   "name": "test_configuration_failure_is_503[ArgumentError-core_owner]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_g9_boundaries",
+   "name": "test_configuration_failure_is_503[ArgumentError-core_database_dsn]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_g9_boundaries",
+   "name": "test_configuration_failure_is_503[ProgrammingError-core_owner]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_g9_boundaries",
+   "name": "test_configuration_failure_is_503[ProgrammingError-core_database_dsn]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_g9_boundaries",
+   "name": "test_unlinked_owner_remains_403",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_g9_boundaries",
+   "name": "test_domain_conflict_remains_409",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/backend/test_g9_boundaries",
+   "name": "test_unexpected_value_error_is_500_without_leaking_details",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_defaults_name_three_distinct_roles_and_the_internal_host",
+   "result": "Passed",
+   "seconds": 0.003
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_unsafe_configuration_is_refused[MSA_DB_APP_PASSWORD-CHANGE-ME-runtime-password-placeholder]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_unsafe_configuration_is_refused[MSA_DB_APP_PASSWORD-short-16\\\\+]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_unsafe_configuration_is_refused[MSA_DB_APP_PASSWORD-has a space in it ok!-16\\\\+]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_unsafe_configuration_is_refused[MSA_DB_APP_PASSWORD-p\\xe4ssw\\xf6rd-\\xfcn\\xefcode-123-16\\\\+]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_unsafe_configuration_is_refused[MSA_DB_APP_PASSWORD-None-required]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_unsafe_configuration_is_refused[MSA_DB_OWNER_PASSWORD-AAAAAAAAAAAAAAAAAAAA-differ]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_unsafe_configuration_is_refused[MSA_DB_APP_USER-msa_owner-different roles]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_unsafe_configuration_is_refused[MSA_DB_APP_USER-pg_monitor-identifier]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_unsafe_configuration_is_refused[MSA_DB_OWNER-Owner; DROP-identifier]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_unsafe_configuration_is_refused[CORE_REFERENCE_BUILD-latest-64-hex]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_unsafe_configuration_is_refused[POSTGRES_PORT-99999-range]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_unsafe_configuration_is_refused[MSA_DDINTER_REQUIRED-yes-0 or 1]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_connection_overrides_that_could_reach_another_database_are_refused[DATABASE_URL]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_connection_overrides_that_could_reach_another_database_are_refused[AUTH_DATABASE_URL]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_connection_overrides_that_could_reach_another_database_are_refused[AUTH_DB_PATH]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_connection_overrides_that_could_reach_another_database_are_refused[CORE_DB_DSN]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_example_env_placeholders_are_rejected",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_scram_verifier_matches_rfc5802_derivation_and_hides_the_password",
+   "result": "Passed",
+   "seconds": 0.003
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_first_sync_copies_verifies_and_switches_atomically",
+   "result": "Skipped",
+   "seconds": 0.075
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_unchanged_source_is_not_recopied",
+   "result": "Skipped",
+   "seconds": 0.07
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_missing_source_keeps_a_verified_release_or_reports_unavailable",
+   "result": "Skipped",
+   "seconds": 0.097
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_source_failing_verification_leaves_the_volume_untouched",
+   "result": "Skipped",
+   "seconds": 0.079
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_damaged_copy_and_interrupted_staging_are_repaired",
+   "result": "Skipped",
+   "seconds": 0.082
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_version_update_keeps_one_previous_release_for_rollback",
+   "result": "Skipped",
+   "seconds": 0.082
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_pointer_not_created_by_db_init_is_refused",
+   "result": "Skipped",
+   "seconds": 0.078
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_release_id_is_content_addressed",
+   "result": "Passed",
+   "seconds": 0.014
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_make_env_fills_every_password_once_and_keeps_other_values",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_make_env_never_overwrites_an_existing_file",
+   "result": "Passed",
+   "seconds": 0.004
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_postgres_is_pinned_internal_and_unpublished",
+   "result": "Passed",
+   "seconds": 0.007
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_only_db_init_receives_bootstrap_and_owner_credentials",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_startup_order_and_read_only_reference_data",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_volume_parser_handles_variable_sources",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_no_mount_is_nested_under_a_read_only_bind_mount",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_bind_mounted_host_paths_are_tracked",
+   "result": "Passed",
+   "seconds": 0.073
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_every_required_compose_variable_is_documented",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g073_db_init",
+   "name": "test_db_init_image_stage_adds_only_the_initializer_and_pg18_client",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_every_row_repeats_an_approved_name_and_adds_one_target",
+   "result": "Passed",
+   "seconds": 0.392
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_approval_is_owner_confirmed_and_names_no_reviewer",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_a_changed_file_or_invented_reviewer_is_refused",
+   "result": "Passed",
+   "seconds": 0.173
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_quarantined_rows_are_not_active_and_doubtful_active_rows_are_listed",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_technical_inconsistencies_are_quarantined[case0-TARGET_NOT_IN_LOCAL_SOURCE]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_technical_inconsistencies_are_quarantined[case1-TARGET_NOT_IN_LOCAL_SOURCE]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_technical_inconsistencies_are_quarantined[case2-CATALOG_CHANGED_SINCE_REVIEW]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_technical_inconsistencies_are_quarantined[case3-CATION_DIFFERS]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_technical_inconsistencies_are_quarantined[case4-CATION_DIFFERS]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_technical_inconsistencies_are_quarantined[case5-SEVERAL_INGREDIENTS_IN_ONE_NAME]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_consistent_names_pass_and_a_second_target_does_not",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_routes_that_ddinter_separates_are_checked[Gentamicin-Kem b\\xf4i ngo\\xe0i da-DDINTER_HAS_AN_ENTRY_FOR_THIS_ROUTE]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_routes_that_ddinter_separates_are_checked[Gentamicin-Dung d\\u1ecbch ti\\xeam-None]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_routes_that_ddinter_separates_are_checked[Benzocaine (topical)-Vi\\xean ng\\u1eadm-TARGET_ROUTE_DIFFERS_FROM_PRODUCT]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_routes_that_ddinter_separates_are_checked[Benzocaine (topical)-Gel b\\xf4i da-None]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_the_files_are_reproducible_from_the_review_and_the_ddinter_files",
+   "result": "Passed",
+   "seconds": 1.162
+  },
+  {
+   "file": "tests/unit/test_g086_ddinter_supplement",
+   "name": "test_the_previous_build_keeps_its_identity_and_the_new_one_is_pinned",
+   "result": "Passed",
+   "seconds": 1.44
+  },
+  {
+   "file": "tests/unit/test_export_readers",
+   "name": "test_every_format_yields_the_same_row_with_its_position",
+   "result": "Passed",
+   "seconds": 0.021
+  },
+  {
+   "file": "tests/unit/test_export_readers",
+   "name": "test_long_json_array_is_read_in_blocks",
+   "result": "Passed",
+   "seconds": 0.003
+  },
+  {
+   "file": "tests/unit/test_export_readers",
+   "name": "test_ambiguous_exports_are_refused[a.csv-name,name\\nx,y\\n]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/test_export_readers",
+   "name": "test_ambiguous_exports_are_refused[a.csv-name,\\nx,y\\n]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_export_readers",
+   "name": "test_ambiguous_exports_are_refused[a.csv-name,strength\\nx\\n]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_export_readers",
+   "name": "test_ambiguous_exports_are_refused[a.csv-name\\nx,y\\n]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/test_export_readers",
+   "name": "test_ambiguous_exports_are_refused[a.json-{\"name\":\"x\"}]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_export_readers",
+   "name": "test_ambiguous_exports_are_refused[a.json-[{\"a\":1},]]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_export_readers",
+   "name": "test_ambiguous_exports_are_refused[a.json-[{\"a\":1} {\"a\":2}]]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/test_export_readers",
+   "name": "test_ambiguous_exports_are_refused[a.json-[{\"a\":1}] x]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_export_readers",
+   "name": "test_ambiguous_exports_are_refused[a.json-[1]]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_export_readers",
+   "name": "test_ambiguous_exports_are_refused[a.json-[{\"a\":]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_export_readers",
+   "name": "test_ambiguous_exports_are_refused[a.json-[{\"a\":NaN}]]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_export_readers",
+   "name": "test_ambiguous_exports_are_refused[a.jsonl-[1]\\n]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/test_export_readers",
+   "name": "test_ambiguous_exports_are_refused[a.jsonl-content12]",
+   "result": "Passed",
+   "seconds": 0.005
+  },
+  {
+   "file": "tests/unit/test_export_readers",
+   "name": "test_ambiguous_exports_are_refused[a.xls-x]",
+   "result": "Passed",
+   "seconds": 0.012
+  },
+  {
+   "file": "tests/unit/test_export_readers",
+   "name": "test_unsafe_cells_are_refused[<c r=\"A2\"><f>1+1</f><v>2</v></c>]",
+   "result": "Passed",
+   "seconds": 0.011
+  },
+  {
+   "file": "tests/unit/test_export_readers",
+   "name": "test_unsafe_cells_are_refused[<c r=\"A2\" t=\"e\"><v>#REF!</v></c>]",
+   "result": "Passed",
+   "seconds": 0.012
+  },
+  {
+   "file": "tests/unit/test_export_readers",
+   "name": "test_unsafe_cells_are_refused[<c r=\"A2\" s=\"1\"><v>45000</v></c>]",
+   "result": "Passed",
+   "seconds": 0.01
+  },
+  {
+   "file": "tests/unit/test_export_readers",
+   "name": "test_unsafe_cells_are_refused[<c r=\"C2\"><v>1</v></c>]",
+   "result": "Passed",
+   "seconds": 0.01
+  },
+  {
+   "file": "tests/unit/test_export_readers",
+   "name": "test_unsafe_cells_are_refused[<c><v>1</v></c>]",
+   "result": "Passed",
+   "seconds": 0.01
+  },
+  {
+   "file": "tests/unit/test_export_readers",
+   "name": "test_worksheet_must_be_chosen_when_there_are_several",
+   "result": "Passed",
+   "seconds": 0.018
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[exact-CHATBOT-TEXT]",
+   "result": "Passed",
+   "seconds": 0.016
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[exact-OCR-IMAGE]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[exact-MANUAL-MANUAL]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[ambiguous-CHATBOT-TEXT]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[ambiguous-OCR-IMAGE]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[ambiguous-MANUAL-MANUAL]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[combination-CHATBOT-TEXT]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[combination-OCR-IMAGE]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[combination-MANUAL-MANUAL]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[missing-CHATBOT-TEXT]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[missing-OCR-IMAGE]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[missing-MANUAL-MANUAL]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[unmatched-CHATBOT-TEXT]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[unmatched-OCR-IMAGE]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_source_kind_does_not_change_identity_candidates_or_components[unmatched-MANUAL-MANUAL]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_misaligned_locators_are_rejected_before_any_input_is_persisted[locators0]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_misaligned_locators_are_rejected_before_any_input_is_persisted[locators1]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_misaligned_locators_are_rejected_before_any_input_is_persisted[locators2]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_misaligned_locators_are_rejected_before_any_input_is_persisted[not-an-array]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_nlp_exports_are_aliases_of_the_unchanged_shared_contract",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_input_contract",
+   "name": "test_module2_and_shared_handoff_can_import_with_all_nlp_modules_blocked",
+   "result": "Passed",
+   "seconds": 0.57
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ParserTests",
+   "name": "test_concentration",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ParserTests",
+   "name": "test_decimal_comma_and_combination",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ParserTests",
+   "name": "test_duplicate_and_descriptive_comma",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ParserTests",
+   "name": "test_inline_single",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ParserTests",
+   "name": "test_missing",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ParserTests",
+   "name": "test_missing_strength_does_not_destroy_ingredient",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ParserTests",
+   "name": "test_salt_is_not_stripped",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ParserTests",
+   "name": "test_slash_ambiguous_no_component_removed",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ParserTests",
+   "name": "test_source_base_declaration_preserved",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ParserTests",
+   "name": "test_strength_conflict",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ParserTests",
+   "name": "test_structured_combo_and_units",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ParserTests",
+   "name": "test_unbalanced",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_absent_pair_not_safe",
+   "result": "Passed",
+   "seconds": 0.1
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_ambiguous_brand",
+   "result": "Passed",
+   "seconds": 0.043
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_combination_preserves_all_components",
+   "result": "Passed",
+   "seconds": 0.043
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_conflicting_history_remains_review",
+   "result": "Passed",
+   "seconds": 0.043
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_form_manufacturer_constraints",
+   "result": "Passed",
+   "seconds": 0.04
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_fuzzy_suggestions_never_identify",
+   "result": "Passed",
+   "seconds": 0.04
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_ingestion_quarantine_cannot_be_promoted",
+   "result": "Passed",
+   "seconds": 0.058
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_inline_strength_disambiguates",
+   "result": "Passed",
+   "seconds": 0.039
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_invalid_prescription_context_rejected",
+   "result": "Passed",
+   "seconds": 0.04
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_major_warning_end_to_end",
+   "result": "Passed",
+   "seconds": 0.045
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_missing_strength_unique_is_candidate",
+   "result": "Passed",
+   "seconds": 0.041
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_module1_uncertainty_blocks_reviewed_product",
+   "result": "Passed",
+   "seconds": 0.043
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_multiple_prescriptions_preserve_context",
+   "result": "Passed",
+   "seconds": 0.045
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_pending_real_grant_rejected_before_creating_db",
+   "result": "Passed",
+   "seconds": 0.041
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_product_review_separate_from_mapping",
+   "result": "Passed",
+   "seconds": 0.04
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_raw_immutable_and_import_idempotent",
+   "result": "Passed",
+   "seconds": 0.049
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_real_input_cannot_use_synthetic_products",
+   "result": "Passed",
+   "seconds": 0.04
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_registration_annotations",
+   "result": "Passed",
+   "seconds": 0.044
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_registration_qualifier_conflict",
+   "result": "Passed",
+   "seconds": 0.04
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_rejected_review_does_not_verify_product",
+   "result": "Passed",
+   "seconds": 0.05
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_review_needs_hash_linked_evidence",
+   "result": "Passed",
+   "seconds": 0.046
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_strength_equivalence_and_punctuation",
+   "result": "Passed",
+   "seconds": 0.043
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_transcription_confirmation_not_identity_review",
+   "result": "Passed",
+   "seconds": 0.041
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_unicode_composition_accents_retained",
+   "result": "Passed",
+   "seconds": 0.041
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_unknown_and_ambiguous_not_silently_dropped",
+   "result": "Passed",
+   "seconds": 0.065
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_unknown_mapping_remains_unresolved",
+   "result": "Passed",
+   "seconds": 0.043
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_unsupported_combo_blocks_product",
+   "result": "Passed",
+   "seconds": 0.048
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_verified_alias",
+   "result": "Passed",
+   "seconds": 0.06
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_verified_synonym_direct_without_rxnorm",
+   "result": "Passed",
+   "seconds": 0.058
+  },
+  {
+   "file": "tests/unit/module2/test_reference/ReferenceTests",
+   "name": "test_vietnamese_export_headers_reuse_canonicalization",
+   "result": "Passed",
+   "seconds": 0.067
+  },
+  {
+   "file": "tests/unit/module2/test_reference/DictionaryTests",
+   "name": "test_ambiguous_synonyms_not_assigned",
+   "result": "Passed",
+   "seconds": 0.011
+  },
+  {
+   "file": "tests/unit/module2/test_reference/DictionaryTests",
+   "name": "test_crosswalk_has_source_evidence",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_reference/DictionaryTests",
+   "name": "test_current_collection_scope_matches_original_csvs",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_reference/DictionaryTests",
+   "name": "test_default_constructor_refuses_full_rows",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_reference/DictionaryTests",
+   "name": "test_diabetes_exact_dictionary_not_fuzzy",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_reference/DictionaryTests",
+   "name": "test_equivalence_is_cached_and_traceable",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_reference/DictionaryTests",
+   "name": "test_legacy_bounded_dispatch_keeps_explicit_fixture_scope",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module2/test_reference/DictionaryTests",
+   "name": "test_salt_equivalence_requires_explicit_review",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module2/test_reference/AuditTests",
+   "name": "test_review_queue_contains_brand_and_registration_ambiguity",
+   "result": "Passed",
+   "seconds": 0.015
+  },
+  {
+   "file": "tests/unit/module2/test_reference/AuditTests",
+   "name": "test_strict_json_and_locators",
+   "result": "Passed",
+   "seconds": 0.008
+  }
+ ]
+}

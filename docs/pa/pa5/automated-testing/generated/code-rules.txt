@@ -1,0 +1,4 @@
+        Contract(ROUTES + 'reminders:ScheduleRequest', "{'entry_version_id': ID, 'times': ['08:00'],
+            'dose_raw': '1 viên', 'timezone': 'Asia/Ho_Chi_Minh', 'confirm': True}",
+                 {'entry_version_id': identifier(), 'times': TIMES, 'dose_raw': text(1, 500, True),
+                     'timezone': ZONE, 'confirm': agreed()}),

@@ -1,0 +1,24 @@
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|L{1.0cm}|L{5.2cm}|L{8.599cm}|}
+\caption{Defects from PA4}\label{tab:olddefects}\\
+\hline \textbf{ID} & \textbf{Title} & \textbf{Result of the new test}\\ \hline
+\endfirsthead
+\hline \textbf{ID} & \textbf{Title} & \textbf{Result of the new test}\\ \hline
+\endhead
+B001 & Module 2/3 tests cannot run without local reference data & The unit suite now runs offline on fixtures, and the interaction cases TC03-02, TC03-03, TC03-07 and TC03-08 ran against the DDInter data.\\ \hline
+B002 & NLP interactive test subprocess misses PYTHONPATH &  \path{tests/unit/test_nlp_interactive.py} passes in the PA5 unit run.\\ \hline
+B003 & Real voice-decoding test skipped (faster\_whisper not installed) & Speech recognition was executed with the real model (TC02-03 and \path{tests/acceptance/test_models.py).} \\ \hline
+B004 & rapidfuzz missing in the virtual environment & The manual-entry suggestion tests pass; TC02-01 uses the suggestions.\\ \hline
+B005 & Schedule proposal cannot carry new timing & TC07-04: a proposal with 21:00 is stored and reviewed.\\ \hline
+B006 & Current schedule cannot be re-enabled while a proposal is pending & TC07-05: the reminder was turned off and on while the proposal was pending.\\ \hline
+B007 & Duplicate review request on a pending proposal & TC04-06: a second request does not create a second case.\\ \hline
+B008 & HCP review outcome rolled back & TC05-02: the outcome is stored and shown to the patient.\\ \hline
+B009 & Reminder toggle locked after any proposal & TC07-02: turning off stays available during a pending proposal.\\ \hline
+B010 & Two active schedules for one medicine after editing it & TC06-06: a schedule for an outdated version is refused. \path{tests/integration/test_schedule_proposals.py::test_activation_switches_reminders_from_the_old_schedule_to_the_new_one} passes: only the new schedule stays active.\\ \hline
+B011 & Approved reminder required re-review after a new assessment & TC07-03: the approved reminder is turned on again without a new review.\\ \hline
+B012 & Invalid timezone caused HTTP 500 & TC06-07: invalid zones return 422.\\ \hline
+B013 & Second HCP outcome allowed on one case & TC05-03: the second outcome is refused.\\ \hline
+B014 & Prototype-only features not persisted on the server & All PA5 cases of these use cases store and read their data on the server. Closed for the working pages only: three leftover prototype pages remain and are tracked separately as B018 and B024.\\ \hline
+\end{longtable}
+}

@@ -1,0 +1,38 @@
+\section{Unit Test Files and Results}\label{app:unit}
+The numbers count the tests of each file in the official run of \texttt{scripts/test-unit.ps1}. Files marked with an asterisk were added in PA5.
+\input{generated/tab-unit-files}
+
+\section{System Test Cases and Scripts}\label{app:cases}
+The script names are relative to \texttt{apps/frontend/tests-live} when they start with \texttt{pa5-}.
+\input{generated/tab-cases}
+
+\section{Browser Tests with Prepared Answers}\label{app:mock}
+\input{generated/tab-mock}
+
+\section{How to Repeat the Tests}\label{app:repeat}
+Section 8 of the README contains the complete commands. The main steps are:
+\begin{enumerate}[topsep=3pt,itemsep=2pt,parsep=0pt]
+  \item Clone the repository, run \texttt{git switch -{}-detach a1f7228} and extract \texttt{evidence/test-code.zip} into the project folder. It contains the tests that were added in PA5.
+        Copy the DDInter data as described in the README.
+  \item Run the unit tests: \texttt{.\textbackslash scripts\textbackslash test-unit.ps1}
+  \item Run the testing agents: \texttt{python tests/unit/agents/agent.py -{}-all}
+  \item Run the browser tests with prepared answers: \texttt{.\textbackslash scripts\textbackslash test-system.ps1}
+  \item Start the application with its database and models and run the live tests in \texttt{apps/frontend} in two parts. Run \texttt{pa5-00-prepare.spec.ts} first. Wait at least 65 minutes,
+        because TC09-01 needs a dose that became due more than one hour ago. Then run the files \texttt{pa5-01} to \texttt{pa5-06} on the same database. The file \texttt{pa5-07} reproduces the defects and is not part of the workbook.
+  \item Run the API scenario tests with \texttt{pytest tests/acceptance}. The README lists the variables for the model failure and first-start tests.
+  \item Combine the coverage data of the layers with \path{tests/coverage_layers.py}.
+\end{enumerate}
+
+\section{Evidence Files}\label{app:evidence}
+\begin{longtable}{|L{6.0cm}|L{9.4cm}|}
+\hline \textbf{File in \texttt{evidence/}} & \textbf{Content}\\ \hline \endhead
+\texttt{unit-tests.csv} & Every unit test of the server and the web client with its result and duration\\ \hline
+\texttt{system-tests.csv} & Every system and integration test with its suite, result and duration\\ \hline
+\texttt{test-index.csv} & Every test case of the workbook with its script, run and result file\\ \hline
+\texttt{agents/} & Reports of the testing agents and their summary table\\ \hline
+\texttt{coverage/} & Coverage per file (CSV) for the unit tests, the web application, the system tests and the extended suite; totals of all layers in \texttt{layers.csv}\\ \hline
+\texttt{reports/} & HTML report of the server unit tests, JUnit files of all suites, and the results of the live runs and defect checks (\texttt{live-results.json}, \texttt{live-defect-checks.json})\\ \hline
+\texttt{logs/} & Output of the commands for the defects B017 and B022\\ \hline
+\texttt{screenshots/} & Screenshots of the test cases; the file name starts with the case or defect identifier\\ \hline
+\texttt{test-code.zip} & Source code of all tests that were added in PA5\\ \hline
+\end{longtable}

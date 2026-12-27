@@ -1,0 +1,39 @@
+\Needspace{34\baselineskip}\section{Statement, Method and Branch Coverage}\label{sec:coverage}
+\Needspace{30\baselineskip}\subsection{Unit Tests}
+\input{generated/tab-cov-unit}
+\plot{chart-unit.pdf}{Statement coverage of the unit tests for each component.}
+The target of 80\% applies to the whole code of the server and of the web client. Both reach it. Some single components stay below 80\%, because
+parts of them need an installed model or a real database: the start of the database (\texttt{shared}) and the command-line dialogue of the language
+module. These parts are tested on the system level.
+
+\Needspace{32\baselineskip}\subsection{System Tests: Layers}
+We measured the server in four layers. A statement that several layers execute counts once.
+\input{generated/tab-layers}
+\plot{chart-layers.pdf}{Statement coverage of the server when the layers are combined.}
+The table answers three different questions.
+\begin{itemize}
+  \item \textbf{Web application only (A): \SAst{}.} The instrumented web application reached \SAst{} backend statement coverage. This application-only result is \textbf{below the 80\% target}.
+        In the first measurement, before the additional scenarios, it was \SAold{} (57.0\% without the data file that we removed).
+  \item \textbf{System tests (A+B+C): \SBst{}.} This value adds the first start of the server, the creation of the databases, the import of the reference data and the command-line tools. All of them are entry points of the
+        product, and no integration test is included. This is the value that we compare with the target. Without the prepared answers and the simulated failures it is \SRst{}. If only the running web application counts as the system under test, the target is not reached.
+  \item \textbf{Extended suite (A+B+C+D): \SDst{}.} This value also contains the database and integration tests, which call the server code directly. We report it for information only.
+\end{itemize}
+\UnusedFiles{} files with \CliStatements{} statements contain commands for import, audit and evaluation or older functions. The web application did not call any function in them, so its own tests cannot reach them.
+The rest of the gap is mostly handling of rare model answers and unusual prescription layouts.
+
+\Needspace{32\baselineskip}\subsection{System Tests: Components}
+\input{generated/tab-cov-system}
+\plot{chart-system.pdf}{Statement coverage of the server for each component. Several components remain below 80\%.}
+
+\subsection{Coverage with the Excluded Files}\label{sec:broad}
+Section~\ref{sec:measure} lists the files that the project configuration excludes. If they are counted as well, the server has \WideAll{} instead of \ServerAll{} statements. The statement coverage is then
+\WideA{} for the web application only, \WideB{} for the system tests and \WideD{} for the extended suite.
+
+\Needspace{24\baselineskip}\subsection{Code that the System Tests Did Not Reach}
+\input{generated/tab-gaps}
+The list contains two kinds of code: older or alternative functions that the tested configuration does not use, and the handling of rare answers of the language model and of unusual prescription layouts.
+
+\subsection{Coverage Dashboards}
+\shot{system-coverage-application.png}{Coverage of the server reached by the web application only (\texttt{coverage.py}). The value in the title (\HeadApp{}) combines statements and branches; the statement coverage alone is \SAst{}.}
+\shot{system-coverage-server.png}{Coverage of the server in the system tests, layers A, B and C. The value in the title (\HeadSystem{}) combines statements and branches; the statement coverage alone is \SBst{}.}
+\shot{system-coverage-web.png}{Coverage of the web client in the system tests (istanbul).}

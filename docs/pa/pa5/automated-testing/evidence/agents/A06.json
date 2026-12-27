@@ -1,0 +1,695 @@
+{
+ "agent": "A06",
+ "component": "Reminders and adherence",
+ "sources": [
+  "src/module5_reminders/*",
+  "apps/backend/api/routes/reminders.py"
+ ],
+ "generated_file": "tests/unit/generated/test_agent_reminders.py",
+ "generated": 56,
+ "total": 110,
+ "passed": 110,
+ "failed": 0,
+ "skipped": 0,
+ "seconds": 2.0,
+ "coverage": {
+  "statements": {
+   "covered": 215,
+   "total": 237,
+   "pct": 90.7
+  },
+  "branches": {
+   "covered": 71,
+   "total": 78,
+   "pct": 91.0
+  },
+  "functions": {
+   "covered": 20,
+   "total": 32,
+   "pct": 62.5
+  }
+ },
+ "exit_code": 0,
+ "tests": [
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_01_schedulerequest_limits[normal: valid request]",
+   "result": "Passed",
+   "seconds": 0.434
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_01_schedulerequest_limits[error: unknown field]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_01_schedulerequest_limits[error: entry_version_id missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_01_schedulerequest_limits[error: times missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_01_schedulerequest_limits[error: dose_raw missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_01_schedulerequest_limits[error: timezone missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_01_schedulerequest_limits[error: confirm missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_01_schedulerequest_limits[error: entry_version_id not an identifier]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_01_schedulerequest_limits[error: entry_version_id is empty]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_01_schedulerequest_limits[boundary: times first minute]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_01_schedulerequest_limits[boundary: times last minute]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_01_schedulerequest_limits[boundary: times hour 24]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_01_schedulerequest_limits[boundary: times minute 60]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_01_schedulerequest_limits[boundary: times none]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_01_schedulerequest_limits[boundary: times 24 times]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_01_schedulerequest_limits[boundary: times 25 times]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_01_schedulerequest_limits[error: times repeated]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_01_schedulerequest_limits[error: times one digit hour]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_01_schedulerequest_limits[boundary: dose_raw below minimum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_01_schedulerequest_limits[boundary: dose_raw at minimum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_01_schedulerequest_limits[boundary: dose_raw at maximum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_01_schedulerequest_limits[boundary: dose_raw above maximum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_01_schedulerequest_limits[error: dose_raw is null]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_01_schedulerequest_limits[error: dose_raw only spaces]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_01_schedulerequest_limits[normal: timezone Vietnam]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_01_schedulerequest_limits[error: timezone unknown]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_01_schedulerequest_limits[error: confirm refused]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_01_schedulerequest_limits[error: confirm is null]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_02_reminderrequest_limits[normal: valid request]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_02_reminderrequest_limits[error: unknown field]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_02_reminderrequest_limits[error: enabled missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_02_reminderrequest_limits[normal: enabled on]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_02_reminderrequest_limits[normal: enabled off]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_02_reminderrequest_limits[error: enabled is text]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_02_reminderrequest_limits[error: enabled is null]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_03_doserequest_limits[normal: valid request]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_03_doserequest_limits[error: unknown field]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_03_doserequest_limits[error: schedule_id missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_03_doserequest_limits[error: status missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_03_doserequest_limits[error: scheduled_for missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_03_doserequest_limits[error: schedule_id not an identifier]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_03_doserequest_limits[error: schedule_id is empty]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_03_doserequest_limits[normal: status = TAKEN]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_03_doserequest_limits[normal: status = MISSED]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_03_doserequest_limits[normal: status = SKIPPED]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_03_doserequest_limits[error: status unknown value]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_03_doserequest_limits[error: status is empty]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_03_doserequest_limits[error: scheduled_for without time zone]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_04_occurrences_rules[boundary: 0 days]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_04_occurrences_rules[boundary: 1 day]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_04_occurrences_rules[boundary: 366 days]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_04_occurrences_rules[boundary: 367 days]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_04_occurrences_rules[error: time without zone]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_05_adherence_rules[boundary: 59 minutes after the dose]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_05_adherence_rules[boundary: 60 minutes after the dose]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_reminders",
+   "name": "test_05_adherence_rules[boundary: 61 minutes after the dose]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_adherence",
+   "name": "test_local_day_and_future_doses_not_in_denominator",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_adherence",
+   "name": "test_each_dose_carries_the_amount_shown_in_the_alert",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_adherence",
+   "name": "test_corrections_replace_original_and_skipped_remains_in_denominator",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_adherence",
+   "name": "test_seven_calendar_days_and_no_doses_before_creation_instant",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_adherence",
+   "name": "test_superseded_schedule_keeps_historical_doses_only",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_adherence",
+   "name": "test_empty_and_unverified_are_not_zero_percent",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_adherence",
+   "name": "test_day_is_schedule_local_not_utc",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_adherence",
+   "name": "test_dst_gap_is_skipped_and_fold_is_one_occurrence",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module5/test_adherence",
+   "name": "test_invalid_window[0]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_adherence",
+   "name": "test_invalid_window[-1]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_adherence",
+   "name": "test_invalid_window[367]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_adherence",
+   "name": "test_adherence_has_a_full_hour_grace_period[0-0]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_adherence",
+   "name": "test_adherence_has_a_full_hour_grace_period[59-0]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_adherence",
+   "name": "test_adherence_has_a_full_hour_grace_period[60-1]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_adherence",
+   "name": "test_adherence_has_a_full_hour_grace_period[61-1]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_dose_validation",
+   "name": "test_dose_rejects_non_occurrences_without_writing[timestamp0-verified0-None]",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/unit/module5/test_dose_validation",
+   "name": "test_dose_rejects_non_occurrences_without_writing[timestamp1-verified1-None]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module5/test_dose_validation",
+   "name": "test_dose_rejects_non_occurrences_without_writing[timestamp2-verified2-None]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module5/test_dose_validation",
+   "name": "test_dose_rejects_non_occurrences_without_writing[timestamp3-verified3-until3]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_dose_validation",
+   "name": "test_unverified_schedule_cannot_record_doses",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_dose_validation",
+   "name": "test_valid_historical_correction_keeps_original_schedule_id",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_dose_validation",
+   "name": "test_dst_repeated_time_accepts_only_the_generated_occurrence",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_dose_validation",
+   "name": "test_occurrences_start_at_verification_or_creation_instant[None]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_dose_validation",
+   "name": "test_occurrences_start_at_verification_or_creation_instant[verified1]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_dose_validation",
+   "name": "test_duplicate_schedule_creation_locks_entry_and_rejects_without_writes",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module5/test_dose_validation",
+   "name": "test_schedule_creation_rejects_unconfirmed_and_stale_entries[False-False-must be confirmed]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module5/test_dose_validation",
+   "name": "test_schedule_creation_rejects_unconfirmed_and_stale_entries[True-True-newest]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module5/test_dose_validation",
+   "name": "test_schedule_creation_accepts_confirmed_latest_entry_without_existing_schedule",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module5/test_reminder_assessment",
+   "name": "test_hcp_reminder_uses_exact_reviewed_assessment_not_latest",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module5/test_reminder_assessment",
+   "name": "test_missing_or_invalid_reviewed_assessment_rejects_enable",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_reminder_assessment",
+   "name": "test_patient_confirmed_reminder_uses_latest_assessment",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_reminder_assessment",
+   "name": "test_disabling_does_not_require_a_reviewed_assessment",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_reminder_assessment",
+   "name": "test_unverified_schedule_cannot_enable",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_reminder_assessment",
+   "name": "test_replaced_schedule_cannot_be_enabled_but_can_be_disabled",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_service",
+   "name": "test_pending_proposal_preserves_today_history_adherence_and_recordable_id",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module5/test_service",
+   "name": "test_proposal_takes_over_at_verification_not_proposal_time",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_service",
+   "name": "test_several_proposals_keep_the_current_schedule_and_older_history",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_service",
+   "name": "test_other_medications_and_new_entry_versions_are_grouped_by_item",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_service",
+   "name": "test_patient_activation_confirms_enables_and_closes_atomically_and_retries",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_service",
+   "name": "test_failed_activation_rolls_back_verification_reminder_and_closure[enable]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_service",
+   "name": "test_failed_activation_rolls_back_verification_reminder_and_closure[close]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_service",
+   "name": "test_unapproved_or_cancelled_case_cannot_activate[REJECTED-OPEN]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_service",
+   "name": "test_unapproved_or_cancelled_case_cannot_activate[APPROVED-CANCELLED]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_service",
+   "name": "test_activation_stops_the_old_reminder_before_starting_the_new_one",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_service",
+   "name": "test_activation_rejects_an_approval_older_than_the_active_schedule",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_service",
+   "name": "test_activation_rejects_a_superseded_schedule_even_when_already_verified",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_service",
+   "name": "test_activation_rejects_an_approval_of_different_content[older-digest]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_service",
+   "name": "test_activation_rejects_an_approval_of_different_content[None]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_service",
+   "name": "test_activation_uses_reviewed_assessment_not_latest",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_service",
+   "name": "test_listing_keeps_current_schedule_and_latest_proposal[REJECTED]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/module5/test_service",
+   "name": "test_listing_keeps_current_schedule_and_latest_proposal[CHANGES_REQUESTED]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_service",
+   "name": "test_listing_keeps_current_schedule_and_latest_proposal[APPROVED]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_service",
+   "name": "test_listing_keeps_current_schedule_and_latest_proposal[None]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/module5/test_service",
+   "name": "test_listing_leaves_out_withdrawn_proposals",
+   "result": "Passed",
+   "seconds": 0.0
+  }
+ ]
+}

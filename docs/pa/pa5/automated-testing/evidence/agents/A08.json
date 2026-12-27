@@ -1,0 +1,1014 @@
+{
+ "agent": "A08",
+ "component": "Accounts, sessions and access control",
+ "sources": [
+  "src/shared/auth/*",
+  "apps/backend/api/routes/auth.py",
+  "apps/backend/api/routes/admin.py"
+ ],
+ "generated_file": "tests/unit/generated/test_agent_access.py",
+ "generated": 76,
+ "total": 163,
+ "passed": 155,
+ "failed": 0,
+ "skipped": 8,
+ "seconds": 68.1,
+ "coverage": {
+  "statements": {
+   "covered": 810,
+   "total": 907,
+   "pct": 89.3
+  },
+  "branches": {
+   "covered": 190,
+   "total": 244,
+   "pct": 77.9
+  },
+  "functions": {
+   "covered": 83,
+   "total": 88,
+   "pct": 94.3
+  }
+ },
+ "exit_code": 0,
+ "tests": [
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_01_loginbody_limits[normal: valid request]",
+   "result": "Passed",
+   "seconds": 0.005
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_01_loginbody_limits[error: unknown field]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_01_loginbody_limits[error: email missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_01_loginbody_limits[error: password missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_01_loginbody_limits[boundary: email shortest]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_01_loginbody_limits[boundary: email too short]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_01_loginbody_limits[boundary: email at 200 characters]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_01_loginbody_limits[boundary: email at 201 characters]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_01_loginbody_limits[error: email without @]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_01_loginbody_limits[error: email with a space]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_01_loginbody_limits[boundary: password below minimum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_01_loginbody_limits[boundary: password at minimum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_01_loginbody_limits[boundary: password at maximum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_01_loginbody_limits[boundary: password above maximum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_01_loginbody_limits[error: password is null]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_02_profilebody_limits[normal: valid request]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_02_profilebody_limits[error: unknown field]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_02_profilebody_limits[error: fullName missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_02_profilebody_limits[boundary: fullName below minimum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_02_profilebody_limits[boundary: fullName at minimum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_02_profilebody_limits[boundary: fullName at maximum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_02_profilebody_limits[boundary: fullName above maximum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_02_profilebody_limits[error: fullName is null]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_02_profilebody_limits[error: fullName only spaces]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_02_profilebody_limits[error: fullName with a line break]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_03_passwordbody_limits[normal: valid request]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_03_passwordbody_limits[error: unknown field]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_03_passwordbody_limits[error: currentPassword missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_03_passwordbody_limits[error: newPassword missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_03_passwordbody_limits[boundary: currentPassword below minimum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_03_passwordbody_limits[boundary: currentPassword at minimum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_03_passwordbody_limits[boundary: currentPassword at maximum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_03_passwordbody_limits[boundary: currentPassword above maximum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_03_passwordbody_limits[error: currentPassword is null]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_03_passwordbody_limits[boundary: newPassword below minimum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_03_passwordbody_limits[boundary: newPassword at minimum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_03_passwordbody_limits[boundary: newPassword at maximum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_03_passwordbody_limits[boundary: newPassword above maximum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_03_passwordbody_limits[error: newPassword is null]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_04_contextbody_limits[normal: valid request]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_04_contextbody_limits[error: unknown field]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_04_contextbody_limits[error: context missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_04_contextbody_limits[normal: context = patient]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_04_contextbody_limits[normal: context = hcp]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_04_contextbody_limits[normal: context = medical_reviewer]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_04_contextbody_limits[normal: context = technical_support]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_04_contextbody_limits[normal: context = admin]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_04_contextbody_limits[error: context unknown value]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_04_contextbody_limits[error: context is empty]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_05_rolegrantbody_limits[normal: valid request]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_05_rolegrantbody_limits[error: unknown field]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_05_rolegrantbody_limits[error: userId missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_05_rolegrantbody_limits[error: roleCode missing]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_05_rolegrantbody_limits[boundary: userId below minimum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_05_rolegrantbody_limits[boundary: userId at minimum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_05_rolegrantbody_limits[boundary: userId at maximum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_05_rolegrantbody_limits[boundary: userId above maximum]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_05_rolegrantbody_limits[error: userId is null]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_05_rolegrantbody_limits[normal: roleCode = patient]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_05_rolegrantbody_limits[normal: roleCode = hcp]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_05_rolegrantbody_limits[error: roleCode unknown value]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_05_rolegrantbody_limits[error: roleCode is empty]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_06_password_problem_rules[boundary: 9 characters]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_06_password_problem_rules[boundary: 10 characters]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_06_password_problem_rules[boundary: 128 characters]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_06_password_problem_rules[boundary: 129 characters]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_06_password_problem_rules[error: letters only]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_06_password_problem_rules[error: digits only]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_06_password_problem_rules[error: contains the e-mail name]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_07_verify_password_rules[normal: right password]",
+   "result": "Passed",
+   "seconds": 0.174
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_07_verify_password_rules[error: wrong password]",
+   "result": "Passed",
+   "seconds": 0.176
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_07_verify_password_rules[error: unknown algorithm]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_07_verify_password_rules[error: damaged value]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_08_identity_uuid_rules[normal: identifier kept]",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_08_identity_uuid_rules[boundary: null]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/unit/generated/test_agent_access",
+   "name": "test_08_identity_uuid_rules[error: blank]",
+   "result": "Passed",
+   "seconds": 0.0
+  },
+  {
+   "file": "tests/backend/test_accounts",
+   "name": "test_owner_updates_the_display_name_only",
+   "result": "Passed",
+   "seconds": 0.825
+  },
+  {
+   "file": "tests/backend/test_accounts",
+   "name": "test_password_change_ends_the_other_sessions",
+   "result": "Passed",
+   "seconds": 1.287
+  },
+  {
+   "file": "tests/backend/test_accounts",
+   "name": "test_password_rules[wrong-Synthetic-2027-WRONG_PASSWORD]",
+   "result": "Passed",
+   "seconds": 0.939
+  },
+  {
+   "file": "tests/backend/test_accounts",
+   "name": "test_password_rules[Mai-patient-2026-Mai-patient-2026-WEAK_PASSWORD]",
+   "result": "Passed",
+   "seconds": 0.997
+  },
+  {
+   "file": "tests/backend/test_accounts",
+   "name": "test_password_rules[Mai-patient-2026-Short-2026-None]",
+   "result": "Passed",
+   "seconds": 0.97
+  },
+  {
+   "file": "tests/backend/test_accounts",
+   "name": "test_password_rules[Mai-patient-2026-Short-202-WEAK_PASSWORD]",
+   "result": "Passed",
+   "seconds": 0.942
+  },
+  {
+   "file": "tests/backend/test_accounts",
+   "name": "test_password_rules[Mai-patient-2026-only-letters-here-WEAK_PASSWORD]",
+   "result": "Passed",
+   "seconds": 0.926
+  },
+  {
+   "file": "tests/backend/test_accounts",
+   "name": "test_password_rules[Mai-patient-2026-1234567890-WEAK_PASSWORD]",
+   "result": "Passed",
+   "seconds": 0.941
+  },
+  {
+   "file": "tests/backend/test_accounts",
+   "name": "test_password_rules[Mai-patient-2026-mai.demo-2026-WEAK_PASSWORD]",
+   "result": "Passed",
+   "seconds": 0.95
+  },
+  {
+   "file": "tests/backend/test_accounts",
+   "name": "test_password_rules[Mai-patient-2026-new7-None]",
+   "result": "Passed",
+   "seconds": 0.955
+  },
+  {
+   "file": "tests/backend/test_accounts",
+   "name": "test_password_rules[Mai-patient-2026-new8-WEAK_PASSWORD]",
+   "result": "Passed",
+   "seconds": 0.95
+  },
+  {
+   "file": "tests/backend/test_accounts",
+   "name": "test_guessing_the_current_password_is_limited",
+   "result": "Passed",
+   "seconds": 0.942
+  },
+  {
+   "file": "tests/backend/test_accounts",
+   "name": "test_admin_creates_an_account_that_can_sign_in",
+   "result": "Passed",
+   "seconds": 0.983
+  },
+  {
+   "file": "tests/backend/test_accounts",
+   "name": "test_invalid_account_is_not_created[changes0]",
+   "result": "Passed",
+   "seconds": 0.785
+  },
+  {
+   "file": "tests/backend/test_accounts",
+   "name": "test_invalid_account_is_not_created[changes1]",
+   "result": "Passed",
+   "seconds": 0.796
+  },
+  {
+   "file": "tests/backend/test_accounts",
+   "name": "test_invalid_account_is_not_created[changes2]",
+   "result": "Passed",
+   "seconds": 0.811
+  },
+  {
+   "file": "tests/backend/test_accounts",
+   "name": "test_invalid_account_is_not_created[changes3]",
+   "result": "Passed",
+   "seconds": 0.76
+  },
+  {
+   "file": "tests/backend/test_accounts",
+   "name": "test_invalid_account_is_not_created[changes4]",
+   "result": "Passed",
+   "seconds": 0.76
+  },
+  {
+   "file": "tests/backend/test_accounts",
+   "name": "test_no_account_is_left_when_core_is_unavailable",
+   "result": "Passed",
+   "seconds": 0.771
+  },
+  {
+   "file": "tests/backend/test_accounts",
+   "name": "test_lock_ends_sessions_and_unlock_restores_sign_in",
+   "result": "Passed",
+   "seconds": 1.156
+  },
+  {
+   "file": "tests/backend/test_accounts",
+   "name": "test_an_administrator_always_remains",
+   "result": "Passed",
+   "seconds": 0.977
+  },
+  {
+   "file": "tests/backend/test_accounts",
+   "name": "test_reset_password_replaces_the_forgotten_one",
+   "result": "Passed",
+   "seconds": 1.149
+  },
+  {
+   "file": "tests/backend/test_accounts",
+   "name": "test_only_administrators_manage_accounts[None-None-401]",
+   "result": "Passed",
+   "seconds": 0.65
+  },
+  {
+   "file": "tests/backend/test_accounts",
+   "name": "test_only_administrators_manage_accounts[mai-Mai-patient-2026-403]",
+   "result": "Passed",
+   "seconds": 0.762
+  },
+  {
+   "file": "tests/backend/test_accounts",
+   "name": "test_only_administrators_manage_accounts[an-An-hcp-2026-403]",
+   "result": "Passed",
+   "seconds": 0.756
+  },
+  {
+   "file": "tests/backend/test_accounts",
+   "name": "test_only_administrators_manage_accounts[khoa-Khoa-support-2026-200]",
+   "result": "Passed",
+   "seconds": 0.75
+  },
+  {
+   "file": "tests/backend/test_accounts",
+   "name": "test_staff_directory_has_no_patients_or_grants",
+   "result": "Passed",
+   "seconds": 0.763
+  },
+  {
+   "file": "tests/backend/test_accounts",
+   "name": "test_temporary_passwords_follow_the_rules",
+   "result": "Passed",
+   "seconds": 0.003
+  },
+  {
+   "file": "tests/backend/test_auth/AuthApiTests",
+   "name": "test_admin_guard",
+   "result": "Passed",
+   "seconds": 0.934
+  },
+  {
+   "file": "tests/backend/test_auth/AuthApiTests",
+   "name": "test_login_me_and_logout",
+   "result": "Passed",
+   "seconds": 0.803
+  },
+  {
+   "file": "tests/backend/test_auth/AuthApiTests",
+   "name": "test_single_and_multi_role_payloads",
+   "result": "Passed",
+   "seconds": 0.91
+  },
+  {
+   "file": "tests/backend/test_auth/AuthApiTests",
+   "name": "test_wrong_password_and_locked_account",
+   "result": "Passed",
+   "seconds": 0.894
+  },
+  {
+   "file": "tests/backend/test_auth_storage_v2",
+   "name": "test_regrant_has_new_id_and_preserves_revocation",
+   "result": "Passed",
+   "seconds": 0.798
+  },
+  {
+   "file": "tests/backend/test_auth_storage_v2",
+   "name": "test_raw_sql_cannot_overlap_or_rewrite_grant_and_audit",
+   "result": "Passed",
+   "seconds": 0.857
+  },
+  {
+   "file": "tests/backend/test_auth_storage_v2",
+   "name": "test_raw_sql_cannot_lock_last_permanent_administrator",
+   "result": "Passed",
+   "seconds": 0.707
+  },
+  {
+   "file": "tests/backend/test_auth_storage_v2",
+   "name": "test_legacy_lookup_does_not_guess_a_different_accounts_uuid",
+   "result": "Passed",
+   "seconds": 0.807
+  },
+  {
+   "file": "tests/backend/test_auth_storage_v2",
+   "name": "test_postgres_native_schema_and_legacy_upgrade[True-False]",
+   "result": "Skipped",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/backend/test_auth_storage_v2",
+   "name": "test_postgres_native_schema_and_legacy_upgrade[False-False]",
+   "result": "Skipped",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_auth_storage_v2",
+   "name": "test_postgres_native_schema_and_legacy_upgrade[False-True]",
+   "result": "Skipped",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_auth_storage_v2",
+   "name": "test_postgres_legacy_mapping_cannot_merge_accounts",
+   "result": "Skipped",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_auth_storage_v2",
+   "name": "test_postgres_bad_legacy_values_fail_without_partial_upgrade[occurred_at-not-a-time]",
+   "result": "Skipped",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_auth_storage_v2",
+   "name": "test_postgres_bad_legacy_values_fail_without_partial_upgrade[success-7]",
+   "result": "Skipped",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_auth_storage_v2",
+   "name": "test_core_registry_installer_refuses_auth_database",
+   "result": "Skipped",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_auth_storage_v2",
+   "name": "test_account_provision_retry_after_core_failure_and_same_uuid",
+   "result": "Skipped",
+   "seconds": 0.668
+  },
+  {
+   "file": "tests/backend/test_rbac",
+   "name": "test_unlinked_core_account_is_denied_without_creating_identity[body0]",
+   "result": "Passed",
+   "seconds": 0.776
+  },
+  {
+   "file": "tests/backend/test_rbac",
+   "name": "test_unlinked_core_account_is_denied_without_creating_identity[body1]",
+   "result": "Passed",
+   "seconds": 0.786
+  },
+  {
+   "file": "tests/backend/test_rbac",
+   "name": "test_audit_actor_labels_and_read_permissions_preserve_stored_events",
+   "result": "Passed",
+   "seconds": 0.957
+  },
+  {
+   "file": "tests/backend/test_rbac",
+   "name": "test_invalid_or_merged_core_bindings_fail_closed[[]]",
+   "result": "Passed",
+   "seconds": 0.76
+  },
+  {
+   "file": "tests/backend/test_rbac",
+   "name": "test_invalid_or_merged_core_bindings_fail_closed[{\"u-patient\": \"invalid\"}]",
+   "result": "Passed",
+   "seconds": 0.778
+  },
+  {
+   "file": "tests/backend/test_rbac",
+   "name": "test_invalid_or_merged_core_bindings_fail_closed[{\"u-patient\": 7}]",
+   "result": "Passed",
+   "seconds": 0.77
+  },
+  {
+   "file": "tests/backend/test_rbac",
+   "name": "test_invalid_or_merged_core_bindings_fail_closed[bindings3]",
+   "result": "Passed",
+   "seconds": 0.775
+  },
+  {
+   "file": "tests/backend/test_rbac",
+   "name": "test_hashes_and_validation",
+   "result": "Passed",
+   "seconds": 1.068
+  },
+  {
+   "file": "tests/backend/test_rbac",
+   "name": "test_all_role_permission_matrix",
+   "result": "Passed",
+   "seconds": 1.268
+  },
+  {
+   "file": "tests/backend/test_rbac",
+   "name": "test_context_is_server_owned_and_persisted",
+   "result": "Passed",
+   "seconds": 0.826
+  },
+  {
+   "file": "tests/backend/test_rbac",
+   "name": "test_grant_revoke_and_restart_preserves_changes",
+   "result": "Passed",
+   "seconds": 0.811
+  },
+  {
+   "file": "tests/backend/test_rbac",
+   "name": "test_live_revocation_invalidates_active_role",
+   "result": "Passed",
+   "seconds": 0.914
+  },
+  {
+   "file": "tests/backend/test_rbac",
+   "name": "test_expiration_and_account_lock",
+   "result": "Passed",
+   "seconds": 0.87
+  },
+  {
+   "file": "tests/backend/test_rbac",
+   "name": "test_cookie_rotation_expiration_logout_and_owner",
+   "result": "Passed",
+   "seconds": 1.01
+  },
+  {
+   "file": "tests/backend/test_rbac",
+   "name": "test_privilege_escalation_catalog_and_last_admin",
+   "result": "Passed",
+   "seconds": 1.007
+  },
+  {
+   "file": "tests/backend/test_rbac",
+   "name": "test_permissions_are_read_from_database",
+   "result": "Passed",
+   "seconds": 1.279
+  },
+  {
+   "file": "tests/backend/test_rbac",
+   "name": "test_legacy_migration_preserves_rows",
+   "result": "Passed",
+   "seconds": 0.164
+  },
+  {
+   "file": "tests/backend/test_security_audit",
+   "name": "test_removed_permission_stays_removed_after_restart",
+   "result": "Passed",
+   "seconds": 0.886
+  },
+  {
+   "file": "tests/backend/test_security_audit",
+   "name": "test_context_rotation_rejects_replayed_old_token",
+   "result": "Passed",
+   "seconds": 0.768
+  },
+  {
+   "file": "tests/backend/test_security_audit",
+   "name": "test_grant_cannot_upgrade_an_existing_stolen_session",
+   "result": "Passed",
+   "seconds": 0.865
+  },
+  {
+   "file": "tests/backend/test_security_audit",
+   "name": "test_login_throttle_persists_across_restart",
+   "result": "Passed",
+   "seconds": 1.028
+  },
+  {
+   "file": "tests/backend/test_security_audit",
+   "name": "test_csrf_missing_origin_rejected_even_with_cookie",
+   "result": "Passed",
+   "seconds": 0.773
+  },
+  {
+   "file": "tests/backend/test_security_audit",
+   "name": "test_full_endpoint_matrix[mai-Mai-patient-2026-patient-u-patient]",
+   "result": "Passed",
+   "seconds": 0.822
+  },
+  {
+   "file": "tests/backend/test_security_audit",
+   "name": "test_full_endpoint_matrix[an-An-hcp-2026-hcp-u-hcp]",
+   "result": "Passed",
+   "seconds": 0.826
+  },
+  {
+   "file": "tests/backend/test_security_audit",
+   "name": "test_full_endpoint_matrix[huy-Huy-review-2026-medical_reviewer-u-reviewer]",
+   "result": "Passed",
+   "seconds": 0.794
+  },
+  {
+   "file": "tests/backend/test_security_audit",
+   "name": "test_full_endpoint_matrix[khoa-Khoa-support-2026-technical_support-u-support]",
+   "result": "Passed",
+   "seconds": 0.81
+  },
+  {
+   "file": "tests/backend/test_security_audit",
+   "name": "test_full_endpoint_matrix[ha-Ha-admin-2026-admin-u-admin]",
+   "result": "Passed",
+   "seconds": 0.862
+  },
+  {
+   "file": "tests/backend/test_security_audit",
+   "name": "test_anonymous_and_forged_cookie_matrix",
+   "result": "Passed",
+   "seconds": 0.814
+  },
+  {
+   "file": "tests/backend/test_security_audit",
+   "name": "test_mass_assignment_sqli_and_idor",
+   "result": "Passed",
+   "seconds": 1.179
+  },
+  {
+   "file": "tests/backend/test_security_audit",
+   "name": "test_cookie_attributes_no_secrets_and_replay",
+   "result": "Passed",
+   "seconds": 0.791
+  },
+  {
+   "file": "tests/backend/test_security_audit",
+   "name": "test_csrf_origin_referer_and_cors",
+   "result": "Passed",
+   "seconds": 0.762
+  },
+  {
+   "file": "tests/backend/test_security_audit",
+   "name": "test_fk_unique_and_transaction_rollback",
+   "result": "Passed",
+   "seconds": 0.837
+  },
+  {
+   "file": "tests/backend/test_security_audit",
+   "name": "test_concurrent_grants_keep_one_row_and_last_admin",
+   "result": "Passed",
+   "seconds": 0.952
+  },
+  {
+   "file": "tests/backend/test_security_audit",
+   "name": "test_no_union_and_live_permission_removal",
+   "result": "Passed",
+   "seconds": 0.775
+  },
+  {
+   "file": "tests/backend/test_security_audit",
+   "name": "test_expired_and_locked_sessions_stay_invalid",
+   "result": "Passed",
+   "seconds": 0.916
+  },
+  {
+   "file": "tests/backend/test_security_audit",
+   "name": "test_production_rejects_unsafe_config_and_existing_demo_users",
+   "result": "Passed",
+   "seconds": 0.685
+  },
+  {
+   "file": "tests/backend/test_security_audit",
+   "name": "test_rate_limit_peer_cannot_be_bypassed_with_forwarded_headers",
+   "result": "Passed",
+   "seconds": 0.834
+  },
+  {
+   "file": "tests/backend/test_security_audit",
+   "name": "test_body_limit_precedes_json_and_multipart_parsing",
+   "result": "Passed",
+   "seconds": 0.655
+  },
+  {
+   "file": "tests/backend/test_security_audit",
+   "name": "test_security_headers_on_denials",
+   "result": "Passed",
+   "seconds": 0.671
+  },
+  {
+   "file": "tests/backend/test_unified_config",
+   "name": "test_unified_connection_preserves_credentials",
+   "result": "Passed",
+   "seconds": 0.002
+  },
+  {
+   "file": "tests/backend/test_unified_config",
+   "name": "test_sqlite_override_never_reaches_shared_core",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_unified_config",
+   "name": "test_explicit_core_override_including_disabled_wins",
+   "result": "Passed",
+   "seconds": 0.001
+  },
+  {
+   "file": "tests/backend/test_unified_config",
+   "name": "test_separate_mode_does_not_infer_core",
+   "result": "Passed",
+   "seconds": 0.001
+  }
+ ]
+}

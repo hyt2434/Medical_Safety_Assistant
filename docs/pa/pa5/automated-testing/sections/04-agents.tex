@@ -1,0 +1,28 @@
+\section{Testing Agents and Component Mapping}\label{sec:agents}
+\subsection{What an Agent Does}
+Every main component has one testing agent. An agent works in four steps and needs no input from a person:
+\begin{enumerate}[topsep=3pt,itemsep=2pt,parsep=0pt]
+  \item \textbf{Read the rules.} The file \texttt{components.py} states the rules of each component: field limits, allowed
+        values and groups of inputs with their expected results. The rules were written from the requirements.
+  \item \textbf{Generate.} The agent derives normal, boundary and error cases and writes them to a test file. For a field with a
+        minimum and a maximum it creates the values \emph{minimum $-$ 1}, \emph{minimum}, \emph{maximum} and \emph{maximum $+$ 1}.
+  \item \textbf{Run.} It runs the generated file together with the existing tests of the component and measures the coverage of
+        the source files of this component.
+  \item \textbf{Report.} It writes every test with its result and the coverage to a JSON file, an XML file and a summary table.
+\end{enumerate}
+If a developer changes a limit in the application, a generated test fails, because the rule does not come from the application.
+The agents do not use a language model. The same rules always give the same tests.
+
+\subsection{Agents and Components}
+\input{generated/tab-agent-map}
+
+\subsection{Rules and Generated Tests}
+The following excerpt states the limits of the dose schedule request (agent A06).
+\code{code-rules.txt}{tests/unit/agents/components.py (excerpt)}
+From these rules the agent writes the following tests.
+\code{code-generated.txt}{tests/unit/generated/test\_agent\_reminders.py (excerpt)}
+
+\Needspace{24\baselineskip}\subsection{Results of the Agents}
+\input{generated/tab-agent-results}
+The coverage in this table belongs to the source files of the component and to the tests started by its agent. Section~\ref{sec:coverage}
+gives the coverage of all unit tests together.

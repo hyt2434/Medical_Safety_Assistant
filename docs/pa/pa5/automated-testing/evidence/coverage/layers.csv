@@ -1,0 +1,13 @@
+﻿Layer,Statements covered,Statements,%,Methods covered,Methods,%,Branches covered,Branches,%
+A: web application,9956,14927,66.7,877,1146,76.5,2766,5576,49.6
+A without prepared answers and simulated failures,9758,14927,65.4,852,1146,74.3,2693,5576,48.3
+B: first start and initialization,5037,14927,33.7,301,1146,26.3,772,5576,13.8
+C: command-line tools,3837,14927,25.7,229,1146,20.0,1335,5576,23.9
+D: database and integration tests,8260,14927,55.3,699,1146,61.0,1976,5576,35.4
+A+B,10266,14927,68.8,905,1146,79.0,2861,5576,51.3
+A+B+C: system tests,12291,14927,82.3,1028,1146,89.7,3734,5576,67.0
+A+B+C without prepared answers and simulated failures,12132,14927,81.3,1012,1146,88.3,3667,5576,65.8
+A+B+C+D: extended suite,12877,14927,86.3,1075,1146,93.8,4042,5576,72.5
+"A, with the files excluded by .coveragerc",9957,15507,64.2,,,,2767,5714,48.4
+"A+B+C, with the files excluded by .coveragerc",12470,15507,80.4,,,,3771,5714,66.0
+"A+B+C+D, with the files excluded by .coveragerc",13056,15507,84.2,,,,4079,5714,71.4

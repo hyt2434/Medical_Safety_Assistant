@@ -1,0 +1,37 @@
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|L{11.599cm}|L{3.2cm}|}
+\caption{System tests of the command-line tools}\label{tab:cli}\\
+\hline \textbf{Test} & \textbf{Result}\\ \hline
+\endfirsthead
+\hline \textbf{Test} & \textbf{Result}\\ \hline
+\endhead
+\multicolumn{2}{|l|}{\textbf{Commands for import, reference and results}}\\* \hline
+Import pauses resumes and reports & Passed\\ \hline
+Ingredient mapping keeps candidates for review & Passed\\ \hline
+Import reads office exports with vietnamese headers [csv] & Passed\\ \hline
+Import reads office exports with vietnamese headers [json] & Passed\\ \hline
+Import reads office exports with vietnamese headers [xlsx] & Passed\\ \hline
+Authorised import with saved terminology answers & Passed\\ \hline
+Failed import rolls back and can be repeated & Passed\\ \hline
+Audit and crosswalk commands & Passed\\ \hline
+Build lookup and pipeline commands & Passed\\ \hline
+Research reference is built and searched & Passed\\ \hline
+Registration capture command & Passed\\ \hline
+Ddinter index commands & Passed\\ \hline
+Saved result viewer command & Passed\\ \hline
+Ddinter supplement is reproducible & Passed\\ \hline
+\multicolumn{2}{|l|}{\textbf{Image command with generated prescriptions}}\\* \hline
+Generated prescription [numbered-scan] & Known defect (B022)\\ \hline
+Generated prescription [numbered-phone mild] & Passed\\ \hline
+Generated prescription [table-scan] & Passed\\ \hline
+Generated prescription [table-phone mild] & Passed\\ \hline
+Generated prescription [grid-scan] & Passed\\ \hline
+Generated prescription [grid-phone mild] & Passed\\ \hline
+Strength table with printed count & Passed\\ \hline
+Pharmacy receipt is a purchase not a prescription & Passed\\ \hline
+Plain list of products and usage & Passed\\ \hline
+Page without a prescription yields no medicine [blank page] & Passed\\ \hline
+Page without a prescription yields no medicine [ordinary text] & Passed\\ \hline
+\end{longtable}
+}

@@ -1,0 +1,144 @@
+% !TeX program = xelatex
+% !TeX encoding = UTF-8
+% Automated Testing Report (PA5). Build from this directory:
+%   latexmk -xelatex -output-directory=build main.tex
+% Numbers and long tables in generated/ are written by a script from the raw test results.
+\documentclass[10pt,letterpaper]{article}
+
+% -------------------- Metadata --------------------
+\newcommand{\ProjectName}{MEDICATION SAFETY ASSISTANT}
+\newcommand{\GroupName}{Medication Safety Assistant Team}
+\newcommand{\GroupNumber}{Group 02}
+\newcommand{\OrganizationName}{University of Science, VNU-HCM}
+\newcommand{\DocumentAuthors}{Cao Hoàng Long, Hoàng Yến Trang, Lỗ Chí Thành}
+\newcommand{\DocumentTitle}{Automated Testing Report}
+\newcommand{\DocumentIdentifier}{PA5-Group02-ATR}
+\newcommand{\DocumentVersion}{1.0}
+\newcommand{\DocumentDate}{27 December 2026}
+\newcommand{\ConfidentialityText}{Confidential}
+
+% -------------------- Fonts and layout (same as the PA4 documents) --------------------
+\usepackage{fontspec}
+\defaultfontfeatures{Ligatures=TeX}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{Liberation Serif}}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{Liberation Sans}}
+\IfFontExistsTF{Consolas}{\setmonofont[Scale=0.88]{Consolas}}{\setmonofont[Scale=0.85]{Liberation Mono}}
+\usepackage[letterpaper,margin=1in,headheight=34pt,headsep=16pt,footskip=28pt]{geometry}
+\usepackage{setspace}\setstretch{1.08}
+\usepackage{microtype}
+\usepackage{array,tabularx,longtable,booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{xcolor}
+\usepackage{tocloft}
+\usepackage{fancyvrb}
+\usepackage[unicode,hidelinks]{hyperref}
+\usepackage{url}\renewcommand{\UrlBreaks}{\do\/\do\_\do\.\do\-\do\:}\renewcommand{\UrlBigBreaks}{}
+\usepackage{needspace,etoolbox}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.23}
+\emergencystretch=3em
+\setcounter{tocdepth}{2}
+\setlist[itemize]{topsep=3pt,itemsep=2pt,parsep=0pt}
+\renewcommand{\contentsname}{Table of Contents}
+\captionsetup{font=small,labelfont=bf,skip=5pt}
+\titleformat{\section}{\normalfont\bfseries\fontsize{12}{15}\selectfont}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\normalfont\bfseries\normalsize}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{8pt}{3pt}
+\titlespacing*{\subsection}{0pt}{6pt}{3pt}
+\renewcommand{\cfttoctitlefont}{\hfill\normalfont\bfseries\fontsize{17}{21}\selectfont}
+\renewcommand{\cftaftertoctitle}{\hfill\mbox{}}
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftsecaftersnum}{.}
+\tocloftpagestyle{fancy}
+\pretocmd{\section}{\Needspace{13\baselineskip}}{}{}\pretocmd{\subsection}{\Needspace{11\baselineskip}}{}{}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\frontmattertitle}[1]{\begin{center}{\normalfont\bfseries\fontsize{16}{20}\selectfont #1\par}\end{center}}
+\newcommand{\shot}[3][\textwidth]{\begin{figure}[H]\centering\setlength{\fboxsep}{0pt}\fbox{\includegraphics[width=#1,height=.41\textheight,keepaspectratio]{figures/#2}}\caption{#3}\end{figure}}
+\newcommand{\plot}[2]{\begin{figure}[H]\centering\includegraphics[width=\textwidth]{figures/#1}\caption{#2}\end{figure}}
+\newcommand{\code}[2]{\begin{center}\begin{minipage}{\textwidth}\VerbatimInput[fontsize=\footnotesize,frame=single,framesep=5pt,rulecolor=\color{gray},label={\footnotesize\texttt{#2}}]{generated/#1}\end{minipage}\end{center}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\begin{minipage}[b]{.73\textwidth}\raggedright\fontsize{9}{11}\selectfont
+  \ProjectName\\[-1pt]{\fontsize{8}{10}\selectfont\DocumentTitle\enspace(\DocumentIdentifier)}\end{minipage}}
+\fancyhead[R]{\begin{minipage}[b]{.24\textwidth}\raggedleft\fontsize{9}{11}\selectfont
+  Version \DocumentVersion\\[-1pt]{\fontsize{8}{10}\selectfont\DocumentDate}\end{minipage}}
+\fancyfoot[L]{\fontsize{8.5}{10}\selectfont\OrganizationName{} -- Course Project}
+\fancyfoot[C]{\fontsize{8}{10}\selectfont\ConfidentialityText}
+\fancyfoot[R]{\fontsize{8.5}{10}\selectfont Page \thepage\ of \pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.45pt}
+\renewcommand{\footrulewidth}{0.45pt}
+\fancypagestyle{cover}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\renewcommand{\footrulewidth}{0pt}}
+\hypersetup{pdftitle={\DocumentTitle\ - \ProjectName},pdfauthor={\DocumentAuthors}}
+\input{generated/numbers}
+
+\begin{document}
+
+% ------------------ Cover ------------------
+\thispagestyle{cover}
+\begin{center}
+  \vspace*{.35in}
+  {\bfseries\fontsize{13}{17}\selectfont \ProjectName\par}
+  \vspace*{1.50in}
+  {\bfseries\fontsize{22}{27}\selectfont \DocumentTitle\par}
+  \vspace{8pt}
+  {\fontsize{12}{16}\selectfont (Unit, System and User Interface Testing)\par}
+  \vspace{.92in}
+  {\fontsize{12}{15}\selectfont Version \DocumentVersion\par}
+  \vfill
+  {\fontsize{10}{14}\selectfont
+    \begin{tabular}{@{}r@{\quad}l@{}}
+      \textbf{Document identifier:} & \DocumentIdentifier\\
+      \textbf{Prepared by:} & \GroupNumber{} -- \GroupName\\
+      \textbf{Authors:} & \DocumentAuthors\\
+      \textbf{Organization:} & \OrganizationName\\
+      \textbf{Date:} & \DocumentDate
+    \end{tabular}\par}
+  \vspace*{1.05in}
+\end{center}
+\clearpage
+
+% ------------------ Revision History ------------------
+\frontmattertitle{Revision History}
+\vspace{7pt}
+\begin{tabularx}{\textwidth}{|L{2.10cm}|L{1.30cm}|Y|L{2.60cm}|}
+  \hline
+  \textbf{Date} & \textbf{Version} & \textbf{Description} & \textbf{Author}\\ \hline
+  27 Dec 2026 & 1.0 & New document in PA5: testing agents, unit tests, system and UI tests, coverage results and defects of commit \texttt{a1f7228} (tag \texttt{pa5-checkpoint}). & Group 02\\ \hline
+\end{tabularx}
+\clearpage
+
+\tableofcontents
+\clearpage
+
+\frontmattertitle{\DocumentTitle}
+
+\input{sections/01-introduction}
+\input{sections/02-environment}
+\input{sections/03-architecture}
+\input{sections/04-agents}
+\input{sections/05-unit}
+\input{sections/06-system}
+\input{sections/07-traceability}
+\input{sections/08-functional}
+\input{sections/09-coverage}
+\input{sections/10-results}
+\input{sections/11-defects}
+\input{sections/12-conclusion}
+\clearpage
+\appendix
+\titleformat{\section}{\normalfont\bfseries\fontsize{12}{15}\selectfont}{Appendix \thesection.}{0.6em}{}
+\input{sections/13-appendices}
+
+\end{document}

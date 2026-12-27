@@ -1,0 +1,37 @@
+\section{Introduction and Objectives}
+\subsection{Purpose}
+The Medication Safety Assistant (product name \emph{Tiểu Bạch}) helps Vietnamese patients record their medicines,
+check them for interactions, ask a health-care professional (HCP) for a review and follow a reminder schedule.
+This report describes how the system was tested automatically for PA5, what the tests cover, and what they found.
+All results come from one version of the source code: commit \texttt{a1f7228}, tag \texttt{pa5-checkpoint}.
+
+\subsection{Objectives}
+The assignment sets the following objectives. The last column gives the measured result.
+
+\begin{longtable}{|L{6.3cm}|L{2.6cm}|L{6.5cm}|}
+\hline \textbf{Objective} & \textbf{Target} & \textbf{Result}\\ \hline \endhead
+Testing agents that generate, run and report unit tests & Main components & \AgentCount{} agents, one for each main component (Section~\ref{sec:agents})\\ \hline
+Automated system or UI scenarios for each use case & At least 5 & \MinPerUC{} to \MaxPerUC{} for each of the 20 use cases (Section~\ref{sec:system})\\ \hline
+Functional coverage & At least 80\% & \FeatPct{} of the \FeatAll{} listed features (Section~\ref{sec:functional})\\ \hline
+Statement coverage of the unit tests & At least 80\% & Server \UBst{}, web client \UFst{} (Section~\ref{sec:coverage})\\ \hline
+Statement coverage of the system tests & At least 80\% & Server: \SAst{} by the web application alone (\textbf{below the target}), \SBst{} together with the first-start and command-line tests. Web client: \SWst{} (Section~\ref{sec:coverage})\\ \hline
+Method and branch coverage & Reported separately & Tables~\ref{tab:covunit}, \ref{tab:layers} and~\ref{tab:covsystem}\\ \hline
+\end{longtable}
+
+\subsection{Terms}
+\begin{longtable}{|L{3.4cm}|L{12.0cm}|}
+\hline \textbf{Term} & \textbf{Meaning}\\ \hline \endhead
+Testing agent & A script that generates, runs and reports the unit tests of one component without manual steps. This is the definition given in the assignment.\\ \hline
+Unit test & A test of one function, class or page without a database server, a running application or a language model.\\ \hline
+System test & A test that uses the product through one of its entry points: the web pages, the public API, the start of the server or a command-line tool.\\ \hline
+Integration test & A test process that calls the server code directly with a real PostgreSQL database. Its coverage is reported separately from the system tests.\\ \hline
+Live test & A system test in a real browser against the running application, with real answers from the server and the models.\\ \hline
+Statement coverage & Executed statements divided by all statements.\\ \hline
+Method coverage & Functions of which at least one statement of the body was executed, divided by all functions. We calculate it from the \texttt{coverage.py} data; V8 and istanbul report it directly.\\ \hline
+Branch coverage & Executed outcomes of decisions divided by all outcomes.\\ \hline
+UC, TC, F, B & Use case, test case, feature and defect identifiers. They are the same in both workbooks and in this report.\\ \hline
+\end{longtable}
+
+\subsection{Related Documents}
+The test cases with their steps and results are in the Test Cases workbook (folder \texttt{test-cases}). The summary and the bug
+report are in the Test Report workbook (folder \texttt{test-report}). The approach, responsibilities and risks are in the PA5 Test Plan.

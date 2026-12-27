@@ -1,0 +1,12 @@
+tc("TC06-04", async ({ browser }) => {
+  const { p, schedule } = await withSchedule(browser); const sent = await sendSchedule(p, schedule);
+      const hcp = await as(browser, "hcp");
+  await ok(hcp.api.post(`/api/v1/hcp/cases/${sent.id}/review`, { data: { decision: "APPROVED", notes:
+      "Đồng ý." } }), 201);
+  await p.page.goto("/reminders"); await p.page.getByRole("button", { name: "Kích hoạt lịch đã duyệt"
+      }).click();
+  await expect(p.page.getByText(/HCP_VERIFIED/)).toBeVisible(); await expect(p.page.getByRole("button",
+      { name: "Tắt nhắc", exact: true })).toBeVisible();
+  await shot(p.page, "activated", true); expect((await mine(p))[0].status).toBe("CLOSED"); actual("The
+      schedule became HCP_VERIFIED, the reminder was turned on and the case is CLOSED.");
+});

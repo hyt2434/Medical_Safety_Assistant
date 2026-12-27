@@ -1,0 +1,84 @@
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|L{1.0cm}|L{4.4cm}|L{4.099cm}|L{3.999cm}|L{1.3cm}|}
+\caption{Traceability from use case to feature, test case, script and defect}\label{tab:trace}\\
+\hline \textbf{Feature} & \textbf{Name} & \textbf{Test cases} & \textbf{Scripts} & \textbf{Defects}\\ \hline
+\endfirsthead
+\hline \textbf{Feature} & \textbf{Name} & \textbf{Test cases} & \textbf{Scripts} & \textbf{Defects}\\ \hline
+\endhead
+\multicolumn{5}{|l|}{\textbf{UC-01 Sign In}}\\* \hline
+F-01 & Password sign-in & TC01-01 & \path{pa5-01-access.spec.ts} & --\\ \hline
+F-02 & Rejected, locked and throttled sign-in & TC01-02, TC01-03, TC01-04, TC01-05 & \path{pa5-01-access.spec.ts}, \path{tests/backend/test_security_audit.py} & --\\ \hline
+F-03 & Workspace choice for multi-role accounts & TC01-06 & \path{pa5-01-access.spec.ts} & --\\ \hline
+F-04 & Session, route protection, sign-out and live revocation & TC01-07, TC01-08, TC20-05 & \path{pa5-01-access.spec.ts} & --\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-02 Enter and Confirm Medication Information}}\\* \hline
+F-05 & Manual entry with catalogue suggestions & TC02-01 & \path{pa5-02-intake.spec.ts} & --\\ \hline
+F-06 & Prescription image (OCR) & TC02-02, TC02-04, TC02-09 & \path{pa5-02-intake.spec.ts} & B025\\ \hline
+F-07 & Voice input with transcript review & TC02-03, TC02-06 & \path{pa5-02-intake.spec.ts} & --\\ \hline
+F-08 & Intake in the chat & TC02-10, TC02-11 & \path{pa5-02-intake.spec.ts}, \path{pa5-05-chat.spec.ts} & --\\ \hline
+F-09 & Review, edit and confirm the list & TC02-02, TC02-05, TC02-06, TC02-07, TC02-08 & \path{pa5-02-intake.spec.ts} & B025\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-03 Check Medication Safety}}\\* \hline
+F-10 & Medication identification & TC03-01, TC03-02, TC03-04 & \path{pa5-02-intake.spec.ts} & --\\ \hline
+F-11 & Drug-drug interaction with severity and source & TC03-02, TC03-06, TC03-07 & \path{pa5-02-intake.spec.ts} & --\\ \hline
+F-12 & Duplicate active ingredient & TC03-03 & \path{pa5-02-intake.spec.ts} & --\\ \hline
+F-13 & Incomplete assessment and limits & TC03-04, TC03-05, TC03-08 & \path{pa5-02-intake.spec.ts} & --\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-04 Arrange HCP Review}}\\* \hline
+F-14 & Review request with consent & TC04-01, TC04-02, TC04-03, TC04-04, TC04-06, TC04-08 & \path{pa5-03-care.spec.ts} & --\\ \hline
+F-15 & Track or withdraw a request & TC04-05, TC04-07 & \path{pa5-03-care.spec.ts} & --\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-05 Review Medication Safety Case}}\\* \hline
+F-16 & HCP case queue and detail & TC05-01, TC05-04, TC05-06 & \path{pa5-03-care.spec.ts} & --\\ \hline
+F-17 & Messages between HCP and patient & TC05-05, TC05-07 & \path{pa5-03-care.spec.ts} & --\\ \hline
+F-18 & Review outcome & TC05-02, TC05-03 & \path{pa5-03-care.spec.ts} & --\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-06 Set Up Medication Reminders}}\\* \hline
+F-19 & Create and confirm a schedule & TC06-01, TC06-05, TC06-06, TC06-07 & \path{pa5-03-care.spec.ts} & --\\ \hline
+F-20 & Activation gate of reminders & TC03-06, TC06-02, TC06-03, TC06-04 & \path{pa5-02-intake.spec.ts}, \path{pa5-03-care.spec.ts}, \path{tests/unit/module5/test_reminder_assessment.py} & --\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-07 Manage Medication Reminders}}\\* \hline
+F-21 & Turn a reminder on or off & TC07-01, TC07-02, TC07-03 & \path{pa5-03-care.spec.ts} & --\\ \hline
+F-22 & Propose different timing & TC07-04, TC07-05, TC07-06, TC07-07 & \path{pa5-03-care.spec.ts} & --\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-08 Record Dose Status}}\\* \hline
+F-23 & Record or correct a dose & TC08-01, TC08-02, TC08-03, TC08-04, TC08-05, TC08-06 & \path{apps/frontend/tests}, \path{pa5-03-care.spec.ts} & --\\ \hline
+F-24 & In-app dose alert & TC08-07 & \path{pa5-03-care.spec.ts} & --\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-09 View Adherence History}}\\* \hline
+F-25 & Adherence rate and 7-day dose history & TC09-01, TC09-02, TC09-03, TC09-04, TC09-05, TC09-06, TC09-07, TC09-08 & \path{pa5-03-care.spec.ts}, \path{tests/unit/module5/test_adherence.py} & B016\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-10 View Medication and Safety History}}\\* \hline
+F-26 & History list and filters & TC10-01, TC10-04, TC10-06 & \path{pa5-04-records.spec.ts} & --\\ \hline
+F-27 & Past assessment and versions & TC10-02, TC10-03, TC10-05 & \path{pa5-04-records.spec.ts} & --\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-11 Ask a Medication Question}}\\* \hline
+F-28 & Sourced answer & TC11-01, TC11-02, TC11-09, TC11-10, TC11-11, TC11-12 & \path{pa5-05-chat.spec.ts} & B023\\ \hline
+F-29 & Emergency guidance & TC11-07 & \path{pa5-05-chat.spec.ts} & --\\ \hline
+F-30 & Safe refusal and clarification & TC11-04, TC11-05, TC11-06, TC11-13 & \path{pa5-05-chat.spec.ts} & B015\\ \hline
+F-31 & Conversation persistence & TC11-03, TC11-08 & \path{pa5-05-chat.spec.ts} & --\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-12 Generate Patient Health Summary}}\\* \hline
+F-32 & Summary draft with gaps & TC12-01, TC12-02, TC12-03, TC12-06 & \path{pa5-04-records.spec.ts} & --\\ \hline
+F-33 & Confirm and version a summary & TC12-04, TC12-05 & \path{pa5-04-records.spec.ts} & --\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-13 Share Patient Health Summary with HCP}}\\* \hline
+F-34 & Share scope and expiry & TC13-01, TC13-03, TC13-04, TC13-05, TC13-07 & \path{pa5-04-records.spec.ts} & --\\ \hline
+F-35 & Revoke a share & TC13-02 & \path{pa5-04-records.spec.ts} & --\\ \hline
+F-36 & HCP reads a shared summary & TC13-06 & \path{pa5-04-records.spec.ts} & --\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-14 Review Medication Reference Data}}\\* \hline
+F-37 & Search and filter reference records & TC14-06 & \path{pa5-06-operations.spec.ts} & --\\ \hline
+F-38 & Reference decision & TC14-01, TC14-02, TC14-03, TC14-04, TC14-05 & \path{pa5-06-operations.spec.ts} & --\\ \hline
+F-39 & Decision history & TC14-01 & \path{pa5-06-operations.spec.ts} & --\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-15 Manage User Accounts and Roles}}\\* \hline
+F-40 & Create an account & TC15-07 & \path{pa5-01-access.spec.ts} & --\\ \hline
+F-41 & Lock, unlock and reset an account & TC15-08 & \path{pa5-01-access.spec.ts} & --\\ \hline
+F-42 & Grant and revoke roles & TC15-01, TC15-02, TC15-03, TC15-04, TC15-06 & \path{pa5-01-access.spec.ts}, \path{tests/backend/test_security_audit.py} & --\\ \hline
+F-43 & Audit log & TC15-01, TC15-05 & \path{pa5-01-access.spec.ts} & --\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-16 Report Technical Issue}}\\* \hline
+F-44 & Report an issue & TC16-01, TC16-02, TC16-03, TC16-04, TC16-06 & \path{pa5-06-operations.spec.ts} & --\\ \hline
+F-45 & Follow a ticket & TC16-05 & \path{pa5-06-operations.spec.ts} & --\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-17 Handle Technical Support Request}}\\* \hline
+F-46 & Support queue, reply and status & TC17-01, TC17-02, TC17-03, TC17-04, TC17-05, TC17-07 & \path{pa5-06-operations.spec.ts} & --\\ \hline
+F-47 & Assign a ticket & TC17-06 & \path{pa5-06-operations.spec.ts} & --\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-18 Manage Patient Health Profile}}\\* \hline
+F-48 & Health facts & TC18-01, TC18-03, TC18-04, TC18-05, TC18-06, TC18-07 & \path{pa5-04-records.spec.ts} & --\\ \hline
+F-49 & Profile completion reminder & TC18-02 & \path{pa5-04-records.spec.ts} & --\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-19 Manage Personal Medication Cabinet}}\\* \hline
+F-50 & Add, edit and remove a cabinet item & TC19-01, TC19-03, TC19-04, TC19-05, TC19-07, TC19-09 & \path{pa5-04-records.spec.ts} & --\\ \hline
+F-51 & Expiry overview & TC19-02, TC19-06 & \path{pa5-04-records.spec.ts} & --\\ \hline
+F-52 & Link a catalogue product & TC19-08 & \path{pa5-04-records.spec.ts} & --\\ \hline
+\multicolumn{5}{|l|}{\textbf{UC-20 Manage Personal Account}}\\* \hline
+F-53 & View and update the account & TC20-01, TC20-02, TC20-03 & \path{pa5-01-access.spec.ts} & --\\ \hline
+F-54 & Change password & TC20-04, TC20-06 & \path{pa5-01-access.spec.ts} & --\\ \hline
+\end{longtable}
+}

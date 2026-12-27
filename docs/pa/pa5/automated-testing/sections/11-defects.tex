@@ -1,0 +1,28 @@
+\section{Defects and Limitations}\label{sec:defects}
+\Needspace{30\baselineskip}\subsection{Defects Found in PA5}
+\input{generated/tab-defects}
+The steps to reproduce, the expected and actual results and the evidence are in the sheet \emph{Bug report} of the Test Report workbook.
+\shot[.82\textwidth]{TC11-04-clarification.png}{B015: the general statement ``thuốc huyết áp'' (blood-pressure medicine) becomes a medicine in the draft.}
+\shot[.82\textwidth]{TC11-12-two-medicines.png}{B023: the question names two medicines; the answer covers only the first one.}
+\shot[.82\textwidth]{B026-previous-medicine.png}{B026: the question about the invented name ``Zorbinex'' is answered with the data of the previous medicine.}
+\shot[.82\textwidth]{B018-request-form.png}{B018: the linked page does not know the assessment that was just made.}
+
+\shot[.82\textwidth]{B024-overview.png}{B024: the overview of the HCP always shows three sample cases.}
+
+\Needspace{14\baselineskip}\subsection{Defects from PA4}
+All 14 defects of the PA4 report were tested again. They are closed.
+\input{generated/tab-old-defects}
+
+\subsection{Limitations of the Tests}
+\begin{itemize}
+  \item \textbf{No manual execution.} Scripts executed every test case. The workbooks name the tool and the member who is responsible for the review
+        (Section~\ref{sec:resp}); the person who started the runs was not recorded. An exploratory
+        check by a person is still useful, above all for the wording of medical texts.
+  \item \textbf{One browser and one computer.} The system tests ran in Microsoft Edge on one Windows computer.
+  \item \textbf{Simulated input.} The recordings are synthetic, and the prescription images are generated. The results do not show the accuracy on real photos and voices.
+  \item \textbf{Language model.} The answers of the model can differ between runs. The tests check the required content, not the exact text.
+  \item \textbf{Stand-ins.} Nine integration files replace the language model, and the model failure tests simulate its errors. Their results do not show how the real model behaves.
+  \item \textbf{Flows without a test case.} Section~\ref{sec:trace} names them. Failures of the database during saving were not simulated.
+  \item \textbf{Unavailable data.} Some integration tests of earlier project phases need archived research files that are not part of the
+        installation. They are listed as setup errors or skipped tests in Section~\ref{sec:results} and do not count as passed.
+\end{itemize}

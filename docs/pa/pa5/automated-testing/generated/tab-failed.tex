@@ -1,0 +1,14 @@
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|L{1.5cm}|L{4.599cm}|L{7.0cm}|L{1.6cm}|}
+\caption{Failed test cases}\label{tab:failed}\\
+\hline \textbf{Case} & \textbf{Name} & \textbf{Actual result} & \textbf{Defect}\\ \hline
+\endfirsthead
+\hline \textbf{Case} & \textbf{Name} & \textbf{Actual result} & \textbf{Defect}\\ \hline
+\endhead
+TC02-02 & OCR prescription image is reviewed before confirmation & OCR detected one of the two medicines: Amlodipine. The draft state was CLARIFYING; a safety check was refused before confirmation. The instruction field of the first medicine contains “Simvastatin 20mg | |”. & B025\\ \hline
+TC09-06 & Dose history offers a medicine filter & The page offers 0 filter controls; the doses of a single medicine cannot be selected. & B016\\ \hline
+TC11-04 & Unclear question asks follow-up & The draft received a medicine named “thuốc huyết áp”; the assistant replied: “Tiểu Bạch Lưu ý: mình chưa đọc chắc được thời điểm dùng của thuốc huyết áp nên chưa ghi. Bạn ghi lại chi tiết đó, hoặc bỏ qua nếu không có. Hàm lượng thuốc số 1 trên nhãn hoặc đơn là bao nhiêu? Nếu ch […]”. & B015\\ \hline
+TC11-12 & One question about two medicines & The assistant answered: ''Tiểu Bạch Mình chưa có phần Chỉ định đã được duyệt cho Panadol Extra. Bạn hãy xem tờ hướng dẫn sử dụng trong hộp thuốc hoặc hỏi dược sĩ. • Hoạt chất: paracetamol, caffeine Hoạt chất của thuốc này có được nhắc trong 1 hướng dẫn điều trị của Bộ Y tế, nhưng đó là thông tin theo hoạt chất, không phải chỉ [...] & B023\\ \hline
+\end{longtable}
+}
