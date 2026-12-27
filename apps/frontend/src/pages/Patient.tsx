@@ -98,7 +98,7 @@ export function Medications() {
                 <CardHeading
                   icon={<Pill />}
                   title={m.name}
-                  detail={`${m.strength} · Hoạt chất: ${m.ingredient || "Chưa xác định"}`}
+                  detail={`${m.strength}, Hoạt chất: ${m.ingredient || "Chưa xác định"}`}
                   action={
                     <Badge tone={m.verified ? "success" : "warning"}>
                       {m.verified ? "Đã xác nhận mẫu" : "Cần xác nhận"}
@@ -108,7 +108,7 @@ export function Medications() {
                 <div className="med-detail-line">
                   <Clock3 size={18} />
                   <span>
-                    {m.time} · {m.instruction}
+                    {m.time}, {m.instruction}
                   </span>
                 </div>
                 <div className="med-detail-line">

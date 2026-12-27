@@ -33,6 +33,6 @@ export function VoiceActivity({ stream }: { stream: MediaStream | null }) {
   }, [stream]);
   return <div className="voice-activity">
     <div className="voice-wave" aria-hidden="true">{levels.map((level, index) => <span key={index} style={{ height: `${2 + level * 30}px` }} />)}</div>
-    <small>{available ? "Sóng chuyển động khi micro nhận tiếng" : "Đang thu âm · Không hiển thị được sóng âm"}</small>
+    <small>{available ? "Sóng chuyển động khi micro nhận tiếng" : "Đang thu âm. Không hiển thị được sóng âm."}</small>
   </div>;
 }

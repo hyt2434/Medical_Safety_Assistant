@@ -70,7 +70,7 @@ function PrescriptionPreview({
     >
       <div className="lp-window">
         <div className="lp-window-bar">
-          <b>Tiểu Bạch · Bước {step + 1}/3</b>
+          <b>Tiểu Bạch, Bước {step + 1}/3</b>
           <span>Bản xem thử</span>
         </div>
         <h3>{titles[step]}</h3>
@@ -90,8 +90,8 @@ function PrescriptionPreview({
                   <b>Bản gốc để đối chiếu</b>
                   <p>
                     {own
-                      ? "Ảnh của bạn · Chưa phân tích OCR"
-                      : "Đơn mẫu · 2 thuốc trong ảnh"}
+                      ? "Ảnh của bạn, Chưa phân tích OCR"
+                      : "Đơn mẫu, 2 thuốc trong ảnh"}
                   </p>
                 </div>
                 <button type="button" onClick={() => setStep(0)}>
@@ -138,7 +138,7 @@ function PrescriptionPreview({
               <p className="lp-source-label">
                 Nguồn đối chiếu{" "}
                 <b>
-                  {own ? "Ảnh toa thuốc bạn chọn" : "Đơn thuốc mẫu · 1 trang"}
+                  {own ? "Ảnh toa thuốc bạn chọn" : "Đơn thuốc mẫu, 1 trang"}
                 </b>
               </p>
               <h4>Câu hỏi mang theo khi tư vấn</h4>
@@ -325,12 +325,12 @@ export function Landing() {
               <div className="lp-record-body">
                 <span className="lp-eyebrow">HỒ SƠ TOA THUỐC</span>
                 <h3>Toa thuốc của bạn</h3>
-                <p>Đã lưu bản gốc · Chờ bạn đối chiếu</p>
+                <p>Đã lưu bản gốc, Chờ bạn đối chiếu</p>
                 <div className="lp-file">
                   <FileCheck2 />
                   <div>
                     <b>Toa-thuoc-15-11.jpg</b>
-                    <small>Ảnh toa thuốc · 1 trang</small>
+                    <small>Ảnh toa thuốc, 1 trang</small>
                   </div>
                 </div>
                 <b>Đối chiếu thông tin</b>
@@ -352,7 +352,7 @@ export function Landing() {
                 </div>
               </div>
               <p className="lp-record-foot">
-                Dữ liệu mẫu · Không phải toa thuốc thật
+                Dữ liệu mẫu, Không phải toa thuốc thật
               </p>
             </div>
           </div>
@@ -423,7 +423,7 @@ export function Landing() {
       </main>
       <footer className="lp-footer">
         <ClipboardCheck size={18} aria-hidden="true" />
-        Tiểu Bạch · Trợ lý hỗ trợ hiểu và theo dõi thông tin thuốc.
+        Tiểu Bạch, Trợ lý hỗ trợ hiểu và theo dõi thông tin thuốc.
       </footer>
     </div>
   );

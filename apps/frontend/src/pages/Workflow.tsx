@@ -274,7 +274,7 @@ function DemoResults() {
     <>
       <PageHeading
         title="Kết quả kiểm tra toa thuốc"
-        description={`Ghi nhận ${formatDate(result.createdAt)} · Không phải kết luận y khoa`}
+        description={`Ghi nhận ${formatDate(result.createdAt)}, Không phải kết luận y khoa`}
         action={
           <Link className="button secondary" to="/intake">
             <PencilLine size={17} /> Sửa toa
@@ -288,7 +288,7 @@ function DemoResults() {
         </span>
         <div>
           <Badge tone="warning">
-            {review ? "CẦN REVIEW · DỮ LIỆU MẪU" : "CHƯA CÓ ĐÁNH GIÁ"}
+            {review ? "CẦN REVIEW, DỮ LIỆU MẪU" : "CHƯA CÓ ĐÁNH GIÁ"}
           </Badge>
           <h2>{title}</h2>
           <p>
@@ -315,7 +315,7 @@ function DemoResults() {
                       {m.name} {m.strength}
                     </strong>
                     <p>
-                      {m.ingredient || "Chưa rõ hoạt chất"} · {m.instruction}
+                      {m.ingredient || "Chưa rõ hoạt chất"}, {m.instruction}
                     </p>
                   </div>
                   <Check size={18} />
@@ -328,7 +328,7 @@ function DemoResults() {
               <CardHeading
                 icon={<ShieldAlert />}
                 title="Cặp thuốc trong tình huống mẫu"
-                action={<Badge tone="danger">Major · Mẫu</Badge>}
+                action={<Badge tone="danger">Major, Mẫu</Badge>}
               />
               <div className="interaction-pair">
                 <strong>Clopidogrel</strong>
@@ -421,7 +421,7 @@ function DemoResults() {
                   {relatedCase.medicines.map((m) => (
                     <li key={m.id}>
                       <strong>
-                        {m.name} {m.strength} · {m.time}
+                        {m.name} {m.strength}, {m.time}
                       </strong>
                       <small>{m.instruction}</small>
                     </li>
@@ -575,7 +575,7 @@ export function RequestReview() {
                     {m.name} {m.strength}
                   </strong>
                   <small>
-                    {m.ingredient || "Hoạt chất chưa xác định"} ·{" "}
+                    {m.ingredient || "Hoạt chất chưa xác định"},{" "}
                     {m.instruction}
                   </small>
                 </li>

@@ -29,7 +29,7 @@ test('old due doses stay recordable without displaying the alert', { tag: ["@UC-
     route.request().url().endsWith('/capabilities') ? {preview:false} : []}));
   await login(page);
   await page.goto('/reminders');
-  await expect(page.getByText('Medicine · 12:00',{exact:true})).toBeVisible();
+  await expect(page.locator('.list-row')).toContainText(/Medicine\s*12:00, ngày/);
   await expect(page.getByRole('button',{name:'Đã uống',exact:true})).toBeEnabled();
   await expect(page.getByRole('heading',{name:'Đến giờ dùng thuốc'})).toHaveCount(0);
 });

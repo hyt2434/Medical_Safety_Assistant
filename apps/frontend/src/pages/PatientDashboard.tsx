@@ -23,7 +23,7 @@ export function PatientDashboard() {
         <p className="patient-home-empty">Lịch mẫu, không dùng để uống thuốc. Xem lịch thật tại “Lịch thuốc”.</p>
         <Link className="patient-next-dose" to="/reminders">
           <Clock3 size={24} aria-hidden="true" />
-          <div><span>Lần tiếp theo (mẫu)</span><strong>{next ? <time dateTime={`${next.date}T${next.time}`}>{next.time} · {new Date(`${next.date}T${next.time}`).toLocaleDateString("vi-VN", {day:"2-digit",month:"2-digit",year:"numeric"})}</time> : "Chưa có lịch mẫu sắp tới"}</strong>{next && <p>{next.name}</p>}</div>
+          <div><span>Lần tiếp theo (mẫu)</span><strong>{next ? <time dateTime={`${next.date}T${next.time}`}>{next.time}, {new Date(`${next.date}T${next.time}`).toLocaleDateString("vi-VN", {day:"2-digit",month:"2-digit",year:"numeric"})}</time> : "Chưa có lịch mẫu sắp tới"}</strong>{next && <p>{next.name}</p>}</div>
           <ArrowRight size={18} aria-hidden="true" />
         </Link>
         {doses.length ? <div className="patient-day-progress"><div><span>Đã ghi nhận hôm nay</span><strong>{done}/{doses.length} lần</strong></div><progress value={done} max={doses.length} aria-label="Số lần uống đã ghi nhận" /></div> : <p className="patient-home-empty">Bạn chưa có lịch uống trong hôm nay.</p>}

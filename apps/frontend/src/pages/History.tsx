@@ -4,27 +4,10 @@ import { Badge, Card, EmptyState, Field, Modal, Notice, PageHeading, TextLink } 
 import { historyApi } from "../api";
 import type { AssessmentHistory, HistoryItem, HistoryPage, MedicationVersions } from "../api";
 import { formatDate } from "../state";
+import { checkNames, coverage, decisions, findingTypes, severities, type Tone } from "../careLabels";
 
-type Tone = "neutral" | "success" | "warning" | "danger" | "info";
 const kinds = [["", "Tất cả"], ["MEDICATION", "Thuốc"], ["ASSESSMENT", "Kết quả kiểm tra"], ["REVIEW", "Phản hồi của bác sĩ"]];
 const kindLabels = { MEDICATION: "Xác nhận thuốc", ASSESSMENT: "Kiểm tra an toàn", REVIEW: "Phản hồi của bác sĩ" };
-const severities: Record<string, { label: string; tone: Tone }> = {
-  CONTRAINDICATED: { label: "Chống chỉ định", tone: "danger" }, MAJOR: { label: "Nghiêm trọng", tone: "danger" },
-  MODERATE: { label: "Trung bình", tone: "warning" }, MINOR: { label: "Nhẹ", tone: "info" },
-  UNKNOWN: { label: "Chưa rõ mức độ", tone: "warning" },
-};
-const decisions: Record<string, { label: string; tone: Tone }> = {
-  APPROVED: { label: "Đồng ý", tone: "success" }, CHANGES_REQUESTED: { label: "Cần chỉnh sửa", tone: "warning" },
-  REJECTED: { label: "Không đồng ý", tone: "danger" }, UNASSESSED: { label: "Chưa đánh giá được", tone: "neutral" },
-};
-const findingTypes: Record<string, string> = {
-  DDI: "Tương tác thuốc", DUPLICATE_INGREDIENT: "Trùng hoạt chất", UNRESOLVED: "Chưa nhận diện được thuốc",
-  SOURCE_CONFLICT: "Các nguồn dữ liệu không thống nhất", COVERAGE_LIMITATION: "Chưa đủ dữ liệu để kiểm tra", SYSTEM_ISSUE: "Lỗi khi kiểm tra",
-};
-const checkNames: Record<string, string> = { ddi: "Tương tác thuốc", duplicate_ingredient: "Trùng hoạt chất" };
-const coverage: Record<string, string> = {
-  ASSESSED: "Đã kiểm tra", PARTIAL: "Mới kiểm tra được một phần", NOT_APPLICABLE: "Không áp dụng", PENDING: "Chưa kiểm tra",
-};
 const message = (error: unknown) => (error instanceof Error ? error.message : "Không thể tải lịch sử");
 const listed = (names: string[]) => names.map((name) => name || "Thuốc chưa rõ tên").join(", ") || "Không có thuốc";
 

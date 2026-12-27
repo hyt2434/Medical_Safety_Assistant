@@ -20,7 +20,7 @@ export function MedicationCard({ block }: { block: DisplayBlock }) {
     {text("review_note") && <p className="chat-med-card-note" role="note">{text("review_note")}</p>}
     <footer>
       {text("source") && <span>Nguồn: {text("source")}</span>}
-      <Badge tone="neutral">{pending ? "Thông tin danh mục · chưa thẩm định lâm sàng" : "Thông tin danh mục"}</Badge>
+      <Badge tone="neutral">{pending ? "Danh mục, chưa thẩm định lâm sàng" : "Thông tin danh mục"}</Badge>
     </footer>
   </section>;
 }
