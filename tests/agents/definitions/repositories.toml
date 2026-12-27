@@ -12,9 +12,10 @@ tests = [
     "tests/unit/test_g086_ddinter_supplement.py",
     "tests/unit/test_g086_g2_recovery.py",
     "tests/unit/test_g089_quarantine_integrity.py",
+    "tests/unit/shared/test_identification_adapter.py",
     "tests/unit/test_indication_approvals.py",
 ]
-note = "Most of this component is SQL. It is tested against PostgreSQL by tests/integration and db/tests, which this unit run does not start."
+note = "Most of this component is SQL. It is tested against PostgreSQL by tests/integration and db/tests (scripts/test_database.py), which this unit run does not start; their coverage together is in artifacts/coverage/backend-combined."
 
 # Added to prompt.md when tests are generated.
 focus = """
