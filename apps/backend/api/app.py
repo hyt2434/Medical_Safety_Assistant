@@ -16,6 +16,7 @@ from apps.backend.api.routes.admin import router as admin_router
 from apps.backend.api.routes.auth import router as auth_router
 from apps.backend.api.routes.ocr import router as ocr_router
 from apps.backend.api.routes.reference import router as reference_router
+from apps.backend.api.routes.reference_review import router as reference_review_router
 from apps.backend.api.routes.intake import router as intake_router
 from apps.backend.api.routes.hcp import router as hcp_router
 from apps.backend.api.routes.cabinet import router as cabinet_router
@@ -66,6 +67,7 @@ app.include_router(history_router)
 app.include_router(summaries_router)
 app.include_router(sharing_router)
 app.include_router(support_router)
+app.include_router(reference_review_router)
 
 
 @app.exception_handler(HTTPException)
