@@ -1,7 +1,7 @@
 ﻿import { test, expect } from "./coverage";
 import { login } from "./intake-fixture";
 
-test("patient creates schedule, consents to review, activates approval and corrects dose", async ({
+test("patient creates schedule, consents to review, activates approval and corrects dose", { tag: ["@UC-04", "@F-04.0", "@F-04.1", "@UC-06", "@F-06.0", "@F-06.1", "@F-06.2", "@UC-08", "@F-08.0", "@F-08.1", "@UC-09", "@F-09.0"] }, async ({
   page,
 }) => {
   const now = Date.now();
@@ -178,7 +178,7 @@ test("patient creates schedule, consents to review, activates approval and corre
 });
 
 for (const decision of ['REJECTED', 'CHANGES_REQUESTED']) {
-  test(`retained schedule can be disabled and ${decision} proposal can be resent`, async ({page}) => {
+  test(`retained schedule can be disabled and ${decision} proposal can be resent`, { tag: ["@UC-04", "@F-04.0", "@UC-05", "@F-05.4", "@UC-07", "@F-07.1"] }, async ({page}) => {
     const proposal = {id:'pending',entry_version_id:'entry',name:'Medicine',timezone:'UTC',
       schedule_details:{times:['09:00'],dose_raw:'one'},verification_status:'UNVERIFIED',review_decision:decision,reminder_enabled:false};
     const retained = { ...proposal, id:'verified', verification_status:'PATIENT_CONFIRMED',
@@ -218,7 +218,7 @@ for (const decision of ['REJECTED', 'CHANGES_REQUESTED']) {
   });
 }
 
-test('current reminder stays usable while a proposal waits and the request can be withdrawn', async ({page}) => {
+test('current reminder stays usable while a proposal waits and the request can be withdrawn', { tag: ["@UC-04", "@F-04.3", "@UC-07", "@F-07.0", "@F-07.2"] }, async ({page}) => {
   const proposal = {id:'pending',entry_version_id:'entry',name:'Medicine',timezone:'UTC',
     schedule_details:{times:['09:00'],dose_raw:'one'},verification_status:'UNVERIFIED',review_decision:null,reminder_enabled:false};
   const retained: Record<string, unknown> = {...proposal,id:'verified',verification_status:'PATIENT_CONFIRMED',

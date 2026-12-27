@@ -35,7 +35,7 @@ async function open(page: Page, items: CabinetItem[] = []) {
   return store;
 }
 
-test("patient adds the first medicine from an empty cabinet", async ({ page }) => {
+test("patient adds the first medicine from an empty cabinet", { tag: ["@UC-19", "@F-19.0"] }, async ({ page }) => {
   const { bodies } = await open(page);
   await expect(page.getByRole("heading", { name: "Tủ thuốc đang trống" })).toBeVisible();
   await page.getByRole("button", { name: "Thêm thuốc" }).click();
@@ -49,7 +49,7 @@ test("patient adds the first medicine from an empty cabinet", async ({ page }) =
 });
 
 for (const [state, items] of [["an empty", []], ["a filled", [valid]]] as const)
-  test(`${state} cabinet says its medicines are not checked for interactions`, async ({ page }) => {
+  test(`${state} cabinet says its medicines are not checked for interactions`, { tag: ["@UC-19", "@F-19.0"] }, async ({ page }) => {
     await open(page, [...items]);
     const notice = page.locator(".notice--info");
     await expect(notice).toContainText("Thuốc trong tủ chưa được kiểm tra tương tác");
@@ -58,7 +58,7 @@ for (const [state, items] of [["an empty", []], ["a filled", [valid]]] as const)
     await expect(page).toHaveURL("/intake?mode=manual");
   });
 
-test("patient updates the expiry date and usage status", async ({ page }) => {
+test("patient updates the expiry date and usage status", { tag: ["@UC-19", "@F-19.0"] }, async ({ page }) => {
   const { bodies } = await open(page, [valid]);
   await page.getByRole("button", { name: "Sửa Paracetamol 500 mg" }).click();
   await expect(page.getByLabel("Hạn dùng", { exact: true })).toHaveValue("2028-06-30");
@@ -71,7 +71,7 @@ test("patient updates the expiry date and usage status", async ({ page }) => {
   expect(bodies[0]).toMatchObject({ expires_on: null, use_status: "DISCONTINUED" });
 });
 
-test("expired medicines can be listed on their own", async ({ page }) => {
+test("expired medicines can be listed on their own", { tag: ["@UC-19", "@F-19.0"] }, async ({ page }) => {
   await open(page, [expired, valid]);
   await page.getByRole("button", { name: "Hết hạn hoặc sắp hết hạn (1)" }).click();
   await expect(page.locator(".cabinet-list li")).toHaveCount(1);
@@ -80,7 +80,7 @@ test("expired medicines can be listed on their own", async ({ page }) => {
   await expect(page.locator(".cabinet-list li")).toHaveCount(2);
 });
 
-test("removing asks first and keeping changes nothing", async ({ page }) => {
+test("removing asks first and keeping changes nothing", { tag: ["@UC-19", "@F-19.0"] }, async ({ page }) => {
   await open(page, [expired, valid]);
   await page.getByRole("button", { name: "Gỡ Amoxicillin 500 mg" }).click();
   await page.getByRole("button", { name: "Giữ lại" }).click();
@@ -91,7 +91,7 @@ test("removing asks first and keeping changes nothing", async ({ page }) => {
   await expect(page.locator(".cabinet-list li")).toHaveCount(1);
 });
 
-test("a catalog product is linked only by choosing it, and renaming clears the link", async ({ page }) => {
+test("a catalog product is linked only by choosing it, and renaming clears the link", { tag: ["@UC-19", "@F-19.0"] }, async ({ page }) => {
   await page.route("**/api/reference/medications?*", (route) => route.fulfill({ json: { dataset_build: "test",
     medications: [{ id: "product-1", brand_name: "Panadol", dosage_form: "Viên nén", manufacturer: "GSK" }] } }));
   const { bodies } = await open(page, [valid]);
@@ -115,7 +115,7 @@ test("a catalog product is linked only by choosing it, and renaming clears the l
   expect(bodies[1].product_id).toBe("product-1");
 });
 
-test("errors keep the entered data and the list can be loaded again", async ({ page }) => {
+test("errors keep the entered data and the list can be loaded again", { tag: ["@UC-19"] }, async ({ page }) => {
   const store = await open(page, [valid]);
   await page.getByRole("button", { name: "Thêm thuốc" }).click();
   await page.getByLabel("Tên thuốc").fill("Vitamin C");
@@ -131,7 +131,7 @@ test("errors keep the entered data and the list can be loaded again", async ({ p
 });
 
 for (const width of [375, 1440])
-  test(`cabinet and editor fit a ${width}px screen`, async ({ page }) => {
+  test(`cabinet and editor fit a ${width}px screen`, { tag: ["@UC-19"] }, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await open(page, [expired, item("c", "Thuốc có tên rất dài ".repeat(6), { product_id: "p", product_name: "Panadol Extra", manufacturer: "GSK" }), valid]);
     await expect(page.locator(".cabinet-list li")).toHaveCount(3);

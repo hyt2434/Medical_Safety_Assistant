@@ -1,6 +1,6 @@
 import { test, expect } from "./coverage";
 
-test("server context persists and client storage cannot escalate privileges", async ({ page }) => {
+test("server context persists and client storage cannot escalate privileges", { tag: ["@UC-01", "@F-01.0", "@real-api"] }, async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Email").fill("multi.demo@example.com");
   await page.getByLabel("Mật khẩu").fill("Multi-role-2026");
@@ -25,7 +25,7 @@ test("server context persists and client storage cannot escalate privileges", as
   expect((await page.request.post("/api/auth/switch-context", { data: { context: "admin" } })).status()).toBe(403);
 });
 
-test("live role revocation and 401 restore route protection", async ({ browser }) => {
+test("live role revocation and 401 restore route protection", { tag: ["@UC-01", "@F-01.3", "@UC-15", "@F-15.2", "@real-api"] }, async ({ browser }) => {
   const headers = { Origin: test.info().project.use.baseURL! };
   const manager = await browser.newContext({ extraHTTPHeaders: headers });
   const user = await browser.newContext({ extraHTTPHeaders: headers });
@@ -53,7 +53,7 @@ test("live role revocation and 401 restore route protection", async ({ browser }
   }
 });
 
-test("expired admin session shows login instead of stale protected data", async ({ page }) => {
+test("expired admin session shows login instead of stale protected data", { tag: ["@UC-01", "@real-api"] }, async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Email").fill("ha.demo@example.com");
   await page.getByLabel("Mật khẩu").fill("Ha-admin-2026");

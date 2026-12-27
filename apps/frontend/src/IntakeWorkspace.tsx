@@ -121,9 +121,9 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
         ? "Tiểu Bạch trả lời lâu hơn bình thường nên đã dừng chờ. Hội thoại đã được tải lại; bạn có thể hỏi lại sau ít phút."
         : "Đã dừng chờ câu trả lời. Câu hỏi có thể vẫn đang được xử lý; hội thoại đã được tải lại."
       : reason instanceof ApiError && [502, 503, 504].includes(reason.status)
-        ? `${unavailableReason(reason.message)} Câu hỏi của bạn vẫn còn trong ô nhập; hãy thử lại sau ít phút.`
+        ? `${unavailableReason(reason.message)} ${chatPage ? "Câu hỏi của bạn vẫn còn trong ô nhập; hãy" : "Hãy"} thử lại sau ít phút.`
         : reason instanceof TypeError
-          ? "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại; câu hỏi của bạn vẫn còn trong ô nhập."
+          ? `Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại${chatPage ? "; câu hỏi của bạn vẫn còn trong ô nhập" : ""}.`
           : reason instanceof ApiError && reason.status === 409 && /already in progress/i.test(reason.message)
             ? "Câu hỏi trước vẫn đang được xử lý. Câu trả lời sẽ tự hiện khi xong; câu hỏi của bạn vẫn còn trong ô nhập."
             : reason instanceof ApiError && reason.status === 409 && /stale workflow revision/i.test(reason.message)
@@ -553,7 +553,8 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
           if (alive.current) navigate("/verify");
         })} />
     </>}
-    {!details && !chatPage && <Card className="intake-form"><CardHeading icon={<PencilLine />} title="Thông tin thuốc"  />
+    {/* A failed load says nothing about saved prescriptions; its notice above offers to load again. */}
+    {!details && !chatPage && !(error && stage !== "intake") && <Card className="intake-form"><CardHeading icon={<PencilLine />} title="Thông tin thuốc"  />
       <EmptyState title={stage === "intake" ? "Chưa có thuốc" : "Chưa có toa để xem"} description="Tải ảnh hoặc nhập toa bằng tay." />
       {stage !== "intake" && <Link className="button" to="/intake">Nhập toa thuốc</Link>}
     </Card>}

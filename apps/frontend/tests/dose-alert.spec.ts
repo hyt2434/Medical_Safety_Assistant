@@ -47,7 +47,7 @@ const shown = (page: Page) => page.evaluate(() => (window as unknown as { shownN
 const alert = (page: Page) => page.getByRole("region", { name: "Đến giờ dùng thuốc" });
 const bell = (page: Page) => page.getByRole("button", { name: /^Nhắc dùng thuốc/ });
 
-test("doses due together alert on any page at the exact time and are recorded", async ({ page, context }) => {
+test("doses due together alert on any page at the exact time and are recorded", { tag: ["@UC-08", "@F-08.0"] }, async ({ page, context }) => {
   const server = await serve(context, [row("Thuốc A"), row("Thuốc B"), row("Thuốc C", { reminder_enabled: false }), row("Thuốc D", { status: "TAKEN" })]);
   await open(page, -minutes(1) / 2);
   await expect(bell(page)).toHaveAccessibleName("Nhắc dùng thuốc");
@@ -66,7 +66,7 @@ test("doses due together alert on any page at the exact time and are recorded", 
   expect(await shown(page)).toHaveLength(1);
 });
 
-test("one answer covers every medicine of the same time", async ({ page, context }) => {
+test("one answer covers every medicine of the same time", { tag: ["@UC-08", "@F-08.0"] }, async ({ page, context }) => {
   const server = await serve(context, [row("Thuốc A"), row("Thuốc B")]);
   await open(page, minutes(1));
   await page.getByRole("button", { name: "Đã uống cả 2 thuốc" }).click();
@@ -74,7 +74,7 @@ test("one answer covers every medicine of the same time", async ({ page, context
   expect(server.saved.map((item) => item.status)).toEqual(["TAKEN", "TAKEN"]);
 });
 
-test("remind again waits ten minutes, survives a reload and works past the hour", async ({ page, context }) => {
+test("remind again waits ten minutes, survives a reload and works past the hour", { tag: ["@UC-08", "@F-08.0"] }, async ({ page, context }) => {
   await serve(context, [row("Thuốc A")]);
   await open(page, minutes(55));
   await page.getByRole("button", { name: "Nhắc lại sau 10 phút" }).click();
@@ -90,7 +90,7 @@ test("remind again waits ten minutes, survives a reload and works past the hour"
   await expect.poll(async () => (await shown(page)).length).toBe(1);
 });
 
-test("an older dose stays in the bell without an alert", async ({ page, context }) => {
+test("an older dose stays in the bell without an alert", { tag: ["@UC-08", "@F-08.0"] }, async ({ page, context }) => {
   const server = await serve(context, [row("Thuốc A")]);
   await open(page, minutes(61));
   await expect(bell(page)).toHaveAccessibleName(/1 liều/);
@@ -101,7 +101,7 @@ test("an older dose stays in the bell without an alert", async ({ page, context 
   expect(server.saved).toHaveLength(1);
 });
 
-test("two tabs notify once and share the answer", async ({ page, context }) => {
+test("two tabs notify once and share the answer", { tag: ["@UC-08"] }, async ({ page, context }) => {
   await serve(context, [row("Thuốc A")]);
   await open(page, -minutes(1) / 2);
   const second = await context.newPage();
@@ -114,7 +114,7 @@ test("two tabs notify once and share the answer", async ({ page, context }) => {
   await expect(alert(second)).toHaveCount(0);
 });
 
-test("blocked notifications keep the alert in the app; permission is asked only on request", async ({ page, context }) => {
+test("blocked notifications keep the alert in the app; permission is asked only on request", { tag: ["@UC-06", "@F-06.5"] }, async ({ page, context }) => {
   await serve(context, [row("Thuốc A")]);
   await open(page, minutes(1), "/account", "denied");
   await expect(alert(page)).toBeVisible();
@@ -132,7 +132,7 @@ test("blocked notifications keep the alert in the app; permission is asked only 
   await expect(other.getByRole("button", { name: "Bật thông báo của trình duyệt" })).toHaveCount(0);
 });
 
-test("a failed save keeps the alert and an answer from elsewhere closes it", async ({ page, context }) => {
+test("a failed save keeps the alert and an answer from elsewhere closes it", { tag: ["@UC-08", "@F-08.3"] }, async ({ page, context }) => {
   const server = await serve(context, [row("Thuốc A")]);
   await open(page, minutes(1));
   await expect(alert(page)).toBeVisible();
@@ -144,7 +144,7 @@ test("a failed save keeps the alert and an answer from elsewhere closes it", asy
   await expect(alert(page)).toHaveCount(0);
 });
 
-test("only patients have the bell, and the alert fits small and large screens", async ({ page, context }) => {
+test("only patients have the bell, and the alert fits small and large screens", { tag: ["@UC-08"] }, async ({ page, context }) => {
   test.setTimeout(60_000);
   await serve(context, [row("Thuốc A"), row("Essium 40 mg Powder For Solution For I.V. Injection/Infusion")]);
   await open(page, minutes(1), "/dashboard");

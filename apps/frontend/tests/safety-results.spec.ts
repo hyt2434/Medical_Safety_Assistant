@@ -75,7 +75,7 @@ for (const [type, severity, level, badge, says] of [
   ['DDI', 'UNKNOWN', 'Unknown', 'Chưa rõ mức độ', 'không có nghĩa là nhẹ hay an toàn'],
   ['SOURCE_CONFLICT', 'UNKNOWN', 'Major', 'Nguồn chưa thống nhất', 'không tự chọn một mức'],
   ['SOMETHING_NEW', 'UNKNOWN', 'Major', 'Cần xem lại', 'không có nghĩa là an toàn'],
-] as const) test(`a ${type} ${severity} finding names both medicines, its level, next steps and source`, async ({ page }) => {
+] as const) test(`a ${type} ${severity} finding names both medicines, its level, next steps and source`, { tag: ["@UC-03", "@F-03.0"] }, async ({ page }) => {
   await open(page, { findings: [ddi(severity, level, 0, 1, type)] });
   const card = results(page).getByRole('article', { name: `Cảnh báo 1: ${badge}, Hatacil 500 và DOMESIM 20 mg` });
   await expect(card.locator('header .badge')).toHaveText(badge);
@@ -94,7 +94,7 @@ for (const [type, severity, level, badge, says] of [
   expect(text).not.toMatch(LEAK); expect(text).not.toMatch(SAFE_CLAIM);
 });
 
-test('the most important warnings come first and a duplicate is not shown as an unrated interaction', async ({ page }) => {
+test('the most important warnings come first and a duplicate is not shown as an unrated interaction', { tag: ["@UC-03", "@F-03.0"] }, async ({ page }) => {
   await open(page, { entries: [entry(0), entry(1), entry(2)], findings: [ddi('MINOR', 'Minor'), unresolved(1, ['NO_MAPPING_RECORD_FOR_COMPONENT']), ddi('UNKNOWN', 'Unknown', 1, 2), duplicate(),
     ddi('MODERATE', 'Moderate', 0, 2), ddi('MAJOR', 'Major')] });
   await expect(results(page).locator('article header .badge')).toHaveText(['Nghiêm trọng', 'Trung bình', 'Trùng hoạt chất', 'Chưa rõ mức độ', 'Nhẹ']);
@@ -110,7 +110,7 @@ test('the most important warnings come first and a duplicate is not shown as an 
   expect(await readable(page)).not.toMatch(LEAK);
 });
 
-test('no record in the source is never shown as safe', async ({ page }) => {
+test('no record in the source is never shown as safe', { tag: ["@UC-03", "@F-03.1"] }, async ({ page }) => {
   await open(page, { ddiStatus: 'NO_RECORD_IN_LOADED_SUBSET' });
   await expect(results(page)).toContainText('Chưa thấy cảnh báo trong phần đã kiểm tra');
   await expect(results(page)).toContainText('Chưa thấy cảnh báo không có nghĩa là an toàn.');
@@ -120,7 +120,7 @@ test('no record in the source is never shown as safe', async ({ page }) => {
   const text = await readable(page); expect(text).not.toMatch(LEAK); expect(text).not.toMatch(SAFE_CLAIM);
 });
 
-test('a pair that could not be checked says so and says why', async ({ page }) => {
+test('a pair that could not be checked says so and says why', { tag: ["@UC-03", "@F-03.1"] }, async ({ page }) => {
   await open(page, { ddiStatus: 'UNASSESSED', duplicateStatus: 'UNASSESSED', matches: ['SELECTED', 'AMBIGUOUS'], findings: [unresolved(1), unresolved(0, ['NO_MAPPING_RECORD_FOR_COMPONENT'])] });
   await expect(results(page).getByRole('heading', { level: 2 })).toHaveText('Chưa kiểm tra được tương tác giữa các thuốc này');
   await expect(results(page).getByRole('article')).toHaveCount(0);
@@ -128,7 +128,7 @@ test('a pair that could not be checked says so and says why', async ({ page }) =
   expect(await readable(page)).not.toMatch(LEAK);
 });
 
-test('an interrupted check keeps the warnings it found and says more may be missing', async ({ page }) => {
+test('an interrupted check keeps the warnings it found and says more may be missing', { tag: ["@UC-03", "@F-03.4"] }, async ({ page }) => {
   await open(page, { execution: 'FAILED', findings: [ddi('MAJOR', 'Major')] });
   await expect(results(page).getByRole('article')).toHaveCount(1);
   await expect(results(page)).toContainText('Lần kiểm tra bị gián đoạn');
@@ -136,7 +136,7 @@ test('an interrupted check keeps the warnings it found and says more may be miss
   expect(await readable(page)).not.toMatch(LEAK);
 });
 
-test('one current medicine and missing data are explained as not checked', async ({ page }) => {
+test('one current medicine and missing data are explained as not checked', { tag: ["@UC-03", "@F-03.1"] }, async ({ page }) => {
   const state = await open(page, { assessed: false, entries: [entry(0), entry(1, { negation_raw: 'đã ngừng' })] });
   await expect(page.locator('.result-banner')).toContainText('Cần ít nhất 2 thuốc còn đang dùng');
   await expect(page.locator('.result-banner')).toContainText('Chưa kiểm tra không có nghĩa là an toàn');
@@ -147,7 +147,7 @@ test('one current medicine and missing data are explained as not checked', async
   expect(await readable(page)).not.toMatch(LEAK);
 });
 
-test('the profile reminder does not cover warnings on the results page', async ({ page }) => {
+test('the profile reminder does not cover warnings on the results page', { tag: ["@UC-03"] }, async ({ page }) => {
   await profileFixture(page);
   await open(page, { findings: [ddi('MAJOR', 'Major')] });
   await page.evaluate(() => { for (const key of Object.keys(localStorage)) if (key.startsWith('profile-reminder:')) localStorage.removeItem(key); });
@@ -156,7 +156,7 @@ test('the profile reminder does not cover warnings on the results page', async (
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
-test('allergy and pregnancy are disclosed as not assessed on results and profile', async ({ page }) => {
+test('allergy and pregnancy are disclosed as not assessed on results and profile', { tag: ["@UC-03", "@F-03.2"] }, async ({ page }) => {
   await open(page, { findings: [ddi('MAJOR', 'Major')] });
   const scope = page.getByRole('region', { name: 'Thông tin chưa được xét' });
   await expect(scope).toContainText('Hệ thống chưa xét dị ứng và thai kỳ');
@@ -165,13 +165,13 @@ test('allergy and pregnancy are disclosed as not assessed on results and profile
   await expect(page.getByText('Hệ thống chưa dùng thông tin này khi kiểm tra tương tác thuốc.')).toBeVisible();
 });
 
-test('saved warnings stay visible when only the voice transcript cannot be loaded', async ({ page }) => {
+test('saved warnings stay visible when only the voice transcript cannot be loaded', { tag: ["@UC-03", "@F-03.4"] }, async ({ page }) => {
   await open(page, { findings: [ddi('MAJOR', 'Major')], voiceFails: true });
   await expect(results(page).getByRole('article')).toHaveCount(1);
   await expect(page.getByRole('alert')).toContainText('Máy chủ đang bận');
 });
 
-test('a new result is brought into view, and a later error does not hide saved warnings', async ({ page }) => {
+test('a new result is brought into view, and a later error does not hide saved warnings', { tag: ["@UC-03", "@F-03.0", "@F-03.4"] }, async ({ page }) => {
   const state = await open(page, { assessed: false });
   const assessed = details({ findings: [ddi('MAJOR', 'Major')] });
   await page.route('**/api/v1/intake/actions', route => { state.details = assessed; return route.fulfill({ json: assessed.review }); });
@@ -187,7 +187,7 @@ test('a new result is brought into view, and a later error does not hide saved w
   await expect(results(page).getByRole('article')).toHaveCount(1);
 });
 
-for (const width of [320, 390, 768, 1366]) test(`the results fit a ${width}px screen without sideways scrolling`, async ({ page }, testInfo) => {
+for (const width of [320, 390, 768, 1366]) test(`the results fit a ${width}px screen without sideways scrolling`, { tag: ["@UC-03"] }, async ({ page }, testInfo) => {
   const long = entry(1, { name_raw: 'Tên thuốc rất dài '.repeat(4) + 'ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJ' });
   await open(page, { entries: [entry(0), long, entry(2)], findings: [ddi('MAJOR', 'Major'), duplicate()] }, width);
   await readable(page);

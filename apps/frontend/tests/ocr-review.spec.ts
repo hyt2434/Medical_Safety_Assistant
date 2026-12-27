@@ -1,7 +1,7 @@
 import { test, expect } from './coverage';
 import { fixture, login } from './intake-fixture';
 
-test('new prescription starts empty and the next OCR does not append to the old draft', async ({ page }) => {
+test('new prescription starts empty and the next OCR does not append to the old draft', { tag: ["@UC-02", "@F-02.0"] }, async ({ page }) => {
   const state = await fixture(page); await login(page); await page.goto('/intake');
   const upload = () => page.getByLabel('Chọn ảnh toa thuốc', { exact: true }).setInputFiles('public/assets/prescription-sample.png');
   await upload(); await page.getByRole('button', { name: 'Đọc thông tin từ ảnh', exact: true }).click();
@@ -22,7 +22,7 @@ test('new prescription starts empty and the next OCR does not append to the old 
   expect(state.review.entries).toHaveLength(1);
 });
 
-test('OCR explains recognized text with unsupported structure instead of claiming no text', async ({ page }) => {
+test('OCR explains recognized text with unsupported structure instead of claiming no text', { tag: ["@UC-02", "@F-02.2"] }, async ({ page }) => {
   const state = await fixture(page);
   await page.route('**/api/v1/intake/workflows/*/ocr', route => route.fulfill({ json: {
     review: state.review, ocr: { medication_entries: [], extraction_run: { raw_output: {
@@ -38,7 +38,7 @@ test('OCR explains recognized text with unsupported structure instead of claimin
   await expect(page.getByLabel('Tên thuốc #1', { exact: true })).toHaveCount(0);
 });
 
-test('OCR evidence shows where each field was read and flags unclear words (HTTP fixtures)', async ({ page }) => {
+test('OCR evidence shows where each field was read and flags unclear words (HTTP fixtures)', { tag: ["@UC-02", "@F-02.1"] }, async ({ page }) => {
   const box = (top: number) => ({ left: 100, top, right: 400, bottom: top + 40 });
   await fixture(page, {}, { ocr: { image_input: { full_normalized_size: [1024, 1536] } }, parsed: { medications: [{ field_evidence: {
     name_raw: { box: box(200), min_confidence: 91, low_confidence: false, match: 'exact' },
@@ -69,7 +69,7 @@ test('OCR evidence shows where each field was read and flags unclear words (HTTP
   await expect(nameCrop).toHaveCount(0);
 });
 
-test('OCR without field evidence shows no crops (HTTP fixtures)', async ({ page }) => {
+test('OCR without field evidence shows no crops (HTTP fixtures)', { tag: ["@UC-02"] }, async ({ page }) => {
   await fixture(page); await login(page); await page.goto('/intake');
   await page.getByLabel('Chọn ảnh toa thuốc', { exact: true }).setInputFiles('public/assets/prescription-sample.png');
   await page.getByRole('button', { name: 'Đọc thông tin từ ảnh', exact: true }).click();
@@ -78,7 +78,7 @@ test('OCR without field evidence shows no crops (HTTP fixtures)', async ({ page 
   await expect(page.getByLabel('Hàm lượng #1', { exact: true })).not.toHaveClass(/is-low-confidence/);
 });
 
-test('persisted OCR edits, revision and confirmation precede explicit safety requests (HTTP fixtures)',async({page})=>{
+test('persisted OCR edits, revision and confirmation precede explicit safety requests (HTTP fixtures)',{ tag: ["@UC-02", "@F-02.0", "@F-02.3", "@UC-03", "@F-03.1"] }, async({page})=>{
   const state=await fixture(page);await login(page);await page.goto('/intake');
   await page.getByLabel('Chọn ảnh toa thuốc',{exact:true}).setInputFiles('public/assets/prescription-sample.png');
   await page.getByRole('button',{name:'Đọc thông tin từ ảnh',exact:true}).click();
@@ -112,7 +112,7 @@ test('persisted OCR edits, revision and confirmation precede explicit safety req
   expect(state.review.entries[0].medication.administrations?.[0].timing_raw).toBe('mỗi sáng sau ăn');
 });
 
-test('crop coordinates reach Core OCR without exposing engine diagnostics (HTTP fixtures)',async({page})=>{
+test('crop coordinates reach Core OCR without exposing engine diagnostics (HTTP fixtures)',{ tag: ["@UC-02", "@F-02.0"] }, async({page})=>{
   const state=await fixture(page);await login(page);await page.goto('/intake');
   await page.getByLabel('Chọn ảnh toa thuốc',{exact:true}).setInputFiles('public/assets/prescription-sample.png');
   await page.getByText('Chọn vùng cần đọc',{exact:false}).click();
@@ -124,7 +124,7 @@ test('crop coordinates reach Core OCR without exposing engine diagnostics (HTTP 
   await expect(page.getByText('engine-private-diagnostic',{exact:false})).toHaveCount(0);
 });
 
-test('manual catalog preserves second product and build through form edits; double click sends once (HTTP fixtures)',async({page})=>{
+test('manual catalog preserves second product and build through form edits; double click sends once (HTTP fixtures)',{ tag: ["@UC-02", "@F-02.0"] }, async({page})=>{
   const state=await fixture(page);await login(page);await page.goto('/intake?mode=manual');
   await page.getByLabel('Tìm thuốc trong danh mục',{exact:true}).fill('Lenalimid');
   await expect(page.getByRole('button',{name:/^Chọn Lenalimid/})).toHaveCount(2);
@@ -143,7 +143,7 @@ test('manual catalog preserves second product and build through form edits; doub
   expect(state.calls.some(c=>c.path.endsWith('/actions'))).toBe(false);
 });
 
-test('Voice retains editable transcript after invalid audio and submits the reviewed text (HTTP fixtures)',async({page})=>{
+test('Voice retains editable transcript after invalid audio and submits the reviewed text (HTTP fixtures)',{ tag: ["@UC-02", "@F-02.0", "@F-02.2"] }, async({page})=>{
   const state=await fixture(page);await login(page);await page.goto('/chat');await page.getByRole('button',{name:'Nhập bằng giọng nói',exact:true}).click();
   await page.getByLabel('Tải âm thanh',{exact:true}).setInputFiles({name:'fixture.wav',mimeType:'audio/wav',buffer:Buffer.from('HTTP fixture, not real audio')});
   await page.getByRole('button',{name:'Chuyển thành văn bản',exact:true}).click();
@@ -161,7 +161,7 @@ test('Voice retains editable transcript after invalid audio and submits the revi
   expect(state.calls.some(c=>c.path.endsWith('/confirm')||c.path.endsWith('/actions'))).toBe(false);
 });
 
-test('chat renders backend QA and does not create a local medication draft; expiry clears medical UI (HTTP fixtures)',async({page})=>{
+test('chat renders backend QA and does not create a local medication draft; expiry clears medical UI (HTTP fixtures)',{ tag: ["@UC-11", "@F-11.0"] }, async({page})=>{
   const state=await fixture(page);await login(page);await page.goto('/chat');
   await page.getByLabel('Tin nhắn',{exact:true}).fill('Thuốc X có hàm lượng bao nhiêu?');
   await page.getByRole('button',{name:'Gửi tin nhắn',exact:true}).click();
@@ -176,7 +176,7 @@ test('chat renders backend QA and does not create a local medication draft; expi
   await expect(page.getByRole('region',{name:'Bản nháp đã lưu trên máy chủ'})).toHaveCount(0);
 });
 
-test('API failures and denied microphone retain input and never display sample safety results (HTTP fixtures)',async({page})=>{
+test('API failures and denied microphone retain input and never display sample safety results (HTTP fixtures)',{ tag: ["@UC-02", "@F-02.2"] }, async({page})=>{
   await page.addInitScript(()=>{Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:()=>Promise.reject(new DOMException('denied','NotAllowedError'))}})});
   await fixture(page);await login(page);await page.goto('/chat');await page.getByRole('button',{name:'Nhập bằng giọng nói',exact:true}).click();
   await page.getByRole('button',{name:'Thu âm',exact:true}).click();

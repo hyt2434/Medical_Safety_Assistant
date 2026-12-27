@@ -39,7 +39,7 @@ async function changePassword(page: Page, current: string, next: string, again =
   await page.getByRole("button", { name: "Đổi mật khẩu" }).click();
 }
 
-test("a new account signs in, changes its name and replaces the temporary password", async ({ browser }) => {
+test("a new account signs in, changes its name and replaces the temporary password", { tag: ["@UC-15", "@F-15.0", "@F-15.1", "@UC-20", "@F-20.0", "@F-20.1", "@F-20.2", "@F-20.3", "@real-api"] }, async ({ browser }) => {
   const account = await create(await openAdmin(browser));
   const page = await open(browser, account.email, account.password);
   await page.getByRole("link", { name: `Tài khoản của ${account.name}` }).click();
@@ -55,7 +55,7 @@ test("a new account signs in, changes its name and replaces the temporary passwo
   await open(browser, account.email, PASSWORD);
 });
 
-test("a refused password change keeps the old password and the session", async ({ browser }) => {
+test("a refused password change keeps the old password and the session", { tag: ["@UC-20", "@F-20.4", "@real-api"] }, async ({ browser }) => {
   const account = await create(await openAdmin(browser));
   const page = await open(browser, account.email, account.password);
   await page.goto("/account");
@@ -70,7 +70,7 @@ test("a refused password change keeps the old password and the session", async (
   await open(browser, account.email, account.password);
 });
 
-test("locking signs the person out until the administrator unlocks", async ({ browser }) => {
+test("locking signs the person out until the administrator unlocks", { tag: ["@UC-15", "@F-15.3", "@UC-01", "@F-01.2", "@real-api"] }, async ({ browser }) => {
   const admin = await openAdmin(browser);
   const account = await create(admin);
   const page = await open(browser, account.email, account.password);
@@ -86,7 +86,7 @@ test("locking signs the person out until the administrator unlocks", async ({ br
   await open(browser, account.email, account.password);
 });
 
-test("administrator resets a forgotten password", async ({ browser }) => {
+test("administrator resets a forgotten password", { tag: ["@UC-15", "@F-15.4", "@real-api"] }, async ({ browser }) => {
   const admin = await openAdmin(browser);
   const account = await create(admin, "Hỗ trợ kỹ thuật");
   await admin.getByRole("button", { name: "Cấp lại mật khẩu" }).click();
@@ -101,7 +101,7 @@ test("administrator resets a forgotten password", async ({ browser }) => {
   await expect(page.getByRole("table")).not.toContainText("mai.demo@example.com");
 });
 
-test("a duplicate email is refused and nobody locks their own account", async ({ browser }) => {
+test("a duplicate email is refused and nobody locks their own account", { tag: ["@UC-15", "@F-15.5", "@real-api"] }, async ({ browser }) => {
   const admin = await openAdmin(browser);
   await admin.goto("/admin/accounts");
   await admin.getByRole("button", { name: "Tạo tài khoản" }).click();
@@ -117,7 +117,7 @@ test("a duplicate email is refused and nobody locks their own account", async ({
 });
 
 for (const width of [375, 1440])
-  test(`account pages fit a ${width}px screen`, async ({ browser }) => {
+  test(`account pages fit a ${width}px screen`, { tag: ["@UC-15", "@UC-20", "@real-api"] }, async ({ browser }) => {
     test.setTimeout(90_000);
     const check = async (page: Page, name: string) => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name).toBe(true);

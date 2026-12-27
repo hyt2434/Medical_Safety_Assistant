@@ -1,6 +1,6 @@
 ﻿import { test, expect } from "./coverage";
 
-test("assigned HCP records review and leaves closure to patient activation", async ({
+test("assigned HCP records review and leaves closure to patient activation", { tag: ["@UC-05", "@F-05.0", "@F-05.1"] }, async ({
   page,
 }) => {
   const row = {
@@ -80,7 +80,7 @@ test("assigned HCP records review and leaves closure to patient activation", asy
   await expect(page.getByRole("button", { name: "Lưu kết quả rà soát" })).toHaveCount(0);
 });
 
-test("denied HCP case does not fall back to demo data", async ({ page }) => {
+test("denied HCP case does not fall back to demo data", { tag: ["@UC-05", "@F-05.5"] }, async ({ page }) => {
   await page.route("**/api/v1/hcp/**", (r) =>
     r.fulfill({ status: 403, json: { detail: "Case access denied" } }),
   );
@@ -99,7 +99,7 @@ test("denied HCP case does not fall back to demo data", async ({ page }) => {
   ).toHaveCount(0);
 });
 
-test('assessment queue filters live cases to SAFETY', async ({page}) => {
+test('assessment queue filters live cases to SAFETY', { tag: ["@UC-05", "@F-05.0"] }, async ({page}) => {
   await page.route('**/api/v1/hcp/**',route=> {
     if(route.request().url().endsWith('/capabilities'))return route.fulfill({json:{preview:false}});
     return route.fulfill({json:[

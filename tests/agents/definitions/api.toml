@@ -17,6 +17,7 @@ tests = [
     "tests/backend/test_domain_*.py",
     "tests/backend/test_g9_boundaries.py",
     "tests/backend/test_agents.py",
+    "tests/backend/test_functional_coverage.py",
     "tests/unit/test_g072_backend_image.py",
     "tests/unit/test_g073_db_init.py",
     "tests/unit/test_g074_frontend_deploy.py",
