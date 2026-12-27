@@ -48,8 +48,13 @@ test('OCR evidence shows where each field was read and flags unclear words (HTTP
   await page.getByLabel('Chọn ảnh toa thuốc', { exact: true }).setInputFiles('public/assets/prescription-sample.png');
   await page.getByRole('button', { name: 'Đọc thông tin từ ảnh', exact: true }).click();
   const nameCrop = page.getByRole('img', { name: 'Ảnh gốc của Tên thuốc #1', exact: true });
-  await expect(nameCrop).toBeVisible();
+  // Only what needs attention is open: the unclear strength and the missing form. The clear name is plain text.
   await expect(page.getByRole('img', { name: 'Ảnh gốc của Hàm lượng #1', exact: true })).toBeVisible();
+  await expect(page.getByLabel('Dạng thuốc #1', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Tên thuốc #1', { exact: true })).toHaveCount(0);
+  await expect(page.locator('.read-fields')).toContainText('Panadol Viên Sui');
+  await page.getByRole('button', { name: 'Sửa các mục này', exact: true }).click();
+  await expect(nameCrop).toBeVisible();
   await expect(page.getByRole('img', { name: 'Ảnh gốc của Dạng thuốc #1', exact: true })).toHaveCount(0);
   // The crop is cut in the browser from the user's own file; no page image is requested from the server.
   expect(await nameCrop.locator('img').getAttribute('src')).toMatch(/^blob:/);

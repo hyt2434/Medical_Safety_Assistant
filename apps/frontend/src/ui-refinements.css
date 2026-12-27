@@ -709,7 +709,6 @@ button,input,select,textarea {font-family:var(--font-body);font-synthesis:none}
 .next-step {
   margin: 0;
   padding: 12px 16px;
-  border-left: 4px solid var(--color-primary);
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--color-primary) 8%, transparent);
   line-height: 1.5;
@@ -733,7 +732,7 @@ button,input,select,textarea {font-family:var(--font-body);font-synthesis:none}
 .safety-counts li + li { margin: 0; }
 .safety-counts .badge { background: var(--color-surface, white); border: 1px solid currentColor; }
 .safety-results a { color: var(--color-primary); font-weight: 600; text-decoration: underline; }
-.safety-finding { min-width: 0; padding: 20px; border: 1px solid var(--color-border); border-left: 6px solid var(--safety-line, var(--color-muted)); border-radius: 14px; overflow-wrap: anywhere; }
+.safety-finding { min-width: 0; padding: 20px; border: 1px solid var(--color-border); border-color: var(--safety-line, var(--color-muted)); border-radius: 14px; overflow-wrap: anywhere; }
 .safety-finding--danger { --safety-line: var(--color-danger); }
 .safety-finding--warning { --safety-line: var(--color-warning); }
 .safety-finding--info { --safety-line: var(--color-info); }
@@ -755,13 +754,14 @@ button,input,select,textarea {font-family:var(--font-body);font-synthesis:none}
 .identity-ingredient { display: block; }
 .confirmation-scroll--stack .confirmation-table { min-width: 0; }
 .confirmation-scroll--stack tbody th { white-space: normal; }
-.safety-gaps, .safety-scope { padding: 20px; border: 1px solid var(--color-border); border-radius: 14px; }
+.safety-gaps, .safety-scope { padding-top: 20px; border-top: 1px solid var(--color-border); }
+.result-banner + .safety-scope { padding-inline: 20px; }
 .safety-pairs ul { list-style: none; padding: 0; margin-top: 12px; }
 .safety-gaps, .safety-scope, .safety-pairs li { overflow-wrap: anywhere; }
 .safety-pairs li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 12px 0; border-top: 1px solid var(--color-border); }
 .safety-results .safety-pairs li + li { margin: 0; }
 @media (max-width: 700px) {
-  .safety-summary, .safety-finding, .safety-gaps, .safety-scope { padding: 16px; }
+  .safety-summary, .safety-finding { padding: 16px; }
   .safety-pair, .safety-evidence dl > div { grid-template-columns: minmax(0, 1fr); }
   .confirmation-scroll--stack .confirmation-table { display: block; }
   .confirmation-scroll--stack thead { display: none; }
@@ -776,12 +776,11 @@ button,input,select,textarea {font-family:var(--font-body);font-synthesis:none}
 /* Intake: collapsed medicine rows, one editor open at a time. */
 .entry-summary {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  padding: 16px 0;
+  border-top: 1px solid var(--color-border);
 }
 .entry-summary-main { display: grid; gap: 2px; min-width: 0; }
 .entry-summary-main strong { overflow-wrap: anywhere; }
@@ -804,8 +803,9 @@ button,input,select,textarea {font-family:var(--font-body);font-synthesis:none}
 .field-hint, .instruction-unit-note { display: block; color: var(--color-muted); font-size: .85rem; line-height: 1.45; }
 .blocker-list { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
 @media (max-width: 520px) {
-  .entry-summary { grid-template-columns: auto minmax(0, 1fr); }
-  .entry-summary .badge, .entry-summary .entry-open { grid-column: 1 / -1; justify-self: start; }
+  .entry-summary { grid-template-columns: minmax(0, 1fr) auto; }
+  .entry-summary > .badge { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
+  .entry-summary > span:empty { display: none; }
 }
 .editor-header { flex-wrap: wrap; row-gap: 6px; }
 @media (max-width: 520px) {
@@ -1256,3 +1256,22 @@ button,input,select,textarea {font-family:var(--font-body);font-synthesis:none}
     right: 16px;
   }
 }
+
+/* Photo intake: medicines share one list; the open one is marked by its background, not by another card. */
+.intake-form .medicine-editor.intake-entry { margin: 0; padding: 20px; border: 0; border-top: 1px solid var(--color-border); border-radius: 0; background: var(--color-surface-soft); }
+.intake-form .stack:has(> .entry-summary) { gap: 0; }
+.intake-form .stack:has(> .entry-summary) > :not(.entry-summary, .intake-entry) { margin-bottom: 16px; }
+.intake-form .editor-header strong { font-size: 1.05rem; }
+.read-note { margin: 0; color: var(--color-muted); }
+.read-fields { display: grid; justify-items: start; gap: 8px; margin-block: 24px 20px; }
+.read-fields dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; width: 100%; margin: 0; }
+.read-fields dt { color: var(--color-muted); font-size: .9rem; }
+.read-fields dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.intake-entry .intake-fieldset > details { margin-block: 16px; }
+.safety-pair + p { margin-top: 16px; }
+.confirmation-scroll--stack .confirmation-table .is-confirmed > *, .confirmation-scroll--stack tr.is-confirmed { background: transparent; }
+.identified section { padding-block: 12px; border-top: 1px solid var(--color-border); }
+.identified summary { margin-bottom: 12px; }
+.identified h3 { margin: 0; font-size: 1rem; }
+.identified .safety-evidence { margin-top: 0; }
+@media (max-width: 520px) { .read-fields dl { grid-template-columns: minmax(0, 1fr); } }

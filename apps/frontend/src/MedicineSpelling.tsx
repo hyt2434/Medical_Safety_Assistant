@@ -43,7 +43,7 @@ export function MedicineSpelling({ medicine, onChange }: { medicine: Medicine; o
     {result?.query === query && dismissed !== query && result.items.length > 0 && <div className="spelling-suggestions" aria-label="Gợi ý sửa tên thuốc">
       <strong>Có thể bạn muốn nhập:</strong>
       {result.items.map(item => <div className="spelling-option" key={item.id}>
-        <span><strong>{item.name}</strong><small>{[item.strength, item.form].filter(Boolean).join(" · ")}</small>{item.ingredient && <small>Hoạt chất: {item.ingredient}</small>}</span>
+        <span><strong>{item.name}</strong><small>{[item.strength, item.form].filter(Boolean).join(", ")}</small>{item.ingredient && <small>Hoạt chất: {item.ingredient}</small>}</span>
         <button type="button" className="button secondary" onClick={() => apply(item)} aria-label={`Dùng tên ${item.name}`}>Dùng tên này</button>
       </div>)}
       <small>Gợi ý từ danh mục cục bộ. Chỉ chọn khi khớp toa gốc; hàm lượng và cách dùng được giữ nguyên.</small>

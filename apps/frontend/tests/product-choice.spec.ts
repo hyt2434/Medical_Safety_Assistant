@@ -38,7 +38,7 @@ test('offered products are readable, never preselected, and need a choice plus a
   await expect(section).toContainText('Chưa xác định được đúng thuốc');
   await expect(section.getByRole('radio')).toHaveCount(6);
   await expect(section.locator('input:checked')).toHaveCount(0);
-  await expect(section.getByRole('radio').first()).toHaveAccessibleName(/Lenalimid 5.*5 mg · Viên nang.*Nhà sản xuất 1 · SĐK: SDK-1/);
+  await expect(section.getByRole('radio').first()).toHaveAccessibleName(/Lenalimid 5.*5 mg, Viên nang.*Nhà sản xuất 1.*SĐK: SDK-1/);
   await expect(section).not.toContainText('Địa chỉ dài', { useInnerText: true });
   await section.getByRole('button', { name: 'Xem thêm 2 sản phẩm' }).click();
   await expect(section.getByRole('radio')).toHaveCount(8);
@@ -88,9 +88,9 @@ test('one offered product still needs a choice and shows its registered form (HT
 test('a stopped medicine stays visible as stopped before and after reload (HTTP fixtures)', async ({ page }) => {
   await confirmed(page, { negation_raw: 'đã ngừng' }, 'SELECTED', []);
   const table = page.getByRole('region', { name: 'Đối chiếu thuốc', exact: true });
-  await expect(table).toContainText('Không còn dùng · sẽ không kiểm tra tương tác');
+  await expect(table).toContainText('Không còn dùng, sẽ không kiểm tra tương tác');
   await page.reload();
-  await expect(table).toContainText('Không còn dùng · sẽ không kiểm tra tương tác');
+  await expect(table).toContainText('Không còn dùng, sẽ không kiểm tra tương tác');
   await page.goto('/intake');
   await expect(page.getByRole('form', { name: 'Thuốc 1' })).toContainText('Không còn dùng');
 });

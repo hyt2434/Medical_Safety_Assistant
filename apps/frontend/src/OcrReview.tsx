@@ -89,7 +89,7 @@ export function RegionPicker({
   return (
     <details className="ocr-region-picker">
       <summary>
-        Chọn vùng cần đọc {value ? "· Đã chọn một phần ảnh" : "· Toàn bộ ảnh"}
+        Chọn vùng cần đọc: {value ? "một phần ảnh" : "toàn bộ ảnh"}
       </summary>
       <p>
         Kéo khung quanh một toa. Giữ cả tiêu đề, tên thuốc, cột số lượng và cách

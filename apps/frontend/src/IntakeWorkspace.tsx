@@ -471,7 +471,7 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
         }); }}>
           <h2>Chọn đúng sản phẩm</h2>
           <ProductPicker label="Tìm thuốc trong danh mục" onSelect={product => { setSelected(product); setForm(product.dosage_form || ""); }} selected={selected?.source_medication_id} disabled={busy} />
-          {selected && <><p role="status">Đã chọn: <strong>{selected.brand_name}</strong> · {selected.source_medication_id}</p>
+          {selected && <><p role="status">Đã chọn: <strong>{selected.brand_name}</strong> ({selected.source_medication_id})</p>
             <div className="form-grid">{[["Hàm lượng theo nhãn", strength, setStrength], ["Dạng thuốc", form, setForm], ["Liều mỗi lần", dose, setDose], ["Thời điểm dùng", timing, setTiming]].map(([label, value, change]) =>
               <label className="field" key={String(label)}>{String(label)}<input value={String(value)} onChange={event => (change as (value: string) => void)(event.target.value)} /></label>)}</div>
             <button className="button" type="submit">Lưu thuốc vào bản nháp</button></>}
@@ -482,17 +482,16 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
           <input ref={fileInput} className="sr-only" aria-label="Chọn ảnh toa thuốc" type="file" accept="image/jpeg,image/png,image/webp" onChange={event => loadImage(event.target.files?.[0])} />
           <input ref={cameraInput} className="sr-only" aria-label="Chụp ảnh toa thuốc" type="file" capture="environment" accept="image/*" onChange={event => loadImage(event.target.files?.[0])} />
           {!imageUrl && <button className="upload-drop tall" onClick={() => fileInput.current?.click()} onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); loadImage(event.dataTransfer.files[0]); }}>
-            <span className="round-icon"><Upload size={30} /></span><strong>Chọn hoặc kéo ảnh toa vào đây</strong><span>JPG, PNG, WebP · Tối đa 10 MB</span>
+            <span className="round-icon"><Upload size={30} /></span><strong>Chọn hoặc kéo ảnh toa vào đây</strong><span>JPG, PNG hoặc WebP, tối đa 10 MB</span>
           </button>}
           {imageUrl && <><div className="prescription-preview"><img src={imageUrl} alt={image?.name || "Toa thuốc đã chọn"} />
             <button className="icon-button" aria-label="Bỏ ảnh đã chọn" onClick={() => { setImage(null); setImageUrl(""); setRegion(null); }}><X size={17} /></button></div>
             </>}
           <div className="stack prescription-tools">
-          {!!details?.review.entries.length && <small>Ảnh tiếp theo sẽ thêm thuốc vào toa hiện tại. Đổi toa khác? Chọn “Nhập toa mới” ở đầu trang.</small>}
+          {!!details?.review.entries.length && <small>Ảnh tiếp theo sẽ thêm thuốc vào toa này.</small>}
           {imageUrl && <RegionPicker image={imageUrl} value={region} onChange={setRegion} disabled={busy} />}
-          {image && <small>{image.name}</small>}
           <div className="prescription-image-choices"><button className="button secondary grow" onClick={() => cameraInput.current?.click()}><Camera size={18} /> Chụp toa</button><button className="button secondary grow" onClick={() => fileInput.current?.click()}><ImagePlus size={18} /> Chọn ảnh</button></div>
-          <button className="button full-width prescription-read" disabled={!image || dirty.size > 0 || Boolean(voice?.draft)} onClick={() => void run(async () => {
+          <button className={`button full-width prescription-read${details?.review.entries.length ? " secondary" : ""}`} disabled={!image || dirty.size > 0 || Boolean(voice?.draft)} onClick={() => void run(async () => {
             if (!image) return; const value = await ensureWorkflow(); const body = new FormData(); body.append("file", image); body.append("revision", String(value.revision));
             if (region) body.append("region", JSON.stringify(region));
             setOcrFeedback("");
@@ -516,7 +515,6 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
           })}>Đọc thông tin từ ảnh</button></div></div>}
       </fieldset>
     </Card>
-      {mode === "image" && <Notice>Ảnh có thể đọc sai. Kiểm tra lại với toa gốc.</Notice>}
     </div>}
     <div className="stack">
     {ocrFeedback && !details?.review.entries.length && <Notice tone="warning" title="Kiểm tra kết quả đọc ảnh"><p role="status">{ocrFeedback}</p></Notice>}
@@ -554,10 +552,6 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
           await accept(value);
           if (alive.current) navigate("/verify");
         })} />
-      <div className="button-row">
-        {!terminal && <button className="text-button cancel-request" disabled={busy || unresolved || Boolean(voice?.draft)} onClick={() => sendMessage("hủy yêu cầu")}>Hủy yêu cầu hiện tại</button>}
-        {terminal && <button className="button secondary" disabled={busy || unresolved} onClick={() => void run(startNewPrescription)}>Cuộc hội thoại mới</button>}
-      </div>
     </>}
     {!details && !chatPage && <Card className="intake-form"><CardHeading icon={<PencilLine />} title="Thông tin thuốc"  />
       <EmptyState title={stage === "intake" ? "Chưa có thuốc" : "Chưa có toa để xem"} description="Tải ảnh hoặc nhập toa bằng tay." />
@@ -567,9 +561,13 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
       voice?.draft ? "Gửi hoặc bỏ bản chép lời giọng nói trong Tiểu Bạch trước khi tiếp tục."
       : dirty.size > 0 ? "Bạn còn thay đổi chưa lưu. Bấm “Lưu thay đổi thuốc …” ở thuốc vừa sửa."
       : !details.review.entries.length ? (mode === "manual" ? "Tìm và chọn thuốc trong danh mục, điền thông tin rồi bấm “Lưu thuốc vào bản nháp”." : "Chọn ảnh toa rồi bấm “Đọc thông tin từ ảnh”.")
-      : missingList.length ? `Còn ${missingList.length} thuốc cần bổ sung (thuốc ${missingList.join(", ")}). Điền ô có viền vàng ở thuốc đang mở rồi bấm “Lưu thay đổi thuốc …”. Không rõ thì hỏi Tiểu Bạch, đừng tự đoán.`
-      : `Đã đủ thông tin bắt buộc cho ${details.review.entries.length} thuốc. Nếu toa còn thuốc khác, hãy thêm tiếp; khi đủ, bấm “Tiếp tục xác nhận”.`}</p>}
+      : missingList.length ? `Điền phần còn thiếu của thuốc ${missingList.join(", ")} rồi lưu lại. Không rõ thì hỏi Tiểu Bạch, đừng tự đoán.`
+      : "Kiểm tra đã đủ thuốc trên toa chưa rồi bấm “Tiếp tục xác nhận”."}</p>}
     {details && stage === "intake" && <div className="actions"><button className="button" disabled={busy || dirty.size > 0 || !details.review.entries.length || Boolean(voice?.draft)} onClick={() => navigate(details.review.state === "COMPLETED" ? "/results" : "/verify")}><FileCheck2 size={18} />{details.review.state === "COMPLETED" ? "Xem kết quả" : "Tiếp tục xác nhận"}<ArrowRight size={18} /></button></div>}
+    {details && <div className="button-row">
+        {!terminal && <button className="text-button cancel-request" disabled={busy || unresolved || Boolean(voice?.draft)} onClick={() => sendMessage("hủy yêu cầu")}>Hủy yêu cầu hiện tại</button>}
+        {terminal && <button className="button secondary" disabled={busy || unresolved} onClick={() => void run(startNewPrescription)}>Cuộc hội thoại mới</button>}
+      </div>}
     {stage !== "intake" && !chatPage && <Link className="text-link" to="/intake">Quay lại toa thuốc</Link>}
     </div></div>
   </div>;
