@@ -86,7 +86,7 @@ export function PublicLayout({ children, compact = false }: { children: ReactNod
       {!compact && <div className="demo-strip">
         <DesignAsset name="shield" />
         <span>
-          BẢN MẪU · Chỉ dùng dữ liệu minh họa, chưa kết nối dịch vụ y tế
+          BẢN MẪU: chỉ dùng dữ liệu minh họa, chưa kết nối dịch vụ y tế
         </span>
       </div>}
       <main id="main" className="figma-public-main">

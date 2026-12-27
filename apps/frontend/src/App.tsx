@@ -223,8 +223,8 @@ function Shell() {
                 </strong>
                 <small>
                   {state.activeContext
-                    ? `${roleLabel[state.activeContext]} • Tài khoản mẫu`
-                    : "Tài khoản mẫu"}
+                    ? roleLabel[state.activeContext]
+                    : "Tài khoản"}
                 </small>
               </span>
             </Link>
@@ -336,7 +336,7 @@ export function Footer() {
           Tiểu Bạch hỗ trợ trình bày thông tin, không thay thế bác sĩ hoặc dược
           sĩ. Không tự thay đổi thuốc theo nội dung mô phỏng.
         </p>
-        <span>© 2026 Tiểu Bạch · Prototype</span>
+        <span>© 2026 Tiểu Bạch</span>
       </div>
     </footer>
   );
@@ -344,7 +344,7 @@ export function Footer() {
 function ScrollTitle() {
   const location = useLocation();
   useEffect(() => {
-    document.title = `${location.pathname.startsWith("/hcp") ? "HCP Portal" : "Trợ lý an toàn thuốc"} · Tiểu Bạch`;
+    document.title = `${location.pathname.startsWith("/hcp") ? "Cổng chuyên gia" : "Trợ lý an toàn thuốc"} | Tiểu Bạch`;
   }, [location.pathname]);
   return null;
 }
@@ -504,7 +504,7 @@ function NotFound() {
   return (
     <div className="not-found">
       <Brand />
-      <span className="eyebrow">404 · KHÔNG TÌM THẤY TRANG</span>
+      <span className="eyebrow">KHÔNG TÌM THẤY TRANG</span>
       <h1>Có vẻ bạn đã rẽ nhầm đường.</h1>
       <p>Quay về trang chủ để tiếp tục cùng Tiểu Bạch.</p>
       <Link className="button" to="/">

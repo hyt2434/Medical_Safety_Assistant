@@ -44,7 +44,7 @@ export function SourceReview() {
                   {i + 1}. {m.name || "Chưa có tên thuốc"}
                 </strong>
                 <p>
-                  {m.strength || "Thiếu hàm lượng"} ·{" "}
+                  {m.strength || "Thiếu hàm lượng"},{" "}
                   {m.instruction || "Thiếu cách dùng"}
                 </p>
                 <Badge tone="warning">Cần đối chiếu</Badge>
@@ -192,7 +192,7 @@ export function MedicineDetail() {
     <>
       <PageHeading
         title={med.name}
-        description={`${med.strength} · Chi tiết thuốc trong bản mẫu`}
+        description={`${med.strength}, Chi tiết thuốc trong bản mẫu`}
       />
       <div className="flow-split">
         <Card>
@@ -267,7 +267,7 @@ function DemoDoseHistory() {
                   {d.name} {d.strength}
                 </strong>
                 <p>
-                  {d.date} · {d.time}
+                  {d.date}, {d.time}
                 </p>
               </div>
               <Badge tone={d.state === "taken" ? "success" : "warning"}>
@@ -318,7 +318,7 @@ export function Caregivers() {
               if (contact.trim()) {
                 add(
                   contact.trim(),
-                  `Xem lịch thuốc${remind ? " · Nhận nhắc theo yêu cầu" : ""} · ${days} ngày`,
+                  `Xem lịch thuốc${remind ? ", Nhận nhắc theo yêu cầu" : ""}, ${days} ngày`,
                 );
                 setContact("");
               }
@@ -536,10 +536,10 @@ export function AdminRoles() {
                 <strong>{roleLabel[r.code]}</strong>
                 <details>
                   <summary>
-                    {r.permissions.length} quyền truy cập · Xem chi tiết kỹ
+                    {r.permissions.length} quyền truy cập, Xem chi tiết kỹ
                     thuật
                   </summary>
-                  <p>{r.permissions.join(" · ")}</p>
+                  <p>{r.permissions.join(", ")}</p>
                 </details>
                 <Badge>{r.code}</Badge>
               </div>

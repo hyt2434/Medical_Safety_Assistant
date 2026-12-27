@@ -418,7 +418,7 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
     if (alive.current) setPreviousVoice("");
     await sync(current.current.workflow_id);
   });
-  const voicePanel = <div className="chat-voice-panel"><div className="voice-heading"><div><h2>Nói với Tiểu Bạch</h2><p role="status">{recording ? "Đang thu âm… Bấm dừng khi nói xong." : "Thu tối đa 30 giây · Xem lại trước khi gửi"}</p></div><button className="icon-button" aria-label="Đóng thu âm" disabled={recording || Boolean(voice?.draft)} onClick={() => setShowVoice(false)}><X size={18} /></button></div><div className="voice-toolbar">
+  const voicePanel = <div className="chat-voice-panel"><div className="voice-heading"><div><h2>Nói với Tiểu Bạch</h2><p role="status">{recording ? "Đang thu âm… Bấm dừng khi nói xong." : "Thu tối đa 30 giây. Xem lại trước khi gửi."}</p></div><button className="icon-button" aria-label="Đóng thu âm" disabled={recording || Boolean(voice?.draft)} onClick={() => setShowVoice(false)}><X size={18} /></button></div><div className="voice-toolbar">
           <button className={`button secondary${recording ? " voice-recording" : ""}`} type="button" disabled={busy || capable !== true || terminal} onClick={() => recording ? recorder.current?.stop() : void startRecording()}>{recording ? <Square size={16} /> : <Mic size={18} />}{recording ? "Dừng thu âm" : "Thu âm"}</button>
           {recording && <button className="button secondary" type="button" onClick={() => { discardRecording.current = true; recorder.current?.stop(); }}><X size={16} />Hủy thu âm</button>}
           <label className="button secondary voice-upload"><Upload size={17} /><span>Tải âm thanh</span><input aria-label="Tải âm thanh" type="file" accept="audio/*,.wav" disabled={busy || recording || capable !== true || terminal} onChange={event => { setAudio(event.target.files?.[0] || null); setRecordedAudio(false); event.target.value = ""; }} /></label>
@@ -434,7 +434,7 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
             await sync(value.workflow_id);
             if (alive.current) { setAudio(null); setRecordedAudio(false); }
           })}>Chuyển thành văn bản</button>
-        </div>{recording && <VoiceActivity stream={stream.current} />}{audio && !recording && <p className="voice-filename" role="status">{recordedAudio ? "Đã thu âm · Sẵn sàng chuyển thành văn bản" : `Đã chọn âm thanh: ${audio.name}`}</p>}{voice?.draft && <VoiceReview key={voice.draft.draft_id} preview={{ ...voice, draft: voice.draft }} text={voiceText} onText={setVoiceText} busy={busy}
+        </div>{recording && <VoiceActivity stream={stream.current} />}{audio && !recording && <p className="voice-filename" role="status">{recordedAudio ? "Đã thu âm. Sẵn sàng chuyển thành văn bản." : `Đã chọn âm thanh: ${audio.name}`}</p>}{voice?.draft && <VoiceReview key={voice.draft.draft_id} preview={{ ...voice, draft: voice.draft }} text={voiceText} onText={setVoiceText} busy={busy}
       previous={previousVoice} onRestore={() => { setVoiceText(previousVoice); setPreviousVoice(""); }} onSubmit={submitVoice} onDiscard={discardVoice} />}</div>;
   // All mutations are sent with the latest server revision; source adapters do not route text locally.
   return <div className="intake-workspace" aria-busy={busy}>

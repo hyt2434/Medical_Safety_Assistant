@@ -112,7 +112,7 @@ export type HcpRecord = {
   latest_outcome?: ReviewOutcome | null; schedule?: MedicationSchedule | null;
   assessment?: { check_results: Record<string, unknown>; execution_status: string } | null;
   medications?: { id: string; medication_fields: MedicationFields }[];
-  findings?: { id: string; severity: string; explanation: string }[];
+  findings?: { id: string; finding_type: string; severity: string; explanation: string; medicines: (string | null)[] }[];
   messages?: { id: string; sender_user_id: string; content: string; sent_at: string }[];
   outcomes?: ReviewOutcome[];
 };

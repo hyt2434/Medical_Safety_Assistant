@@ -72,10 +72,10 @@ test("assigned HCP records review and leaves closure to patient activation", { t
     .fill("Reviewed exact schedule and assessment");
   await page.getByRole("button", { name: "Lưu kết quả rà soát" }).click();
   await expect(
-    page.getByRole("heading", { name: "SCHEDULE · OPEN" }),
+    page.getByRole("heading", { name: "Rà soát lịch dùng thuốc" }),
   ).toBeVisible();
   await expect(
-    page.getByText("APPROVED: Reviewed exact schedule and assessment", { exact: true }),
+    page.getByText("Đồng ý Reviewed exact schedule and assessment", { exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Lưu kết quả rà soát" })).toHaveCount(0);
 });

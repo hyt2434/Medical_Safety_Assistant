@@ -28,7 +28,8 @@ async function review(page: Page, decision: string, notes: string) {
   await page.getByRole("combobox", { name: "Quyết định" }).selectOption(decision);
   await page.getByLabel("Nhận định chuyên môn").fill(notes);
   await button(page, "Lưu kết quả rà soát").click();
-  await expect(page.getByText(`${decision}: ${notes}`)).toBeVisible();
+  const label = { APPROVED: "Đồng ý", CHANGES_REQUESTED: "Cần chỉnh sửa", REJECTED: "Không đồng ý" }[decision];
+  await expect(page.getByText(`${label} ${notes}`, { exact: true })).toBeVisible();
 }
 
 // UC-04 Arrange HCP Review
@@ -39,7 +40,7 @@ test("a schedule is sent to the chosen clinician", { tag: ["@UC-04", "@F-04.0", 
   await expect(page.getByText("Đã gửi ca. Chờ kết quả rà soát.")).toBeVisible();
   const [row] = await call(page, "GET", "/api/v1/hcp/cases/mine");
   const clinician = await clinicianOpens(browser, row.id);
-  await expect(clinician.getByRole("main")).toContainText("Hatacil 500");
+  await expect(clinician.getByRole("main")).toContainText("Nghiêm trọng Tương tác thuốc: DOMESIM 20 mg và Hatacil 500");
 });
 
 test("nothing is sent without the patient's consent", { tag: ["@UC-04", "@F-04.1", "@real-api"] }, async ({ browser }) => {
@@ -275,8 +276,8 @@ test.describe("recorded doses", () => {
     test.setTimeout(240_000);
     await expect.poll(async () => (await call(page, "GET", "/api/v1/reminders/today"))[0].due, { timeout: 180_000, intervals: [3_000] }).toBe(true);
     await page.goto("/dose-history");
-    await expect(page.getByText("0 / 0 liều đến hạn")).toBeVisible();
-    await expect(dose("Hatacil 500")).toContainText("PENDING");
+    await expect(page.getByText("Chưa có dữ liệu")).toBeVisible();
+    await expect(dose("Hatacil 500")).toContainText("Chưa ghi nhận");
     expect(await recorded()).toEqual({ "Hatacil 500": "PENDING", "DOMESIM 20 mg": "PENDING" });
   });
   test("a taken dose is recorded once", { tag: ["@UC-08", "@F-08.0", "@real-api"] }, async () => {
@@ -293,16 +294,16 @@ test.describe("recorded doses", () => {
   });
   test("a forgotten dose is recorded as missed", { tag: ["@UC-08", "@F-08.0", "@real-api"] }, async () => {
     await dose("DOMESIM 20 mg").getByRole("button", { name: "Đã quên" }).click();
-    await expect(dose("DOMESIM 20 mg")).toContainText("MISSED");
+    await expect(dose("DOMESIM 20 mg").locator(".badge")).toHaveText("Đã quên");
   });
   test("the history shows the recorded doses", { tag: ["@UC-09", "@F-09.0", "@real-api"] }, async () => {
     await page.goto("/dose-history");
-    await expect(dose("Hatacil 500")).toContainText("TAKEN");
-    await expect(dose("DOMESIM 20 mg")).toContainText("MISSED");
+    await expect(dose("Hatacil 500").locator(".badge")).toHaveText("Đã uống");
+    await expect(dose("DOMESIM 20 mg").locator(".badge")).toHaveText("Đã quên");
   });
   test("a dose is corrected in the history", { tag: ["@UC-09", "@F-09.0", "@UC-08", "@F-08.1", "@real-api"] }, async () => {
     await dose("DOMESIM 20 mg").getByRole("button", { name: "Đã uống" }).click();
-    await expect(dose("DOMESIM 20 mg")).toContainText("TAKEN");
+    await expect(dose("DOMESIM 20 mg").locator(".badge")).toHaveText("Đã uống");
     expect(await recorded()).toEqual({ "Hatacil 500": "TAKEN", "DOMESIM 20 mg": "TAKEN" });
   });
 });

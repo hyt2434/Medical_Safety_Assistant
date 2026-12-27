@@ -36,7 +36,8 @@ type Source = { source_severity?: string; artifact_sha256?: string; csv?: string
 type Evidence = { component_refs?: { entry_version_id: string }[]; sources?: Source[]; limitations?: string[] };
 const evidenceOf = (finding: SafetyFinding) => (finding.evidence || {}) as Evidence;
 
-const gapReasons: Record<string, string> = {
+export const gapReasons: Record<string, string> = {
+  "Loaded interaction coverage is not exhaustive": "Dữ liệu DDInter đang dùng chưa bao gồm mọi tương tác thuốc.",
   NO_MAPPING_RECORD_FOR_COMPONENT: "Có hoạt chất chưa có dữ liệu tương tác để kiểm tra.",
   MULTIPLE_APPROVED_TARGETS_APPLICABILITY_NOT_DISAMBIGUATED: "Có hoạt chất ứng với nhiều mục trong DDInter nên chưa kiểm tra chắc chắn được.",
   MAPPING_TARGET_MISSING_OR_OUTSIDE_LOADED_IDENTITY_SCOPE: "Có hoạt chất nằm ngoài dữ liệu DDInter đang dùng.",

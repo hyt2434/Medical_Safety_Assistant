@@ -212,7 +212,7 @@ function DemoHcpQueue({ assessment = false }: { assessment?: boolean }) {
                   <td data-label="Bệnh nhân mẫu">
                     <strong>{c.patient}</strong>
                     <small>
-                      {c.age} tuổi · {c.source}
+                      {c.age} tuổi, {c.source}
                     </small>
                   </td>
                   <td data-label="Thuốc cần xem lại">
@@ -332,7 +332,7 @@ function CaseEditor({
               <p>
                 {record.medicines
                   .map((m) => `${m.name} ${m.strength}`)
-                  .join(" · ")}
+                  .join(", ")}
               </p>
               <small>Không có ảnh gốc đính kèm yêu cầu này.</small>
             </div>
@@ -347,7 +347,7 @@ function CaseEditor({
             <CardHeading
               icon={<Users />}
               title={record.patient}
-              detail={`${record.age} tuổi · Mã ca ${record.id}`}
+              detail={`${record.age} tuổi, Mã ca ${record.id}`}
             />
             <p>{record.question}</p>
           </Card>
@@ -480,7 +480,7 @@ function CaseEditor({
       {zoom && (
         <Modal title="Nguồn dữ liệu ca review" onClose={() => setZoom(false)}>
           <p>
-            {record.source} · {formatDate(record.createdAt)}
+            {record.source}, {formatDate(record.createdAt)}
           </p>
           <ul className="plain-list">
             {record.medicines.map((m) => (
@@ -535,7 +535,7 @@ export function HcpAssessment() {
                 {i > 0 && <span>↔</span>}
                 <strong>{m.name}</strong>
                 <small>
-                  {m.strength} · {m.ingredient || "Chưa rõ hoạt chất"}
+                  {m.strength}, {m.ingredient || "Chưa rõ hoạt chất"}
                 </small>
               </div>
             ))}

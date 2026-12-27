@@ -165,15 +165,15 @@ test("patient creates schedule, consents to review, activates approval and corre
   await page.getByRole("button", { name: "Kích hoạt lịch đã duyệt" }).click();
   await expect(page.getByRole("heading", { name: "Đến giờ dùng thuốc" })).toBeVisible();
   await page.getByRole("button", { name: "Đã uống", exact: true }).click();
-  await expect(page.getByText("1 / 1 liều đến hạn · 100%")).toBeVisible();
+  await expect(page.getByText("Đã uống 1 / 1 liều đến hạn (100%)")).toBeVisible();
   await page.getByRole("button", { name: "Bỏ qua", exact: true }).click();
-  await expect(page.getByText("0 / 1 liều đến hạn · 0%")).toBeVisible();
+  await expect(page.getByText("Đã uống 0 / 1 liều đến hạn (0%)")).toBeVisible();
   await page
     .getByRole("link", { name: "Lịch sử dùng thuốc", exact: true })
     .last()
     .click();
   await expect(page).toHaveURL("/dose-history");
-  await expect(page.getByText("SKIPPED", { exact: false })).toBeVisible();
+  await expect(page.locator(".list-row .badge")).toHaveText("Bỏ qua");
   expect(calls.filter((c) => c.path.endsWith("/doses"))).toHaveLength(2);
 });
 
@@ -205,7 +205,8 @@ for (const decision of ['REJECTED', 'CHANGES_REQUESTED']) {
       return route.fulfill({json:[]});
     });
     await login(page);await page.goto('/reminders');
-    await expect(page.getByText(`UNVERIFIED · ${decision}`)).toBeVisible();
+    await expect(page.getByText(decision === 'REJECTED' ? 'Không đồng ý' : 'Cần chỉnh sửa', { exact: true })).toBeVisible();
+    await expect(page.getByRole('main')).not.toContainText(/UNVERIFIED|REJECTED|CHANGES_REQUESTED/);
     await page.getByRole('button',{name:'Tắt nhắc',exact:true}).click();
     await expect(page.getByRole('button',{name:'Bật nhắc',exact:true})).toBeEnabled();
     expect(toggled).toBe(true);

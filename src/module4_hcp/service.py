@@ -118,7 +118,12 @@ class HcpService:
             row['medications'] = r._all('''SELECT e.id,e.medication_fields FROM msa.medication_entry_versions e
                 JOIN msa.snapshot_entries se ON se.entry_version_id=e.id
                 JOIN msa.safety_assessments a ON a.snapshot_id=se.snapshot_id WHERE a.id=%s''', (row['safety_assessment_id'],))
-            row['findings'] = r._all('SELECT * FROM msa.safety_findings WHERE assessment_id=%s', (row['safety_assessment_id'],))
+            row['findings'] = r._all('''SELECT f.*, ARRAY(SELECT e.medication_fields->>'name_raw' FROM msa.finding_entries fe
+                JOIN msa.medication_entry_versions e ON e.id=fe.entry_version_id
+                WHERE fe.finding_id=f.id ORDER BY 1) AS medicines
+                FROM msa.safety_findings f WHERE f.assessment_id=%s
+                ORDER BY array_position(ARRAY['CONTRAINDICATED','MAJOR','MODERATE','MINOR'],f.severity) NULLS LAST, f.id''',
+                (row['safety_assessment_id'],))
             row['messages'] = r._all('SELECT * FROM msa.review_case_messages WHERE case_id=%s ORDER BY sent_at,id', (case_id,))
             row['outcomes'] = r._all('SELECT * FROM msa.review_outcomes WHERE case_id=%s ORDER BY reviewed_at,id', (case_id,))
             return row

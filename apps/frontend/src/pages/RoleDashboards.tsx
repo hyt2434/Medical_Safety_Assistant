@@ -22,7 +22,7 @@ export function HcpDashboard() {
       <Metric value={pending.filter(c => c.status === "needs-info").length} label="Cần bổ sung" to="/hcp/queue?filter=needs-info" />
     </div>
     <Card><CardHeading title="Ca cần xử lý" action={<Badge>Dữ liệu mẫu</Badge>} />
-      <div className="overview-list">{priority.slice(0,5).map(c => <Row key={c.id} to={`/hcp/case/${c.id}`} title={`${c.patient} · ${c.id}`} detail={c.medicines.map(m => m.name).join(" · ")} status={<Badge tone={c.severity === "Major" ? "danger" : "info"}>{c.severity === "Major" ? "Cảnh báo cao" : caseStatus[c.status]}</Badge>} />)}</div>
+      <div className="overview-list">{priority.slice(0,5).map(c => <Row key={c.id} to={`/hcp/case/${c.id}`} title={`${c.patient}, ${c.id}`} detail={c.medicines.map(m => m.name).join(", ")} status={<Badge tone={c.severity === "Major" ? "danger" : "info"}>{c.severity === "Major" ? "Cảnh báo cao" : caseStatus[c.status]}</Badge>} />)}</div>
       {!pending.length && <p>Không có ca đang chờ phản hồi.</p>}
       <TextLink to="/hcp/queue">Xem tất cả ca</TextLink>
     </Card>
