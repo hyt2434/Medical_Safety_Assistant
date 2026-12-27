@@ -11,7 +11,7 @@ import {
   useNavigate,
 } from "react-router-dom";
 import { Bell, Menu, LogOut, X } from "lucide-react";
-import { Brand, Modal, TextLink } from "./components";
+import { Brand, Modal } from "./components";
 import { ProfileReminder } from "./ProfileReminder";
 import { AccountPage } from "./pages/Account";
 import { NavigationTrail } from "./NavigationTrail";
@@ -68,6 +68,8 @@ import {
   StaffDirectoryPage,
 } from "./pages/Access";
 import { DataReview } from "./pages/DataReview";
+import { DoseAlert, DoseNotifications } from "./DoseAlert";
+import { useDoseAlerts } from "./doseAlerts";
 
 function allows(context: RoleCode | null, allow?: GuardAllow) {
   if (!context) return false;
@@ -127,6 +129,8 @@ function Shell() {
   const [menu, setMenu] = useState(false);
   const [notifications, setNotifications] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const patient = state.activeContext === "patient";
+  const alerts = useDoseAlerts(state.accountId ?? "", patient, () => navigate("/reminders"));
   const reviewer =
     state.activeContext === "medical_reviewer" &&
     state.serverPermissions.includes("catalog.review");
@@ -201,14 +205,16 @@ function Shell() {
             <NavLink className="menu-account" to="/account">Tài khoản của tôi</NavLink>
           </nav>
           <div className="header-controls">
-            <button
-              className="icon-button notification-button"
-              aria-label="Thông báo"
-              onClick={() => setNotifications(true)}
-            >
-              <Bell size={20} />
-              <span className="notification-dot" />
-            </button>
+            {patient && (
+              <button
+                className="icon-button notification-button"
+                aria-label={alerts.waiting.length ? `Nhắc dùng thuốc, ${alerts.waiting.length} liều chờ ghi nhận` : "Nhắc dùng thuốc"}
+                onClick={() => setNotifications(true)}
+              >
+                <Bell size={20} />
+                {alerts.waiting.length > 0 && <span className="notification-count" aria-hidden="true">{alerts.waiting.length}</span>}
+              </button>
+            )}
             <Link className="account-link" to="/account" aria-label={`Tài khoản của ${displayName}`}>
               <span className="avatar">{initials(displayName)}</span>
               <span className="account-name">
@@ -278,42 +284,8 @@ function Shell() {
       </main>
       <TieuBachLauncher />
       <Footer />
-      {notifications && (
-        <Modal
-          title="Thông báo trong bản mẫu"
-          onClose={() => setNotifications(false)}
-        >
-          <p>
-            Chưa có thông báo từ máy chủ. Bạn có thể xem lịch thuốc hoặc trạng
-            thái các yêu cầu review trong phiên này.
-          </p>
-          <div className="stack">
-            {state.cases
-              .filter((c) => c.source === "Người dùng phiên hiện tại")
-              .map((c) => (
-                <div className="notification-item" key={c.id}>
-                  <strong>{c.id}</strong>
-                  <span>
-                    {c.status === "responded"
-                      ? "Đã có phản hồi mẫu từ HCP"
-                      : "Đang chờ phản hồi mẫu"}
-                  </span>
-                </div>
-              ))}
-            <TextLink
-              to={
-                hcp
-                  ? "/hcp/queue"
-                  : admin
-                    ? workspaceFor(state.activeContext)
-                    : "/results"
-              }
-            >
-              Xem {hcp ? "hàng chờ" : admin ? "không gian vận hành" : "kết quả"}
-            </TextLink>
-          </div>
-        </Modal>
-      )}
+      {patient && !notifications && <DoseAlert alerts={alerts} />}
+      {patient && notifications && <DoseNotifications alerts={alerts} onClose={() => setNotifications(false)} />}
       {logoutOpen && (
         <Modal title="Đăng xuất bản mẫu?" onClose={() => setLogoutOpen(false)}>
           <p>
