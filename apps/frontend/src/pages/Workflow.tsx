@@ -1,4 +1,5 @@
 import { useProfileContext } from "./HealthProfile";
+import { LiveReviewRequest, useCareMode } from "./PersistentCare";
 import { useState } from "react";
 import { IntakeWorkspace } from "../IntakeWorkspace";
 import { Link, useNavigate } from "react-router-dom";
@@ -478,6 +479,12 @@ function DemoResults() {
 }
 
 export function RequestReview() {
+  const { authStatus } = useDemo();
+  const mode = useCareMode(authStatus);
+  if (mode === "loading") return <p role="status">Đang tải…</p>;
+  return mode === "live" ? <LiveReviewRequest /> : <DemoRequestReview />;
+}
+function DemoRequestReview() {
   const { state, update } = useDemo();
   const navigate = useNavigate();
   const [consent, setConsent] = useState(false);

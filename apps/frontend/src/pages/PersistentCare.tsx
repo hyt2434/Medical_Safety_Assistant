@@ -14,7 +14,7 @@ import {
   type Label,
 } from "../careLabels";
 import { gapReasons } from "../SafetyResults";
-import { api, ApiError, hcpApi, remindersApi } from "../api";
+import { api, ApiError, hcpApi, historyApi, remindersApi } from "../api";
 import {
   announceDoseChange,
   askForNotifications,
@@ -23,6 +23,7 @@ import {
 import type {
   HcpRecord,
   HcpProvider,
+  HistoryItem,
   MedicationSchedule,
   DoseOccurrence,
   Adherence,
@@ -778,6 +779,112 @@ function PatientCase({
         </>
       )}
     </section>
+  );
+}
+/** Send the latest finished safety check to a clinician. */
+export function LiveReviewRequest() {
+  const navigate = useNavigate();
+  const [check, setCheck] = useState<HistoryItem | null | undefined>(),
+    [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    historyApi
+      .list({ kind: "ASSESSMENT" })
+      .then(({ items }) => {
+        if (active)
+          setCheck(items.find((i) => i.status === "COMPLETED") ?? null);
+      })
+      .catch((e) => {
+        if (active) setError(message(e));
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  return (
+    <div className="stack">
+      <PageHeading title="Yêu cầu chuyên gia" />
+      {error && <Notice tone="warning">{error}</Notice>}
+      {check === undefined && !error && <p role="status">Đang tải…</p>}
+      {check === null && (
+        <Card>
+          <h2>Chưa có kết quả đánh giá</h2>
+          <p>Xác nhận thuốc và đánh giá an toàn trước khi gửi chuyên gia.</p>
+          <Link className="button" to="/intake">
+            Nhập toa thuốc
+          </Link>
+        </Card>
+      )}
+      {check && (
+        <Card>
+          <h2>Kết quả đánh giá gần nhất</h2>
+          <p>{new Date(check.at).toLocaleString("vi-VN")}</p>
+          <p>{check.names.join(", ")}</p>
+          {check.outdated && (
+            <Notice tone="warning">
+              Danh sách thuốc đã thay đổi sau lần đánh giá này. Hãy đánh giá lại
+              trước khi gửi.
+            </Notice>
+          )}
+          <SendToHcp
+            assessmentId={check.id}
+            onSent={() => navigate("/review-tracking")}
+          />
+        </Card>
+      )}
+    </div>
+  );
+}
+export function LiveReviewTracking() {
+  const [cases, setCases] = useState<HcpRecord[] | null>(null),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let active = true;
+    hcpApi
+      .cases(true)
+      .then((rows) => {
+        if (active) setCases(rows);
+      })
+      .catch((e) => {
+        if (active) setError(message(e));
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  async function withdraw(id: string) {
+    setBusy(true);
+    setError("");
+    try {
+      await hcpApi.withdraw(id);
+      setCases(await hcpApi.cases(true));
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="stack">
+      <PageHeading title="Theo dõi yêu cầu" />
+      {error && <Notice tone="warning">{error}</Notice>}
+      {!cases && !error && <p role="status">Đang tải…</p>}
+      {cases && (
+        <Card>
+          <h2>Ca đã gửi</h2>
+          {cases.length === 0 && <p>Chưa gửi ca nào.</p>}
+          {cases.map((c) => (
+            <PatientCase
+              key={c.id}
+              row={c}
+              busy={busy}
+              onWithdraw={() => void withdraw(c.id)}
+            />
+          ))}
+        </Card>
+      )}
+    </div>
   );
 }
 export function LiveDoseHistory() {

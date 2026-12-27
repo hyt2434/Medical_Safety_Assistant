@@ -1,4 +1,4 @@
-import { useCareMode, LiveDoseHistory, LiveReminderEditor } from "./PersistentCare";
+import { useCareMode, LiveDoseHistory, LiveReminderEditor, LiveReviewTracking } from "./PersistentCare";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import {
@@ -119,6 +119,12 @@ function useLocalRecords(category: string) {
   };
 }
 export function ReviewTracking() {
+  const { authStatus } = useDemo();
+  const mode = useCareMode(authStatus);
+  if (mode === "loading") return <p role="status">Đang tải…</p>;
+  return mode === "live" ? <LiveReviewTracking /> : <DemoReviewTracking />;
+}
+function DemoReviewTracking() {
   const { state } = useDemo();
   const requests = state.cases.filter(
     (c) => c.source === "Người dùng phiên hiện tại",
