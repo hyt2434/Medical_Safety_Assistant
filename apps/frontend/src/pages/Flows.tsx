@@ -11,7 +11,7 @@ import {
   PageHeading,
   TextLink,
 } from "../components";
-import { DesignAsset, Metric } from "../design";
+import { DesignAsset } from "../design";
 import { caseStatus, formatDate, today, useDemo } from "../state";
 import { api } from "../api";
 import { roleLabel } from "../access";
@@ -482,148 +482,7 @@ function DemoReminderEditor() {
     </>
   );
 }
-export { ReviewerHome } from "./RoleDashboards";
-
-export function ReviewRecord({ decision = false }: { decision?: boolean }) {
-  const { state, updateDataReview } = useDemo();
-  const { id } = useParams();
-  const record = state.dataReviews.find((r) => r.id === id);
-  const [value, setValue] = useState(record?.value || "");
-  const [note, setNote] = useState(record?.note || "");
-  const [status, setStatus] = useState(record?.status || "in-review");
-  const [saved, setSaved] = useState(false);
-  const { add, error } = useLocalRecords("review-history");
-  if (!record)
-    return (
-      <EmptyState
-        title="Không tìm thấy bản ghi"
-        description="Chọn bản ghi trong hàng chờ đối soát."
-        action={<Link to="/reviewer/queue">Mở hàng chờ</Link>}
-      />
-    );
-  return (
-    <>
-      <PageHeading
-        title={
-          decision ? "Quyết định đối soát ánh xạ" : "Chi tiết bản ghi nguồn"
-        }
-      />
-      <LocalNotice />
-      <div className="flow-split">
-        <Card>
-          <CardHeading
-            title={decision ? "Thông tin quyết định" : record.title}
-          />
-          <form
-            className="flow-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!note.trim() || !value.trim()) return;
-              updateDataReview(record.id, {
-                value: value.trim(),
-                note: note.trim(),
-                status: status as typeof record.status,
-              });
-              add(record.id, `${status} · ${value} · ${note}`);
-              setSaved(true);
-            }}
-          >
-            <Field label="Mã bản ghi">
-              <input readOnly value={record.id} />
-            </Field>
-            <Field label="Hoạt chất / giá trị đề xuất">
-              <input
-                value={value}
-                onChange={(e) => {
-                  setValue(e.target.value);
-                  setSaved(false);
-                }}
-                required
-              />
-            </Field>
-            <Field label="Hành động">
-              <select
-                value={status}
-                onChange={(e) => {
-                  setStatus(e.target.value as typeof status);
-                  setSaved(false);
-                }}
-              >
-                <option value="pending">Yêu cầu bổ sung</option>
-                <option value="in-review">Đang đối chiếu</option>
-                <option value="released">Ghi nhận quyết định mẫu</option>
-              </select>
-            </Field>
-            <Field label="Lý do">
-              <textarea
-                required
-                value={note}
-                onChange={(e) => {
-                  setNote(e.target.value);
-                  setSaved(false);
-                }}
-              />
-            </Field>
-            <button
-              className="button"
-              disabled={!state.serverPermissions.includes("catalog.edit")}
-            >
-              Lưu quyết định
-            </button>
-            {saved && <p role="status">Đã lưu quyết định trong phiên.</p>}
-            {error && <p role="alert">{error}</p>}
-          </form>
-        </Card>
-        <Card>
-          <CardHeading title="Dấu vết thay đổi" />
-          <p>DAV → Ánh xạ hoạt chất → DDInter</p>
-          <Badge tone="warning">Chưa kết nối nguồn trực tiếp</Badge>
-          <p>
-            Người thực hiện:{" "}
-            {state.accounts.find((a) => a.id === state.accountId)?.fullName}
-          </p>
-          <TextLink to="/reviewer/history">Xem lịch sử duyệt</TextLink>
-          {!decision && (
-            <TextLink to={`/reviewer/mapping/${record.id}`}>
-              Mở quyết định ánh xạ
-            </TextLink>
-          )}
-        </Card>
-      </div>
-    </>
-  );
-}
-export function ReviewHistory() {
-  const { records } = useLocalRecords("review-history");
-  return (
-    <>
-      <PageHeading
-        title="Lịch sử duyệt dữ liệu"
-      />
-      <Card>
-        {records.length ? (
-          records.map((r) => (
-            <div className="choice-row" key={r.id}>
-              <strong>{r.title}</strong>
-              <p>{r.detail}</p>
-              <small>{formatDate(r.at)}</small>
-            </div>
-          ))
-        ) : (
-          <EmptyState
-            title="Chưa có quyết định"
-            description="Lưu quyết định trong màn hình đối soát để xem lịch sử tại đây."
-            action={
-              <Link to="/reviewer" className="button">
-                Mở đối soát dữ liệu
-              </Link>
-            }
-          />
-        )}
-      </Card>
-    </>
-  );
-}
+export { ReviewerHome, ReviewHistory, ReviewRecord } from "./DataReview";
 export { MyTickets, ReportIssue, SupportDashboard, TicketAssignments, TicketPage, TicketQueue } from "./Support";
 
 export function AdminRoles() {
@@ -706,21 +565,11 @@ export function AdminRoles() {
   );
 }
 export function Operations() {
-  const { state } = useDemo();
   return (
     <>
       <PageHeading
         title="Trung tâm vận hành"
       />
-      <div className="metrics-three">
-        <Metric
-          value={
-            state.dataReviews.filter((r) => r.status !== "released").length
-          }
-          label="Bản ghi mẫu chờ đối soát"
-        />
-        <Metric value="00" label="Nguồn y tế kết nối" icon="database" />
-      </div>
       <div className="two-grid">
         <Card>
           <CardHeading title="Quản lý truy cập" />

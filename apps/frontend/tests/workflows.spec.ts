@@ -352,19 +352,11 @@ test("mobile menu, accessible dialog and admin navigation", async ({
   ).toBe(true);
 });
 
-test("reviewer edits catalog data; staff and admin share one personnel table", async ({
+test("staff and admin share one personnel table; HCP has no data review", async ({
   page,
 }) => {
-  await login(page, "reviewer");
-  await page
-    .getByRole("link", { name: "Rà soát dữ liệu", exact: true })
-    .click();
-  await page.getByLabel("Giá trị DR-01").fill("Omeprazole mẫu");
-  await page.reload();
-  await expect(page.getByLabel("Giá trị DR-01")).toHaveValue("Omeprazole mẫu");
   await login(page, "hcp");
   await page.goto("/hcp/data-review");
-  await expect(page.getByLabel("Giá trị DR-01")).toHaveCount(0);
   await expect(page).toHaveURL('/hcp');
   await expect(page.getByRole('link', { name: 'Rà soát dữ liệu', exact: true })).toHaveCount(0);
   await login(page, "support");

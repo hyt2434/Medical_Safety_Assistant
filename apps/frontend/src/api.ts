@@ -209,6 +209,28 @@ export const supportApi = {
   close: (id: string) => api<SupportTicketDetail>('/api/v1/support/tickets/'+id+'/close',json('POST')),
   assign: (id: string, staff_id: string) => api<SupportTicket>('/api/v1/support/tickets/'+id+'/assignee',json('PUT',{staff_id})),
 };
+export type ReviewDecision = "ACCEPT" | "REJECT" | "PROPOSE_CORRECTION" | "NEEDS_REVIEW";
+export type ReviewSubject = { type: "MEDICATION" | "COMPONENT" | "DDINTER_MAPPING"; id: string; decision: ReviewDecision | null;
+  decision_id: string | null; source: { locator: string; sha256: string } };
+export type ReferenceDecision = { id: string; subject_type: ReviewSubject["type"]; source_record_id: string; decision: ReviewDecision;
+  reason: string; decided_at: string; reviewer: string | null; current_build: boolean;
+  brand_name?: string | null; medication_id?: string | null; ingredient?: string | null };
+export type ReviewRecordDetail = { dataset_build: string; brand_name: string; dosage_form: string | null; manufacturer: string | null;
+  registration: string | null; subject: ReviewSubject; history: ReferenceDecision[];
+  components: { name: string; text: string; subject: ReviewSubject;
+    mapping: { target_id: string | null; target_name: string | null; subject: ReviewSubject } | null }[] };
+type Paged = { total: number; page: number; page_size: number };
+const reviewRecord = (id: string) => '/api/v1/reference-review/records/'+encodeURIComponent(id);
+export const reviewApi = {
+  summary: () => api<{ total: number; unreviewed: number; accepted: number; needs_correction: number; rejected: number }>('/api/v1/reference-review/summary'),
+  records: (filter: { q: string; status: string; unmapped: boolean; page: number }) =>
+    api<Paged & { records: { id: string; brand_name: string; ingredients: string | null; decision: ReviewDecision | null; unmapped: boolean }[] }>(
+      '/api/v1/reference-review/records?'+new URLSearchParams({ q: filter.q, unmapped: String(filter.unmapped), page: String(filter.page), ...(filter.status && { status: filter.status }) })),
+  record: (id: string) => api<ReviewRecordDetail>(reviewRecord(id)),
+  decide: (id: string, body: { subject_type: string; subject_id: string; decision: ReviewDecision; reason: string; dataset_build: string; seen_decision_id: string | null }) =>
+    api<ReviewRecordDetail>(reviewRecord(id)+'/decisions',json('POST',body)),
+  history: (page: number) => api<Paged & { decisions: ReferenceDecision[] }>('/api/v1/reference-review/history?page='+page),
+};
 export const hcpApi = {
   providers: () => api<HcpProvider[]>('/api/v1/hcp/providers'),
   cases: (mine=false) => api<HcpRecord[]>('/api/v1/hcp/cases'+(mine ? '/mine' : '')),

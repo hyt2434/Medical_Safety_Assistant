@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ArrowRight, Plus } from "lucide-react";
@@ -7,6 +7,7 @@ import { Metric } from "../design";
 import { supportApi } from "../api";
 import type { SupportAssignments, SupportTicket, SupportTicketDetail, TicketStatus } from "../api";
 import { formatDate } from "../state";
+import { useLoad } from "../useLoad";
 import "./role-dashboards.css";
 
 const message = (error: unknown) => (error instanceof Error ? error.message : "Không thể tải yêu cầu hỗ trợ");
@@ -17,24 +18,6 @@ const tones = { OPEN: "info", IN_PROGRESS: "info", AWAITING_USER: "warning", RES
 const statusOf = (status: TicketStatus, mine = false) =>
   <Badge tone={tones[status]}>{mine && status === "AWAITING_USER" ? "Chờ bạn trả lời" : labels[status]}</Badge>;
 const isDone = (ticket: SupportTicket) => ticket.status === "RESOLVED" || ticket.status === "CLOSED";
-
-function useLoad<T>(load: () => Promise<T>) {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState("");
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let active = true;
-    setError("");
-    load().then((value) => active && setData(value), (reason) => active && setError(message(reason)));
-    return () => { active = false; };
-  }, [load, attempt]);
-  const state = error ? (
-    <Notice tone="warning">
-      {error} <button className="text-button" onClick={() => setAttempt(attempt + 1)}>Thử lại</button>
-    </Notice>
-  ) : !data && <p role="status">Đang tải…</p>;
-  return { data, setData, state };
-}
 
 function TicketRow({ ticket, to, detail, mine }: { ticket: SupportTicket; to: string; detail: string; mine?: boolean }) {
   return (

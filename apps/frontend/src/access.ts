@@ -49,14 +49,6 @@ export type AuditEvent = {
   occurredAt: string;
 };
 
-export type DataReviewItem = {
-  id: string;
-  title: string;
-  status: "pending" | "in-review" | "released";
-  value: string;
-  note: string;
-};
-
 export const rolePermissions: Record<RoleCode, Permission[]> = {
   patient: ["patient.workspace"],
   hcp: ["clinical.case_review"],
@@ -156,23 +148,6 @@ export const demoCareRelationships: CareRelationship[] = [
     professionalUserId: "u-hcp",
     relationshipType: "medication_review",
     status: "active",
-  },
-];
-
-export const demoDataReviews: DataReviewItem[] = [
-  {
-    id: "DR-01",
-    title: "Ánh xạ Getzome Capsules",
-    status: "pending",
-    value: "Omeprazole",
-    note: "",
-  },
-  {
-    id: "DR-02",
-    title: "Hàm lượng Clopidogrel mẫu",
-    status: "in-review",
-    value: "75 mg",
-    note: "Chờ đối chiếu nguồn",
   },
 ];
 

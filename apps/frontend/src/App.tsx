@@ -65,9 +65,9 @@ import {
 import {
   AdminAccounts,
   AdminAudit,
-  DataReview,
   StaffDirectoryPage,
 } from "./pages/Access";
+import { DataReview } from "./pages/DataReview";
 
 function allows(context: RoleCode | null, allow?: GuardAllow) {
   if (!context) return false;
@@ -469,10 +469,6 @@ export function App() {
             <Route path="/hcp/data-review" element={<Navigate to="/reviewer/queue" replace />} />
             <Route path="/reviewer" element={<ReviewerHome />} />
             <Route path="/reviewer/records/:id" element={<ReviewRecord />} />
-            <Route
-              path="/reviewer/mapping/:id"
-              element={<ReviewRecord decision />}
-            />
             <Route path="/reviewer/history" element={<ReviewHistory />} />
             <Route path="/reviewer/sources" element={<Database />} />
           </Route>

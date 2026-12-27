@@ -97,7 +97,7 @@ export function NavigationTrail() {
       to: pathname,
     });
   } else {
-    if (/^\/reviewer\/(records|mapping)\//.test(pathname))
+    if (pathname.startsWith("/reviewer/records/"))
       crumbs.push({ label: "Rà soát dữ liệu", to: "/reviewer/queue" });
     if (pathname.startsWith("/staff/tickets/"))
       crumbs.push({ label: "Yêu cầu được giao", to: "/staff/tickets" });

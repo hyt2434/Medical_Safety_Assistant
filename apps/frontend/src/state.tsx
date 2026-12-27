@@ -7,7 +7,6 @@ import {
   accountForContext,
   demoAccounts,
   demoCareRelationships,
-  demoDataReviews,
   demoGrants,
   grantIsOpen,
 } from "./access";
@@ -15,7 +14,6 @@ import type {
   Account,
   AuditEvent,
   CareRelationship,
-  DataReviewItem,
   RoleCode,
   RoleGrant,
 } from "./access";
@@ -213,7 +211,6 @@ type DemoState = {
   roleGrants: RoleGrant[];
   careRelationships: CareRelationship[];
   auditLog: AuditEvent[];
-  dataReviews: DataReviewItem[];
   draft: Medicine[];
   source: string;
   contextConfirmed: boolean;
@@ -235,7 +232,6 @@ const initial: DemoState = {
   roleGrants: demoGrants,
   careRelationships: demoCareRelationships,
   auditLog: [],
-  dataReviews: demoDataReviews,
   draft: [],
   source: "",
   contextConfirmed: false,
@@ -296,10 +292,6 @@ function readState(): DemoState {
             ? rest.careRelationships
             : initial.careRelationships,
           auditLog: Array.isArray(rest.auditLog) ? rest.auditLog : [],
-          dataReviews:
-            Array.isArray(rest.dataReviews) && rest.dataReviews.length
-              ? rest.dataReviews
-              : initial.dataReviews,
           chatMessages:
             Array.isArray(rest.chatMessages) && rest.chatMessages.length
               ? rest.chatMessages
@@ -320,7 +312,6 @@ type DemoContext = {
   editDraft: (draft: Medicine[]) => void;
   updateCase: (id: string, patch: Partial<ReviewCase>) => void;
   setRoleGrant: (userId: string, roleCode: RoleCode, active: boolean) => void;
-  updateDataReview: (id: string, patch: Partial<DataReviewItem>) => void;
   reset: () => void;
   storageAvailable: boolean;
   authStatus: "loading" | "recovering" | "anonymous" | "signed-out" | "ready";
@@ -500,16 +491,6 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       );
     });
   }
-  function updateDataReview(id: string, patch: Partial<DataReviewItem>) {
-    setState((previous) =>
-      persist({
-        ...previous,
-        dataReviews: previous.dataReviews.map((item) =>
-          item.id === id ? { ...item, ...patch } : item,
-        ),
-      }),
-    );
-  }
   function reset() {
     setState(
       persist({
@@ -600,7 +581,6 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         editDraft,
         updateCase,
         setRoleGrant,
-        updateDataReview,
         reset,
         storageAvailable,
         addChatExchange,
