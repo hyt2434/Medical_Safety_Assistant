@@ -357,7 +357,7 @@ class HealthConversation:
             return self._health_turn(request, decision, [M.HEALTH_USING.format(who='Bạn', names=_join(written)), M.HEALTH_RECORD],  # "Cái đó của vợ tôi, tôi uống Y": Y is the user's own.
                                      chips=[M.CHIP_RECORD_MINE.format(name=written[0])] if len(written) == 1 else self._record_chips(None, None, written), **reply)
         if owner is not None and memory.account != owner and names and not turn.symptoms and (
-                states_use or lists or not turn.question and decision.route == router.LEGACY) and decision.route not in {router.MED_LOOKUP, router.MED_USAGE}:
+                states_use or lists or decision.route == router.LEGACY) and decision.route not in {router.MED_LOOKUP, router.MED_USAGE}:
             return self._relative_list(request, decision, owner, names, written, turn, reply)
         if names and not turn.symptoms and memory.account is None and '?' not in text and (taker := talk.only_taker(text, tuple(names))) and taker != talk.SELF:
             return self._relative_list(request, decision, taker, names, written, turn, reply)

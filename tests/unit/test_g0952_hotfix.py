@@ -22,7 +22,8 @@ names = lambda r: [e.medication.name_raw for e in r.entries]
 @pytest.mark.parametrize('text', [
     'Ông già em tối nào cũng uống Lipitor 20mg', 'anh hai toi dang xai Lipitor 20mg', 'Lipitor 20mg ông già em uống mỗi tối', 'Ông già em mỡ máu cao, đang uống Lipitor 20mg', 'bà chủ trọ dùng Lipitor 20mg',
     'ông bô nhà em đang dùng Lipitor 20mg', 'Lan uống Lipitor 20mg mỗi tối', 'chi dau toi uong Lipitor 20mg', 'ny em uống Lipitor 20mg', 'thằng cha hàng xóm xài Lipitor 20mg', 'bác sĩ kê cho ông già em Lipitor 20mg',
-    'toa của ông già em: Lipitor 20mg', 'Lipitor 20mg thì ông chú ruột uống', 'co ut toi bi tieu duong, dang dung Lipitor 20mg', 'Lipitor 20mg thì Lan uống'])
+    'toa của ông già em: Lipitor 20mg', 'Lipitor 20mg thì ông chú ruột uống', 'co ut toi bi tieu duong, dang dung Lipitor 20mg', 'Lipitor 20mg thì Lan uống',
+    'Lipitor 20mg là của ông bạn già', 'Đứa cháu đích tôn vừa được cho uống Lipitor 20mg'])
 def test_a_taker_who_is_not_clearly_the_writer_is_never_recorded(text):
     r = talked(text)
     assert names(r) == [] and 'Lipitor' in r.assistant_message and 'chưa ghi' in r.assistant_message
@@ -65,6 +66,7 @@ def test_the_medicines_of_two_people_are_never_offered_together():
 
 
 @pytest.mark.parametrize('text', ['Hôm qua bệnh viện cho tôi Lipitor 5mg về uống', 'bac si ke cho toi Lipitor ve uong', 'Sau khi mổ bệnh viện phát cho em Lipitor uống mỗi sáng',
+                                  'Vợ mua cho tôi Lipitor, tôi uống mỗi tối', 'vo mua cho toi Lipitor',
                                   'Tôi mang các hộp này đến để đối chiếu: Lipitor (Bột pha hỗn dịch uống). Sau khi xác nhận, xin kiểm tra danh sách.'])
 def test_what_the_writer_was_given_is_the_writers(text):
     assert unclear(text, ['Lipitor']) == []

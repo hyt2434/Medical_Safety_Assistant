@@ -33,7 +33,7 @@ _CALLED = re.compile(r'(?<!\w)(?:(?:bác sĩ|bac si|bạn|ban|bot|em|cháu|chau|
 _AMOUNT = re.compile(r'(?<!\w)(?:mỗi |ngày |moi |ngay )?(?:\d+(?:[.,/]\d+)?|một|hai|ba|bốn|năm|sáu|mot|bon|nam|sau|nửa|nua) ?(?:mg|mcg|g|ml|iu|viên|vien|lần|lan|bữa|bua|cữ|cu|ngày|ngay|tháng|thang|năm|nam|tuần|tuan|loại|loai|thuốc|thuoc|hôm|hom|thứ|thu|món|vỉ|hộp|ống|gói|liều)(?!\w)')
 _BY_DOCTOR = re.compile(r'(?<!\w)(?:bác sĩ|bac si|bác sỹ|bs|dược sĩ|duoc si|bệnh viện|benh vien|người ta|họ(?= (?:kê|cho|bán))|phòng khám|nhà thuốc|nha thuoc|quầy thuốc)(?!\w)')
 _FOR = re.compile(r'(?<!\w)(?:của|cua|cho|phần|giùm|gium|dùm|hộ)(?!\w) (?P<who>[^,;:.!?\n]+)')
-_GIVEN_ME = re.compile(r'(?<!\w)(?:cho|kê|đưa|phát|bán|ke|dua|phat|ban) (?:tôi|mình|em|tui|cháu|toi|minh|chau)(?!\w) *$|(?<!\w)(?:cho|kê|đưa|phát|bán|ke|dua|phat|ban) (?:tôi|mình|em|tui|cháu|toi|minh|chau) (?:thuốc|thuoc|viên|vien|vỉ|hộp|loại|con)(?!\w)')
+_GIVEN_ME = re.compile(r'(?<!\w)(?:cho|kê|đưa|phát|bán|ke|dua|phat|ban|giùm|giúp|gium|giup) (?:tôi|mình|em|tui|cháu|toi|minh|chau)(?!\w) *$|(?<!\w)(?:cho|kê|đưa|phát|bán|ke|dua|phat|ban) (?:tôi|mình|em|tui|cháu|toi|minh|chau) (?:thuốc|thuoc|viên|vien|vỉ|hộp|loại|con)(?!\w)')
 _MINE = re.compile(r'(?:chính |chinh |riêng |bản thân |ban than )*(?:tôi|mình|em|tui|tớ|cháu|con|toi|minh|chau|tao)(?!\w)(?! (?:trai|gái|rể|dâu|họ|út|ấy|nó|này|kia|bé|gai|re|dau|ay|no|tôi|toi|mình|minh|em|nhà|nha)(?!\w))|(?:bản thân|ban than)(?!\w)')
 
 
@@ -76,13 +76,16 @@ def unclear(text, names):
         if at is not None:
             before = ' '.join(words[:at])
             before = re.split(r'xq\d+q', before)[-1]
+            whole = before.split()
             before = re.split(r'(?<!\w)(?:cho|để|de|bảo|dặn|nhắc|khuyên|kêu|bắt|bao|dan|nhac|khuyen)(?!\w)', before)[-1].strip()
-            given = _GIVEN_ME.search(re.split(r'xq\d+q', clause)[0]) if held and not _person(before.split() if accented else fold(before).split(), accented) else None
+            if not before and whole and _person(whole if accented else [fold(w) for w in whole], accented):
+                before = ' '.join(whole)  # "Đứa cháu vừa được cho uống X".
+            given = _GIVEN_ME.search(re.split(r'xq\d+q', clause)[0]) if held else None
             strange = not given and _stranger(before, accented)  # "Bệnh viện cho tôi X về uống".
             empty = not strange and not any(fold(w) in _SELF and (not accented or w not in {'tối', 'tới', 'còn'}) for w in before.split())
         else:
             before = re.split(r'xq\d+q', clause)[0]
-            strange = bool(held) and _person(before.split() if accented else fold(before).split(), accented)
+            strange = bool(held) and not _GIVEN_ME.search(before) and _person(before.split() if accented else fold(before).split(), accented)
             empty = not strange and not re.search(r'(?<!\w)(?:tôi|mình|em|tui|toi|minh)(?!\w)', clause)
         for match in _FOR.finditer(clause):
             who = re.split(r'xq\d+q|(?<!\w)(?:uống|dùng|xài|uong|xai)(?!\w)', match['who'])[0].split()[:4]
