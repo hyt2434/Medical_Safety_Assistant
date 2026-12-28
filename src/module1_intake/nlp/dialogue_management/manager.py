@@ -1,6 +1,7 @@
 """Deterministic dialogue with immutable Core versions and exact displayed review."""
 from copy import deepcopy
 from functools import partial
+from dataclasses import replace
 import re
 from uuid import UUID, uuid5
 
@@ -287,7 +288,8 @@ class Chatbot:
             return self._questions(workflow, lead + '\n'.join(filter(None, (told, M.CHECK_WHICH_MEDICINES))), context=ctx, field_key='check_medicines',
                                    chips=[M.CHIP_USING.format(names=' và '.join(talked))] if 2 <= len(talked) <= 4 else ())
         if not rows:  # Every medicine of the first message was left out by the user.
-            return self._questions(workflow, lead + M.PROVIDE_MEDICATION, context=ctx)
+            told = ctx.pop('review_lead', None)  # "Đã bỏ X khỏi danh sách" is said even when nothing is left.
+            return self._questions(workflow, lead + (told + '\n' if told else '') + M.PROVIDE_MEDICATION, context=ctx)
         blocker, options = first_intake_blocker(rows, ctx.get('unknown_slots', [])), ()
         if ctx.get('check_requested') and self.identity is not None:
             blocker, options = self._check_blocker(ctx, rows)
@@ -415,12 +417,25 @@ class Chatbot:
             if vague := check_talk.adds_unnamed(turn) or check_talk.only_unnamed(turn):
                 ctx['unread_medications'] = merge_waiting([*(ctx.get('unread_medications') or []), *vague])
                 return self._intake_progress(workflow, ctx, rows)
+        if rows and check_talk.only_left(turn) and turn.entries and (rest := [r['medication_fields'].get('name_raw') for i, r in enumerate(rows)
+                if i not in {n.entry for n in turn.named} and not r['medication_fields'].get('negation_raw')]):
+            ctx['review_lead'] = M.STILL_TAKING.format(names=', '.join(filter(None, rest)), first=rest[0])
+            return self._intake_progress(workflow, ctx, rows)
         found = check_talk.changes(turn) if rows else None
         if not found and rows and turn.entries and check_talk.names_another(turn):
             # G9.5.1: "Không phải X, là Y 5mg" with a Y the catalogue does not know: the name is as clear as a known one.
             wider = check_talk.read(text, [r['medication_fields'].get('name_raw') for r in rows], [check_talk.mention(n) for n in self._named_in(text)])
             if [c.kind for c in check_talk.changes(wider) or ()] == [check_talk.REMOVE, check_talk.ADD]:
                 turn, found = wider, check_talk.changes(wider)
+        if not found and len(rows) == 1 and not turn.named and (strength := check_talk.strength_slip(text)):
+            only = check_talk.read(rows[0]['medication_fields'].get('name_raw') or '', [rows[0]['medication_fields'].get('name_raw')])
+            found = [check_talk.Change(check_talk.STRENGTH_IS, only.named[0], strength=strength, written=text)] if len(only.named) == 1 else None
+        if not found and rows and (which := check_talk.removes_pointed(text, len(rows))) is not None:
+            if which < 0:
+                ctx['review_lead'] = M.WHICH_TO_REMOVE.format(names=', '.join(r['medication_fields'].get('name_raw') or '?' for r in rows), first=rows[0]['medication_fields'].get('name_raw') or '1')
+                return self._intake_progress(workflow, ctx, rows)
+            named = check_talk.read(rows[which]['medication_fields'].get('name_raw') or '', [r['medication_fields'].get('name_raw') for r in rows]).named
+            found = [check_talk.Change(check_talk.REMOVE, replace(named[0], entry=which), written=text)] if named else None
         if not found:
             if self.identity is not None and rows and check_talk.only_maybe_stopped(turn) and (open_ := self._still_open(turn, rows)):
                 ctx['review_lead'] = M.STILL_TAKING.format(names=', '.join(open_), first=open_[0])
@@ -1071,21 +1086,23 @@ class Chatbot:
         """The list is still being filled in: no review was shown, so nothing can be confirmed. send() refuses it; the chat explains it."""
         return workflow['state'] in {'COLLECTING', 'CLARIFYING'} and not workflow['context'].get('voice_draft')
 
-    def confirm_later(self, identity, text, *, expected_revision):
+    def confirm_later(self, identity, text, *, expected_revision, check=False, lead=None):
         """"Xác nhận" before any review: said so, and the open question asked again. Nothing is confirmed (G9.5.1)."""
         with self.store.turn(identity):
             workflow = self._check(identity, expected_revision)
             self.store.user_message(workflow, text, None)
-            return self._not_yet(workflow)
+            return self._not_yet(workflow, check, lead)
 
-    def _not_yet(self, workflow):
+    def _not_yet(self, workflow, check, lead=None):
         ctx, rows = deepcopy(workflow['context']), self.store.entries(workflow)
+        if check:
+            self._checking(ctx)
         ctx['qa_results'] = []
         for key in ('error_code', 'exhausted_blocker', 'validation_notice'):
             ctx.pop(key, None)
         if not rows and not ctx.get('unread_medications'):
             return self._questions(workflow, M.NOTHING_TO_CONFIRM, context=ctx, field_key='clarification')
-        ctx['review_lead'] = M.CONFIRM_LATER
+        ctx['review_lead'] = lead or M.CONFIRM_LATER
         pending = ctx.get('pending_questions') or []
         if pending and pending[0].get('blocker_key'):
             ctx.get('question_attempts', {}).pop(pending[0]['blocker_key'], None)

@@ -183,10 +183,17 @@ _MEANING = re.compile(r'\b(?:tuong tac|canh bao)(?: thuoc)? (?:nghia )?la (?:gi|
 _WHAT_ABOUT = re.compile(r'\b(?:con|the|the con) (?:thuoc )?@(?: (?:va|voi|,|cung) @)*(?: \w+)? thi sao\b|^(?:con )?@(?: (?:va|voi|cung) @)+(?: thi)? sao\b')
 
 
+# "Vậy là không sao đúng không?": the user draws a conclusion, so the stored result is said again, with what it does not cover.
+_SO_FINE = re.compile(r'(?:(?:a|u|ok|oke|vang|da) )*(?:(?:vay|the|nhu vay|nhu the|tuc|nghia)(?: (?:la|thi|nghia|tuc|co))* )(?:(?:toi|minh|em|(?:hai|cac|may|ca hai|2|3|ba) thuoc(?: nay| do)?|thuoc(?: nay| do)?|chung no|cu|van|deu|se|da) )*'
+                      r'(?:khong (?:sao|co gi|co van de(?: gi)?|nguy hiem|can lo|phai lo)|on|yen tam|an toan|khoi (?:lo|so)|(?:uong|dung) (?:chung |tiep |luon |cung nhau )*(?:duoc|binh thuong|thoai mai))(?: (?:roi|het|ca|dung|phai|khong|ha|a|nhi|chu|chua|nhe|hen|ban|bot|vay|do|luon|duoc|chung))*[ ?.!]*')
+
+
 def question(turn):
     """What the turn asks about a result of the check, or ``None``. Any unknown word leaves it to the other routes."""
     v = turn.words
     about = bool(_ABOUT_RESULT.search(v)) and not other_subject(turn)
+    if _SO_FINE.fullmatch(v):
+        return DANGER
     if not (_only_known_words(v) or about) or asks_check(turn) or 'bưởi' in turn.text.lower() or _MEANING.search(v):
         return None
     if _SPACING.search(v):
@@ -266,6 +273,48 @@ _INSTEAD = re.compile(rf'{_LEAD}(?:khong phai|dau phai)(?: la)?\s+(?:thuoc )?@\s
                       rf'|{_LEAD}(?:sua|doi|thay)(?: lai| ten| giup| toi| minh)*\s+(?:thuoc )?@\s+(?:thanh|bang|la)\s+(?:thuoc )?@{_END}{_ASK_CHECK_TOO}')
 _STRENGTH_FIX = re.compile(rf'{_LEAD}(?:thuoc )?@(?: cua (?:toi|minh|em))?(?: (?:moi|phai|dung|loai|co|ham luong|dung ra))* (?:la )?(?:loai )?#(?: (?:moi dung|chu khong phai|khong phai) #)?{_END}')
 _SAME_NAME = re.compile(rf'{_LEAD}(?:thuoc )?@(?: (?:thoi|moi dung|moi phai))?{_END}')
+_DROPS = re.compile(rf'{_LEAD}bo(?: di| ra)?\s+{_LIST}{_END}')  # "Bỏ X đi" alone may mean either the list or the medicine.
+_WHY_REMOVED = re.compile(rf'{_LEAD}(?:het|khong|khong con|ngung|nghi|thoi)(?: (?:con|uong|dung|xai|no|thuoc do|loai do))*{_END}')
+_POINTED = r'(?:(?:cai|thuoc|vien|loai|dong|muc|mon)(?: (?:thuoc|ghi|nhap))? ?(?:do|nay|kia|ay|vua roi|vua nay|vua xong|luc nay|cuoi cung|cuoi|vua ghi|vua nhap)?(?: (?:di|do|nay))?|no)'
+_OTHERS_SLIP = r'(?:(?:toi|minh|em|con) )?(?:vua |lo |bi )*(?:(?:ghi|noi|nhap|go|viet|bam|khai|them)(?: (?:vao|lon))? )?(?:nham|lon|sai)(?: (?:roi|mat|sang|cua|thuoc|qua|ten|cho|vo|vao))*(?: \w+){0,3}'
+_REMOVES_POINTED = re.compile(rf'{_LEAD}(?:xoa(?: (?:bo|di|ra|giup|ho|gium|dum|cho|toi|minh|em))*(?: (?P<which>{_POINTED}))?|(?:bo|loai|go|gach|lay)(?: (?:di|ra))* (?P<which2>{_POINTED})(?=(?: ra| di)* (?:khoi|ra khoi) (?:danh sach|toa)|.*\b(?:nham|cua)\b))'
+                              rf'{_END}(?:{_FROM_LIST})?{_END}(?:\s*,?\s*(?:{_OTHERS_SLIP}|(?:{_POINTED} )?(?:la )?(?:thuoc )?cua (?:\w+ ?){{1,4}}))?')
+
+
+def removes_pointed(text, count):
+    """The row a turn deletes without naming it ("xóa cái vừa rồi", "xóa đi, tôi ghi nhầm của ba tôi"); -1 when it must be asked, else ``None``."""
+    match = _REMOVES_POINTED.fullmatch(' '.join(re.sub(r'\s*,\s*', ' , ', fold(text)).lower().rstrip('.! ').split())) if '?' not in text else None
+    if not match:
+        return None
+    which = match['which'] or match['which2'] or ''
+    return 0 if count == 1 else count - 1 if re.search(r'\b(?:vua|cuoi|luc nay)\b', which) else -1
+
+
+_ONLY_LEFT = re.compile(rf'{_LEAD}(?:(?:gio|nay|hien|hien tai|bay gio) )*(?:(?:toi|minh|em|con|tui) )?(?:(?:chi|moi)(?: con)? (?:(?:uong|dung|xai) )?(?:moi |mot |minh |duy nhat )*|con (?:(?:uong|dung|xai) )?(?:moi|duy nhat|mot minh) ){_LIST}(?: thoi)?{_END}')
+
+
+def only_left(turn):
+    """The turn says these medicines are the only ones still taken ("giờ chỉ còn X")."""
+    return bool(turn.named) and '?' not in turn.words and bool(_ONLY_LEFT.fullmatch(turn.words)) and not _unsure(turn.text)
+
+
+# "Tuần sau tôi mới bắt đầu uống X", "sắp uống X", "mới mua X mà chưa uống": not a medicine in use, so not one of the list.
+_PLANNED = re.compile(r'\b(?:(?:ngay )?mai|mot|tuan (?:sau|toi)|thang (?:sau|toi)|hom sau|may bua nua|vai (?:hom|ngay|bua) nua|(?:ngay|thu) \w+ toi|toi nay|chieu nay)\b(?: \w+){0,4} (?:moi |se |bat dau |phai )+(?:(?:bat dau|duoc|uong|dung) )*(?:uong|dung|xai)\b'
+                      r'|\b(?:sap|dinh|du dinh|chuan bi|tinh|sap sua|se)(?: (?:phai|duoc|bat dau|toi|minh|em|chuyen sang))* (?:uong|dung|xai)\b|\b(?:chua|khong) (?:he )?bat dau (?:uong|dung|xai)\b|\bchua (?:uong|dung|xai) (?:vien|ngay|lieu|lan|bua|goi) nao\b|\b(?:moi|vua) (?:duoc )?(?:mua|ke|lay|nhan)\b.*\bchua (?:uong|dung|xai)\b')
+
+
+def planned(text, names):
+    """The names whose clause says they are not taken yet. A question or a condition is left to the other routes."""
+    if '?' in text or re.search(r'\b(?:neu|khi nao|duoc khong|co nen|nen uong)\b', fold(text)):
+        return []
+    clauses = re.split(r'(?i)(?:[;\n]|[.,](?!\d))|\s(?=(?:còn|con|nhưng|nhung)\s)', text)
+    found = [n for c in clauses if _PLANNED.search(fold(c).lower()) for n in names if n.lower() in c.lower()]
+    if not found and len(names) == 1 and re.search(r'\b(?:chua|khong) (?:he )?bat dau (?:uong|dung)\b|\bchua (?:uong|dung|xai)(?: (?:vien|ngay|lieu) nao)?$', fold(text).lower().rstrip('.! ')) and re.search(r'\b(?:mua|ke|nhan|lay)\b', fold(text).lower()):
+        found = list(names)  # "Bác sĩ mới kê X, tôi chưa uống".
+    return found
+
+
+_SLIP = re.compile(r'^(?:(?:chet|a|ah|oi|ui|u|ua|khoan|xin loi|toi|minh|em)[ ,]+)*(?:(?:viet|go|noi|ghi|bam|danh) )?(?:nham|sai)(?: (?:roi|mat|ham luong|lieu))*[ ,:]+(?:(?:phai|dung ra|thuc ra) )?(?:la )?(\d+(?:[.,]\d+)? ?(?:mg|mcg|g|ml|iu))(?: (?:co|chu|moi dung|thoi|nhe|nha|a))*$')
 _MISTAKE = re.compile(r'\b(?:nham|sai|dung ra|moi dung|dinh chinh|sua|chinh xac|xin loi|quen)\b')
 
 
@@ -293,6 +342,23 @@ def _parts(turn):
     return parts
 
 
+def strength_slip(text):
+    """"Nhầm rồi, 10mg cơ": only a strength is put right. Whose it is, is clear with one medicine on the list alone."""
+    value = ' '.join(fold(text).lower().split()).strip(' .!')
+    found = _SLIP.match(value)
+    if not found:
+        return None
+    written = re.search(re.escape(found[1]).replace(r'\ ', r'\s*'), text, re.I)
+    return written[0] if written else None
+
+
+def _after(turn, clause):
+    """The statement that follows ``clause`` in the turn."""
+    clauses = [c for c, *_ in _parts(turn)]
+    at = clauses.index(clause) + 1
+    return clauses[at] if at < len(clauses) else ''
+
+
 def names_another(turn):
     """"Không phải @, là …", "đổi @ thành …": another name follows the one that was wrong."""
     return bool(re.search(r'\b(?:khong phai|dau phai)(?: la)? (?:thuoc )?@ ?,? ?(?:ma |ma phai |phai )?la\b|\b(?:sua|doi|thay)(?: \w+){0,2} (?:thuoc )?@ (?:thanh|bang|la)\b', turn.words))
@@ -305,6 +371,8 @@ def changes(turn):
     found = []
     for clause, named, strengths in _parts(turn):
         if not named:
+            if found and found[-1].kind in {REMOVE, STOP} and _WHY_REMOVED.fullmatch(clause):
+                continue  # "Bỏ X đi, tôi hết uống rồi".
             if re.fullmatch(rf'(?:{_LEAD}){_END}{_ASK_CHECK_TOO}', clause + ' ') or re.fullmatch(rf'{_LEAD}(?:nham|sai)(?: roi| mat)*', clause) \
                     or re.fullmatch(rf'(?:{_LEAD})?{_CHECKING}(?: \w+){{0,8}}', clause) or all(re.fullmatch(_POLITE, w) or w in {'nham', 'da', 'vang', 'u'} for w in clause.split()):
                 continue
@@ -314,7 +382,7 @@ def changes(turn):
             if old.entry is None:
                 return None
             found += [Change(REMOVE, old, written=old.written), Change(ADD, new, written=new.written)]
-        elif _REMOVES.fullmatch(clause):
+        elif _REMOVES.fullmatch(clause) or _DROPS.fullmatch(clause) and _WHY_REMOVED.fullmatch(_after(turn, clause)):
             found += [Change(REMOVE, n, written=n.written) for n in named]
         elif _STOPPED.fullmatch(clause) and not (re.search(r'\b(?:bac si|bs|duoc si|benh vien)\b', clause) and not _DONE.search(clause)) and has_negation(turn.text) and negation_marker(turn.text):
             found += [Change(STOP, n, written=turn.text) for n in named]
@@ -377,7 +445,7 @@ def stop_of_another(turn, name):
 
 # Use that is said to be over, on and off, or not remembered: "uống hết X rồi", "X lúc uống lúc không", "không nhớ còn uống X không".
 _USED_UP = re.compile(r'\b(?:uong|dung|xai) (?:het|xong)(?: \w+){0,2} @|\bhet (?:thuoc )?@(?: roi)?')
-_USED_UP_AFTER = re.compile(rf'(?: thi)?(?: {_PERSON})?(?: da| vua| moi)? (?:(?:uong|dung|xai) (?:het|xong)|het)\b(?: (?:roi|thuoc|lieu|dot))')
+_USED_UP_AFTER = re.compile(rf'(?:(?: (?:uong|dung))?(?: (?:trong|duoc|co))? (?:\d+|mot|hai|ba|may) (?:ngay|tuan|thang|dot|vien|lieu))?(?: ,)?(?: thi)?(?: {_PERSON})?(?: da| vua| moi)? (?:(?:uong|dung|xai) (?:het|xong)|het)\b(?: (?:roi|thuoc|lieu|dot))')
 _ON_AND_OFF = re.compile(r'\b(?:luc|hom|bua|ngay|khi)(?: thi)? (?:uong|dung|xai|co|nho)(?: thi)?,? (?:luc|hom|bua|ngay|khi)(?: thi)? (?:khong|quen|nghi|bo)\b|\bbua duc bua cai\b')
 _NOT_SURE = re.compile(r'\b(?:khong (?:nho|chac|ro|biet)|hinh nhu|chac la|quen (?:mat )?(?:la )?)\b(?: \w+){0,4} (?:con|da|dang|van)?\b')
 
@@ -407,10 +475,17 @@ def left_open(turn):
     return found
 
 
+_REPLACED = re.compile(r'^(?:(?:toi|minh|em|con) )?(?:truoc(?: (?:day|kia|gio))?|(?:hoi|luc|dot|thang|nam|tuan) (?:truoc|ngoai|roi))\b(?: (?!khong|chua)\w+){0,3} (?:thuoc )?@[^@]*\b(?:doi|chuyen|thay)(?: (?!lai|ve)\w+)? (?:qua|sang|bang|thanh)(?: (?:uong|dung|xai))? (?:thuoc )?@')
+
+
 def stopped_and_used(text, names):
     """(stopped, still taken) when a statement says one medicine is over and names another one in use, else ``None``. Only for asking back."""
     turn = read(text, (), [_Name(_comparable(n)) for n in names])
     over = left_open(turn)
+    if not over and len(turn.named) == 2 and _REPLACED.search(turn.words):
+        over = [turn.named[0]]  # "Trước uống X, tháng này đổi qua Y".
+    if not over and len(turn.named) >= 2 and (last := re.split(r' [.,;] ', turn.words.rstrip('.! '))[-1]) and _ONLY_LEFT.fullmatch(last) and last.count('@') < len(turn.named):
+        over = list(turn.named[:-last.count('@')])  # "… Giờ chỉ còn Y": what was named before is over.
     used = [n for n in turn.named if n not in over]
     return (over, used) if over and used and not _unsure(text) else None
 
@@ -420,7 +495,7 @@ def mention(name):
     return _Name(_comparable(name))
 
 
-_SAID_OVER = re.compile(r'\b(?:roi|lau|nua|het|khong con|(?:thang|tuan|nam|hom|dot|lan|hoi) (?:truoc|qua|kia|ngoai|roi|nay|do)|da (?:ngung|nghi|thoi|bo|cat|dung))\b')
+_SAID_OVER = re.compile(r'\b(?:(?:doi|chuyen) (?:qua|sang)|roi|lau|nua|het|khong con|(?:thang|tuan|nam|hom|dot|lan|hoi) (?:truoc|qua|kia|ngoai|roi|nay|do)|da (?:ngung|nghi|thoi|bo|cat|dung))\b')
 _SAID_USED = re.compile(r'\b(?:con|dang|gio|nay|hien|chi|moi|chuyen sang|doi sang|doi qua)\b')
 
 

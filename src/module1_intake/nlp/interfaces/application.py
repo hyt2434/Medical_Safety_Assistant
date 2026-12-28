@@ -29,7 +29,7 @@ from ..integration.persistence import current_turn_request_key, turn_request_key
 from ..integration.persistence import manual_selection
 from ..understanding.providers import OllamaProvider
 from ..understanding.providers import InferenceError, understand
-from ..understanding.routing import detect, explicit_backend_action, is_confirmation
+from ..understanding.routing import declines_confirmation, detect, explicit_backend_action, is_confirmation
 from ..qa_pipeline.structured import CoreRecords, entry_view, CoreAssessmentRetriever, CoreReferenceRetriever, EvidenceRef, RetrievalResult, VerifiedFact, identification_result
 from ..understanding.corrections import EDIT, parse_correction
 from ..understanding.validation import fold
@@ -372,8 +372,11 @@ class ApplicationService(HealthConversation):
         looked = self._second_look(request.text, workflow, safety, decision)
         if looked is not safety:
             decision = self._route(request.text, workflow, looked)
-        if decision.route != router.EMERGENCY and _voice is None and is_confirmation(request.text, pending=True) and self.bot.confirms_too_early(workflow):
-            return self._response(self.bot.confirm_later(request.workflow_id, request.text, expected_revision=request.revision))
+        check = check_talk.confirms_and_checks(request.text, pending=True)
+        if decision.route != router.EMERGENCY and _voice is None and (check or is_confirmation(request.text, pending=True)) and self.bot.confirms_too_early(workflow):
+            return self._response(self.bot.confirm_later(request.workflow_id, request.text, expected_revision=request.revision, check=check))
+        if decision.route != router.EMERGENCY and _voice is None and declines_confirmation(request.text) and workflow['state'] in {'COLLECTING', 'CLARIFYING', 'AWAITING_CONFIRMATION'}:
+            return self._response(self.bot.confirm_later(request.workflow_id, request.text, expected_revision=request.revision, lead=M.NOT_SAVED))
         if decision.route != router.EMERGENCY:
             # G9.5: symptoms and general conversation first, so they are not taken for a list of medicines.
             talked = self._health_talk(request, workflow, decision, _voice)
@@ -418,7 +421,7 @@ class ApplicationService(HealthConversation):
 
     def _refuse_stopping(self, request, decision, _voice):
         return self._deterministic_turn(request, self._check_decision(decision.safety, router.REFUSE_SCOPE, reason='stop_medication',
-                                                                      refusal='stop_medication'), _voice=_voice)
+                                                                      refusal='stop_medication', mentions=decision.mentions, unknown=decision.unknown), _voice=_voice)
 
     def _draft_talk(self, request, workflow, decision, _voice):
         """A turn about the check while the list is not confirmed yet. ``None``: the existing routes answer."""

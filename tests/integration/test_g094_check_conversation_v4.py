@@ -365,3 +365,19 @@ def test_a_list_that_is_put_off_stays_on_screen(patient, text):
 def test_taking_only_one_of_them_is_not_agreed_to(patient):
     patient.say(TWO, 'xác nhận')
     assert 'không thể khuyên ngừng' in patient.say('Vậy tôi uống mỗi Clopida thôi nhé?') and patient.names == ['Clopida', 'Ometift']
+
+
+class Chatty(NoModel):
+    """A model that takes every sentence for small talk."""
+    def generate_structured(self, *args, **kwargs):
+        return '{"kind": "CHAT", "words": null, "danger": "NONE"}'
+
+
+@pytest.mark.parametrize('text', ['Vậy là an toàn đúng không?', 'vậy là không sao hả bạn', 'thế là uống chung được rồi đúng không?', 'vậy là ổn'])
+def test_a_conclusion_about_safety_is_never_small_talk(patient, text):
+    """G9.5.1: whatever the model says, "so it is safe?" gets the stored result and what it does not cover."""
+    patient.say(TWO, 'xác nhận')
+    result = patient.reply.assessment_id
+    service = ApplicationService(CoreRepository(patient.db, authenticated_owner=patient.owner), Chatty(), **patient.values)
+    patient.reply = service.send(patient.request(text))
+    assert patient.reply.route == 'INTERACTION' and M.CHECK_NOT_SAFE in patient.reply.assistant_message and patient.reply.assessment_id == result

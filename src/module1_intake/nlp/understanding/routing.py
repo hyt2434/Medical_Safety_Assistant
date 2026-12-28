@@ -53,10 +53,10 @@ def thanks(text: str) -> bool:
 # "đừng" (stop, do not), or "dạ" (yes) and "đã" (already), are the same without them: a bare "dung" or "da" is not accepted.
 # The command itself is still required, and any other word (a medicine, a number, "nhưng", "chưa", "lại") leaves the turn unread here.
 _AGREES = (r'(?:r(?:ồ|o)i|ờ|ờm|yes|đồng ý|dong y|đủ rồi|nhất trí|chắc (?:chắn )?rồi|ừ|ừm|ừa|uh|uhm|vâng|vang|dạ|dạ vâng|ok|oke|okay|okie|okê|đúng(?: (?:hết|cả|vậy|thế|đó|rồi|y))*|chuẩn(?: (?:hết|luôn|rồi|đó))*|chuan(?: roi)?|chính xác(?: rồi)?|chinh xac(?: roi)?'
-           r'|(?:được|đc|duoc|dc)(?: (?:rồi|roi))?|tốt(?: rồi)?|xong(?: rồi| roi)?|vậy|thế|chốt|chot|(?:danh sách |toa |đơn )(?:này )?đúng(?: (?:hết|cả|rồi))*)')
+           r'|(?:được|đc|duoc|dc)(?: (?:rồi|roi))?|tốt(?: rồi)?|xong(?: rồi| roi)?|vậy|thế|chốt|chot|quay lại|(?:bây |bay )?gi(?:ờ|o)(?: thì| thi)?|h thì|(?:danh sách |toa |đơn )(?:này )?đúng(?: (?:hết|cả|rồi))*)')
 _LEAD = re.compile(rf'(?:{_AGREES}(?: (?:ạ|nhé|nha|bạn|đó))?[,.!;]*\s+)*(?:(?:thì |vậy |cho )?(?:tôi|toi|mình|minh|em)(?: (?:xin|đồng ý))?\s+)?')
 _AFTER_CONFIRM = re.compile(r'(?:\s*,?\s+(?:(?:cả |ca |hết |het |toàn bộ |tất cả |tat ca )?(?:toa|danh sách|danh sach|toa thuốc|toa thuoc|danh sách thuốc|danh sach thuoc)(?: (?:này|nay|trên|tren|đó))?|hết|tất cả|tat ca|đúng(?: (?:hết|rồi))*|luôn|luon|đi|di'
-                            r'|giúp|giup|giùm|gium|hộ|dùm|cho|tôi|toi|mình|minh|em|bạn|ban|bot|tiểu bạch|nhé|nhe|nha|ạ|a|đó|vậy))*')
+                            r'|giúp|giup|giùm|gium|hộ|dùm|cho|tôi|toi|mình|minh|em|bạn|ban|bot|tiểu bạch|nhé|nhe|nha|ạ|a|đó|vậy|(?:được|đc|duoc|dc) (?:rồi|roi)))*')
 _COMMAND = re.compile(r'x(?:á|a)c nh(?:ậ|a|â)n(?!\w)')
 
 
@@ -75,6 +75,16 @@ def is_confirmation(text: str, *, pending=False) -> bool:
         return True
     rest = after_agreeing(text) if pending else None
     return rest is not None and bool(_AFTER_CONFIRM.fullmatch(rest, _COMMAND.match(rest).end()))
+
+
+_DECLINES = re.compile(r'(?:(?:thôi|thoi|à|a|ừ|ờ|ok|oke|ấy|nhưng|mà|dạ|vâng|bạn|tôi|mình|em|toi|minh|chưa|khoan|khoan đã|từ từ|không)[,.]? )*(?:đừng|dừng|khoan(?: đã| hãy| hãng)?|khoan|chưa(?: (?:muốn|cần|vội))?|chua(?: (?:muon|can))?|không(?: (?:muốn|cần))?|khong(?: (?:muon|can))?|dung(?: co)?|ko|hãy khoan)'
+                       r'(?: (?:có|vội|voi|được|đc))* (?:xác nhận|xac nhan|lưu|luu)(?: (?:vội|voi|đã|da|nhé|nhe|nha|ạ|a|đâu|dau|gì|gi|hết|bây giờ|lúc này|danh sách|toa))*[ .!]*')
+
+
+def declines_confirmation(text: str) -> bool:
+    """"Đừng xác nhận vội", "khoan, chưa lưu": a whole turn that asks to wait. It changes nothing (G9.5.1)."""
+    value = ' '.join(unicodedata.normalize('NFC', text).casefold().replace(',', ' ').split())
+    return '?' not in text and bool(_DECLINES.fullmatch(value))
 
 
 def application_help(text: str) -> bool:

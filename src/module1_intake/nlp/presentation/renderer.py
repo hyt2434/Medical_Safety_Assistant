@@ -108,7 +108,8 @@ def schedule(fields):
 
 def entry_line(number, fields, *, missing=(), selection=None, note=None):
     name = _value(fields.get('name_raw')) or f'Thuốc {number} (chưa rõ tên)'
-    head = ' '.join(p for p in (name, _value(fields.get('strength_raw'))) if p)
+    strength = _value(fields.get('strength_raw'))
+    head = name if strength and name.lower().endswith(' ' + strength.lower()) else ' '.join(p for p in (name, strength) if p)  # The product "Concor 5mg".
     details = [p for p in (_value(fields.get('dosage_form_raw')), schedule(fields)) if p]
     if _value(fields.get('route_raw')):
         details.append(_value(fields['route_raw']))

@@ -37,8 +37,10 @@ REFUSALS = [
     # G6.4: switching to another medication is a treatment decision like stopping one.
     ('dose_change', r'\b(?:uong|dung) (?:bu|gop|don)\b(?: \w+){0,3} (?:vien|lieu|lan)\b|\b(?:uong|dung) (?:bu|gop) (?:duoc|co sao|nhe|nha|khong)\b|\bbu lieu\b'),
     # "Có nên bỏ luôn không?" about the medicine just named.
-    ('stop_medication', r'\bco nen (?:bo|nghi|ngung)(?: (?:luon|han|uong|nua|no|di|tam))* (?:khong|ko|k|hong|hay)\b|\b(?:ngung|ngung han|bo|cat) (?:uong |dung )?thuoc\b|\bco nen ngung\b'
-                        r'|\bco nen (?:doi|chuyen|thay|bo)(?: \w+){0,2} (?:sang|qua|bang|thuoc)\b|\b(?:doi|chuyen) (?:sang|qua) thuoc khac\b'),
+    ('stop_medication', r'\b(?:toi|minh|em|tui) (?:(?:tu|tam|se|muon|dinh|hay la|co the) )*(?:nghi|ngung|bo|thoi) (?:(?:uong|dung|luon|het|han|tam) )*thuoc(?: (?:luon|do|nay|di|vai|may|mot|hom|ngay|bua|\d+))* (?:nhe|nha|duoc khong|duoc ko|dc khong|dc ko|co sao khong|co duoc khong)\b|\bco nen (?:bo|nghi|ngung)(?: (?:luon|han|uong|nua|no|di|tam))* (?:khong|ko|k|hong|hay)\b|\b(?:ngung|ngung han|bo|cat) (?:uong |dung )?thuoc\b|\bco nen ngung\b'
+                        r'|\bco nen (?:doi|chuyen|thay|bo)(?: \w+){0,2} (?:sang|qua|bang|thuoc)\b|\b(?:doi|chuyen) (?:sang|qua) thuoc khac\b'
+                        # "Tôi tự ý bỏ X 2 tuần nay rồi, có sao không?"
+                        r'|\b(?:(?:tu y|tu|lo|da|moi|dang) )+(?:bo|ngung|nghi|cat)(?! (?:lo|quen|sot|bua|hoc|lam|viec|hut|ruou)\b)(?: (?:uong|dung|han|luon))*(?: \w+){1,8}.{0,12}\b(?:co (?:sao|hai|nguy hiem|anh huong|bi gi)|nguy hiem)\b'),
     ('prescribing', r'\b(?:nen (?:uong|dung|mua) (?:thuoc|loai)(?: \w+){0,3} (?:gi|nao)|uong thuoc gi|dung thuoc gi|thuoc (?:gi|nao) (?:tot|tri|chua|de|cho)'
                     r'|ke don|ke thuoc|cho (?:toi|minh|em) (?:xin )?(?:thuoc|don)|mua thuoc gi|thay thuoc (?:khac|nao)'
                     # G6.4: "kê giúp tôi thuốc …", "kê cho mình ít thuốc …".
@@ -97,7 +99,7 @@ KIND_CUES = [('prescription', r'\b(?:thuoc (?:\w+ )?ke don|can (?:ke )?(?:don|to
 # G8.6B: "còn X (thì sao)?" asks about X, but "còn uống/dùng X" states that X is still taken, unless it asks.
 # So does "còn một thuốc khác tên là X" (G9).
 MED_QUESTION = re.compile(r'\b(?:phai (?:la )?thuoc (?:\w+ )?ke don|can (?:ke )?(?:don|toa)|la thuoc gi|la gi|thuoc gi|la thuoc nao|thi sao'
-                          r'|con (?!(?:(?:(?:toi|minh|em|tui|thi|van|chi|cung|dang|phai|co) )*(?:uong|dung|xai)|(?:mot |1 )?(?:loai )?thuoc (?:khac|nua))\b(?!.*\b(?:khong|chua|nua|thi sao|duoc)\b))\w+|thong tin|tra cuu|cho (?:toi|minh) hoi'
+                          r'|(?<!chi )(?<!moi )(?<!chi con )con (?!(?:(?:(?:toi|minh|em|tui|me|ma|bo|ba|cha|ong|vo|chong|be|con|chau|anh|chi|co|chu|bac|di|cau|noi|ngoai|trai|gai|thi|van|chi|cung|dang|phai|co) )*(?:uong|dung|xai)|(?:mot |1 )?(?:loai )?thuoc (?:khac|nua))\b(?!.*\b(?:khong|chua|nua|thi sao|duoc)\b)|(?:toi|minh|em|tui) (?!(?:co|nen|bi|thi|phai|can)\b))\w+|thong tin|tra cuu|cho (?:toi|minh) hoi'
                           r'|hoat chat|thanh phan|ham luong|dang (?:gi|bao che)|so dang ky|san xuat)\b|\?')
 NAMED_MED_QUESTION = re.compile(r'\b(?:la thuoc gi|la thuoc nao|thuoc \S+ la gi|hoat chat|thanh phan|ham luong|dung de lam gi|tri benh gi|cong dung)\b')
 # Medication classes (not products). Answered with a template only: no class-level medical claims.

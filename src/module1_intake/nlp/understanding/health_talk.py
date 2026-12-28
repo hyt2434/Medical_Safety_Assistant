@@ -55,7 +55,7 @@ _VOCABULARY = [
     _s('body_aches', 'đau nhức người', None, 'nhức mình', 'nhức mình nhức mẩy', 'nhức mình mẩy', 'ê ẩm', 'ê ẩm người', 'ê ẩm cả người', 'ê ẩm toàn thân'),
     _s('insomnia', 'mất ngủ', 'Insomnia', 'khó ngủ', 'không ngủ được', 'ngủ không được', 'chẳng ngủ được', 'thức trắng', 'trằn trọc'),
     _s('fatigue', 'mệt', 'Fatigue', 'mệt mỏi', 'uể oải', 'kiệt sức', 'đuối sức', 'mệt lả', 'rã rời', 'đuối'),
-    _s('rash', 'nổi mẩn', 'Rashes', 'phát ban', 'nổi ban', 'nổi mẫn', 'nổi mẩn đỏ', 'mẩn đỏ', 'nổi sẩn'),
+    _s('rash', 'nổi mẩn', 'Rashes', 'phát ban', 'nổi ban', 'nổi mẫn', 'nổi mẩn đỏ', 'mẩn đỏ', 'nổi sẩn', 'nốt đỏ', 'nổi nốt đỏ'),
     _s('hives', 'nổi mề đay', 'Hives', 'mề đay', 'mày đay', 'nổi mày đay'),
     _s('itching', 'ngứa', 'Itching', 'ngứa ngáy', 'ngứa da'),
     _s('heartburn', 'ợ nóng', 'Heartburn', 'ợ chua', 'nóng rát ngực dưới'),
@@ -271,9 +271,10 @@ def _status(words, hit, accented, question=False):
 _OWNER = r'(?:tôi|mình|em|tui|tớ|cháu|con|anh|chị|nhà tôi|nhà em|nhà mình|nhà tui|của tôi|của em|của mình|của tui)'
 _KIN = (r'(?:ông xã|bà xã|mẹ|má|bố|ba|cha|tía|bà nội|bà ngoại|ông nội|ông ngoại|bà|ông|vợ|chồng|con trai|con gái|con|bé|cháu nội|cháu ngoại|cháu trai|cháu gái|cháu|em trai|em gái|anh trai|chị gái|anh|chị|cô|dì|chú|cậu|mợ|thím'
         r'|bạn trai|bạn gái|người yêu|bạn|người nhà|hàng xóm|đồng nghiệp|sếp|chị dâu|em dâu|anh rể|em rể|bố chồng|mẹ chồng|bố vợ|mẹ vợ|bác)')
-_RELATIVE = [re.compile(rf'(?<!\w)(?P<kin>{_KIN}) {_OWNER}(?!\w)'),
+_IN_LAW = r'mẹ chồng|má chồng|bố chồng|ba chồng|mẹ vợ|má vợ|bố vợ|ba vợ|ba mẹ|bố mẹ|cha mẹ|ông bà'
+_RELATIVE = [re.compile(rf'(?<!\w)(?P<kin>{_IN_LAW}|{_KIN}) {_OWNER}(?!\w)'),
              re.compile(r'(?<!\w)(?P<kin>em|cả nhà) (?:tôi|mình|tui|nhà tôi|nhà mình)(?!\w)'),
-             re.compile(r'(?<!\w)(?P<kin>mẹ|má|bố|cha|tía|bà nội|bà ngoại|ông nội|ông ngoại|ông xã|bà xã|vợ|chồng|bé|con trai|con gái|em bé|bạn trai|bạn gái|người yêu|cháu nội|cháu ngoại|cả nhà) (?:bị|đang|thấy|lại|cũng|uống|dùng|hay|vừa|mới|thì)(?!\w)'),
+             re.compile(r'(?<!\w)(?P<kin>' + _IN_LAW + r'|mẹ|má|bố|cha|tía|bà nội|bà ngoại|ông nội|ông ngoại|ông xã|bà xã|vợ|chồng|bé|con trai|con gái|em bé|bạn trai|bạn gái|người yêu|cháu nội|cháu ngoại|cả nhà) (?:bị|đang|thấy|lại|cũng|uống|dùng|hay|vừa|mới|thì)(?!\w)'),
              re.compile(r'(?<!\w)(?:đứa|thằng|nhỏ|con|người|cô|ông|bà) (?P<kin>bạn)(?!\w)|(?<!\w)(?P<kin2>mẹ|má|bố|cha|vợ|chồng|bé|em bé) (?:có|còn|cứ|không|chưa|bữa|hôm|ho|sốt|đau|nên|cần|phải|nhà)(?!\w)'),
              re.compile(r'(?<!\w)(?:hỏi|xem|tra|kiểm tra|mua|lo)(?: \w+)? (?:cho (?P<kin>mẹ|má|bố|ba|cha|bà|ông|vợ|chồng|con|bé|cháu|bạn|người yêu|người nhà)|(?:giùm|giúp|dùm|hộ) (?P<kin2>mẹ|má|bố|ba|cha|bà|ông|vợ|chồng|bé|bạn|người yêu|người nhà))(?!\w)')]  # "Bác xem hộ con": the writer.
 _PLAIN_RELATIVE = re.compile(r'\b(?P<kin>me|ma|bo|cha|ba noi|ba ngoai|ong noi|ong ngoai|vo|chong|con trai|con gai|chau noi|chau ngoai|em trai|em gai|anh trai|chi gai|ban trai|ban gai|nguoi yeu|nguoi nha|be|ba|ong|con|chau|ban)'
@@ -281,9 +282,36 @@ _PLAIN_RELATIVE = re.compile(r'\b(?P<kin>me|ma|bo|cha|ba noi|ba ngoai|ong noi|on
 _PLAIN_KIN = {'me': 'mẹ', 'ma': 'mẹ', 'bo': 'bố', 'cha': 'cha', 'ba noi': 'bà nội', 'ba ngoai': 'bà ngoại', 'ong noi': 'ông nội', 'ong ngoai': 'ông ngoại', 'vo': 'vợ', 'chong': 'chồng', 'con trai': 'con trai',
               'con gai': 'con gái', 'em trai': 'em trai', 'em gai': 'em gái', 'anh trai': 'anh trai', 'chi gai': 'chị gái', 'ban trai': 'bạn trai', 'ban gai': 'bạn gái', 'nguoi yeu': 'người yêu',
               'nguoi nha': 'người nhà', 'be': 'bé', 'ba': 'người nhà', 'ong': 'ông', 'con': 'con', 'chau': 'cháu', 'chau noi': 'cháu nội', 'chau ngoai': 'cháu ngoại', 'ban': 'bạn'}
-CHILD = frozenset({'con', 'bé', 'cháu', 'cháu nội', 'cháu ngoại', 'cháu trai', 'cháu gái', 'con trai', 'con gái', 'em bé'})
-_SELF = re.compile(r'(?:(?<!\w)(?:tôi|mình|tui|tớ|toi|minh)|^(?:em|t|cháu|con|e))(?: (?:cũng|thì|đang|lại|hay|vẫn|mới|vừa|cung|thi|dang|lai|van|moi|vua|còn|con|có|co|đã|da|không|khong|chỉ|chi))* (?:bị|thấy|uống|dùng|cảm thấy|đau|mệt|ho|sốt|nhức|hết|đỡ|khỏi|bớt|bi|thay|uong|dung|met|het|do|khoi|bot)(?!\w)'
+CHILD = frozenset({'con', 'bé', 'cháu', 'cháu nội', 'cháu ngoại', 'cháu trai', 'cháu gái', 'con trai', 'con gái', 'em bé', 'đứa nhỏ', 'đứa bé', 'đứa cháu', 'đứa con', 'đứa út', 'thằng bé', 'thằng nhỏ', 'thằng cháu', 'thằng con', 'thằng út', 'con bé', 'con nhỏ', 'con út'})
+_SELF = re.compile(r'(?:^|, ?|còn )(?:tôi|mình|em|tui|toi|minh) (?:thì|thi) (?!(?:sao|thế|the|phải|phai|có|co|nên|nen)(?!\w))(?=\w)|(?:(?<!\w)(?:tôi|mình|tui|tớ|toi|minh)|^(?:em|t|cháu|con|e))(?: (?:cũng|thì|đang|lại|hay|vẫn|mới|vừa|cung|thi|dang|lai|van|moi|vua|còn|con|có|co|đã|da|không|khong|chỉ|chi))* (?:bị|thấy|uống|dùng|cảm thấy|đau|mệt|ho|sốt|nhức|hết|đỡ|khỏi|bớt|bi|thay|uong|dung|met|het|do|khoi|bot)(?!\w)'
                    r'|(?<!\w)(?:còn|con) (?:tôi|mình|tui|em|toi|minh) (?:thì|thi|bị|bi|đang|dang|uống|uong|dùng|dung)(?!\w)|(?<!\w)(?:của|cho|cua) (?:chính|chinh) (?:tôi|mình|toi|minh)(?!\w)|(?<!\w)(?:về|ve|cho|chuyện|chuyen) (?:tôi|mình|em|toi|minh) (?:trước|truoc)(?!\w)|^(?:tôi|mình|em|toi|minh)(?: trước| truoc)(?: đi| di| nhé| nhe)?$')
+# "Ba bị cao huyết áp, đang uống X", "Ngoại dùng Y": a family word that opens the sentence is a person of its own, without "tôi" after it. Their
+# medicines must never be taken for the writer's, so whoever is not clearly the writer is read as somebody else.
+SOMEONE = 'người đó'
+_OPENS = (r'(?:^|[,.;:!?] ?)(?:(?:à|ờ|ừ|ừm|dạ|vâng|còn|vậy|thế|rồi|mà|nhưng|tại|vì|do|hình như|chắc|nghe nói|hiện|hiện tại|giờ|bây giờ|trước đây|trước|hồi trước|dạo này|(?:hôm|sáng|trưa|chiều|tối) (?:nay|qua)|nãy|lúc nãy|thật ra|thực ra)'
+          r' ,? ?)*')
+_DOES = (r'(?:(?: (?:cũng|thì|đang|lại|hay|vẫn|mới|vừa|đã|còn|chỉ|phải|không|chưa|tự|toàn|được|cứ|thường|hiện|nay|có|năm nay|hôm nay|sáng nay|trước giờ|\d+ tuổi))* (?:bị|thấy|uống|dùng|xài|dừng|ngưng|ngừng|nghỉ|đổi|chuyển|cao huyết áp|huyết áp|tiểu đường'
+         r'|đau|mệt|ho|sốt|nhức|mổ|kêu|than|có bệnh|có tiền sử|đi khám|được (?:\w+ ){0,3}kê|được bác sĩ)(?!\w)| thì(?= \w)(?! (?:sao|thế nào|phải|có|nên|được)))')
+_ORDER = r'(?:hai|ba|tư|năm|sáu|bảy|tám|chín|mười|út|cả|lớn|nhỏ)'
+# Two words that can only be somebody else ("anh họ", "thằng em", "bạn cùng phòng", "bà hàng xóm").
+_THEIRS = (rf'{_IN_LAW}|ông nội|ông ngoại|bà nội|bà ngoại|ông xã|bà xã|(?:cậu|dì|chú|cô|bác|mợ|thím|anh|chị|ông|bà) {_ORDER}|(?:anh|chị|em|cháu|chú|bác|cô|bà con) họ|(?:anh|chị|em|con|cháu) (?:trai|gái|rể|dâu|nuôi|kế)|cháu (?:nội|ngoại)'
+           r'|bạn (?:trai|gái|thân|học|bè|cũ|cùng \w+|đồng nghiệp|hàng xóm)|(?:ông|bà|cô|chú|bác|anh|chị|em|bạn) (?:hàng xóm|đồng nghiệp|cụ|giúp việc|chủ nhà|anh|chị|em|bạn|sếp|giáo)|(?:thằng|con|đứa|nhỏ) (?:em|bé|nhỏ|cháu|con|út|bạn|anh|chị)|(?:mẹ|ba|bố|má|vợ|chồng|con) của (?:bạn|sếp|anh|chị|em|cô|chú)(?: \w+)?'
+           r'|cu \w+|cô giáo|thầy giáo|người yêu|người nhà|người quen|hàng xóm|đồng nghiệp|em bé')
+_ALONE = r'mẹ|má|bố|cha|tía|vợ|chồng|bé|cụ|sếp|ông|bà(?! (?:bầu|đẻ))|nội|ngoại|mợ|dì|cậu|thím'
+_BA = r'ba(?! ?(?:ngày|viên|tháng|tuần|lần|loại|thuốc|bữa|hôm|người|giờ|tiếng|cái|năm|bệnh|con|đứa|mươi|chục|buổi|cữ)(?!\w))'
+_WHOSE = r'(?: (?:tôi|em|mình|tui|này|kia|cháu|con|nhà em|nhà tôi|nhà mình|của (?:tôi|em|mình|tui)))?'
+_OPENING = re.compile(_OPENS + rf'(?P<kin>{_THEIRS}|{_ALONE}|{_BA}|bác|chú|cô|nhà em|nhà mình){_WHOSE}{_DOES}')
+# The same in the middle of a sentence: "Norvasc này ba uống", "hôm qua mẹ được bác sĩ cho uống X". "Đàn bà", "thuốc nội" and "ngày ba" are not people.
+_INSIDE = re.compile(rf'(?<!\w)(?<!đàn )(?<!thuốc )(?<!viện )(?<!khoa )(?<!sinh )(?<!viên )(?<!hàng )(?<!mỗi )(?<!thứ )(?<!lần )(?<!\d )(?<!chào )(?P<kin>{_THEIRS}|{_ALONE}|{_BA}){_WHOSE}(?=[ ]){_DOES}')
+_NAMED_ALOUD = re.compile(r'(?<!\w)(?:cháu|con|em|bạn|bot|bé|cưng) (?:ơi|à|ạ|nhỉ)(?!\w)')  # "Bác bị nhức đầu cháu ơi": the writer.
+_PLAIN_OPENING = re.compile(r'(?:^|[,.;!?] ?)(?:(?:a|con|hien|gio|roi|ma|tai|vi) )*(?P<kin>me|ba noi|ba ngoai|ong noi|ong ngoai|ong|ba|bo(?! (?:uong|dung|xai))|vo|chong|be|em gai|em trai|anh trai|chi gai|con trai|con gai|(?:me|bo|ba) (?:vo|chong))'
+                            r'(?: (?:cung|dang|hay|van|moi|vua|da|chi))* (?:bi|uong|dung|xai)\b(?! (?:lieu|vien) ?\?)')
+# "Thuốc của ba là X", "mua X cho mẹ", without "tôi" after the family word. "Con", "cháu" and "em" may be the writer, "ba ngày" is a number.
+_BELONGS = re.compile(rf'(?<!\w)(?:của|cho|giùm|dùm|hộ|phần) (?P<kin>{_THEIRS}|{_ALONE}|{_BA})(?!\w)')
+_PLAIN_BELONGS = re.compile(r'\b(?:cua|cho) (?P<kin>me|ba noi|ba ngoai|ong noi|ong ngoai|vo|chong|ba(?! (?:bau|de|ngay|vien|thang|tuan|lan|loai|thuoc|bua|hom|nguoi|gio|tieng|cai|nam|benh|con)\b)|bo|ong|con trai|con gai|nguoi yeu|nguoi nha)\b(?! (?:qua|lai|sung))')
+_PRONOUN = re.compile(r'(?<!\w)(?:(?:anh|chị|ông|bà|cô|bác|chú|dì|cậu|em|thằng|con bé|cháu|cụ) (?:ấy|ta|í|đó|này)|ảnh|ổng|bả|cổ|ẻm)' + _DOES + '|' + _OPENS + r'(?:nó|họ)' + _DOES + r'(?! (?:thế nào|ra sao|sao|gì))')
+_PLAIN_OPENING = re.compile(r'(?:^|[,.;!?] ?)(?:(?:a|con|hien|gio|roi|ma|tai|vi) )*(?P<kin>me|ba noi|ba ngoai|ong noi|ong ngoai|ong|ba|bo(?! (?:uong|dung|xai))|vo|chong|be|em gai|em trai|anh trai|chi gai|con trai|con gai|(?:me|bo|ba) (?:vo|chong))'
+                            r'(?: (?:cung|dang|hay|van|moi|vua|da|chi))* (?:bi|uong|dung|xai)\b(?! (?:lieu|vien) ?\?)')
 # Southern short forms of "anh ấy", "ông ấy", "bà ấy", "chị ấy": the person talked about, not a word left unread.
 _THEY = frozenset({'ảnh', 'ổng', 'bả', 'chỉ', 'ẻm'})
 _ACCOUNT = re.compile(r'\b(?:tai khoan|danh sach|ho so)(?: \w+)? (?:nay )?(?:la )?(?:danh |dung |lap |tao )?(?:cua|cho) (?P<kin>\w+(?: \w+)?)')
@@ -311,13 +339,38 @@ def _relative(text, accented):
                 if kin == 'bạn' and before == ['chào'] or kin == 'bác' and value[match.end():].startswith(' sĩ'):
                     continue
                 return kin
+        if (match := _OPENING.search(value)) and not (match['kin'] in {'bác', 'chú', 'cô', 'ông', 'bà', 'dì', 'cậu'} and _NAMED_ALOUD.search(value)) and not (match['kin'] == 'nhà mình' and ' có ' in f'{match.group()} '):
+            return {'nhà em': 'người nhà', 'nhà mình': 'người nhà', 'nội': 'ông bà nội', 'ngoại': 'ông bà ngoại'}.get(match['kin'], match['kin'])
+        if match := next((m for m in _INSIDE.finditer(value) if not _NOT_ABOUT.search(value[:m.start('kin')])), None):
+            return {'nội': 'ông bà nội', 'ngoại': 'ông bà ngoại'}.get(match['kin'], match['kin'])
+        if (match := _BELONGS.search(value)) and not _NOT_ABOUT.search(value[:match.start('kin')]):
+            return {'nội': 'ông bà nội', 'ngoại': 'ông bà ngoại'}.get(match['kin'], match['kin'])
+        if _PRONOUN.search(value):
+            return SOMEONE
         if re.search(r'[à-ỹđ]', value):
             return None
     match = _PLAIN_RELATIVE.search(fold(value))
     if match and not _NOT_ABOUT.search(fold(value[:match.start()])) and not (match['kin'] in {'ba', 'con'} and re.search(r'\b(?:thi|van|uong|\d)$', fold(value[:match.start()]).strip())):
         return _PLAIN_KIN[match['kin']]
+    if match := _PLAIN_OPENING.search(fold(value)) or _PLAIN_BELONGS.search(fold(value)):
+        return _PLAIN_KIN.get(match['kin']) or _PLAIN_KIN[match['kin'].split()[0]]
     match = re.search(r'\bhoi (?:cho|gium|giup|dum|ho) (?P<kin>me|bo|vo|chong|con|be|ong|ba|chau|ban)\b', fold(value))
     return _PLAIN_KIN[match['kin']] if match else None
+
+
+_KIN_ENDS = '|'.join('mẹ má bố ba cha tía ông bà vợ chồng con bé cháu em anh chị cô dì chú bác cậu mợ thím bạn trai gái rể dâu nội ngoại xã yêu nhà xóm nghiệp phòng thân họ hai tư út cả sếp cụ giáo người của thằng đứa nhỏ cu me ma bo vo chong chau chi co di chu bac cau ban noi ngoai cua'.split())
+_OWN_TAKING = re.compile(rf'(?:^|(?<!\w)(?P<before>\w+)[^\w]{{1,2}})(?:tôi|mình|em|tui|toi|minh)(?: (?:cũng|thì|đang|lại|hay|vẫn|mới|vừa|còn|có|đã|phải|chỉ|được|cung|thi|dang|van|moi|vua|con|co|da|phai|chi|duoc))* (?:uống|dùng|xài|uong|dung|xai)(?: (?:thuốc|thuoc|thêm|them|cả|ca))* $'
+                         r'|(?:cho|kê|ke) (?:tôi|mình|em|tui|toi|minh)(?: (?:thuốc|thuoc|vỉ|hộp|viên))? $')
+
+
+def _takes_it(text, names):
+    """The one medicine of the turn follows the writer's own "tôi uống": "tôi uống X giống mẹ tôi", "mẹ nhắc tôi uống X". Two medicines may be two people's."""
+    value = ' '.join(unicodedata.normalize('NFC', text).lower().split())
+    at = value.find(names[0].lower()) if len(names) == 1 else -1
+    match = _OWN_TAKING.search(value[:at]) if at > 0 else None
+    if not match or match['before'] and re.fullmatch(_KIN_ENDS, match['before']) and value[match.end('before')] == ' ':
+        return False
+    return not re.search(r'(?:không|chưa|đừng) $', value[:match.start()])
 
 
 # -- since when, how high --------------------------------------------------------------------------------------------
@@ -354,7 +407,7 @@ _ASK = [
     (SEE_DOCTOR, re.compile(r'\b(?:(?:co|lieu co|bay gio co|gio co)? ?(?:can|nen|phai|can phai)(?: \w+){0,2} (?:di )?(?:kham|vien|benh vien|gap bac si|bac si|cap cuu|nhap vien|chup (?:phim|x ?quang|ct|mri)|sieu am|xet nghiem|noi soi)(?: \w+){0,3}'
                             r'|(?:khi|luc|chung|bao) (?:nao|gio)(?: \w+){0,5} (?:di )?(?:kham|vien|benh vien|gap bac si|bac si)|di kham(?: \w+)? (?:khong|chua)|kham (?:ngay|lien|gap)? ?khong)')),
     (CAUSE, re.compile(r'\b(?:tai sao|vi sao|sao (?:(?:toi|minh|em|tui|me|bo|con|be|\w+ toi) )?(?:cu |hay |lai |bi |tu nhien )+(?!hoi)|do dau|nguyen nhan|(?<!tri )(?<!chua )(?<!ngua )(?<!cho )benh gi|(?:co phai|phai chang|hay) (?:la )?(?:do|tai|vi)|la do (?:gi|dau)|do (?:gi|cai gi|thuoc))\b')),
-    (WHAT_TO_DO, re.compile(r'\b(?:(?:phai|nen|can|can phai|biet|thi)? ?(?:lam (?:gi|sao|the nao)|xu ly (?:sao|the nao|ra sao)|cham soc (?:sao|the nao|ra sao|nhu the nao))|tinh sao|gio sao|^gi (?:bay )?gio$|lam sao (?:de |cho )?(?:het|do|bot|khoi)'
+    (WHAT_TO_DO, re.compile(r'\b(?:(?:phai|nen|can|can phai|biet|thi)? ?(?:lam (?:gi|sao|the nao)|xu ly (?:sao|the nao|ra sao)|cham soc (?:sao|the nao|ra sao|nhu the nao))|tinh sao|gio (?:lam )?sao|gio (?:thi )?phai sao|^gi (?:bay )?gio$|lam sao (?:de |cho )?(?:het|do|bot|khoi)'
                             r'|(?:cach|meo)(?: nao| gi)?(?: de| cho)? ?(?:giam|het|do|bot|khoi|tri|chua)|co (?:cach|meo) (?:nao|gi))\b')),
     (SERIOUS, re.compile(r'\b(?:co sao (?:khong|ko)|(?:co )?(?:nen|can|phai|dang) lo(?: lang)?(?: \w+)? (?:khong|ko)|sao khong|(?:co )?(?:nguy hiem|nghiem trong|dang lo|dang ngai|nang|on|binh thuong)(?: \w+)? (?:khong|ko)|co bi gi khong|co van de gi)\b')),
 ]
@@ -378,6 +431,8 @@ _CHAT = [
 _CHAT.append((SAD, rf'(?:(?:toi|minh|em|t|hom nay|dao nay) )*(?:(?:dang|thay|cung|cu|hoi) )*(?:buon|chan|chan nan|co don|nan|muon khoc)(?: (?:qua|lam|ghe|that|thiet|su|doi))*{_END}'))
 _CHAT.append((LOST, rf'(?:(?:toi|minh|em|t|la sao|noi gi) )*(?:(?:chua|khong|chang) (?:hieu|ro)(?: (?:gi|lam|y|cho nay|cau nay|ban noi gi|ca|het))*|kho hieu|noi (?:ro|don gian|de hieu)(?: \w+)? (?:hon|di|lai)(?: (?:duoc khong|di|giup))*|(?:ban|bot) noi (?:gi|ro hon|de hieu hon)(?: (?:duoc khong|vay|the))*){_END}'))
 _CHAT = [(kind, re.compile(pattern)) for kind, pattern in _CHAT]
+_GREETED = re.compile(r'(?:e |oi |da )?(?:xin chao|chao|hello|hi|alo)(?: (?:ban|bot|em|ad|tieu bach|bac si))? (?=\w)')
+_WORRY_FIRST = [(kind, pattern) for kind, pattern in _CHAT if kind == WORRY]
 _YES = re.compile(r'(?:(?:da|vang|u|uh)[, ]+)?(?:co|co chu|co a|co dang (?:uong|dung)|dang (?:uong|dung)|co uong)(?: (?:a|nhe|ban|day))*')
 _NO = re.compile(r'(?:(?:da|vang|a|u)[, ]+)?(?:khong|ko|k|chua|khong co|khong a|khong he|chua co|khong co gi|khong gi ca)(?: (?:a|nhe|ban|dau|ca|het))*')
 _FEELS_BETTER = re.compile(rf'(?:(?:a|ah|ma|quen|may qua|ok|thoi|toi|minh|em|gio|nay|hom nay|cung|thay|da|dang|thi|duoc|me|bo|be|con|chau) )*(?:(?:do|bot|khoe|khoi|het|on)(?: (?:hon|nhieu|roi|lai|chut|mot|it|benh|han|dan|ti|xiu))+){_END}(?: cam on(?: (?:ban|bot|em|anh|chi|nhieu|nhe|nha|a))*)?')
@@ -487,6 +542,12 @@ def read(text, names=()):
     whole = re.sub(r'[^\w\s]', ' ', folded)
     whole = ' '.join(whole.split())
     chat = None if spans else next((kind for kind, pattern in _CHAT if pattern.fullmatch(whole)), None)
+    if chat is None and not spans and (greeted := _GREETED.match(whole)):  # "Chào bạn, bạn có phải bác sĩ không?"
+        chat = next((kind for kind, pattern in _CHAT if kind != OKAY and pattern.fullmatch(whole[greeted.end():])), None)
+    if chat is None and not spans and not names and not question and re.search(r'[,.!;]', text):
+        first, _, told = re.sub(r'[,.!;]+', ',', text).partition(',')  # "Mình lo quá, mẹ mình sắp mổ": the worry is heard, whatever it is about.
+        if told.strip() and re.fullmatch(dict(_WORRY_FIRST)[WORRY], ' '.join(fold(first).lower().split())):
+            chat = WORRY
     if chat == WORRY and accented and not re.search(r'(?<!\w)(?:lo|sợ|hoang|rối)(?!\w)', text.lower()) or chat == SAD and accented and not re.search(r'(?<!\w)(?:buồn|chán|cô đơn|nản|khóc)(?!\w)', text.lower()):
         chat = None
     if chat:
@@ -497,7 +558,7 @@ def read(text, names=()):
     if back := _BACK.search(folded):
         known |= set(back.group().split()) | {'dau'}
     rest = tuple(w.plain for n, w in enumerate(words) if n not in used and w.raw.lower() not in _THEY and w.plain not in _FILLER and w.plain not in known and not w.plain.isdigit())
-    relative = _relative(text, accented)
+    relative = None if _takes_it(text, names) else _relative(text, accented)
     if relative:
         rest = tuple(w for w in rest if w not in fold(relative).lower().split())
     account = _ACCOUNT.search(plain)
@@ -505,7 +566,7 @@ def read(text, names=()):
         owner = re.sub(r'\b(?:toi|minh|em)\b.*', '', account['kin']).strip()
         account = _PLAIN_KIN.get(owner) or _PLAIN_KIN.get(owner.split()[0] if owner else '')
     lowered = ' '.join(text.lower().split())
-    own = _SELF.search(lowered)
+    own = _SELF.search(lowered) or not relative and _takes_it(text, names)
     subject = relative or (SELF if own else None)
     return HealthTurn(
         text=text, symptoms=stated, named=pick('named'), gone=pick('gone'), absent=pick('absent'), said=said, subject=subject,
@@ -539,6 +600,8 @@ class Memory:
         """Whose symptoms or medicines this turn is about: a relative stays the subject until the user says otherwise."""
         if turn.subject == SELF:
             return None
+        if turn.subject == SOMEONE and self.subject is not None:
+            return self.subject  # "Nó uống X rồi" after "con tôi bị sốt": the child.
         return turn.subject or self.subject
 
     def add(self, turn, names=(), taken=False):
@@ -590,6 +653,11 @@ _PEOPLE = re.compile(r'[.;!?\n]+\s*|,\s*(?=(?:còn|con|thì|mẹ|má|bố|ba|cha
 _TOGETHER = re.compile(r'(?i)(?<!\w)(?:tôi|mình|em|tui|toi|minh) (?:với|và|cùng|voi|va|cung) (?:\w+ ){1,3}?(?:đều|cùng|cũng|deu|cung) (?:\w+ )?(?:bị|bi|ho|sốt|sot|đau|dau|mệt|met)(?!\w)|(?<!\w)cả (?:tôi|mình) (?:lẫn|và|với) ')
 
 
+def pieces(text):
+    """The turn cut where it may start to speak of another person."""
+    return [p.strip() for p in _PEOPLE.split(text) if p.strip()]
+
+
 def parts(text, names=()):
     """The turn, or its sentences apart when they speak of the symptoms of different people."""
     found, last = [], None
@@ -605,13 +673,22 @@ def parts(text, names=()):
     return found if len({t.subject for t in found}) > 1 and all(t.subject for t in found) else []
 
 
+def _named_taker(piece, names):
+    """"Còn tôi Concor 5mg", "ba Norvasc": a person and the medicine, without a verb. Read only beside another person's medicine."""
+    at = min((piece.lower().find(n.lower()) for n in names if n.lower() in piece.lower()), default=-1)
+    before = re.sub(r'^(?:còn|con|và|va|rồi|roi) | (?:thì|thi|là|la)$', '', ' '.join(piece[:max(at, 0)].lower().split()))
+    return SELF if before in {'tôi', 'mình', 'em', 'tui', 'toi', 'minh', 'của tôi', 'của mình', 'của em'} else _relative(before + ' uống', True) if before else None
+
+
 def takers(text, names):
     """[(person, piece of the text)] when one message gives the medicines of different people: "chồng mình uống A, còn mình uống B"."""
-    found = []
-    for piece in filter(str.strip, _PEOPLE.split(text)):
+    found, value = [], unicodedata.normalize('NFC', text)
+    each = len(re.findall(r'(?i)(?<!\w)(?:của|cua)(?!\w)', value)) > 1  # "X của ba, Y của mẹ".
+    for piece in filter(str.strip, re.split(r'(?i)[.;,\n]\s+|\s+(?:và|va|còn|con)\s+', value) if each else _PEOPLE.split(text)):
         turn = read(piece, names)
-        if turn.subject and any(name.lower() in piece.lower() for name in names):
-            found.append((turn.subject, piece.strip()))
+        subject = SELF if each and re.search(r'(?i)(?<!\w)(?:của|cua) (?:tôi|mình|em|tui|toi|minh)\W*$', piece) else turn.subject or _named_taker(piece, names)
+        if subject and any(name.lower() in piece.lower() for name in names):
+            found.append((subject, piece.strip()))
     return found if len({subject for subject, _ in found}) > 1 else []
 
 
@@ -709,6 +786,18 @@ def pointer(text):
             last = found[-1]
             return Pointer(kind, last.start(), last.end(), bool(_REJECTS.search(value)))
     return None
+
+
+_AGE = re.compile(r'(?:(?:dạ|vâng|à|ờ|thì|năm nay)[ ,]+)*(?:(?:nó|bé|cháu|con|em bé|ông|bà|cụ|bố|ba|mẹ|má|anh|chị|vợ|chồng|em|tôi|mình|bác|cô|chú|dì|ổng|bả)(?: (?:ấy|tôi|em|mình|nhà|nội|ngoại|cháu|con))*[ ,]+)?'
+                  r'(?:(?:năm nay|mới|được|đã|gần|hơn|khoảng|tầm|ngoài)[ ]+)*(\d{1,3}) (tuổi|tháng tuổi|tháng)(?: rưỡi)?(?: (?:rồi|ạ|nha|nhé|thôi|bạn|á))*', re.I)
+
+
+def only_age(text):
+    """("4 tuổi", True for a child) when the whole turn says how old somebody is ("nó 4 tuổi ạ"), else ``None``."""
+    found = _AGE.fullmatch(' '.join(unicodedata.normalize('NFC', text).split()).strip(' .!'))
+    if not found or found[2].lower() == 'tháng' and not re.match(r'(?i)(?:dạ[ ,]+)?(?:nó|bé|cháu|con|em bé)\b', text.strip()):
+        return None  # "3 tháng" alone is how long, not how old.
+    return f'{found[1]} {found[2].lower()}', found[2].lower() != 'tuổi' or int(found[1]) < 16
 
 
 def corrects(text):
