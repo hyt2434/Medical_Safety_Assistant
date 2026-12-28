@@ -372,6 +372,25 @@ class LocalDocumentRetriever:
         return RetrievalResult(status='PARTIAL', coverage='DOCUMENT_EXCERPTS', facts=[self._fact(p) for p in found],
                                limitations=[GENERAL_KNOWLEDGE, *self.issues])
 
+    def topic(self, titles, prefer=None):
+        """The MedlinePlus topics about exactly these symptoms (G9.5). No search and no translation, so nothing merely similar.
+
+        ``prefer``: the parts of a long topic that match it are taken first; the order of the document is kept."""
+        try:
+            self._load()
+        except (OSError, ValueError, KeyError):
+            return RetrievalResult(limitations=['Kho tài liệu RAG chưa đọc được; chưa đủ bằng chứng để trả lời.'])
+        titles = list(dict.fromkeys(titles))[:4]
+        share = max(1, 4 // max(1, len(titles)))
+        found = []
+        for title in titles:
+            parts = [p for p in self.passages if p['title'] == title and 'mplus_topics' in p['path']]
+            order = sorted(range(len(parts)), key=lambda i: -len(prefer.findall(parts[i]['text'])) if prefer else i)[:share]
+            found += [parts[i] for i in sorted(order)]
+        if not found:
+            return RetrievalResult(coverage='NO_DOCUMENT_EVIDENCE', limitations=['Chưa tìm được đoạn tài liệu đủ liên quan; chưa đủ bằng chứng để trả lời.'])
+        return RetrievalResult(status='PARTIAL', coverage='DOCUMENT_EXCERPTS', facts=[self._fact(p) for p in found], limitations=[GENERAL_KNOWLEDGE])
+
     @staticmethod
     def _fact(p):
         return VerifiedFact(fact_id=p['id'], text=p['text'], source=EvidenceRef(

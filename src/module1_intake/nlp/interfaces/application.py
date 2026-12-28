@@ -4,6 +4,7 @@ The host constructs CoreRepository with its authenticated identity. No request D
 accepts an owner/user ID. CLI identity selection is development-only.
 """
 from copy import deepcopy
+from dataclasses import replace
 import hashlib
 import json
 import logging
@@ -39,6 +40,7 @@ from ..understanding.safety_gate import (
 from ..presentation import check_answers, messages_vi as M
 from ..presentation.findings import with_medicines
 from ..presentation.renderer import chips_block, entry_summary, render_answer, schedule, warning_block
+from .conversation import PASSING_QUESTIONS, HealthConversation
 
 
 # Deterministic (read-only) routes recorded under the existing intent vocabulary.
@@ -46,7 +48,8 @@ ROUTE_INTENT = {router.MED_LOOKUP: Intent.MEDICATION_QA, router.MED_USAGE: Inten
                 router.MED_LIMIT: Intent.MEDICATION_QA, router.CLARIFY_MED: Intent.MEDICATION_QA,
                 router.INTERACTION: Intent.CHECK_INTERACTION, router.APP_HELP: Intent.APP_HELP,
                 router.FAQ: Intent.APP_HELP, router.REFUSE_SCOPE: Intent.UNSUPPORTED, router.MED_CLASS: Intent.MEDICATION_QA,
-                router.EMERGENCY: Intent.UNSUPPORTED, router.CLARIFY: Intent.UNKNOWN}
+                router.EMERGENCY: Intent.UNSUPPORTED, router.CLARIFY: Intent.UNKNOWN,
+                router.HEALTH: Intent.MEDICATION_QA, router.SMALL_TALK: Intent.APP_HELP}
 QUERY_NAME = re.compile(r'^\s*(?:cho (?:mình|tôi|em) hỏi\s+)?(?:thuốc\s+)?(.+?)\s+(?:là thuốc gì|là thuốc nào|là gì|'
                         r'có (?:hoạt chất|thành phần)|chứa|dùng để|có tác dụng|trị bệnh)', re.I)
 
@@ -218,7 +221,7 @@ def _help_ref(template):
 _NOT_YET = re.compile(r'(?:(?:u|da|a|o|vang|nhung|ma|,|\.) )*(?:(?:chua|khong) (?:dung|phai)(?: (?:dau|lam|roi|the))?|sai(?: roi| mat)?|khoan(?: da)?|doi (?:chut|ti|xiu|da)|tu tu(?: da)?|chua(?: dau)?)(?: (?:a|nhe|da|ban|\.|!))*')
 
 
-class ApplicationService:
+class ApplicationService(HealthConversation):
     def __init__(self, repo, provider, *, reference=None, medication_retriever=None, composer=None,
                  dataset_build=None, dataset=None, data_context='PATIENT', documents=None, catalog=None):
         self.repo = repo
@@ -366,10 +369,21 @@ class ApplicationService:
         if workflow['context'].get('voice_draft') and _voice is None and not safety.emergency:
             raise ValueError('Review, edit, submit or discard the pending voice draft first')
         decision = self._route(request.text, workflow, safety)
+        if decision.route != router.EMERGENCY:
+            # G9.5: symptoms and general conversation first, so they are not taken for a list of medicines.
+            talked = self._health_talk(request, workflow, decision, _voice)
+            return talked if talked is not None else self._also_said(request, self._medication_turn(request, workflow, decision, _voice))
+        return self._medication_turn(request, workflow, decision, _voice)
+
+    def _medication_turn(self, request, workflow, decision, _voice):
         if self.bot.identity is not None and decision.route != router.EMERGENCY:
             talked = (self._completed_talk if workflow['state'] == 'COMPLETED' else self._draft_talk)(request, workflow, decision, _voice)
             if talked is not None:
                 return talked
+        if decision.route != router.EMERGENCY:
+            earlier = self._earlier_medicine(request, workflow, decision, _voice)
+            if earlier is not None:
+                return earlier
         if self.bot.store.received and workflow['state'] != 'COMPLETED':
             # Do not silently reroute a durable intake input into a second USER.
             if decision.read_only or decision.route == router.DOC_RAG:
@@ -429,7 +443,7 @@ class ApplicationService:
         named = bool(turn.named or decision.unknown or check_talk.class_names(text))
         reported = check_talk.wants_check(turn) and check_talk.states_use(turn) and named
         asked = check_talk.asks_check(turn) and (named or rows) and (reported or not check_talk.other_subject(turn))
-        if only or asked or reported or rows and check_talk.changes(turn) or (wanted or ctx.get('reopened_list')) and check_talk.starts_new_list(text):
+        if only or asked or reported or rows and check_talk.changes(turn) or check_talk.states_use(turn) and check_talk.left_open(turn) or (wanted or ctx.get('reopened_list')) and check_talk.starts_new_list(text):
             return self._intake_turn(request, legacy, _voice)
         kind = check_talk.question(turn)
         if kind is None or turn.others or decision.unknown:
@@ -511,7 +525,7 @@ class ApplicationService:
         new = bool(turn.others or decision.unknown)
         reported = check_talk.states_use(turn) and new or check_talk.mentions_new(turn)
         asked = check_talk.asks_check(turn) and new and not check_talk.other_subject(turn)
-        if check_talk.changes(turn) or reported or asked or check_talk.starts_change(turn) and (turn.named or new or check_talk.class_names(text)):
+        if check_talk.changes(turn) or check_talk.only_maybe_stopped(turn) or reported or asked or check_talk.starts_change(turn) and (turn.named or new or check_talk.class_names(text)):
             context = self._changed_context(workflow)
             if asked or reported and check_talk.wants_check(turn):
                 context['check_requested'] = True
@@ -670,10 +684,15 @@ class ApplicationService:
             except Exception:  # Catalog unavailable: answer deterministically, never fall back to generation.
                 mentions, suggestions, unknown, failed = (), (), (), True
         pending = (ctx.get('pending_questions') or [{}])[0].get('field_key')
-        return router.route(text, safety=safety, mentions=mentions, state=workflow['state'], pending_field=pending,
-                            has_entries=bool(ctx.get('entry_version_ids')), has_context=bool(self._catalog_context(workflow).get('source_medication_ids')),
-                            catalog_available=self.catalog is not None and not failed, catalog_failed=failed,
-                            document_question=document_question(text), suggestions=suggestions, unknown=unknown)
+        decision = router.route(text, safety=safety, mentions=mentions, state=workflow['state'], pending_field=pending,
+                                has_entries=bool(ctx.get('entry_version_ids')), has_context=bool(self._catalog_context(workflow).get('source_medication_ids')),
+                                catalog_available=self.catalog is not None and not failed, catalog_failed=failed,
+                                document_question=document_question(text), suggestions=suggestions, unknown=unknown)
+        if decision.route in {router.INTERACTION, router.MED_LIMIT} and (mentions or unknown):  # "Panadol với vitamin …": both are answered.
+            beside = [n for n in check_talk.beside_names(text, [m.surface for m in mentions]) if not any(fold(u) in fold(n) or fold(n) in fold(u) for u in unknown)]
+            whole = [next((n for n in check_talk.class_names(text) if fold(u) in fold(n)), u) for u in unknown]
+            decision = replace(decision, unknown=tuple(dict.fromkeys([*whole, *beside])))
+        return decision
 
     def _catalog_context(self, workflow):
         """The medicine that "nó" / "thuốc này" can mean: the one the last answer was about (B026).
@@ -902,8 +921,10 @@ class ApplicationService:
                 response.next_action, response.display_blocks = next_action, []
                 return self._retain_response(workflow, self._decorate(response, decision, answer=answer), catalog_context=talk)
             ctx = deepcopy(workflow['context'])
-            pending = (ctx.get('pending_questions') or [{}])[0].get('question')
-            text = answer.text
+            asked = (ctx.get('pending_questions') or [{}])[0]
+            pending, text = asked.get('question'), answer.text
+            if decision.route in {router.HEALTH, router.SMALL_TALK} and asked.get('field_key') in PASSING_QUESTIONS:
+                pending = None
             if answer.coverage != 'SAFETY_ESCALATION':
                 if workflow['state'] == 'AWAITING_CONFIRMATION':
                     text += '\n\n' + M.REVIEW_PENDING

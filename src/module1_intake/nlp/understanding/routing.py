@@ -23,7 +23,7 @@ WORKFLOWS = {Intent.ADD_MEDICATION: "MEDICATION_INTAKE", Intent.CHECK_INTERACTIO
 # may use any of the usual verbs ("làm/giúp/hỗ trợ được (những) gì"). The whole turn must still be a greeting
 # and/or a capability question: a greeting followed by a medication, emergency or other request is not
 # matched here, so that request keeps its own route (the safety gate always runs first).
-_ADDRESSEE = r'(?:ban|tieu bach|bot|em|ad|admin|app|ung dung)'
+_ADDRESSEE = r'(?:ban|tieu bach|bot|em|ad|admin|app|ung dung|bac si|duoc si)'
 _GREETING = rf'(?:xin chao|chao|hello|hi|hey|alo)(?:\s+{_ADDRESSEE})?(?:\s+(?:a|nhe|nha))?'
 _CAPABILITY = (r'(?:(?:co the|biet)\s+)?(?:lam|giup|ho tro)\s+(?:duoc\s+)?(?:(?:nhung\s+)?(?:gi|viec gi)|gi\s+duoc)'
                r'(?:\s+cho\s+(?:toi|minh|em))?'

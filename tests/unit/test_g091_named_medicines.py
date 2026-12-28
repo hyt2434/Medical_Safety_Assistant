@@ -178,7 +178,7 @@ def tell(*steps, task=None):
 VAGUE = [('Tôi uống thuốc huyết áp mỗi sáng', 'thuốc huyết áp'), ('Mình đang dùng thuốc tiểu đường ngày 2 lần', 'thuốc tiểu đường'),
          ('Tôi đang uống thuốc đau đầu', 'thuốc đau đầu'), ('Tôi uống thuốc bổ mỗi ngày', 'thuốc bổ'), ('Tôi uống kháng sinh', 'kháng sinh'),
          ('Tôi uống thuốc hạ huyết áp buổi tối', 'thuốc hạ huyết áp'), ('toi uong thuoc da day moi sang', 'thuoc da day'),
-         ('Tôi uống viên màu trắng', 'viên màu trắng'), ('Mẹ tôi uống thuốc trị tiểu đường', 'thuốc trị tiểu đường')]
+         ('Tôi uống viên màu trắng', 'viên màu trắng')]
 
 
 @pytest.mark.parametrize('text, name', VAGUE)
@@ -187,6 +187,16 @@ def test_a_class_or_purpose_is_not_stored_as_a_medicine(text, name):
     assert r.entries == [] and 'medication_entry_versions' not in repo.tables
     assert r.missing_blockers and name in r.assistant_message and 'tên' in r.assistant_message
     assert r.state == 'CLARIFYING'
+
+
+def test_a_class_taken_by_a_relative_is_asked_about_and_kept_out_of_the_users_list():
+    """Was a case of the test above. G9.5: a relative's medicine is not the user's, so it is not put on the user's list to be completed."""
+    text, name = 'Mẹ tôi uống thuốc trị tiểu đường', 'thuốc trị tiểu đường'
+    repo, app, r = tell((text, [med(name, text)]))
+    assert r.entries == [] and 'medication_entry_versions' not in repo.tables
+    assert name in r.assistant_message and 'gõ' in r.assistant_message and 'tên' in r.assistant_message and 'mẹ bạn' in r.assistant_message
+    r = say(app, r, 'Vascam')  # The answer is still about the mother.
+    assert r.entries == [] and 'medication_entry_versions' not in repo.tables and 'Vascam' in r.assistant_message
 
 
 def test_a_medicine_without_any_name_or_strength_is_asked_about_and_not_stored():

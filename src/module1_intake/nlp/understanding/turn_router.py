@@ -19,8 +19,10 @@ EMERGENCY, WORKFLOW, LEGACY = 'EMERGENCY', 'WORKFLOW', 'LEGACY'
 REFUSE_SCOPE, APP_HELP, FAQ = 'REFUSE_SCOPE', 'APP_HELP', 'FAQ'
 MED_LOOKUP, MED_USAGE, MED_LIMIT, INTERACTION = 'MED_LOOKUP', 'MED_USAGE', 'MED_LIMIT', 'INTERACTION'
 CLARIFY_MED, CLARIFY, DOC_RAG, MED_CLASS = 'CLARIFY_MED', 'CLARIFY', 'DOC_RAG', 'MED_CLASS'
+# G9.5: everyday symptoms and general conversation. Chosen by the application from the talk so far, never by route().
+HEALTH, SMALL_TALK = 'HEALTH', 'SMALL_TALK'
 READ_ONLY = {EMERGENCY, REFUSE_SCOPE, APP_HELP, FAQ, MED_LOOKUP, MED_USAGE, MED_LIMIT, INTERACTION, CLARIFY_MED, CLARIFY,
-             MED_CLASS}
+             MED_CLASS, HEALTH, SMALL_TALK}
 
 SHORTHAND = [(r'\b(?:ko|k|hok|hong|khg|kh)\b', 'khong'), (r'\b(?:dc|đc|dk)\b', 'duoc'), (r'\bbn\b', 'bao nhieu'),
              (r'\bsdk\b', 'so dang ky'), (r'\bj\b', 'gi'), (r'\bvs\b', 'voi'), (r'\bntn\b', 'nhu the nao')]
@@ -51,12 +53,15 @@ NO_TOPIC = re.compile(
     r'(?:khong|ko|k|hong)|nguy hiem (?:khong|ko)|co sao khong|(?:(?:gio|bay gio) )?(?:toi|minh|em|chung toi)? ?(?:(?:phai|nen|can|can phai) )?'
     r'(?:lam gi|lam sao|lam the nao|xu ly the nao)(?: (?:bay gio|day|tiep|tiep theo|luc nay|voi ket qua nay|voi thuoc nay))?)'
     r'(?: (?:a|vay|the|nhi|ha|bac si|ban))*[ ?.!]*')
+# "Hộ tôi tra Aspirin", "xem giúp mình Panadol": a lookup without a question word.
+LOOK_UP_REQUEST = re.compile(r'^(?:(?:ho|giup|cho|nho|toi|minh|em|muon|can|ban|oi|hay|da|a) )*(?:tra|tim|hoi|xem)(?: (?:cuu|hieu|giup|ho|dum|gium|toi|minh|em|ve|thong tin|thuoc|cho|voi))* (?!danh sach|ket qua)\w')
 HOW_TO = re.compile(r'\b(?:cach (?:them|nhap|xac nhan|dung app|su dung)|huong dan su dung (?:app|ung dung)|tro giup|nhap toa|nhap don'
                     # G6.4: questions about the application itself ("cách dùng ứng dụng", "làm sao để thêm thuốc").
                     r'|cach dung (?:ung dung|phan mem)|lam (?:sao|the nao) (?:de )?(?:them|nhap|luu|xac nhan|sua|xoa) thuoc)\b')
 INTERACTION_CUE = re.compile(CUES[Intent.CHECK_INTERACTION]
                              + r'|\b(?:voi|va|cung)\b.{1,60}\b(?:duoc khong|co sao khong|co sao|co duoc khong)\b')
 # "liều" folds to "lieu" like "dữ liệu"/"tài liệu"/"liệu pháp": exclude those.
+SIDE_EFFECT = re.compile(r'\bco (?:gay|lam|bi)(?: \w+){1,5} (?:khong|ko|k|hong)\b|\bgay (?:buon|dau|ho|chong|tao|tieu|met|mat|non|ngua|di ung)\b')
 LIMIT_CUE = re.compile(r'\b(?:(?<!du )(?<!tai )lieu(?! phap)(?: dung| luong)?|uong may|uong bao nhieu|dung bao nhieu|may vien|bao nhieu vien|tac dung phu'
                        r'|tac dung khong mong muon|chong chi dinh|than trong|uong (?:luc|khi) nao|uong truoc|uong sau|uong (?:the nao|sao|ra sao)'
                        r'|cach (?:dung|uong)|dung (?:the nao|sao|ra sao)|(?:uong|dung)(?: \w+){0,4} (?:duoc khong|co duoc khong|co sao khong)'
@@ -210,7 +215,8 @@ def route(text, *, safety, mentions=(), state='COLLECTING', pending_field=None, 
         return RouteDecision(LEGACY, reason='pending_answer', safety=safety)
     report = bool(REPORT_CUE.search(value) or record_request_marker(text))
     interaction = bool(INTERACTION_CUE.search(value))
-    limit, usage = bool(LIMIT_CUE.search(value)), bool(USAGE_CUE.search(value))
+    # "Ăn uống thế nào?" is about food; "Aspirin có làm đau dạ dày không?" is about a side effect.
+    limit, usage = bool(LIMIT_CUE.search(re.sub(r'\ban uong\b', 'an', value)) or mentions and SIDE_EFFECT.search(value)), bool(USAGE_CUE.search(value))
     asks = bool(MED_QUESTION.search(value) or usage or limit or interaction)
     slot_pending = pending_field in {'name_raw', 'strength_raw', 'dosage_form_raw', 'purpose', 'target_entry',
                                      'interaction_target', 'medication_target', 'inference', 'usage_status', 'unread_medication',
@@ -253,7 +259,7 @@ def route(text, *, safety, mentions=(), state='COLLECTING', pending_field=None, 
             return RouteDecision(MED_LIMIT, kind=kind, reason='usage_limit', mentions=mentions, safety=safety, unknown=unknown)
         if usage:
             return RouteDecision(MED_USAGE, kind='indication', reason='indication', mentions=mentions, safety=safety, unknown=unknown)
-        if asks or safety.level == 'CAUTION':
+        if asks or safety.level == 'CAUTION' or LOOK_UP_REQUEST.match(value):
             return RouteDecision(MED_LOOKUP, kind=kind, reason='named_lookup', mentions=mentions, safety=safety, unknown=unknown)
     # G9 (B026): the medicine of an earlier turn answers only a turn about it: one that points back ("nó", "thuốc này")
     # without naming something else first, or one that names no subject at all.

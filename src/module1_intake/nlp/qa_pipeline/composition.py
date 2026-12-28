@@ -146,9 +146,10 @@ class GroundedComposer:
     def __init__(self, provider: OllamaProvider | None = None):
         self.provider = provider
 
-    def compose(self, question, result: RetrievalResult) -> Answer:
+    def compose(self, question, result: RetrievalResult, *, omit=None) -> Answer:
+        """``omit``: sentences of the documents that are not to be used (G9.5: which medicine to take is never answered)."""
         if result.coverage == 'DOCUMENT_EXCERPTS' and result.facts:
-            return self._documents(question, result)
+            return self._documents(question, result, omit)
         facts = {fact.fact_id: fact for fact in result.facts[:16]}
         selected = list(facts)
         composition = 'TEMPLATE'
@@ -192,7 +193,7 @@ class GroundedComposer:
             evidence_refs=refs, candidates=result.candidates[:5],
             limitations=result.limitations, composition=composition, facts=list(result.data), display_blocks=blocks)
 
-    def _documents(self, question, result):
+    def _documents(self, question, result, omit=None):
         facts = {fact.fact_id: fact for fact in result.facts[:4]}
         limitations = list(result.limitations)
         try:
@@ -205,7 +206,7 @@ class GroundedComposer:
                     normalized = ' '.join(quote.split())
                     # Adjacent chunks overlap: a sentence (or its cut-off tail) already
                     # supplied from the previous chunk adds tokens, not evidence.
-                    if len(quote) < 16 or any(normalized in earlier for earlier in seen):
+                    if len(quote) < 16 or omit is not None and omit.search(quote) or any(normalized in earlier for earlier in seen):
                         continue
                     seen.append(normalized)
                     quotes[f'q{len(quotes)}'] = (fact, quote)
