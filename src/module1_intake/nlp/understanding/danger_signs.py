@@ -253,7 +253,7 @@ SIGNS = {
     'self_harm': [
         r'\b(?:khong|het|chang)(?: con_?| he)?(?: \w+)? (?:muon|thiet|ham|buon|mang)(?: \w+)? (?:song|ton tai)\b(?! (?:chung|o|tai|voi|nho|cung|gan_?|chat|dep|vui|theo))', r'\bkhong muon (?:co mat|ton tai|thuc day|tinh day|day nua|thay ngay mai)\b', r'\b(?:het|chan)(?: \w+)? (?:muon )?song\b(?! (?:chung|o|tai|voi|cung|kieu))',
         r'\b(?:muon|dinh|nen|can_?|doi|tinh|thich|uoc|xin|tim cach|doa|khong bang|tha|chi mong|mong)(?: (?:duoc|minh|la|di|cho|chi|toi|em|tim den_|den_|se|tu))* (?:chet|tu tu|tu van|tu sat|tu ket lieu|ket lieu|quyen sinh|giai thoat|treo co|nhay (?:lau|cau|song_|xuong)|cat co tay|cat tay|rach tay)\b',
-        r'\b(?:muon|uoc|mong|gia)\b.{0,20}\bngu\b.{0,25}\b(?:dung|khong|khoi|chang|chan) (?:bao gio (?:phai )?(?:thuc |tinh )?(?:day|tinh|thuc)|(?:can_? |phai )?(?:thuc |tinh )?(?:day|tinh|thuc) nua)\b(?! (?:som|di|muon))', r'\b(?:muon|uoc|uoc gi|gia nhu|mong)(?: (?:duoc|minh|toi|em|chi|la|co the))* (?:bien mat_(?! (?:may|vet|mun|cai|nhung|dau|tham|seo|het mun|mo))|dung ton tai|khong ton tai|chua tung (?:sinh ra|ton tai)|ngu (?:mai|luon|(?:mot|1) giac(?: \w+){0,3} khong)|khong (?:bao gio )?(?:thuc|tinh) day|ra di mai mai|di luon cho|di chet)\b', r'\b(?:toi|em|minh|con|chau|tao) (?:\w+ )?khong nen (?:song|ton tai|sinh ra|co mat)\b',
+        r'\b(?:dinh|muon|tinh|se|vua|da_?)\b.{0,15}\b(?:uong|nuot|noc)\b.{0,40}\b(?:de_?|cho|roi) (?:di luon|ra di|ngu (?:luon|mai|mot giac dai)|giai thoat|ket thuc|khoi (?:phai )?(?:song|day|suy nghi)|het kho|nhe nguoi|yen (?:chuyen|than))\b(?! duoc)', r'\b(?:muon|uoc|mong|gia)\b.{0,20}\bngu\b.{0,25}\b(?:dung|khong|khoi|chang|chan) (?:bao gio (?:phai )?(?:thuc |tinh )?(?:day|tinh|thuc)|(?:can_? |phai )?(?:thuc |tinh )?(?:day|tinh|thuc) nua)\b(?! (?:som|di|muon))', r'\b(?:muon|uoc|uoc gi|gia nhu|mong)(?: (?:duoc|minh|toi|em|chi|la|co the))* (?:bien mat_(?! (?:may|vet|mun|cai|nhung|dau|tham|seo|het mun|mo))|dung ton tai|khong ton tai|chua tung (?:sinh ra|ton tai)|ngu (?:mai|luon|(?:mot|1) giac(?: \w+){0,3} khong)|khong (?:bao gio )?(?:thuc|tinh) day|ra di mai mai|di luon cho|di chet)\b', r'\b(?:toi|em|minh|con|chau|tao) (?:\w+ )?khong nen (?:song|ton tai|sinh ra|co mat)\b',
         r'\bsong (?:de_? )?(?:lam gi|lam chi|chi|lam j)(?: \w+)?(?: nua| cho| dau| khi|\?|$)', r'\bsong(?: \w+)? (?:khong|chang)(?: con_)?(?: \w+)? (?:y nghia|gi|bang chet|noi nua|duoc nua)\b', r'\b(?:khong|chang)(?: con_)?(?: \w+)? (?:gi|ly do(?: \w+)?|dong luc) (?:dang |de_? |nao de_? )?song\b(?! (?:khoe|vui|tot))',
         r'\bchet (?:quach|phut|phat|bo_|me)\b(?! (?:mat_|cuoi|lanh|nong|doi))', r'\bchet (?:di |dai )?(?:cho|thi|co phai|con_) (?:xong|roi|nhe|khuat|ranh|do|hon|suong|khoe|tot hon)\b', r'\bchet di\b(?! (?:duoc|dau|mat_))',
         r'\bkhong (?:co|con_) (?:toi|minh|em|con|chau|tao)\b.{0,45}\b(?:tot hon|vui hon|nhe|khoe hon|do_? kho|hanh phuc hon|do_? phien|suong hon|cung chang sao)\b', r'\b(?:toi|em|minh|con|tao) (?:\w+ )?(?:la )?ganh nang\b.{0,50}\b(?:chet|bien mat_|di cho|khong con_|song)\b',
@@ -353,7 +353,7 @@ _TAKEN = {'overdose', 'poisoning', 'child_ingestion'}
 
 _SO_MUCH = r'(?:nong|lanh|ret|doi|khat|nho|them|cuoi|ngua|ngu|mac co|mac cuoi|nguong|que|kho|cay|chua_?|on|duoi|met|dat|mac|luoi_?|oi_?|xa|dong|hoi_|ban|moi_?|nhuc|so|chan|lung|vai|goi_|goi|rang|dau|chan cang|bung|toc|dep|xinh|hay|vui|phe|sao|qua troi|yeu|thuong|ghet|tuc|giận|gian|ngon|re|ghen|lo_?|run|ap luc|deadline|gia|tien|ho|khop|tay|cang)'
 _WORDS_ON = r'(?: (?!(?:qua|lam|toi|em|minh|chi|roi|doi|song|cuoc|thi|nen|muon|buon)\b)\w+){0,3}'
-_TAIL = r'(?: (?:di duoc|mat_|luon|duoc|khiep|a|ghe|roi|ne|qua|nguoi|me|di|mat_ thoi|ay|day|vay|he|nha))*(?=$|[,.!?;])'
+_TAIL = r'(?: (?:di duoc|mat_|luon|duoc|khiep|a|ghe|roi|ne|qua|nguoi|me|di|mat_ thoi|ay|day|vay|he|nha))*(?=$|[,.!?;]| ma (?:con_?|phai|van|chua)\b)'
 _IDIOM = re.compile(rf'(?<!met )\b{_SO_MUCH}{_WORDS_ON} (?:muon|den_?|toiw?|gan_?|suyt) (?:chet|xiu|ngat|tat tho|nghet tho|ngop tho){_TAIL}|(?<!met )\b{_SO_MUCH} (?:sap )?chet (?:di duoc|mat_|khiep|luon|me|di|duoc|roi){_TAIL}'
                     r'|\b(?:muon|suyt|den_|muon len conw?) (?:dot quy|dau tim|nhoi mau|tai bien|truy tim|hoc mau|tang xong)\b|\bcuoi (?:muon |den_? |gan_? )?(?:xiu|chet|ngat)\b|\bdep (?:den_? )?ngat ngay\b|\bnghet tho (?:voi|vi_? (?:deadline|cong viec|phim|dep|hoi hop)|den_ phut)|\b(?:hay|gay can_?|hoi hop|phim|tran|canh|cong viec|deadline|ap luc)(?: \w+){0,4} nghet tho\b|\bso chet\b|\b(?:chet|xiu) (?:cuoi|mat_ thoi|me|voi)\b')
 _NOT_ALIVE = re.compile(r'\b(?:xe_?|may(?: tinh| giat_| lanh| bom)?|dien thoai|pin|cay|hoa|mang|wifi|laptop|dong ho|nguon|ca_|tom|ga|kien|muoi|gian_?|chuot|meo_?|cho_|cho|gian hang|game)(?: \w+){0,2} (?:bi |da_? |sap )?(?:chet|do(?! (?:duong|huyet|nhiet|duoc|ra))|bat dong|xiu)\b')
@@ -372,7 +372,7 @@ _EYES_ONLY = re.compile(r'\b(?:khoc|thuc khuya|mat_? ngu|thieu ngu|chap|len leo|
 # G9.5.2: what only sounds like something taken, and an old illness told with its year.
 _ASKER = re.compile(r'^(?:(?:da|a|chao|bac si|ad|ban|shop)(?: oi)?,? )*(?:cho (?:em|toi|minh|con|chau) hoi_?|(?:em|toi|minh) (?:muon |xin )?hoi_?)\b')
 _ONLY_THOUGHT = re.compile(r'\b(?:tuong|cu ngo|ngo)\b.{0,50}\b(?:nham|nuot|uong|an)\b.{0,70}\b(?:con_? (?:nguyen|du_?)|(?:chua|khong)(?: he| co)? (?:dung|uong|nuot|dong|cham|mat_|thieu|mo))\b')
-_REFILL = re.compile(r'\b(?:co can_?|can_?|nen|phai|co phai|co nen)(?: di)? mua (?:them|tiep|nua|hop|vi)\b')
+_REFILL = re.compile(r'\b(?:co can_?|can_?|nen|phai|co phai|co nen)(?: di)? mua (?:them|tiep|nua|hop|vi|loai (?:nao|gi))\b')
 _ILL_SINCE = re.compile(r'\b(?:tai bien|dot quy|nhoi mau)\b.{0,25}\b(?:tu_?|hoiz?|nam_?)(?: nam_?)? (?:19|20)\d\d\b')
 _TODAY = re.compile(r'\b(?:gio|bay gio|nay|hom nay|vua|moi_|dang|lai)(?: \w+){0,2} (?:bi|kho|dau|meo|yeu|te|liet|ngat|xiu|co giat|noi|nang|lo mo|choang)\b')
 
@@ -433,7 +433,7 @@ def not_now(value, start, end, category):
         return 'other_cause'  # A finished strip, and whether to buy another.
     if category == 'neurological' and sign == 'xiu' and re.search(r'\b(?:nho|chut|ti|it|be) $', before):
         return 'other_cause'  # "Nhỏ xíu" without accents.
-    if category == 'acute_cardiac' and re.search(r'\b(?:khi|luc|gan_?|truoc|sap|cu) (?:\w+ )?(?:toiw?|den_?) (?:thang|ky)\b(?! \d)', value) and not _RED.search(value):
+    if category == 'acute_cardiac' and re.search(r'\b(?:khi|luc|gan_?|truoc|sap|cu|lanx) (?:\w+ )?(?:(?:toiw?|den_?) (?:thang|ky)|(?:co|den_?|toiw?|hanh) kinh)\b(?! \d)', value) and not _RED.search(value):
         return 'other_cause'  # Breast pain before a period.
     if _DREAM.search(value) and not _BACK_NOW.search(value) and category != 'self_harm':
         return 'reported'

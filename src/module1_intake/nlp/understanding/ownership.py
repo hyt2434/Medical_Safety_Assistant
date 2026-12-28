@@ -28,7 +28,7 @@ _PLAIN_PEOPLE = frozenset('ong bac anh dua nhoc sep thay vo chong me be nguoi ga
 _PLAIN_KIN = re.compile(r'\b(?:anh|chi|em|con|chau|co|chu|bac|di|cau|ong|ba|ban) (?:dau|re|ho|gai|trai|hai|ba|tu|nam|sau|bay|tam|chin|ut|ca|nuoi|noi|ngoai|gia|hang xom|cung (?:phong|lop|co quan))\b')
 _BEFORE_SELF = frozenset('co chi chu di cau ba bo cha ma ong anh vo me be bac thim mo duong nha noi ngoai'.split())
 _TAKES = r'(?:uống|dùng|xài|tiêm|chích|uong|xai|tiem|chich|dung)'
-_CLAUSE = re.compile(r'[,;:.!?\n]+(?!\d)|(?<!\w)(?:nên|nhưng|còn|rồi|vì|do|tại|mà|thì|nen|nhung|roi|vi|thi)(?!\w)')
+_CLAUSE = re.compile(r'[,;:.!?\n]+(?!\d)|(?<!\w)(?:nên|nhưng|còn|rồi|vì|do|tại|mà|nen|nhung|roi|vi)(?!\w)')  # Not "thì": "X thì ông chú uống" is one statement.
 _CALLED = re.compile(r'(?<!\w)(?:(?:bác sĩ|bac si|bạn|ban|bot|em|cháu|chau|con|anh|chị|chi|cô|chú|bác|bac|cưng|ad|shop|admin|trợ lý|tiểu bạch|tieu bach|mọi người) (?:ơi|oi|à|ạ)|(?:chào|chao|hi|hello) (?:bác sĩ|bac si|bạn|ban|bot|em|cháu|anh|chị|cô|tiểu bạch|tieu bach)|bạn (?=(?:ghi|lưu|thêm|xem|kiểm|giúp|cho|tra|nhớ|nhập)(?!\w))|ban (?=(?:ghi|luu|them|xem|kiem|giup|cho|tra|nho|nhap)\b))')
 _AMOUNT = re.compile(r'(?<!\w)(?:mỗi |ngày |moi |ngay )?(?:\d+(?:[.,/]\d+)?|một|hai|ba|bốn|năm|sáu|mot|bon|nam|sau|nửa|nua) ?(?:mg|mcg|g|ml|iu|viên|vien|lần|lan|bữa|bua|cữ|cu|ngày|ngay|tháng|thang|năm|nam|tuần|tuan|loại|loai|thuốc|thuoc|hôm|hom|thứ|thu|món|vỉ|hộp|ống|gói|liều)(?!\w)')
 _BY_DOCTOR = re.compile(r'(?<!\w)(?:bác sĩ|bac si|bác sỹ|bs|dược sĩ|duoc si|bệnh viện|benh vien|người ta|họ(?= (?:kê|cho|bán))|phòng khám|nhà thuốc|nha thuoc|quầy thuốc)(?!\w)')
@@ -90,7 +90,8 @@ def unclear(text, names):
                 strange, empty = True, False
         if held and (strange or empty and earlier):
             found += [spots[h] for h in held]
-        if strange or not held and at is None and _person(words if accented else [fold(w) for w in words], accented) and not re.search(r'(?<!\w)(?:tôi|mình|toi|minh) (?:bị|đang|có|thấy|bi|dang|co|thay)(?!\w)', clause):
+        ill = re.search(r'^(.*?)(?<!\w)(?:bị|mắc|bi|mac)(?!\w)', clause) if at is None and not held else None
+        if strange or ill and _stranger(ill[1].strip(), accented) or not held and at is None and _person(words if accented else [fold(w) for w in words], accented) and not re.search(r'(?<!\w)(?:tôi|mình|toi|minh) (?:bị|đang|có|thấy|bi|dang|co|thay)(?!\w)', clause):
             earlier = True
         elif not empty:
             earlier = False

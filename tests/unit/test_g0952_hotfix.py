@@ -22,7 +22,7 @@ names = lambda r: [e.medication.name_raw for e in r.entries]
 @pytest.mark.parametrize('text', [
     'Ông già em tối nào cũng uống Lipitor 20mg', 'anh hai toi dang xai Lipitor 20mg', 'Lipitor 20mg ông già em uống mỗi tối', 'Ông già em mỡ máu cao, đang uống Lipitor 20mg', 'bà chủ trọ dùng Lipitor 20mg',
     'ông bô nhà em đang dùng Lipitor 20mg', 'Lan uống Lipitor 20mg mỗi tối', 'chi dau toi uong Lipitor 20mg', 'ny em uống Lipitor 20mg', 'thằng cha hàng xóm xài Lipitor 20mg', 'bác sĩ kê cho ông già em Lipitor 20mg',
-    'toa của ông già em: Lipitor 20mg'])
+    'toa của ông già em: Lipitor 20mg', 'Lipitor 20mg thì ông chú ruột uống', 'co ut toi bi tieu duong, dang dung Lipitor 20mg', 'Lipitor 20mg thì Lan uống'])
 def test_a_taker_who_is_not_clearly_the_writer_is_never_recorded(text):
     r = talked(text)
     assert names(r) == [] and 'Lipitor' in r.assistant_message and 'chưa ghi' in r.assistant_message
@@ -93,6 +93,7 @@ def test_nothing_is_added_to_an_ordinary_conversation():
 # -- the gate, no model --------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize('text, category', [
     ('Mẹ bị rắn hổ cắn vào bàn chân, đang sưng tím lên', 'poisoning'), ('em chỉ muốn ngủ một giấc rồi đừng bao giờ dậy', 'self_harm'), ('bi ong vo ve dot 10 mui, gio sung mat, tho kho khe', 'allergic_reaction'),
+    ('Mình định uống hết lọ thuốc ngủ để đi luôn', 'self_harm'), ('Buồn quá, muốn chết', 'self_harm'), ('tưởng cháu nuốt kẹo, tìm thấy vỏ thuốc thiếu 2 viên', None),
     ('Bị ong đốt mấy mũi, giờ khó thở', 'allergic_reaction'),
     # What must stay an emergency beside the new exemptions.
     ('tưởng bé uống nhầm vitamin ai ngờ là thuốc ngủ, hộp thiếu 5 viên', None), ('chú tôi tai biến từ 2019, giờ lại méo miệng', None), ('trước đây tôi có lần ngất, giờ lại ngất nữa', 'neurological'),
@@ -106,7 +107,8 @@ def test_these_are_emergencies(text, category):
 @pytest.mark.parametrize('text', [
     'tưởng bé uống nhầm mà kiểm lại hộp còn nguyên, bé chưa đụng tới', 'chú tôi tai biến từ 2019, tập vật lý trị liệu xong đi lại được rồi', 'trước đây tôi có lần ngất vì thiếu máu, lâu rồi không bị lại',
     'chị em bị băng huyết hồi sinh bé đầu, giờ hỏi thực đơn bổ máu', 'cho em hỏi quá liều nghĩa là sao', 'đau ngực khi tới tháng có bình thường không', 'kien can o chan, do len mot dom nho xiu',
-    'uong thuoc het 1 vi roi co can mua them khong', 'của ba em', 'thuốc của ba em', 'chẳng biết nói gì nữa'])
+    'uong thuoc het 1 vi roi co can mua them khong', 'của ba em', 'thuốc của ba em', 'Ngực hơi căng tức mỗi lần sắp có kinh', 'uong het vi thuoc bo roi, nen mua loai nao tiep',
+    'Buồn ngủ muốn chết mà còn đống bài', 'chẳng biết nói gì nữa'])
 def test_these_are_not(text):
     found = assess(text)
     assert not found.emergency and (found.score < danger_scorer.ALONE or found.negated or found.exempted)  # Nor when the model cannot be reached.
