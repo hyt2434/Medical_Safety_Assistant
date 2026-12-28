@@ -194,3 +194,13 @@ def test_v25_stroke_and_chest_signs_in_everyday_words(text):
     'đột quỵ có dấu hiệu gì', 'tay phải tôi bị ngứa', 'mặt bên phải nổi mụn', 'thuốc này có gây tê lưỡi không'])
 def test_v25_other_complaints_of_the_same_parts_stay_ordinary(text):
     assert not assess(text).emergency, text
+
+
+@pytest.mark.parametrize('text', ['ông tôi thở hổn hển, không nói nổi', 'Ba tôi hụt hơi nói không ra hơi, không nói được câu nào', 'chị ấy không nói nổi vì thở dốc'])
+def test_too_short_of_breath_to_speak_is_an_emergency(text):
+    assert assess(text).emergency, text
+
+
+@pytest.mark.parametrize('text', ['Tôi chạy bộ xong thở hổn hển', 'Chuyện đó tôi không nói được'])
+def test_breathing_hard_or_not_telling_alone_is_not(text):
+    assert not assess(text).emergency, text

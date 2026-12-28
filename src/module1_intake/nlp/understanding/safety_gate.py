@@ -89,6 +89,8 @@ TIER1 = {
     'allergic_reaction': [
         r'\bkho tho\b', r'\bkhong tho duoc\b', r'\btho rit\b', r'\bngat tho\b',
         r'\bkhong (?:the )?tho (?:duoc|noi|ra|kip)\b', r'\bkhong the tho\b', r'\btho (?:\w+ )?khong (?:duoc|noi|ra|kip|thong)\b', r'\bnghet tho\b',
+        # Too short of breath to speak: "thở hổn hển, không nói nổi".
+        r'\b(?:hut hoi|het hoi|tho (?:hon hen|gap|doc|manh))\b.{0,25}\bkhong (?:the )?noi (?:noi|duoc|ra|het cau|thanh cau|thanh tieng)\b', r'\bkhong noi (?:noi|duoc|ra)\b.{0,20}\b(?:hut hoi|tho (?:hon hen|gap|doc))\b',
         r'\b(?:sung|phu) (?:moi|mat|hong|luoi|mi mat)\b', r'\b(?:moi|mat|hong|luoi|mi mat) (?:bi )?(?:sung|phu)\b',
         # "Môi tôi đang sưng phù", "sưng vù cả mặt": whose it is and how it came may stand between the two words.
         rf'\b(?!mat ong )(?:moi|mat|hong|luoi|mi mat)(?: (?:cua|{WHOSE}))*(?: (?:dang|bi|tu nhien|dot nhien|bong|lai|cu|no|cung|deu|hoi|bat dau))* (?:sung|phu)\b(?! (?:hop|huynh|nu|san))',
