@@ -372,10 +372,12 @@ class ApplicationService(HealthConversation):
         looked = self._second_look(request.text, workflow, safety, decision)
         if looked is not safety:
             decision = self._route(request.text, workflow, looked)
+        if decision.route != router.EMERGENCY and _voice is None and is_confirmation(request.text, pending=True) and self.bot.confirms_too_early(workflow):
+            return self._response(self.bot.confirm_later(request.workflow_id, request.text, expected_revision=request.revision))
         if decision.route != router.EMERGENCY:
             # G9.5: symptoms and general conversation first, so they are not taken for a list of medicines.
             talked = self._health_talk(request, workflow, decision, _voice)
-            return talked if talked is not None else self._also_said(request, self._medication_turn(request, workflow, decision, _voice))
+            return self._watched(request, talked if talked is not None else self._also_said(request, self._medication_turn(request, workflow, decision, _voice)))
         return self._medication_turn(request, workflow, decision, _voice)
 
     def _medication_turn(self, request, workflow, decision, _voice):
@@ -427,8 +429,8 @@ class ApplicationService(HealthConversation):
         active = [r for r in rows if not r['medication_fields'].get('negation_raw')]
         turn, wanted = self.bot.read_turn(text, rows), bool(ctx.get('check_requested'))
         legacy = self._check_decision(decision.safety)
-        both = check_talk.confirms_and_checks(text)
-        if state == 'AWAITING_CONFIRMATION' and len(active) >= 2 and (both or wanted and is_confirmation(text)):
+        both = self._confirms_and_checks(text, workflow, _voice)
+        if state == 'AWAITING_CONFIRMATION' and len(active) >= 2 and (both or wanted and self._confirms(text, workflow, _voice)):
             return self._confirm_and_check(request, workflow, legacy, _voice)
         if check_talk.asks_to_stop(turn):
             return None if self.bot.store.received else self._refuse_stopping(request, decision, _voice)
@@ -676,8 +678,17 @@ class ApplicationService(HealthConversation):
         return response
 
     # -- G1 routing / G3 deterministic answers ----------------------------------
+    def _confirms(self, text, workflow, _voice=None):
+        """"Xác nhận", or in more natural words ("Rồi, xác nhận") while an unchanged list waits for exactly this answer (G9.5.1)."""
+        return is_confirmation(text) or is_confirmation(text, pending=True) and self.bot.waits_for_confirmation(workflow, _voice=_voice)
+
+    def _confirms_and_checks(self, text, workflow, _voice=None):
+        return check_talk.confirms_and_checks(text) or check_talk.confirms_and_checks(text, pending=True) and self.bot.waits_for_confirmation(workflow, _voice=_voice)
+
     def _route(self, text, workflow, safety):
         ctx = workflow['context']
+        if not safety.emergency and self._confirms(text, workflow, ctx.get('voice_draft')):
+            return router.RouteDecision(router.LEGACY, reason='workflow_control', safety=safety)
         mentions, suggestions, unknown, failed = (), (), (), False
         if self.catalog is not None and not safety.emergency:
             try:

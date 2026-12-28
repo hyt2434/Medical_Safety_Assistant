@@ -97,7 +97,7 @@ KIND_CUES = [('prescription', r'\b(?:thuoc (?:\w+ )?ke don|can (?:ke )?(?:don|to
 # G8.6B: "còn X (thì sao)?" asks about X, but "còn uống/dùng X" states that X is still taken, unless it asks.
 # So does "còn một thuốc khác tên là X" (G9).
 MED_QUESTION = re.compile(r'\b(?:phai (?:la )?thuoc (?:\w+ )?ke don|can (?:ke )?(?:don|toa)|la thuoc gi|la gi|thuoc gi|la thuoc nao|thi sao'
-                          r'|con (?!(?:(?:dang |phai |co )*(?:uong|dung|xai)|(?:mot |1 )?(?:loai )?thuoc (?:khac|nua))\b(?!.*\b(?:khong|chua|nua|thi sao|duoc)\b))\w+|thong tin|tra cuu|cho (?:toi|minh) hoi'
+                          r'|con (?!(?:(?:(?:toi|minh|em|tui|thi|van|chi|cung|dang|phai|co) )*(?:uong|dung|xai)|(?:mot |1 )?(?:loai )?thuoc (?:khac|nua))\b(?!.*\b(?:khong|chua|nua|thi sao|duoc)\b))\w+|thong tin|tra cuu|cho (?:toi|minh) hoi'
                           r'|hoat chat|thanh phan|ham luong|dang (?:gi|bao che)|so dang ky|san xuat)\b|\?')
 NAMED_MED_QUESTION = re.compile(r'\b(?:la thuoc gi|la thuoc nao|thuoc \S+ la gi|hoat chat|thanh phan|ham luong|dung de lam gi|tri benh gi|cong dung)\b')
 # Medication classes (not products). Answered with a template only: no class-level medical claims.
@@ -132,6 +132,9 @@ VI_PROCEDURE = re.compile(r'^(?:(?:theo \w+ )?(?:cho (?:toi|minh) hoi )?)(?:chup
 MEDICATION_CONTEXT = re.compile(r'\b(?:thuoc|vien|uong|mg|mcg|ml|siro|ong tiem|tiem|xit|nho mat|bao che|biet duoc|hoat chat)\b')
 REPORT_CUE = re.compile(r'\b(?:dang (?:uong|dung)|duoc ke|bac si ke|them thuoc|ghi (?:thuoc|nhan|lai)|nhap thuoc|luu (?:thuoc|lai)'
                         r'|khong (?:con )?(?:uong|dung)(?: \S+){1,4} nua|da ngung)\b')
+
+STILL_TAKES = re.compile(r'\b(?:van|hien)(?: con| dang)? (?:uong|dung|xai)\b')
+ASKS_IF_FINE = re.compile(r'\b(?:co sao|sao khong|duoc khong|dc khong|vo tu|an toan|nguy hiem|ky|co duoc|the nao|co nen)\b|\b(?:khong|chua|sao|gi|nao)$')
 
 
 @dataclass(frozen=True)
@@ -222,7 +225,9 @@ def route(text, *, safety, mentions=(), state='COLLECTING', pending_field=None, 
         return RouteDecision(LEGACY, reason='workflow_control', safety=safety)
     if has_entries and state != 'COMPLETED' and parse_status(text) is not None:
         return RouteDecision(LEGACY, reason='pending_answer', safety=safety)
-    report = bool(REPORT_CUE.search(value) or record_request_marker(text))
+    report = bool(REPORT_CUE.search(value) or record_request_marker(text)
+                  # "…, tôi vẫn uống chung với Y": said as a fact, nothing is asked (G9.5.1).
+                  or (mentions or unknown) and '?' not in text and STILL_TAKES.search(value) and not ASKS_IF_FINE.search(value))
     interaction = bool(INTERACTION_CUE.search(value))
     # "Ăn uống thế nào?" is about food; "Aspirin có làm đau dạ dày không?" is about a side effect.
     limit, usage = bool(LIMIT_CUE.search(re.sub(r'\ban uong\b', 'an', value)) or mentions and SIDE_EFFECT.search(value)), bool(USAGE_CUE.search(value))

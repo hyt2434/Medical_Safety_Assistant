@@ -10,6 +10,7 @@ import unicodedata
 
 from ..models import Medication, Understanding
 from .medicine_names import _FOLLOW_UP, VI_SYLLABLE, is_class_name, supplements, tokens
+from .routing import after_agreeing
 from .turn_router import SHORTHAND
 from .validation import DOSAGE_FORM_WORDS, STRENGTH, UNCERTAINTY, EvidenceError, fold, has_negation, negation_marker, validate_understanding
 
@@ -123,8 +124,8 @@ _ASKS_PERMISSION = re.compile(r'\b(?:duoc|dc) (?:khong|chua)\b')
 _POLITE = r'(?:a|ah|ak|nhe|nha|nhi|ha|vay|the|voi|di|luon|giup|ho|dum|gium|cho|toi|minh|em|con|chau|bac|ban|tieu bach|duoc khong|khong|roi|\?|\.|!|,)'
 _CHECKING = r'(?:kiem tra|ktra|check|danh gia|xem|coi|tra)'
 _RISK = (r'(?:tuong tac|ky nhau|ki nhau|xung khac|xung dot|dung chung|uong chung|(?:uong|dung) (?:cung|voi) nhau|co sao|van de gi|co van de|nguy hiem|an toan)')
-_REQUEST = re.compile(rf'\b{_CHECKING}\b(?: \S+){{0,12}}? {_RISK}\b|(?:^|[,.;] )(?:(?:ok|oke|vang|da|u|roi|xong) (?:, )?)?(?:{_PERSON} )?(?:muon |can |nho (?:ban )?)?{_CHECKING}(?: (?:lai|luon|giup|di|gium|ho))+\b|^tuong tac (?:thuoc )?giup\b')
-_NOT_REQUEST = re.compile(rf'\b(?:khong|chua|khoi|thoi|da|dung) (?:can |phai |duoc |muon )?{_CHECKING}\b|\b(?:ket qua|la gi|nghia la|the nao la|bang cach nao|lam sao de)\b')
+_REQUEST = re.compile(rf'\b{_CHECKING}\b(?: \S+){{0,12}}? {_RISK}\b|(?:^|[,.;] )(?:(?:ok|oke|vang|da|u|roi|xong|(?:ma )?thoi) (?:, )?)?(?:{_PERSON} )?(?:muon |can |nho (?:ban )?)?{_CHECKING}(?: (?:lai|luon|giup|di|gium|ho))+\b|^tuong tac (?:thuoc )?giup\b')
+_NOT_REQUEST = re.compile(rf'\b(?:khong|chua|khoi|thoi(?!.*\b(?:giup|gium|ho|di|luon|nhe|nha)\b)|da|dung) (?:can |phai |duoc |muon )?{_CHECKING}\b|\b(?:ket qua|la gi|nghia la|the nao la|bang cach nao|lam sao de)\b')
 _QUESTION_ABOUT_USE = re.compile(rf'{_RISK}|\b(?:co sao|sao khong|duoc khong|on khong)\b')
 _CHECK_WORDS = frozenset('''
 tuong tac ki ky xung khac dot canh bao phan ung muc do nghiem trong nguy hiem nang nhe nhat cap gay chuyen lien hop cung ket qua vua xong luc truoc
@@ -158,7 +159,7 @@ def asks_check(turn):
 
 
 def only_asks_check(turn):
-    return asks_check(turn) and _only_known_words(turn.words)
+    return asks_check(turn) and _only_known_words(re.sub(r'^(?:ma )?thoi\b', '', turn.words))  # "Thôi, kiểm tra giúp tôi": back to the check.
 
 
 def wants_check(turn):
@@ -232,7 +233,7 @@ _ONLY_ONE = re.compile(r'\b(?:uong|dung|xai) (?:moi|chi|rieng|mot minh) (?:thuoc
 def asks_to_stop(turn):
     """"Tôi bỏ X được không?", "Nên ngừng thuốc nào?": a treatment decision, whatever the result says."""
     v = turn.words
-    asked = '?' in v or re.search(r'\b(?:duoc khong|co nen|nen|co duoc|khong a|chua)\b', v)
+    asked = '?' in v or re.search(r'\b(?:duoc khong|co nen|nen|co duoc|khong a)\b|\bchua$', v)
     if turn.named and ('?' in v or asked) and _ONLY_ONE.search(v):
         return True  # "Tôi uống mỗi X thôi nhé?" stops the others.
     return bool(_STOP_ADVICE.search(v) and asked and not re.search(r'\bdanh sach\b', v) and not re.search(r'\bcach (?:nhau|xa)\b', v)
@@ -261,9 +262,10 @@ _STOPPED = re.compile(rf'{_LEAD}{_TOLD}(?:(?:khong con|khong)(?: (?:con|uong|dun
                       # The medicine first: "X tôi không uống nữa".
                       rf'|{_LEAD}(?:thuoc )?@(?: thi)?(?: {_PERSON})?(?: da)? {_TOLD}(?:(?:khong|khong con)(?: (?:con|uong|dung|xai|su dung))+|(?:ngung|nghi|thoi)(?: (?:uong|dung|xai|han|su dung))*){_END}')
 _ADDS = re.compile(rf'{_LEAD}(?:(?:con|them|cung|dang|phai|van|bo sung|ghi|nhap|bo quen|quen|chuyen sang|doi sang|doi qua|chuyen qua|sot|bo sot|thieu|uong|dung|xai|co|ca|kem|ke|duoc ke|bac si ke|bs ke|thay bang|mua)\s+)+{_LIST}(?:{_TO_LIST})?{_END}{_ASK_CHECK_TOO}')
-_INSTEAD = re.compile(rf'{_LEAD}(?:khong phai|dau phai)(?: la)?\s+(?:thuoc )?@\s*,?\s*(?:ma |ma phai )?la\s+(?:thuoc )?@{_END}{_ASK_CHECK_TOO}'
+_INSTEAD = re.compile(rf'{_LEAD}(?:khong phai|dau phai)(?: la)?\s+(?:thuoc )?@\s*,?\s*(?:ma |ma phai |phai )?la\s+(?:thuoc )?@(?: (?:moi dung|moi phai|co))?{_END}{_ASK_CHECK_TOO}'
                       rf'|{_LEAD}(?:sua|doi|thay)(?: lai| ten| giup| toi| minh)*\s+(?:thuoc )?@\s+(?:thanh|bang|la)\s+(?:thuoc )?@{_END}{_ASK_CHECK_TOO}')
 _STRENGTH_FIX = re.compile(rf'{_LEAD}(?:thuoc )?@(?: cua (?:toi|minh|em))?(?: (?:moi|phai|dung|loai|co|ham luong|dung ra))* (?:la )?(?:loai )?#(?: (?:moi dung|chu khong phai|khong phai) #)?{_END}')
+_SAME_NAME = re.compile(rf'{_LEAD}(?:thuoc )?@(?: (?:thoi|moi dung|moi phai))?{_END}')
 _MISTAKE = re.compile(r'\b(?:nham|sai|dung ra|moi dung|dinh chinh|sua|chinh xac|xin loi|quen)\b')
 
 
@@ -282,13 +284,18 @@ def _unsure(text):
 def _parts(turn):
     """The turn cut at commas and full stops into statements; "A, B" inside one list stays together."""
     parts, named, strengths = [], list(turn.named), list(turn.strengths)
-    for clause in re.split(r'\s*[.;!]\s*|\s*,\s+(?!(?:va |voi |cung )?(?:thuoc )?@)|(?<!bay)\s+(?=(?:gio|bay gio|nay|chuyen sang|doi sang|va them) (?:toi |minh |em )?(?:uong|dung|xai|chuyen|doi|@))', turn.words):
+    for clause in re.split(r'\s*[.;!]\s*|\s*,\s+(?!(?:va |voi |cung )?(?:thuoc )?@|(?:ma |ma phai |phai )?la (?:thuoc )?@)|(?<!bay)\s+(?=(?:gio|bay gio|nay|chuyen sang|doi sang|va them) (?:toi |minh |em )?(?:uong|dung|xai|chuyen|doi|@))', turn.words):
         if not clause.strip():
             continue
         count, amounts = clause.count('@'), clause.count('#')
         parts.append((clause.strip(' ,'), named[:count], strengths[:amounts]))
         named, strengths = named[count:], strengths[amounts:]
     return parts
+
+
+def names_another(turn):
+    """"Không phải @, là …", "đổi @ thành …": another name follows the one that was wrong."""
+    return bool(re.search(r'\b(?:khong phai|dau phai)(?: la)? (?:thuoc )?@ ?,? ?(?:ma |ma phai |phai )?la\b|\b(?:sua|doi|thay)(?: \w+){0,2} (?:thuoc )?@ (?:thanh|bang|la)\b', turn.words))
 
 
 def changes(turn):
@@ -315,6 +322,8 @@ def changes(turn):
             if named[0].entry is None:
                 return None
             found.append(Change(STRENGTH_IS, named[0], strength=strengths[0], written=turn.text))
+        elif len(named) == 1 and named[0].entry is not None and named[0].strength and _MISTAKE.search(turn.words) and _SAME_NAME.fullmatch(clause):
+            found.append(Change(STRENGTH_IS, named[0], strength=named[0].strength, written=turn.text))  # "Nhầm, X 5mg thôi".
         elif _ADDS.fullmatch(clause):
             found += [Change(ADD, n, written=n.written) for n in named]
         else:
@@ -382,7 +391,7 @@ def left_open(turn):
     """Medicines, recorded or not, whose use a statement leaves open: seemingly stopped, used up, on and off, or not remembered.
 
     Used to ask, never to record: a medicine wrongly taken as stopped would be missing from the check."""
-    if '?' in turn.words or _HYPOTHETICAL.search(turn.words) or re.search(r'(?i)(?<!\w)(?:bố|nghĩ)(?!\w)', unicodedata.normalize('NFC', turn.text)):
+    if '?' in turn.words or _HYPOTHETICAL.search(turn.words) or re.search(r'\bchua (?:ngung|nghi|bo|thoi|cat|dung han)\b', turn.words) or re.search(r'(?i)(?<!\w)(?:bố|nghĩ)(?!\w)', unicodedata.normalize('NFC', turn.text)):
         return []
     found, before = [], 0
     unsure = len(turn.named) == 1 and (_ON_AND_OFF.search(turn.words) or _NOT_SURE.search(turn.words) and re.search(r'\b(?:con|da|ngung|nghi|bo|thoi)\b', turn.words))
@@ -404,6 +413,30 @@ def stopped_and_used(text, names):
     over = left_open(turn)
     used = [n for n in turn.named if n not in over]
     return (over, used) if over and used and not _unsure(text) else None
+
+
+def mention(name):
+    """A name found in the text, in the form ``read`` takes."""
+    return _Name(_comparable(name))
+
+
+_SAID_OVER = re.compile(r'\b(?:roi|lau|nua|het|khong con|(?:thang|tuan|nam|hom|dot|lan|hoi) (?:truoc|qua|kia|ngoai|roi|nay|do)|da (?:ngung|nghi|thoi|bo|cat|dung))\b')
+_SAID_USED = re.compile(r'\b(?:con|dang|gio|nay|hien|chi|moi|chuyen sang|doi sang|doi qua)\b')
+
+
+def still_used(text, told):
+    """The clause of the only medicine still taken, when the statement leaves no doubt about what is over and what is not ("Aspirin tôi ngưng
+    lâu rồi, giờ chỉ dùng Coversyl 5mg"), else ``None``. What is over must be said as a fact, not as advice or a plan (G9.5.1)."""
+    over, used = told
+    if len(used) != 1 or not _SAID_OVER.search(fold(text)) or '?' in text or _HYPOTHETICAL.search(fold(text)):
+        return None
+    spans = [m.span() for m in re.finditer(r'[^,.;\n]+(?:[.,]\d[^,.;\n]*)*', text)]
+    clause = [text[a:b] for a, b in spans if used[0].written in text[a:b]]
+    if len(clause) != 1 or any(n.written in clause[0] for n in over):
+        return None
+    clause = re.sub(r'(?i)(?<=\w)\s+(?:thôi|mà thôi)(?:\s+(?:ạ|à|nhé|nha|á))*\s*$', '', clause[0]).strip()
+    before = fold(clause[:clause.find(used[0].written)]).lower()
+    return clause if used[0].written in clause and not has_negation(clause) and _SAID_USED.search(before) else None
 
 
 def only_maybe_stopped(turn):
@@ -509,8 +542,11 @@ _WITH_CHECK = re.compile(r'(?:(?:ok|oke|vang)[,.]?\s+)?(?:(?:toi|minh|em)\s+)?(?
                          r'(?:luu va |roi )?kiem tra(?: (?:tuong tac|luon|giup|toi|minh|em|nhe|nha|di))*')
 
 
-def confirms_and_checks(text):
-    """A whole typed turn that confirms the list on screen and asks for the check ("Xác nhận và kiểm tra")."""
+def confirms_and_checks(text, *, pending=False):
+    """A whole typed turn that confirms the list on screen and asks for the check ("Xác nhận và kiểm tra").
+
+    ``pending``: an unchanged list waits for this answer, so words of agreement may come first ("Rồi, xác nhận và kiểm tra")."""
+    text = (pending and after_agreeing(text)) or text
     value = ' '.join(fold(text.strip()).rstrip('.! ').split())
     # "Đúng", "dừng" and "đừng" fold alike: without "xác nhận" the accented word itself is required.
     return '?' not in text and bool(_WITH_CHECK.fullmatch(value)) and ('xac nhan' in value or 'đúng' in text.lower())

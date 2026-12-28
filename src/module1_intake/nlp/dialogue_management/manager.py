@@ -416,6 +416,11 @@ class Chatbot:
                 ctx['unread_medications'] = merge_waiting([*(ctx.get('unread_medications') or []), *vague])
                 return self._intake_progress(workflow, ctx, rows)
         found = check_talk.changes(turn) if rows else None
+        if not found and rows and turn.entries and check_talk.names_another(turn):
+            # G9.5.1: "Không phải X, là Y 5mg" with a Y the catalogue does not know: the name is as clear as a known one.
+            wider = check_talk.read(text, [r['medication_fields'].get('name_raw') for r in rows], [check_talk.mention(n) for n in self._named_in(text)])
+            if [c.kind for c in check_talk.changes(wider) or ()] == [check_talk.REMOVE, check_talk.ADD]:
+                turn, found = wider, check_talk.changes(wider)
         if not found:
             if self.identity is not None and rows and check_talk.only_maybe_stopped(turn) and (open_ := self._still_open(turn, rows)):
                 ctx['review_lead'] = M.STILL_TAKING.format(names=', '.join(open_), first=open_[0])
@@ -767,7 +772,7 @@ class Chatbot:
     def send(self, identity, text: str, *, expected_revision: int, _voice=None) -> Reply:
         if not text.strip() or len(text) > 12000:
             raise ValueError("Message must contain 1–12000 characters")
-        if is_confirmation(text):
+        if is_confirmation(text) or is_confirmation(text, pending=True) and self.waits_for_confirmation(self.store.workflow(identity), _voice=_voice):
             return self.confirm(identity, expected_revision=expected_revision,
                                 request_key=uuid5(UUID(str(identity)), f"confirm:{expected_revision}"),
                                 explicit_confirmation=True, _voice=_voice)
@@ -843,11 +848,16 @@ class Chatbot:
                     return self._intake_progress(workflow, ctx, rows)
                 listed = listed.model_copy(update={'medications': new})
             fast, extractor = fast or listed, 'deterministic-turn' if listed else self.provider.name
+            # G9.5.1: "X tôi ngưng lâu rồi, giờ chỉ dùng Y": only the clause about Y is read, so the two are never mixed up. The list still waits for "Xác nhận".
+            told = check_talk.stopped_and_used(text, self._named_in(text)) if fast is None and not rows else None
+            clause = check_talk.still_used(text, told) if told else None
+            if clause and (alone := check_talk.medicines(check_talk.read(clause, (), [check_talk.mention(n.name) for n in told[1]]))):
+                fast, extractor = alone, 'deterministic-turn'
             try:
                 # Basic application help remains available even when Ollama is down.
                 value = complete_intents(text, fast) if fast is not None else \
                     Understanding() if detect(text, Understanding()) == [Intent.APP_HELP] else understand(
-                    self.provider, text, {"entries": [medication(r).model_dump() for r in rows] or ctx.get('qa_targets', []),
+                    self.provider, clause or text, {"entries": [medication(r).model_dump() for r in rows] or ctx.get('qa_targets', []),
                                           'pending_question': pending[:1]}, report=decisions,
                     recorded=self._restatable(rows, pending),
                     each=partial(validate_each, known=self._known_name if self.catalog is not None else None))
@@ -862,7 +872,7 @@ class Chatbot:
                     status="FAILED", errors={"schema": "error.v4", "code": "UNTRUSTED_INFERENCE",
                                              "message": "Extraction unavailable or rejected by validation", "details": {'category': error.category.value}})
                 ctx['error_code'] = error.category.value
-                if not rows and error.category == InferenceCategory.EVIDENCE and (told := check_talk.stopped_and_used(text, self._named_in(text))):
+                if told and error.category == InferenceCategory.EVIDENCE:
                     return self._ask_stopped_and_used(workflow, ctx, told)
                 unreachable = error.category in {InferenceCategory.CONNECTIVITY, InferenceCategory.TIMEOUT,
                                                  InferenceCategory.HTTP_STATUS, InferenceCategory.PROVIDER}
@@ -878,7 +888,7 @@ class Chatbot:
             value = value.model_copy(update={'medications': [
                 m.model_copy(update={'negation_raw': None}) if m.negation_raw and m.name_raw and check_talk.stop_of_another(turn, m.name_raw) else m
                 for m in value.medications]})
-            if not rows and (told := check_talk.stopped_and_used(text, self._named_in(text))):
+            if told and clause is None:
                 # The model gave the status of one medicine to the other, or left one out: asked back by name (G9.5).
                 read = {fold(m.name_raw): m for m in value.medications if m.name_raw}
                 clear = lambda n, over: (m := next((m for k, m in read.items() if fold(n.name) in k or k in fold(n.name)), None)) is not None \
@@ -886,12 +896,16 @@ class Chatbot:
                 if not all(clear(n, True) for n in told[0]) or not all(clear(n, False) for n in told[1]):
                     return self._ask_stopped_and_used(workflow, ctx, told)
             intents = detect(text, value)
+            if clause and value.medications:
+                intents = [Intent.ADD_MEDICATION, *(i for i in intents if i not in {Intent.ADD_MEDICATION, Intent.UNKNOWN})]  # Said to be in use.
             if _voice:
                 ctx.pop('voice_draft', None)
             ctx.pop('error_code', None)
             ctx.pop('exhausted_blocker', None)
             ctx.pop('validation_notice', None)
             notice = M.details_not_recorded(decisions)
+            if clause:
+                notice = '\n'.join(filter(None, (M.STOPPED_NOT_RECORDED.format(stopped=', '.join(n.written for n in told[0])), notice)))
             if notice and value.medications:
                 ctx['validation_notice'] = notice
             if pending and pending[0]['field_key'] in {'interaction_target', 'medication_target'} and not any(
@@ -1043,6 +1057,39 @@ class Chatbot:
             if asked is not None:
                 return asked
             return self._intake_progress(workflow, ctx, saved)
+
+    def waits_for_confirmation(self, workflow, *, _voice=None):
+        """An unchanged list is on screen and only the user's confirmation is missing (G9.5.1)."""
+        try:
+            self.confirmable(workflow, _voice=_voice)
+        except ValueError:
+            return False
+        return True
+
+    @staticmethod
+    def confirms_too_early(workflow):
+        """The list is still being filled in: no review was shown, so nothing can be confirmed. send() refuses it; the chat explains it."""
+        return workflow['state'] in {'COLLECTING', 'CLARIFYING'} and not workflow['context'].get('voice_draft')
+
+    def confirm_later(self, identity, text, *, expected_revision):
+        """"Xác nhận" before any review: said so, and the open question asked again. Nothing is confirmed (G9.5.1)."""
+        with self.store.turn(identity):
+            workflow = self._check(identity, expected_revision)
+            self.store.user_message(workflow, text, None)
+            return self._not_yet(workflow)
+
+    def _not_yet(self, workflow):
+        ctx, rows = deepcopy(workflow['context']), self.store.entries(workflow)
+        ctx['qa_results'] = []
+        for key in ('error_code', 'exhausted_blocker', 'validation_notice'):
+            ctx.pop(key, None)
+        if not rows and not ctx.get('unread_medications'):
+            return self._questions(workflow, M.NOTHING_TO_CONFIRM, context=ctx, field_key='clarification')
+        ctx['review_lead'] = M.CONFIRM_LATER
+        pending = ctx.get('pending_questions') or []
+        if pending and pending[0].get('blocker_key'):
+            ctx.get('question_attempts', {}).pop(pending[0]['blocker_key'], None)
+        return self._intake_progress(workflow, ctx, rows)
 
     def confirmable(self, workflow, *, _voice=None):
         """(context, entries) of the review on screen when it can be confirmed exactly as shown; raises otherwise."""

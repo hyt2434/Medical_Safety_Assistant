@@ -10,16 +10,18 @@ quote. The memory of the talk is read again from the messages of this conversati
 from dataclasses import replace
 import json
 import logging
+import os
 import re
 
 from ..presentation import messages_vi as M
-from ..presentation.renderer import chips_block, friendly_limitations
+from ..presentation.renderer import chips_block
 from ..models import Intent
 from ..qa_pipeline.contracts import Answer, RetrievalQuery
-from ..understanding import check_talk, health_talk as talk, turn_router as router
+from ..understanding import check_talk, danger_scorer, danger_signs, health_talk as talk, turn_router as router
 from ..understanding.corrections import parse_correction, parse_status
 from ..understanding.medicine_names import is_class_name
-from ..understanding.routing import explicit_backend_action, is_confirmation
+from ..understanding.providers import OllamaProvider
+from ..understanding.routing import explicit_backend_action
 from ..understanding.safety_gate import EMERGENCY, SafetyAssessment, assess as assess_safety
 from ..understanding.validation import STRENGTH, fold, record_request_marker
 
@@ -68,6 +70,7 @@ _DANGER = {'BREATHING': 'allergic_reaction', 'SWELLING': 'allergic_reaction', 'C
 _LISTEN_SCHEMA = {'type': 'object', 'properties': {'danger': {'type': 'string', 'enum': [*_DANGER, 'NONE']},
                                                    'kind': {'type': 'string', 'enum': ['COMPLAINT', 'FOLLOW_UP', 'HEALTH_QUESTION', 'MEDICINE', 'CHAT', 'UNCLEAR']},
                                                    'words': {'type': ['string', 'null']}}, 'required': ['danger', 'kind', 'words'], 'additionalProperties': False}
+_LOOK_SECONDS = float(os.environ.get('NLP_LOOK_TIMEOUT', '15'))
 _NO_LOOK = {router.EMERGENCY, router.MED_LOOKUP, router.MED_USAGE, router.INTERACTION, router.FAQ, router.APP_HELP, router.MED_CLASS}
 _MANY = re.compile(r'\b(?:[5-9]|\d{2,}|nam|sau|bay|tam|chin|muoi|chuc|ca) (?:vien|goi|ong|vi)\b(?! nen)|\b(?:uong|nuot) het\b')
 # Words of a medicine list, which the medication rules read.
@@ -238,8 +241,8 @@ class HealthConversation:
             lines.append(M.HEALTH_DO_NOT_KNOW_CAUSE.format(who=person, what=what))
         if found:
             lines += [M.HEALTH_DOCUMENT.format(what=_join([s.name for s in symptoms if s.page]) or what), *found]
-            told = any(M.LIMITATIONS[M.GENERAL_NOTE] in m['text_content'] for m in self._messages(workflow)[-20:] if m['role'] == 'ASSISTANT')
-            lines += [] if told else friendly_limitations([M.GENERAL_NOTE])
+            note = M.LIMITATIONS[M.GENERAL_NOTE].replace('của bạn', f'của {person}')
+            lines += [] if any(note in m['text_content'] for m in self._messages(workflow)[-20:] if m['role'] == 'ASSISTANT') else [note]
             lines.append(self._source(document, found))
         elif asks in {talk.SEE_DOCTOR, talk.SERIOUS}:
             lines.append(M.HEALTH_NO_WHEN.format(what=what))
@@ -271,8 +274,8 @@ class HealthConversation:
     def _health_talk(self, request, workflow, decision, _voice):
         """An answer to an everyday health turn, or ``None``: the medication routes answer as before."""
         text = request.text
-        if (self.bot.store.received or workflow['state'] in {'CANCELLED', 'FAILED'} or is_confirmation(text)
-                or check_talk.confirms_and_checks(text) or explicit_backend_action(text)):
+        if (self.bot.store.received or workflow['state'] in {'CANCELLED', 'FAILED'} or self._confirms(text, workflow, _voice)
+                or self._confirms_and_checks(text, workflow, _voice) or explicit_backend_action(text)):
             return None
         rows = self.bot.store.entries(workflow)
         if (decision.reason == 'workflow_control' or parse_correction(text) is not None) and (rows or not talk.corrects(text)):
@@ -435,8 +438,10 @@ class HealthConversation:
         """(kind, words, danger) of one short model call. A turn is read once, however many questions are asked about it."""
         if getattr(self, '_read_last', (None,))[0] == text:
             return self._read_last[1]
+        provider = self.bot.provider
+        bound = {'within': _LOOK_SECONDS} if isinstance(provider, OllamaProvider) else {}  # A turn never waits a full minute for this.
         try:
-            found = json.loads(self.bot.provider.generate_structured(_LISTEN, {'message': text}, _LISTEN_SCHEMA))
+            found = json.loads(provider.generate_structured(_LISTEN, {'message': text}, _LISTEN_SCHEMA, **bound))
             result = found['kind'], ' '.join((found['words'] or '').split()).strip(' .,!?'), found.get('danger')
         except Exception as error:  # Offline, no such call, or not JSON: the usual routes answer.
             logging.getLogger(__name__).info('Turn left to the usual routes: %s', type(error).__name__)
@@ -446,21 +451,38 @@ class HealthConversation:
 
     def _second_look(self, text, workflow, safety, decision):
         """The gate knows a closed list of words. Where a turn holds words no rule can read, the model looks for the same signs.
-        It can only add an emergency; what the gate finds is never put to it, and without a model the turn goes on as before."""
-        self._read_last = None, None
-        if decision.route in _NO_LOOK or is_confirmation(text):
+        It can only add an emergency; what the gate finds is never put to it. Words that read like one (safety.score) are always looked at,
+        and when the model cannot answer they are judged without it, on the side of caution (G9.5.1)."""
+        self._read_last, self._unlooked = (None, None), False
+        doubt = safety.score >= danger_scorer.ASKS and not safety.emergency
+        if decision.route in _NO_LOOK and not (doubt and decision.route != router.EMERGENCY) or self._confirms(text, workflow, workflow['context'].get('voice_draft')):
             return safety
         rows = self.bot.store.entries(workflow)
         names, _ = self._names_said(text, [r['medication_fields'].get('name_raw') for r in rows])
         turn = talk.read(text, tuple(names))
-        if decision.route == router.DOC_RAG and turn.subject is None and not turn.symptoms:
+        if decision.route == router.DOC_RAG and turn.subject is None and not turn.symptoms and not doubt:
             return safety  # A question about an illness in general.
         read = _MEDICINE_WORDS | {w for name in names for w in fold(name).lower().split()}
         unread = [w for w in turn.rest if w not in read and not any(c.isdigit() for c in w)]
-        if not unread and not _MANY.search(fold(text)):
+        if not unread and not _MANY.search(fold(text)) and not doubt:
             return safety
-        category = _DANGER.get(self._reading(text)[2])
+        kind, _, danger = self._reading(text)
+        category = _DANGER.get(danger)
+        if doubt and kind is None:
+            if safety.score >= danger_scorer.ALONE and not safety.negated and not safety.exempted:
+                return SafetyAssessment(level=EMERGENCY, categories=(safety.likely,), score=safety.score, likely=safety.likely)
+            self._unlooked = True  # The answer then carries the 115 line.
+        placed = {*safety.negated, *(e.split(':')[0] for e in safety.exempted)}
+        if category in placed and (not doubt or safety.likely == category) or not doubt and category in {'acute_cardiac', 'overdose'} and danger_signs.calm(danger_signs.signs_text(text)):
+            return safety  # The rules read this very sign as denied, over, asked about or explained, and nothing else is heard.
         return SafetyAssessment(level=EMERGENCY, categories=(category,), second_reading=True) if category else safety
+
+    def _watched(self, request, response):
+        """The 115 line beside an answer to words that read like an emergency and that no model could look at."""
+        if not self._unlooked or '115' in response.assistant_message:
+            return response
+        subject = talk.read(request.text).subject
+        return self._add_line(response, M.HEALTH_115.format(who=who(None if subject == talk.SELF else subject)))
 
     def _listen(self, text):
         """(kind, the user's own words for the complaint) from one short model call; (None, None) leaves the turn to the usual routes."""
@@ -502,7 +524,8 @@ class HealthConversation:
         theirs = [n for owner, names in told.items() if owner is not None for n in names if on_list(n)]  # "À X là của vợ tôi": already on this list.
         apart = [who(owner) for owner, names in told.items() if owner is not None and not all(map(on_list, names))]
         lines += [M.RELATIVE_NOT_LISTED.format(who=_join(apart))] if apart else []
-        chips = self._record_chips(None, None, [n for n in told.get(None, []) if not on_list(n)])
+        mine = [n for n in told.get(None, []) if not on_list(n)]
+        chips = [M.CHIP_RECORD_MINE.format(name=mine[0])] if len(mine) == 1 else self._record_chips(None, None, mine)
         return self._health_turn(request, decision, [*lines, *(M.RELATIVE_ON_LIST.format(name=n) for n in theirs), M.HEALTH_RECORD if chips else None], chips=[*chips, *(f'xóa {n}' for n in theirs)], **reply)
 
     @staticmethod
@@ -660,6 +683,8 @@ class HealthConversation:
     def _free_question(self, request, decision, text, memory, owner, symptoms, words, reply):
         """"Nên ăn gì?" after a symptom: the user's own question, answered only from the documents about that symptom."""
         lines, document = self._informs(reply['workflow'], memory, owner, symptoms, words, talk.FREE, question=f'Về {_join(words)}: {talk.the_question(text)}')
+        if owner is not None:
+            lines = [M.HEALTH_WHOSE.format(who=who(owner), what=_join(words)), *lines]  # The question may have named nobody.
         return self._health_turn(request, decision, lines, asks=talk.FREE, symptoms=symptoms, document=document, chips=self._symptom_chips(memory, owner, _join(words)), **reply)
 
     def _small_talk(self, request, decision, turn, memory, known, reply):

@@ -284,6 +284,8 @@ _PLAIN_KIN = {'me': 'mẹ', 'ma': 'mẹ', 'bo': 'bố', 'cha': 'cha', 'ba noi': 
 CHILD = frozenset({'con', 'bé', 'cháu', 'cháu nội', 'cháu ngoại', 'cháu trai', 'cháu gái', 'con trai', 'con gái', 'em bé'})
 _SELF = re.compile(r'(?:(?<!\w)(?:tôi|mình|tui|tớ|toi|minh)|^(?:em|t|cháu|con|e))(?: (?:cũng|thì|đang|lại|hay|vẫn|mới|vừa|cung|thi|dang|lai|van|moi|vua|còn|con|có|co|đã|da|không|khong|chỉ|chi))* (?:bị|thấy|uống|dùng|cảm thấy|đau|mệt|ho|sốt|nhức|hết|đỡ|khỏi|bớt|bi|thay|uong|dung|met|het|do|khoi|bot)(?!\w)'
                    r'|(?<!\w)(?:còn|con) (?:tôi|mình|tui|em|toi|minh) (?:thì|thi|bị|bi|đang|dang|uống|uong|dùng|dung)(?!\w)|(?<!\w)(?:của|cho|cua) (?:chính|chinh) (?:tôi|mình|toi|minh)(?!\w)|(?<!\w)(?:về|ve|cho|chuyện|chuyen) (?:tôi|mình|em|toi|minh) (?:trước|truoc)(?!\w)|^(?:tôi|mình|em|toi|minh)(?: trước| truoc)(?: đi| di| nhé| nhe)?$')
+# Southern short forms of "anh ấy", "ông ấy", "bà ấy", "chị ấy": the person talked about, not a word left unread.
+_THEY = frozenset({'ảnh', 'ổng', 'bả', 'chỉ', 'ẻm'})
 _ACCOUNT = re.compile(r'\b(?:tai khoan|danh sach|ho so)(?: \w+)? (?:nay )?(?:la )?(?:danh |dung |lap |tao )?(?:cua|cho) (?P<kin>\w+(?: \w+)?)')
 
 
@@ -494,7 +496,7 @@ def read(text, names=()):
     known = set(asked.group().split()) if asked else set()
     if back := _BACK.search(folded):
         known |= set(back.group().split()) | {'dau'}
-    rest = tuple(w.plain for n, w in enumerate(words) if n not in used and w.plain not in _FILLER and w.plain not in known and not w.plain.isdigit())
+    rest = tuple(w.plain for n, w in enumerate(words) if n not in used and w.raw.lower() not in _THEY and w.plain not in _FILLER and w.plain not in known and not w.plain.isdigit())
     relative = _relative(text, accented)
     if relative:
         rest = tuple(w for w in rest if w not in fold(relative).lower().split())
@@ -644,7 +646,8 @@ def asks_recall(text):
 _NOT_THEM = re.compile(rf'\b(?:khong phai|dau phai)(?: la)?(?: cua)? (?:me|ma|bo|ba|cha|ong|vo|chong|con|be|chau|ban|anh|chi)\b')
 
 
-_REASSIGNS = re.compile(r'\bchu (?:khong phai|dau phai|khong co)\b|\b(?:khong phai|dau phai)(?: la)? (?:toi|minh|em|me|bo|ba|vo|chong|con|be|ong)\b.*\b(?:ma|la|co)\b')
+_REASSIGNS = re.compile(r'\bchu (?:khong phai|dau phai|khong co)\b|\b(?:khong phai|dau phai)(?: la)? (?:toi|minh|em|me|bo|ba|vo|chong|con|be|ong)\b.*\b(?:ma|la|co)\b'
+                        r'|\by (?:toi|minh|em)(?: noi)? la (?:toi|minh|em|me|bo|ba|vo|chong|con|be|ong|chi|anh|co|chu|bac|di|cau)\b|^(?:(?:a|u|nham|la) ?,? )*(?:toi|minh|em|me|bo|ba|vo|chong|con|be|ong|chi|anh|co|chu|bac)(?: \w+){0,2} ?,? (?:chu )?khong phai (?:la )?(?:toi|minh|em|me|bo|ba|vo|chong|con|be|ong|chi|anh|co|chu|bac)\b')
 
 
 def reassigns(text):

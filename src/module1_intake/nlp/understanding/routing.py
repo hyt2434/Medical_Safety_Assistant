@@ -1,5 +1,6 @@
 """Vietnamese routing cues never authorize sensitive actions."""
 import re
+import unicodedata
 
 from ..models import DialogueAct, Intent, IntentCandidate, Understanding
 from .validation import fold, record_request_marker
@@ -48,9 +49,32 @@ def thanks(text: str) -> bool:
     return bool(_THANKS_TURN.fullmatch(_whole_turn(text)))
 
 
-def is_confirmation(text: str) -> bool:
-    """An explicit, complete typed confirmation of the displayed list; never a question or a partial one."""
-    return '?' not in text and bool(_CONFIRM_TURN.fullmatch(_whole_turn(text)))
+# G9.5.1: "Rồi, xác nhận", "đúng hết rồi, xác nhận giúp mình". Compared with their accents, because "đúng" (right), "dừng" and
+# "đừng" (stop, do not), or "dạ" (yes) and "đã" (already), are the same without them: a bare "dung" or "da" is not accepted.
+# The command itself is still required, and any other word (a medicine, a number, "nhưng", "chưa", "lại") leaves the turn unread here.
+_AGREES = (r'(?:r(?:ồ|o)i|ờ|ờm|yes|đồng ý|dong y|đủ rồi|nhất trí|chắc (?:chắn )?rồi|ừ|ừm|ừa|uh|uhm|vâng|vang|dạ|dạ vâng|ok|oke|okay|okie|okê|đúng(?: (?:hết|cả|vậy|thế|đó|rồi|y))*|chuẩn(?: (?:hết|luôn|rồi|đó))*|chuan(?: roi)?|chính xác(?: rồi)?|chinh xac(?: roi)?'
+           r'|(?:được|đc|duoc|dc)(?: (?:rồi|roi))?|tốt(?: rồi)?|xong(?: rồi| roi)?|vậy|thế|chốt|chot|(?:danh sách |toa |đơn )(?:này )?đúng(?: (?:hết|cả|rồi))*)')
+_LEAD = re.compile(rf'(?:{_AGREES}(?: (?:ạ|nhé|nha|bạn|đó))?[,.!;]*\s+)*(?:(?:thì |vậy |cho )?(?:tôi|toi|mình|minh|em)(?: (?:xin|đồng ý))?\s+)?')
+_AFTER_CONFIRM = re.compile(r'(?:\s*,?\s+(?:(?:cả |ca |hết |het |toàn bộ |tất cả |tat ca )?(?:toa|danh sách|danh sach|toa thuốc|toa thuoc|danh sách thuốc|danh sach thuoc)(?: (?:này|nay|trên|tren|đó))?|hết|tất cả|tat ca|đúng(?: (?:hết|rồi))*|luôn|luon|đi|di'
+                            r'|giúp|giup|giùm|gium|hộ|dùm|cho|tôi|toi|mình|minh|em|bạn|ban|bot|tiểu bạch|nhé|nhe|nha|ạ|a|đó|vậy))*')
+_COMMAND = re.compile(r'x(?:á|a)c nh(?:ậ|a|â)n(?!\w)')
+
+
+def after_agreeing(text):
+    """The turn from its command on, when only words of agreement stand before it ("Rồi, xác nhận …"), else ``None``."""
+    value = ' '.join(unicodedata.normalize('NFC', text).casefold().split()).rstrip('.! ')
+    lead = _LEAD.match(value)
+    return value[lead.end():] if '?' not in value and _COMMAND.match(value, lead.end()) else None
+
+
+def is_confirmation(text: str, *, pending=False) -> bool:
+    """An explicit, complete typed confirmation of the displayed list; never a question or a partial one.
+
+    ``pending``: an unchanged list is on screen and waits for this answer. Only then may words of agreement stand around the command."""
+    if '?' not in text and bool(_CONFIRM_TURN.fullmatch(_whole_turn(text))):
+        return True
+    rest = after_agreeing(text) if pending else None
+    return rest is not None and bool(_AFTER_CONFIRM.fullmatch(rest, _COMMAND.match(rest).end()))
 
 
 def application_help(text: str) -> bool:

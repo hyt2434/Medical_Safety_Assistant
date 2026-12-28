@@ -235,6 +235,7 @@ USAGE_ADVICE_LIMITATION = ('Usage advice (dose, maximum daily amount, dosing int
 HEALTH_OPEN = '{what} chắc làm {who} khó chịu lắm.'
 HEALTH_OPEN_AGAIN = 'Mình hiểu, giờ {who} bị {what} nữa.'
 HEALTH_WORSE = 'Nếu triệu chứng nặng lên hoặc kéo dài, hãy đi khám.'
+HEALTH_WHOSE = 'Về việc {who} bị {what}:'
 HEALTH_115 = 'Nếu {who} khó thở, co giật hoặc lơ mơ, hãy gọi ngay 115.'
 HEALTH_ASK_BOTH = '{who} bị lâu chưa, và có đang dùng thuốc nào không?'
 HEALTH_ASK_SINCE = '{who} bị bao lâu rồi?'
@@ -282,6 +283,7 @@ CHIP_WHEN, CHIP_CARE = 'Khi nào bị {what} cần đi khám?', 'Bị {what} th�
 USAGE_ASKED = 'Thuốc bạn hỏi: {name}.'
 CHIP_PERSON = '{who} bị {what} thì nên làm gì?'
 CHIP_RECORD = 'Ghi thuốc {name} vào danh sách'
+CHIP_RECORD_MINE = 'Tôi đang dùng {name}'  # Another person's medicines were named in the same turn.
 CHIP_AFTER = 'Tôi thấy {what} sau khi uống {name}'
 CHIP_ACCOUNT = 'Tài khoản này dùng cho {kin} tôi. {kin} tôi đang uống {names}'
 CHIP_ACCOUNT_CHECK = ', kiểm tra tương tác giúp tôi'
@@ -365,6 +367,8 @@ CHECK_NEEDS_ANOTHER = 'Cần ít nhất 2 thuốc còn đang dùng để kiểm 
 CHECK_AFTER_CONFIRM = 'Đúng các thuốc bạn đang dùng thì gõ "xác nhận", mình lưu danh sách và kiểm tra tương tác luôn. Sai chỗ nào thì gõ, ví dụ "xóa {name}" hoặc "sửa thuốc 1 thành 250mg".'
 CONFIRMED_ONE = ('Đã lưu danh sách thuốc. Đây chưa phải kết luận về an toàn. Cần ít nhất 2 thuốc đang dùng để kiểm tra tương tác; '
                  'bạn còn dùng thuốc nào khác thì gõ "thêm" kèm tên thuốc.')
+CONFIRM_LATER = 'Chưa xác nhận được vì danh sách còn thiếu thông tin. Mình chưa lưu gì.'
+NOTHING_TO_CONFIRM = 'Danh sách chưa có thuốc nào để xác nhận. Bạn gõ tên thuốc đang dùng để mình ghi lại nhé.'
 NOT_SAVED = 'Mình chưa lưu và chưa kiểm tra gì.'
 CHECK_SAVED_ONLY = 'Đã lưu danh sách thuốc.'
 CHECK_SAVED = 'Đã lưu danh sách thuốc và kiểm tra tương tác.'
@@ -489,6 +493,7 @@ CURRENT_USE_UNCLEAR = ('Lưu ý: mình chưa rõ bạn hiện còn dùng {names}
 
 
 STOPPED_AND_USED = 'Mình hiểu bạn không còn dùng {stopped}, nên chưa ghi thuốc này. Bạn đang dùng {used}, đúng không? Đúng thì chọn bên dưới để mình ghi lại.'
+STOPPED_NOT_RECORDED = 'Mình hiểu bạn không còn dùng {stopped}, nên không ghi thuốc này.'
 CHIP_USING_ONLY = 'Tôi đang uống {names}'
 NO_PRESCRIPTION_DATA = 'Danh mục mình dùng không ghi {name} có cần đơn bác sĩ hay không. Bạn hỏi dược sĩ nhé.'
 EXTRACTION_REJECTED = ('Mình chưa đọc chắc chắn được thông tin thuốc. Bạn thử viết mỗi thuốc một dòng, '

@@ -332,7 +332,15 @@ def test_a_refused_change_says_which_medicine_it_is_about():
 @pytest.mark.parametrize('text', ['Coversyl bác sĩ cho ngưng rồi, tôi còn uống mỗi Aspirin 81mg thôi', 'Tôi chỉ uống Aspirin thôi, Coversyl ngưng rồi'])
 def test_the_only_medicine_left_is_not_the_one_that_was_stopped(text):
     repo, r = talk(text)
-    assert 'Coversyl' in r.assistant_message and 'Aspirin' in r.assistant_message and any('Aspirin' in c and 'Coversyl' not in c for c in chips(r)) and not recorded(repo)
+    # G9.5.1: nothing in these words is open, so the medicine in use goes on the list, which still waits for "Xác nhận". The stopped one never does.
+    assert M.STOPPED_NOT_RECORDED.format(stopped='Coversyl') in r.assistant_message and set(recorded(repo)) == {'Aspirin'}
+    assert r.state != 'COMPLETED' and not any(row['confirmed_at'] for row in repo.tables['medication_entry_versions'].values())
+
+
+@pytest.mark.parametrize('text', ['Bác sĩ bảo ngưng Coversyl, còn Aspirin 81mg', 'Hình như Coversyl ngưng rồi, còn uống Aspirin 81mg', 'Nếu tôi ngưng Coversyl rồi chỉ uống Aspirin 81mg'])
+def test_a_medicine_only_advised_to_stop_or_in_doubt_is_not_settled_from_the_words(text):
+    repo, r = talk(text)
+    assert M.STOPPED_NOT_RECORDED.format(stopped='Coversyl') not in r.assistant_message
 
 
 # -- danger signs in words the gate does not have ------------------------------------------------------------------
@@ -350,7 +358,7 @@ def warned(danger, *texts):
 def test_a_sign_only_the_model_reads_is_answered_like_any_emergency(before):
     repo, r, _ = warned('NONE', *before)
     held = recorded(repo)
-    repo, r, provider = warned('FAINT', *before, 'bé trợn ngược rồi cứng đờ ra')
+    repo, r, provider = warned('FAINT', *before, 'bé nhà em cứ thẫn thờ sao ấy')
     assert r.route == router.EMERGENCY and r.next_action == 'SEEK_EMERGENCY_CARE' and r.assistant_message == M.emergency_message(('neurological',))
     assert recorded(repo) == held
 
@@ -361,7 +369,7 @@ def test_the_model_cannot_take_an_emergency_away():
 
 
 def test_an_unknown_sign_changes_nothing():
-    assert warned('ALIENS', 'bé trợn ngược rồi cứng đờ ra')[1].route != router.EMERGENCY
+    assert warned('ALIENS', 'bé nhà em cứ thẫn thờ sao ấy')[1].route != router.EMERGENCY
 
 
 @pytest.mark.parametrize('text', ['Tôi bị ho', 'Tôi bị đau đầu từ hôm qua', 'Tôi đang uống Coversyl 5mg mỗi sáng', 'Coversyl là thuốc gì?', 'Mẹ tôi bị ho', 'Đau răng cần đi khám không?'])
