@@ -276,6 +276,8 @@ class Chatbot:
             blocker, options = self._check_blocker(ctx, rows)
         if blocker:
             field, target, key, question = blocker
+            if ctx.get('review_lead'):  # "Bạn còn dùng X không?" is asked at once, not only with the review.
+                lead += ctx.pop('review_lead') + '\n'
             return self._questions(workflow, lead + question + M.UNKNOWN_SUFFIX, context=ctx,
                                    field_key=field, target_id=target, blocker_key=key, chips=options)
         return self._display(workflow, ctx, notice=notice)
@@ -355,6 +357,13 @@ class Chatbot:
             mentions = ()
         return check_talk.read(text, [r['medication_fields'].get('name_raw') for r in rows], mentions)
 
+    @staticmethod
+    def _still_open(turn, rows):
+        """Names of the medicines on the list whose use the turn leaves open and that are not recorded as stopped."""
+        same = lambda named, row: fold(named.name) in fold(row['medication_fields'].get('name_raw') or '')
+        found = [next((r for i, r in enumerate(rows) if i == n.entry or n.entry is None and same(n, r)), None) for n in check_talk.left_open(turn)]
+        return list(dict.fromkeys(r['medication_fields'].get('name_raw') for r in found if r and not r['medication_fields'].get('negation_raw')))
+
     def _check_talk(self, workflow, ctx, rows, turn, message, pending):
         """G9.4: a request for the check and complete changes of the list need no model. ``None`` for anything else.
 
@@ -386,11 +395,14 @@ class Chatbot:
             if check_talk.asks_check(turn) or check_talk.wants_check(turn) and (check_talk.states_use(turn) or (
                     pending and pending[0]['field_key'] in {'purpose', 'check_medicines'})):
                 self._checking(ctx)
-            if vague := check_talk.adds_unnamed(turn):
+            if vague := check_talk.adds_unnamed(turn) or check_talk.only_unnamed(turn):
                 ctx['unread_medications'] = merge_waiting([*(ctx.get('unread_medications') or []), *vague])
                 return self._intake_progress(workflow, ctx, rows)
         found = check_talk.changes(turn) if rows else None
         if not found:
+            if self.identity is not None and rows and check_talk.only_maybe_stopped(turn) and (open_ := self._still_open(turn, rows)):
+                ctx['review_lead'] = M.STILL_TAKING.format(names=', '.join(open_), first=open_[0])
+                return self._intake_progress(workflow, ctx, rows)
             return None
         adds = [c for c in found if c.kind == check_talk.ADD]
         if any(c.named.entry is not None for c in adds):
@@ -874,7 +886,7 @@ class Chatbot:
             if Intent.ADD_MEDICATION in intents or ctx.get('check_requested'):
                 value, vague = self._named_only(value, rows)
                 # The model may drop a medicine that has only a class: the check would silently miss it.
-                vague = merge_waiting([*vague, *check_talk.also_unnamed(turn)])
+                vague = merge_waiting([*vague, *check_talk.also_unnamed(turn, [m.name_raw for m in value.medications if m.name_raw])])
             if vague and pending and pending[0]['field_key'] == 'name_raw' and not value.medications:
                 ctx['validation_notice'] = M.VAGUE_NAME.format(text=vague[0])
                 return self._intake_progress(workflow, ctx, rows)
@@ -985,8 +997,7 @@ class Chatbot:
                                        context=ctx, field_key='target_entry')
             saved = self.store.save(workflow, text, message, value.medications, updates, extractor,
                                     decisions=decisions)
-            open_ = [rows[i]['medication_fields'].get('name_raw') for i in check_talk.maybe_stopped(turn)
-                     if i < len(saved) and not saved[i]['medication_fields'].get('negation_raw')]
+            open_ = self._still_open(turn, saved)
             if open_ and self.identity is not None:  # A stop that was not recorded is asked about, never passed over.
                 ctx['review_lead'] = '\n'.join(filter(None, (ctx.get('review_lead'), M.STILL_TAKING.format(names=', '.join(open_), first=open_[0]))))
             self._notice(ctx, decisions)

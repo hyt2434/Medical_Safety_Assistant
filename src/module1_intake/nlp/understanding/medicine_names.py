@@ -240,6 +240,7 @@ _CLASS = (r'(?:khang sinh|khang viem|chong viem|giam dau|ha sot|khang histamin|c
           r'|dau dau|dau lung|dau khop|dau rang|dau hong|viem hong|viem xoang|xoang|khop|xuong khop|gout|gut|cam(?: cum| lanh)?|cum|sot|suyen|hen(?: suyen)?|phoi'
           r'|an than|ngu|mat ngu|than kinh|tram cam|chong tram cam|roi loan tien dinh|tien dinh|chong mat|dong kinh|tuyen giap|gan|than|than kinh|mat|mui|tai|da lieu|bo mau|bo'
           r'|tranh thai|noi tiet|tay giun|giun|say xe|chong say|khang acid|khang virus|khang nam|nam|statins?|nsaids?|corticoids?|vitamin tong hop'
+          r'|(?:multi ?)?vitamins?|tpcn|thuc pham (?:chuc nang|bo sung)|omega(?: 3)?|dau ca|men (?:vi sinh|tieu hoa)|collagen|canxi|calci|thao duoc'
           r'|dong y|tay y|nam|bac|ta|bo (?:gan|than|mat|nao|mau|khop|phoi)|ngoai(?: da)?|cap cuu|dac tri)')
 _LOOK = r'(?:(?:mau )?(?:trang|do|xanh|vang|hong|tim|den|nau|cam)|tron|dai|nho|to|con nhong|bao phim|nen|nang|sui)'
 _VAGUE = re.compile(rf'(?:(?:mot|hai|ba|vai|may|\d+)\s+)?(?:(?:loai|nhom|vien|goi|chai|lo|hop|vi)\s+)*(?:thuoc\s*)?(?:(?:loai|nhom|de|dieu tri|chua|tri|ho tro|chong|uong|benh|dac tri|ngua|phong)\s+)*'
@@ -249,7 +250,22 @@ _VAGUE = re.compile(rf'(?:(?:mot|hai|ba|vai|may|\d+)\s+)?(?:(?:loai|nhom|vien|go
 def is_class_name(name):
     """True when the words give a class, a purpose or a look only: "thuốc huyết áp", "kháng sinh", "viên màu trắng"."""
     value = ' '.join(re.sub(r'[^\w ]', ' ', fold(name or '').lower()).split())
-    return bool(value) and _VAGUE.fullmatch(value) is not None
+    return bool(value) and (_VAGUE.fullmatch(value) is not None or _MINERAL.fullmatch(' '.join(unicodedata.normalize('NFC', name).lower().split())) is not None)
+
+
+# G9.5: supplements are taken beside medicines and named only by kind. "Vitamin C", "vitamin 3B" are names; "vitamin" is not.
+# "Sắt" and "kẽm" count only with their accents ("sát", "kèm", "kem").
+_MINERAL = re.compile(r'(?:(?:viên|thuốc)(?: uống)? )?(?:bổ sung )?(?:sắt|kẽm)')
+_SUPPLEMENT = re.compile(
+    r'(?<!\w)(?:(?:viên|vien|thuốc|thuoc)(?: (?:uống|uong))?\s+)?(?:(?:multi ?)?vitamins?(?:\s+(?:tổng hợp|tong hop))?(?!\s*-?\s*(?:[a-k]\d{0,2}|pp|\d[a-z]?)(?!\w))'
+    r'|tpcn|(?:thực phẩm|thuc pham)\s+(?:chức năng|chuc nang|bổ sung|bo sung)|omega(?:[ -]?3(?![ -]?6))?|dầu cá|(?:(?<=uong )|(?<=va )|(?<=voi )|(?<=them )|(?<=vien ))dau ca'
+    r'|men\s+(?:vi sinh|tiêu hóa|tiêu hoá|tieu hoa)|collagen|canxi|calci|thảo dược|thao duoc|(?<!thiếu )(?:sắt|kẽm))(?!\w)')
+
+
+def supplements(text):
+    """Supplements said only by kind ("vitamin", "dầu cá"), as written, with their place in ``text``."""
+    text = unicodedata.normalize('NFC', text)
+    return [(m.start(), text[m.start():m.end()]) for m in _SUPPLEMENT.finditer(text.lower() if len(text.lower()) == len(text) else text)]
 
 
 def class_phrase(text):

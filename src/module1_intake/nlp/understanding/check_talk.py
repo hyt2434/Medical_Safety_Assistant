@@ -9,7 +9,7 @@ import re
 import unicodedata
 
 from ..models import Medication, Understanding
-from .medicine_names import _FOLLOW_UP, VI_SYLLABLE, is_class_name, tokens
+from .medicine_names import _FOLLOW_UP, VI_SYLLABLE, is_class_name, supplements, tokens
 from .turn_router import SHORTHAND
 from .validation import DOSAGE_FORM_WORDS, STRENGTH, UNCERTAINTY, EvidenceError, fold, has_negation, negation_marker, validate_understanding
 
@@ -250,9 +250,11 @@ _FROM_LIST = r'(?:\s+(?:ra|khoi|ra khoi|trong|di))+\s+(?:danh sach|toa|don|list)
 _TO_LIST = r'(?:\s+(?:vao|vo|trong))(?: (?:danh sach|toa|don|list))(?: (?:thuoc|nay|tren|kiem tra))*'
 _ASK_CHECK_TOO = rf'(?:\s*,?\s*(?:roi |va |xong )?{_CHECKING}(?: \w+){{0,6}})?'
 _REMOVES = re.compile(rf'{_LEAD}(?:(?:xoa|bo|loai|go|gach|lay)(?: bo| ra| di| het)*\s+{_LIST}{_FROM_LIST}|xoa(?: bo| di)?\s+{_LIST}){_END}{_ASK_CHECK_TOO}')
-_STOPPED = re.compile(rf'{_LEAD}(?:(?:khong con|khong)(?: (?:con|uong|dung|xai|su dung))+|(?:ngung|thoi|nghi)(?: (?:uong|dung|xai|han|su dung))*)\s+{_LIST}{_END}{_ASK_CHECK_TOO}'
+# "Bác sĩ cho ngưng X rồi": told to stop and done so. Without "rồi" / "đã" it may still be ahead (told_to_stop).
+_TOLD = r'(?:(?:bac si|bs|duoc si|benh vien)(?: \w+)?(?: (?:da|vua|moi|cung))* (?:cho|bao|keu|dan|noi|yeu cau|bat)(?: (?:toi|minh|em|con|chau|phai))*\s+)?'
+_STOPPED = re.compile(rf'{_LEAD}{_TOLD}(?:(?:khong con|khong)(?: (?:con|uong|dung|xai|su dung))+|(?:ngung|thoi|nghi)(?: (?:uong|dung|xai|han|su dung))*)\s+{_LIST}{_END}{_ASK_CHECK_TOO}'
                       # The medicine first: "X tôi không uống nữa".
-                      rf'|{_LEAD}(?:thuoc )?@(?: thi)?(?: {_PERSON})?(?: da)? (?:(?:khong|khong con)(?: (?:con|uong|dung|xai|su dung))+|(?:ngung|nghi|thoi)(?: (?:uong|dung|xai|han|su dung))*){_END}')
+                      rf'|{_LEAD}(?:thuoc )?@(?: thi)?(?: {_PERSON})?(?: da)? {_TOLD}(?:(?:khong|khong con)(?: (?:con|uong|dung|xai|su dung))+|(?:ngung|nghi|thoi)(?: (?:uong|dung|xai|han|su dung))*){_END}')
 _ADDS = re.compile(rf'{_LEAD}(?:(?:con|them|cung|dang|phai|van|bo sung|ghi|nhap|bo quen|quen|chuyen sang|doi sang|doi qua|chuyen qua|sot|bo sot|thieu|uong|dung|xai|co|ca|kem|ke|duoc ke|bac si ke|bs ke|thay bang|mua)\s+)+{_LIST}(?:{_TO_LIST})?{_END}{_ASK_CHECK_TOO}')
 _INSTEAD = re.compile(rf'{_LEAD}(?:khong phai|dau phai)(?: la)?\s+(?:thuoc )?@\s*,?\s*(?:ma |ma phai )?la\s+(?:thuoc )?@{_END}{_ASK_CHECK_TOO}'
                       rf'|{_LEAD}(?:sua|doi|thay)(?: lai| ten| giup| toi| minh)*\s+(?:thuoc )?@\s+(?:thanh|bang|la)\s+(?:thuoc )?@{_END}{_ASK_CHECK_TOO}')
@@ -302,7 +304,7 @@ def changes(turn):
             found += [Change(REMOVE, old, written=old.written), Change(ADD, new, written=new.written)]
         elif _REMOVES.fullmatch(clause):
             found += [Change(REMOVE, n, written=n.written) for n in named]
-        elif _STOPPED.fullmatch(clause) and has_negation(turn.text) and negation_marker(turn.text):
+        elif _STOPPED.fullmatch(clause) and not (re.search(r'\b(?:bac si|bs|duoc si|benh vien)\b', clause) and not _DONE.search(clause)) and has_negation(turn.text) and negation_marker(turn.text):
             found += [Change(STOP, n, written=turn.text) for n in named]
         elif len(named) == 1 and strengths and _STRENGTH_FIX.fullmatch(clause) and _MISTAKE.search(turn.words):
             if named[0].entry is None:
@@ -319,7 +321,7 @@ def changes(turn):
     return found if found and len(touched) == len(set(touched)) else None
 
 
-_STARTS_CHANGE = re.compile(rf'{_LEAD}(?:them(?! (?:thong tin|chi tiet))|bo sung|xoa|bo(?! (?:lo|quen|sot|lieu|bua|mac))|ngung|khong con|(?:doi|thay|chuyen) (?:sang|thanh|bang|thuoc|@))(?!\w)')
+_STARTS_CHANGE = re.compile(rf'{_LEAD}(?:them(?! (?:thong tin|chi tiet))|bo sung|xoa|bo(?! (?:lo|quen|sot|lieu|bua|mac|toi|minh|em|tui|chau|me)\b)|ngung|khong con|(?:doi|thay|chuyen) (?:sang|thanh|bang|thuoc|@))(?!\w)')
 
 
 def starts_change(turn):
@@ -333,10 +335,14 @@ def adds_unnamed(turn):
     return class_names(turn.text) if not turn.named and starts_change(turn) and re.search(r'\b(?:them|bo sung)\b', turn.words) else []
 
 
+# Told to stop, but not said to have stopped: asked about, never recorded.
+_DONE = re.compile(r'\b(?:da|roi|het roi|hom qua|hom kia|tuan truoc|thang truoc)\b')
 _STOP_WORD = re.compile(r'(?<!quen )\b(?:nghi|cat|ngung|thoi|bo(?! (?:lo|quen|sot|me|toi|minh|em|chau|con)\b))(?: (?!dang\b)\w+){0,2} @')
 
 
 _STOP_AFTER = re.compile(rf'(?: thi)?(?: {_PERSON})?(?: da)? (?:khong(?: con)? (?:uong|dung|xai)|ngung|nghi|thoi)\b(?! (?:duoc|khong)\b)')
+# "X bác sĩ cắt rồi", "X thì bác sĩ cho nghỉ".
+_CUT_AFTER = re.compile(r'(?: thi)?(?: (?:da|vua|moi|bi))? (?:bac si|bs|duoc si|benh vien)(?: \w+)?(?: (?:da|vua|moi))? (?:cat|(?:cho|bao|keu|dan|noi|yeu cau)(?: (?:toi|minh|em|con|chau))? (?:ngung|nghi|thoi|cat|khong))\b')
 _IN_USE = re.compile(r'\b(?:doi|chuyen|thay|gio|nay|dang|moi|them|uong|dung|xai)\b')
 
 
@@ -354,17 +360,39 @@ def stop_of_another(turn, name):
     return any(end <= own[0] and has_negation(text[start:end]) and any(text.find(n.written, start, end) >= 0 for n in turn.named) for start, end in clauses)
 
 
+# Use that is said to be over, on and off, or not remembered: "uống hết X rồi", "X lúc uống lúc không", "không nhớ còn uống X không".
+_USED_UP = re.compile(r'\b(?:uong|dung|xai) (?:het|xong)(?: \w+){0,2} @|\bhet (?:thuoc )?@(?: roi)?')
+_USED_UP_AFTER = re.compile(rf'(?: thi)?(?: {_PERSON})?(?: da| vua| moi)? (?:(?:uong|dung|xai) (?:het|xong)|het)\b(?: (?:roi|thuoc|lieu|dot))')
+_ON_AND_OFF = re.compile(r'\b(?:luc|hom|bua|ngay|khi)(?: thi)? (?:uong|dung|xai|co|nho)(?: thi)?,? (?:luc|hom|bua|ngay|khi)(?: thi)? (?:khong|quen|nghi|bo)\b|\bbua duc bua cai\b')
+_NOT_SURE = re.compile(r'\b(?:khong (?:nho|chac|ro|biet)|hinh nhu|chac la|quen (?:mat )?(?:la )?)\b(?: \w+){0,4} (?:con|da|dang|van)?\b')
+
+
 def maybe_stopped(turn):
-    """Recorded medicines that a statement seems to stop. Used to ask, never to record."""
+    """Recorded medicines that a statement seems to stop or leaves open. Used to ask, never to record."""
+    return [named.entry for named in left_open(turn) if named.entry is not None]
+
+
+def left_open(turn):
+    """Medicines, recorded or not, whose use a statement leaves open: seemingly stopped, used up, on and off, or not remembered.
+
+    Used to ask, never to record: a medicine wrongly taken as stopped would be missing from the check."""
     if '?' in turn.words or _HYPOTHETICAL.search(turn.words) or re.search(r'(?i)(?<!\w)(?:bố|nghĩ)(?!\w)', unicodedata.normalize('NFC', turn.text)):
         return []
     found, before = [], 0
+    unsure = len(turn.named) == 1 and (_ON_AND_OFF.search(turn.words) or _NOT_SURE.search(turn.words) and re.search(r'\b(?:con|da|ngung|nghi|bo|thoi)\b', turn.words))
     for named in turn.named:
         before = turn.words.find('@', before) + 1
-        match = next((m for m in _STOP_WORD.finditer(turn.words) if m.end() == before), None) or _STOP_AFTER.match(turn.words, before)
-        if match and named.entry is not None:
-            found.append(named.entry)
+        match = next((m for m in (*_STOP_WORD.finditer(turn.words), *_USED_UP.finditer(turn.words)) if turn.words.find('@', m.start()) + 1 == before), None) \
+            or _STOP_AFTER.match(turn.words, before) or _USED_UP_AFTER.match(turn.words, before) or _CUT_AFTER.match(turn.words, before)
+        if match or unsure:
+            found.append(named)
     return found
+
+
+def only_maybe_stopped(turn):
+    """The whole turn is about medicines that may have been stopped, so asking is the complete answer to it."""
+    open_ = left_open(turn)
+    return open_ if open_ and len(open_) == len(turn.named) and not turn.strengths and all(n.entry is not None for n in open_) else []
 
 
 _ASKING_WORD = re.compile(r'\b(?:gi|nao|sao|khong|chua|bao nhieu|la|tra cuu|tra|thong tin|tim|xem|hoi|cho biet|noi ve)\b')
@@ -390,7 +418,7 @@ def medicines(turn, *, text=None):
     text = turn.text if text is None else text
     if not turn.named or turn.strengths or _says_when(turn) or has_negation(re.sub(r'(?i)\b(?:không|ko|khong)\b(?=[^\w]*(?:ạ|a|vậy|nhỉ|bác|nhé)?[^\w]*$)', ' ', text)) or _unsure(text) or _HYPOTHETICAL.search(turn.words):
         return None
-    for word in turn.words.split():
+    for word in _without(turn.words, also_unnamed(turn)).split():
         if word not in _REPORT_WORDS and word not in {'@', ',', '.', '?', '!'} and not (
                 wants_check(turn) and (word in _CHECK_WORDS or word in {'khong', 'gi', 'xem', 'coi', 'nao'})):
             return None
@@ -418,26 +446,46 @@ def class_names(text):
                 if fold(' '.join(words[size - 1:size + 1])).lower() == 'bac si':
                     size -= 1  # "thuốc huyết áp bác sĩ cho"
                 found.append(' '.join(words[:size]))
+    found += [name for _, name in supplements(text) if not any(name in other for other in found)]
     return list(dict.fromkeys(found))
 
 
 _JOINED = re.compile(r'(?i)(?:(?<!\w)(?:và|va|với|voi|cùng|cung|còn|con|thêm|them|kèm|kem|cả|ca))\s+(?:(?:cả|ca|có|co|một|mot|1|loại|loai|viên|vien|uống|uong|dùng|dung|đang|dang|thêm|them)\s+)*$')
 
 
-def also_unnamed(turn):
+def also_unnamed(turn, read=()):
     """Medicines of a report given only by class beside named ones ("…, tôi còn thuốc huyết áp nữa").
 
     A class that only describes a named medicine ("Vascam là thuốc huyết áp", "thuốc huyết áp Vascam") is not another one."""
-    if not turn.named or not (states_use(turn) or starts_change(turn)) or has_negation(turn.text):
+    named = [n.written for n in turn.named] or [n for n in read if n in turn.text]  # ``read``: names only the model could read.
+    if not named or not (states_use(turn) or starts_change(turn)) or has_negation(turn.text):
         return []
-    text, _ = tokens(turn.text)
-    found = []
+    return beside_names(turn.text, named)
+
+
+def beside_names(text, named):
+    """The classes and supplements that stand beside ``named`` medicines as another one, as written."""
+    text, _ = tokens(text)
+    found, kinds = [], {name for _, name in supplements(text)}
     for name in class_names(text):
         at = text.find(name)
         after = text[at + len(name):].lstrip()
-        if _JOINED.search(text[:at]) and not any(after.startswith(n.written) for n in turn.named):
+        joined = _JOINED.search(text[:at]) or name in kinds and (re.search(r'[,+&]\s*$', text[:at]) or re.match(r'(?i)(?:uống |dùng |uong |dung )?(?:và|va|với|voi|cùng|cung|chung với|chung voi|kèm|kem|\+|,)\s', after))
+        if joined and not any(after.startswith(n) or name in n for n in named):
             found.append(name)
     return found
+
+
+def only_unnamed(turn):
+    """A report that names no medicine at all, only kinds ("Tôi có uống thêm vitamin nữa"): what to ask about."""
+    found = class_names(turn.text) if not turn.named and not turn.strengths and states_use(turn) and '?' not in turn.words and not has_negation(turn.text) else []
+    return found if all(w in _REPORT_WORDS or w in {',', '.', '!', 'co'} for w in _without(turn.words, found).split()) else []
+
+
+def _without(words, names):
+    for name in names:
+        words = re.sub(rf'\b{re.escape(" ".join(fold(name).lower().split()))}\b', ' ', words, count=1)
+    return words
 
 
 _WITH_CHECK = re.compile(r'(?:(?:ok|oke|vang)[,.]?\s+)?(?:(?:toi|minh|em)\s+)?(?:xac nhan|dung(?: roi| het)?)(?:\s+(?:danh sach|toa)(?: (?:nay|thuoc))?)?\s*,?\s*(?:(?:va|roi|roi thi|luu va)\s+)?'

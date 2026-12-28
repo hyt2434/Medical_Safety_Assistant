@@ -183,6 +183,8 @@ LOOKUP_NOT_FOUND = ('Mình chưa tìm thấy "{query}" trong danh mục thuốc 
 NAMES_UNKNOWN = ('Mình chưa nhận ra {names} trong danh mục thuốc, nên phần này chưa có câu trả lời. '
                  'Bạn kiểm tra lại tên trên hộp thuốc nhé.')
 NAMES_LEFT = 'Mỗi lần mình trả lời tối đa {count} thuốc. Chưa trả lời: {names}. Bạn hỏi tiếp về các thuốc này nhé.'
+RECOGNISED = 'Mình nhận ra {name}.'
+NAMES_VAGUE = '{names} là cách gọi chung, chưa phải tên thuốc, nên mình chưa kiểm tra được. Bạn xem tên trên hộp rồi gõ giúp mình nhé.'
 NAMES_SUGGEST = 'Có phải ý bạn là: {names}? Mình không tự sửa tên thuốc.'
 LOOKUP_NO_NAME = 'Bạn hãy cho mình biết tên thuốc (như ghi trên hộp) để mình tra cứu nhé.'
 LOOKUP_SUGGEST = 'Mình chưa tìm thấy "{query}". Có phải ý bạn là: {names}? Mình không tự sửa tên thuốc, bạn chọn giúp mình nhé.'
@@ -225,6 +227,67 @@ USAGE_ENTRY = 'Theo thông tin bạn đã nhập cho {name}: {schedule}.'
 # contraindications). Internal only: USAGE_LIMIT above already says it to the user.
 USAGE_ADVICE_LIMITATION = ('Usage advice (dose, maximum daily amount, dosing interval, adverse effects, contraindications) '
                            'is not provided; follow the prescription, the product leaflet or a pharmacist.')
+
+# --- Everyday health talk (G9.5) --------------------------------------------
+# No clinical statement of our own: what a document says is quoted with its source, and the two lines about seeing a doctor and
+# 115 repeat wording already in use (REFUSE, STEP_115). {who} is "bạn" or the relative the user speaks of.
+HEALTH_OPEN = '{what} chắc làm {who} khó chịu lắm.'
+HEALTH_OPEN_AGAIN = 'Mình hiểu, giờ {who} bị {what} nữa.'
+HEALTH_WORSE = 'Nếu triệu chứng nặng lên hoặc kéo dài, hãy đi khám.'
+HEALTH_115 = 'Nếu {who} khó thở, co giật hoặc lơ mơ, hãy gọi ngay 115.'
+HEALTH_ASK_BOTH = '{who} bị lâu chưa, và có đang dùng thuốc nào không?'
+HEALTH_ASK_SINCE = '{who} bị bao lâu rồi?'
+HEALTH_ASK_MEDICINE = '{who} có đang dùng thuốc nào không?'
+HEALTH_ASK_NAMES = '{who} đang dùng thuốc nào? Gõ tên ghi trên hộp giúp mình nhé.'
+HEALTH_NOTED = 'Mình hiểu rồi, {who} bị {what}{more}.'
+HEALTH_USING = '{who} đang dùng {names}.'
+HEALTH_MENTIONED = 'Mình thấy bạn nhắc tới {names}.'
+HEALTH_RECORD = 'Muốn mình ghi vào danh sách thuốc thì chọn bên dưới.'
+HEALTH_RECORD_CHECK = 'Muốn mình ghi lại và kiểm tra tương tác thì chọn bên dưới.'
+HEALTH_FIT = 'Mình không xác định được {names} có hợp với {who} hay không. Bạn hỏi bác sĩ hoặc dược sĩ, nói rõ {who} đang bị {what} nhé.'
+HEALTH_FIT_ONLY = 'Mình không xác định được {names} có hợp với {who} hay không. Bạn hỏi bác sĩ hoặc dược sĩ nhé.'
+HEALTH_ABOUT = 'Khi hỏi, bạn nói rõ tên thuốc ({names}) và việc {who} đang bị {what}.'
+HEALTH_AFTER = ('{who} thấy {what} sau khi dùng {names}. Mình không xác định được có phải do thuốc hay không.\n'
+                'Bạn báo bác sĩ hoặc dược sĩ sớm, kèm tên thuốc và lúc bắt đầu thấy {what}.')
+HEALTH_AFTER_WHICH = '{who} vừa dùng thuốc nào? Gõ tên ghi trên hộp giúp mình nhé.'
+HEALTH_SEVERAL = 'Bạn muốn hỏi về ai trước?'
+HEALTH_DO_NOT_KNOW_CAUSE = 'Mình không xác định được vì sao {who} bị {what}. Việc đó cần bác sĩ khám.'
+HEALTH_NOT_EXAMINED = 'Mình không khám được qua chat, nên không nói chắc được {who} có cần đi khám ngay hay không.'
+HEALTH_DOCUMENT = 'Tài liệu về {what} ghi:'
+SOURCE_ONE = 'Nguồn: MedlinePlus – {title}'
+HEALTH_NO_DOCUMENT = 'Tài liệu mình có chưa trả lời được câu này về {what}. Bạn hỏi bác sĩ hoặc dược sĩ nhé.'
+HEALTH_NO_WHEN = 'Tài liệu mình có chưa nói rõ khi nào cần đi khám vì {what}. ' + HEALTH_WORSE
+HEALTH_CHILD = 'Tài liệu mình có là cho người lớn, nên mình không áp dụng cho {who}. Bạn hỏi bác sĩ nhi nhé. ' + HEALTH_WORSE
+HEALTH_PREGNANT = 'Tài liệu chung có thể không hợp khi đang mang thai, nên mình không áp dụng. Bạn hỏi bác sĩ đang theo dõi thai nhé.'
+HEALTH_TELL_DOCTOR = 'Khi đi khám, bạn nói rõ các thuốc đang dùng: {names}.'
+HEALTH_WHAT = '{who} đang thấy thế nào? Bạn kể triệu chứng, mình tìm tài liệu giúp.'
+HEALTH_BETTER = 'Nghe {who} đỡ hơn là mình mừng. Cần gì thêm bạn cứ nhắn mình nhé.'
+HEALTH_ALSO = 'Bạn cũng nói {who} bị {what}. Muốn hỏi thêm về việc này, bạn cứ nhắn mình.'
+FOR_RELATIVE = 'Được, mình trả lời về {who}. {who} đang bị gì, hay bạn muốn hỏi về thuốc nào?'
+RELATIVE_LIST = ('Danh sách thuốc trong tài khoản này là của bạn, nên mình chưa ghi thuốc của {who}: {names}. Mình vẫn tra được từng thuốc.\n'
+                 'Nếu tài khoản này dùng riêng cho {who}, chọn bên dưới để mình ghi lại.')
+RELATIVE_NOT_LISTED = 'Danh sách thuốc trong tài khoản này là của bạn, nên mình chưa ghi thuốc của {who}.'
+RELATIVE_UNNAMED = '{names} là cách gọi chung, chưa phải tên thuốc. Bạn xem tên trên hộp rồi gõ giúp mình nhé.'
+ACCOUNT_OF = 'Mình hiểu rồi, danh sách trong tài khoản này là của {who}. {who} đang dùng những thuốc nào?'
+MEDICINE_AGAIN = 'Bạn muốn biết gì thêm về {name}?'
+CHIP_WHEN, CHIP_CARE = 'Khi nào bị {what} cần đi khám?', 'Bị {what} thì nên làm gì?'
+USAGE_ASKED = 'Thuốc bạn hỏi: {name}.'
+CHIP_PERSON = '{who} bị {what} thì nên làm gì?'
+CHIP_RECORD = 'Ghi thuốc {name} vào danh sách'
+CHIP_AFTER = 'Tôi thấy {what} sau khi uống {name}'
+CHIP_ACCOUNT = 'Tài khoản này dùng cho {kin} tôi. {kin} tôi đang uống {names}'
+WHO = {'người nhà': 'người nhà của bạn', 'bạn': 'người bạn của bạn', 'bé': 'bé', 'em bé': 'bé', 'cháu': 'cháu'}
+SMALL_TALK_OTHER = 'Mình nghe đây. Mình giúp được chuyện sức khỏe và thuốc: bạn cứ hỏi, hoặc kể mình nghe trong người thế nào nhé.'
+SMALL_TALK = {
+    'GREETING': 'Chào bạn! Hôm nay bạn thấy trong người thế nào?',
+    'IDENTITY': 'Mình là Tiểu Bạch, trợ lý ảo giúp bạn tra cứu thuốc, ghi lại thuốc đang dùng, kiểm tra tương tác và tìm tài liệu sức khỏe. Mình không phải bác sĩ.',
+    'NOT_A_DOCTOR': 'Mình là trợ lý ảo, không phải bác sĩ hay dược sĩ, nên không chẩn đoán hay kê thuốc. Mình tra cứu thuốc và tìm tài liệu sức khỏe giúp bạn được.',
+    'HOW_ARE_YOU': 'Mình vẫn sẵn sàng đây, cảm ơn bạn. Còn bạn, hôm nay thấy trong người thế nào?',
+    'BYE': 'Tạm biệt bạn, giữ sức khỏe nhé!',
+    'OKAY': 'Vâng, cần gì thêm bạn cứ nhắn mình nhé.',
+    'SAD': 'Nghe bạn không vui, mình cũng thấy thương. Bạn muốn kể thêm không? Trong người bạn có khó chịu gì không?',
+    'WORRY': 'Mình hiểu là bạn đang lo. Bạn kể thêm điều làm bạn lo nhất, mình tìm thông tin giúp nhé.',
+}
 
 # --- Interactions ----------------------------------------------------------
 INTERACTION_NAMED = ('Mình nhận ra {count} thuốc: {names}. Mình chỉ kiểm tra được các thuốc trong danh sách bạn đã xác nhận. '

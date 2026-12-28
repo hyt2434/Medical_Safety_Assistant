@@ -508,8 +508,13 @@ class CatalogLookup:
         """(text, names to offer) for names the catalogue does not know. An offered name is never chosen for the user."""
         if not unknown:
             return '', []
+        vague = [name for name in unknown if is_class_name(name)]  # "vitamin", "thuốc huyết áp": the name on the box is asked for.
+        unknown = [name for name in unknown if name not in vague]
+        kind = M.NAMES_VAGUE.format(names=', '.join(f'"{name}"' for name in vague)) if vague else ''
+        if not unknown:
+            return kind, []
         offered = list(dict.fromkeys(name for _, names in self.suggestions(' '.join(unknown)) for name in names))[:3]
-        text = M.NAMES_UNKNOWN.format(names=', '.join(f'"{name}"' for name in unknown))
+        text = (kind + '\n' if kind else '') + M.NAMES_UNKNOWN.format(names=', '.join(f'"{name}"' for name in unknown))
         return text + (' ' + M.NAMES_SUGGEST.format(names=', '.join(offered)) if offered else ''), offered
 
     @staticmethod
@@ -628,6 +633,8 @@ class CatalogLookup:
                 lines.append(f'• {self._name(mention)}' + (f': {product.ingredients}' if product else ''))
             elif product:
                 lines.append('• ' + M.INGREDIENTS_LINE.format(value=product.ingredients))
+            else:
+                lines.append(M.USAGE_ASKED.format(name=self._name(mention)))  # The medicine asked about is always named.
         notice, _ = self.unknown_notice(unknown)
         return self._answer([*([notice] if notice else []), *lines], products=products, status='PARTIAL', coverage='USAGE_ADVICE_NOT_PROVIDED',
                             limitations=[M.USAGE_ADVICE_LIMITATION],
@@ -642,6 +649,11 @@ class CatalogLookup:
             lines, chips = [M.INTERACTION_NAMED.format(count=len(names), names=', '.join(names), say=say)], [say]
         elif not unknown:
             lines = [M.INTERACTION_ONE.format(name=names[0])]
+        every, vague = unknown, [name for name in unknown if is_class_name(name)]
+        unknown = [name for name in unknown if name not in vague]
+        if vague:
+            known = f'{M.RECOGNISED.format(name=names[0])} ' if len(names) == 1 and not unknown else ''
+            lines.append(known + M.NAMES_VAGUE.format(names=', '.join(f'"{name}"' for name in vague)))
         if unknown:
             quoted = ', '.join(f'"{name}"' for name in unknown)
             offered = self.unknown_notice(unknown)[1]
@@ -651,7 +663,7 @@ class CatalogLookup:
                 lines.append(M.NAMES_SUGGEST.format(names=', '.join(offered)))
         return Answer(text='\n'.join([*lines, M.INTERACTION_NOT_SAFE]), status='PARTIAL', coverage='INTERACTION_REQUIRES_CONFIRMED_LIST',
                       facts=[{'kind': 'named_interaction_request', 'medications': names, 'assessed': False},
-                             *([{'kind': 'names_not_answered', 'names': list(unknown), 'reason': 'NOT_IN_CATALOG'}] if unknown else [])],
+                             *([{'kind': 'names_not_answered', 'names': list(every), 'reason': 'NOT_IN_CATALOG'}] if every else [])],
                       display_blocks=[b for b in [chips_block(chips)] if b])
 
 
