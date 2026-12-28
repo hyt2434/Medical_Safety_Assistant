@@ -231,6 +231,7 @@ class OllamaProvider:
         self._client: httpx.Client | None = None
         self._client_lock = threading.Lock()
         self._unavailable_until = 0.0
+        self._slow_until = 0.0  # Optional calls wait for no one for a while after one of them took too long (G9.5.1).
 
     @classmethod
     def from_env(cls):
@@ -307,9 +308,13 @@ class OllamaProvider:
             'multi-medication message. Shared instructions that cannot be separated require clarification.')
         return schema
 
-    def generate_structured(self, system: str, payload: dict[str, Any], schema: dict[str, Any]) -> str:
-        """Reuse the same loopback transport and safe diagnostics for grounded Q&A."""
-        if time.monotonic() < self._unavailable_until:
+    def generate_structured(self, system: str, payload: dict[str, Any], schema: dict[str, Any], *,
+                            within: float | None = None) -> str:
+        """Reuse the same loopback transport and safe diagnostics for grounded Q&A.
+
+        ``within`` (seconds) bounds a call the turn can do without, such as the second look for emergency signs. When one
+        takes longer, such calls are skipped for three cooldowns; every other call keeps the usual timeout."""
+        if time.monotonic() < max(self._unavailable_until, self._slow_until if within else 0.0):
             # Same failure the caller already handles, without waiting for it again.
             raise InferenceError(category=InferenceCategory.CONNECTIVITY)
         try:
@@ -325,11 +330,13 @@ class OllamaProvider:
                 "options": dict(GENERATION_OPTIONS),
                 "messages": [{"role": "system", "content": system + json.dumps(schema, ensure_ascii=False)},
                              {"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
-            })
+            }, timeout=httpx.Timeout(min(within or self.timeout, self.timeout), connect=self.connect_timeout))
             response.raise_for_status()
         except httpx.HTTPError as exc:
             category, status = _failure_metadata(exc)
             self._record_failure(exc)
+            if within and category is InferenceCategory.TIMEOUT:
+                self._slow_until = time.monotonic() + 3 * self.cooldown
             raise InferenceError(category=category, http_status=status) from None
         self._record_success()  # Ollama answered this request: it is reachable and the model is serving.
         try:
