@@ -348,6 +348,7 @@ _STOP_WORD = re.compile(r'(?<!quen )\b(?:nghi|cat|ngung|thoi|bo(?! (?:lo|quen|so
 _STOP_AFTER = re.compile(rf'(?:(?: ,)? (?:gio|nay|bay gio|hien gio|hien tai))?(?: thi)?(?: {_PERSON})?(?: da)? (?:khong(?: con)? (?:uong|dung|xai)|ngung|nghi|thoi|bo(?! (?:lo|quen|sot|bua|me|toi|minh|em)\b))\b(?! (?:duoc|khong)\b)')
 # "X bác sĩ cắt rồi", "X thì bác sĩ cho nghỉ".
 _CUT_AFTER = re.compile(r'(?: thi)?(?: (?:da|vua|moi|bi))? (?:bac si|bs|duoc si|benh vien)(?: \w+)?(?: (?:da|vua|moi))? (?:cat|(?:cho|bao|keu|dan|noi|yeu cau)(?: (?:toi|minh|em|con|chau))? (?:ngung|nghi|thoi|cat|khong))\b')
+_ONLY = re.compile(r'\b(?:moi|chi|con)(?: \w+){0,2} @ thoi\b(?! (?:khong|roi)\b)')  # "còn uống mỗi X thôi": X is the one still taken.
 _IN_USE = re.compile(r'\b(?:doi|chuyen|thay|gio|nay|dang|moi|them|uong|dung|xai)\b')
 
 
@@ -385,8 +386,11 @@ def left_open(turn):
         return []
     found, before = [], 0
     unsure = len(turn.named) == 1 and (_ON_AND_OFF.search(turn.words) or _NOT_SURE.search(turn.words) and re.search(r'\b(?:con|da|ngung|nghi|bo|thoi)\b', turn.words))
+    only = {m.group().index('@') + m.start() + 1 for m in _ONLY.finditer(turn.words)}
     for named in turn.named:
         before = turn.words.find('@', before) + 1
+        if before in only and not unsure:
+            continue
         match = next((m for m in (*_STOP_WORD.finditer(turn.words), *_USED_UP.finditer(turn.words)) if turn.words.find('@', m.start()) + 1 == before), None) \
             or _STOP_AFTER.match(turn.words, before) or _USED_UP_AFTER.match(turn.words, before) or _CUT_AFTER.match(turn.words, before)
         if match or unsure:

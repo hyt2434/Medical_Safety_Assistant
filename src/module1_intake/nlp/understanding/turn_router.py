@@ -239,7 +239,8 @@ def route(text, *, safety, mentions=(), state='COLLECTING', pending_field=None, 
                 break  # "X có phải thuốc kê đơn không?" asks about X, not for a prescription.
             if name == 'prescribing' and mentions and limit:
                 break  # "Có nên uống <thuốc X> không?" is a usage-limit question about a named product.
-            return RouteDecision(REFUSE_SCOPE, reason=name, refusal=name, safety=safety)
+            about = name in {'dose_change', 'stop_medication'}  # The medicine it is about is said back (G9.5).
+            return RouteDecision(REFUSE_SCOPE, reason=name, refusal=name, safety=safety, mentions=mentions if about else (), unknown=unknown if about else ())
     if application_help(text) and not mentions:
         return RouteDecision(APP_HELP, reason='greeting', safety=safety)
     if HOW_TO.search(value) and not mentions:

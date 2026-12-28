@@ -790,7 +790,8 @@ class ApplicationService(HealthConversation):
                                   'clinical_review_status': CLINICAL_REVIEW_STATUS}],
                           display_blocks=[warning_block('emergency', message, categories=decision.safety.categories)])
         if route == router.REFUSE_SCOPE:
-            return Answer(text=M.REFUSE[decision.refusal], status='WORKING', coverage='OUT_OF_SCOPE',
+            about = [m.surface for m in decision.mentions] + list(decision.unknown)
+            return Answer(text='\n'.join([M.REFUSE[decision.refusal], *([M.USAGE_ASKED.format(name=', '.join(about))] if about else [])]), status='WORKING', coverage='OUT_OF_SCOPE',
                           facts=[{'kind': 'scope_refusal', 'reason': decision.refusal}])
         if route == router.APP_HELP and decision.kind == 'thanks':
             return Answer(text=M.THANKS, status='WORKING', coverage='APPLICATION_FUNCTIONALITY',

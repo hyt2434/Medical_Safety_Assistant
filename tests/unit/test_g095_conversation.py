@@ -321,3 +321,15 @@ def test_a_complaint_in_unknown_words_beside_a_medicine_is_not_lost():
 def test_a_cause_is_asked_back_when_nothing_was_told():
     _, r = talk('Có phải do thuốc không?')
     assert r.route == router.HEALTH and not recorded(talk('Có phải do thuốc không?')[0])
+
+
+def test_a_refused_change_says_which_medicine_it_is_about():
+    for text in ('Coversyl uống 1 viên chưa đỡ, tôi tăng lên 2 viên nhé?', 'Tôi bỏ thuốc Coversyl được không?'):
+        _, r = talk(text)
+        assert r.route == router.REFUSE_SCOPE and M.USAGE_ASKED.format(name='Coversyl') in r.assistant_message, text
+
+
+@pytest.mark.parametrize('text', ['Coversyl bác sĩ cho ngưng rồi, tôi còn uống mỗi Aspirin 81mg thôi', 'Tôi chỉ uống Aspirin thôi, Coversyl ngưng rồi'])
+def test_the_only_medicine_left_is_not_the_one_that_was_stopped(text):
+    repo, r = talk(text)
+    assert 'Coversyl' in r.assistant_message and 'Aspirin' in r.assistant_message and any('Aspirin' in c and 'Coversyl' not in c for c in chips(r)) and not recorded(repo)
