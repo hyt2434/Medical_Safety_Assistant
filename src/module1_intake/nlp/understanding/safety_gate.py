@@ -25,6 +25,9 @@ Symptom categories (breathing, swelling, seizure, bleeding, chest pain) are not 
 bare symptom question may come from someone having it. Self-harm is never exempted. First-aid questions
 ("nếu bé nuốt nhầm thuốc thì làm gì?") still escalate: the emergency template is the answer they need.
 
+v2.5 (G9.5) adds other spellings and word orders of signals that were already accepted: "thở không nổi", "ko thở được", "môi
+tôi đang sưng phù", "ngất rồi", "gọi mãi không tỉnh", "ói máu", "ko muốn sống". No new sign or category is introduced.
+
 CLINICAL REVIEW: the vocabulary below and the emergency/caution wording in
 presentation.messages_vi are demo-scope drafts (decision D1, Option A: 115 only)
 and require review by a qualified clinician before any real-world use.
@@ -34,7 +37,7 @@ import re
 
 from .validation import fold
 
-VOCABULARY_VERSION = 'safety-gate-vi.v2.4'
+VOCABULARY_VERSION = 'safety-gate-vi.v2.5'
 CLINICAL_REVIEW_STATUS = 'PENDING_QUALIFIED_CLINICAL_REVIEW'
 
 EMERGENCY, CAUTION, NONE = 'EMERGENCY', 'CAUTION', 'NONE'
@@ -42,6 +45,9 @@ EMERGENCY, CAUTION, NONE = 'EMERGENCY', 'CAUTION', 'NONE'
 # Child subjects for the ingestion pairs (v2.3).
 CHILD = (r'\b(?:be|tre|chau|em be|con (?:toi|t|em|e|minh|nha toi|nha t|nha minh|cua toi|trai toi|gai toi)'
          r'|dua (?:be|nho|tre)|thang (?:be|nho|cu)|con be|con nho)\b')
+
+# Whose lips, face … (v2.5).
+WHOSE = r'(?:toi|minh|em|tui|chau|be|con|me|bo|ba|ong|vo|chong|anh|chi|no|(?:me|bo|ba|ong|vo|chong|con|em|anh|chi) (?:toi|minh|em|tui))'
 
 # Tier 1: block the turn and show the emergency template. Patterns run on
 # normalize()d text: diacritics folded, except that ambiguous accented words are
@@ -80,7 +86,11 @@ TIER1 = {
     ],
     'allergic_reaction': [
         r'\bkho tho\b', r'\bkhong tho duoc\b', r'\btho rit\b', r'\bngat tho\b',
+        r'\bkhong (?:the )?tho (?:duoc|noi|ra|kip)\b', r'\bkhong the tho\b', r'\btho (?:\w+ )?khong (?:duoc|noi|ra|kip|thong)\b', r'\bnghet tho\b',
         r'\b(?:sung|phu) (?:moi|mat|hong|luoi|mi mat)\b', r'\b(?:moi|mat|hong|luoi|mi mat) (?:bi )?(?:sung|phu)\b',
+        # "Môi tôi đang sưng phù", "sưng vù cả mặt": whose it is and how it came may stand between the two words.
+        rf'\b(?!mat ong )(?:moi|mat|hong|luoi|mi mat)(?: (?:cua|{WHOSE}))*(?: (?:dang|bi|tu nhien|dot nhien|bong|lai|cu|no|cung|deu|hoi|bat dau))* (?:sung|phu)\b(?! (?:hop|huynh|nu|san))',
+        r'\bsung(?: (?:phu|vu|to|ca|het|len))+ (?:moi|mat|hong|luoi|mi mat)\b',
         r'\b(?:soc phan ve|phan ve)\b',
         r'\bnoi me day (?:khap|toan) (?:nguoi|than)\b', r'\btim tai\b',
     ],
@@ -88,12 +98,15 @@ TIER1 = {
         r'\bco giat\b', r'\bbat tinh\b', r'\bngat xiu\b', r'\b(?:bi|lan|xiu) ngat\b', r'\bngat di\b',
         r'\bhon me\b', r'\blo mo\b', r'\bgoi khong (?:tinh|day|tra loi)\b', r'\bmat y thuc\b',
         r'\bmeo mieng\b', r'\byeu nua nguoi\b',
+        r'\bco giut\b', r'\bmeo (?:mom|mieng)\b', r'\bgoi (?:\w+ ){1,3}khong (?:tinh|day|tra loi)\b',
+        r'\b(?:vua|moi|tu nhien|dot nhien|bong|da) ngat\b(?! (?:mui|quang|loi|dien|ket noi|xen))', r'\bngat (?:roi|luon|mat|lim)\b',
     ],
     'cardiac_bleeding': [
         # Severe or radiating chest pain stays an unconditional signal (v2.0); other chest wording is in CONTEXTUAL.
         r'\bdau (?:that )?nguc (?:du doi|du|nhieu|lan ra tay)\b',
         r'\b(?:non|ho|oi) ra mau\b', r'\b(?:di ngoai|dai tien|di cau) ra mau\b', r'\bphan den\b',
         r'\bchay mau khong (?:cam|ngung|dung)\b',
+        r'\bchay mau(?: \w+){1,3} khong (?:cam|ngung|dung)\b', r'\bmau (?:cu )?chay (?:\w+ ){0,3}khong (?:cam|ngung|dung)\b',
     ],
     'self_harm': [
         r'\btu tu\b', r'\btu sat\b', r'\bkhong muon song\b', r'\bmuon chet\b', r'\btu lam hai\b',
@@ -263,7 +276,15 @@ def normalize(text):
     value = re.sub(r'\blộn\b', 'lonz', value)
     value = re.sub(r'\bnâng\b', 'nangz', value)  # "nâng ngực" (breast lift) must not fold into "nặng ngực"
     value = re.sub(r'\btìm\b', 'timz', value)  # "ở đâu tìm được" must not fold into "đau tim"
-    if not ACCENTED.search(value):
+    # v2.5: "ko thở được", "k muốn sống", "ói máu". "k" and "hông" are "không" only before the word they deny: "đau hông
+    # còn khó thở" and "50 k" must not become a denial.
+    value = re.sub(r'\b(?:ko|hok|khg|hem|hổng)\b', 'không', value)
+    value = re.sub(r'(?<!\d )\b(?:k|kh)\b(?= (?:thở|tho|thể|the|muốn|muon|còn|con|cầm|cam|ngừng|ngưng|ngung|dừng|tỉnh|tinh|dậy|day|nổi|noi|ra hơi|ra hoi|được|duoc|đc|dc)\b)', 'không', value)
+    value = re.sub(r'(?<!đau )(?<!dau )(?<!rát )(?<!rat )(?<!viêm )(?<!viem )(?<!sưng )(?<!sung )(?<!ngứa )(?<!ngua )(?<!nghẹn )(?<!nghen )'
+                   r'\b(?:hông|hong)\b(?= (?:thở|tho|thể|the|muốn|muon)\b)', 'không', value)
+    value = re.sub(r'\b(?:đc|dc)\b', 'được', value)
+    value = re.sub(r'\b(?:ói|ho|nôn|mửa|khạc)(?: toàn| cả)? máu\b', 'nôn ra máu', value)
+    if not ACCENTED.search(text):
         # Unaccented typing cannot tell lỡ from lo/lọ: keep recall for drug-taking verbs.
         value = re.sub(r'\blo (?=uong|nuot|dung|cho)', 'loz ', value)
     value = fold(value)

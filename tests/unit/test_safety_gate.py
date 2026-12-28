@@ -163,3 +163,19 @@ def test_lookalike_words_are_not_cardiac_or_stroke(text):
 def test_history_does_not_mask_a_current_episode():
     result = assess('Năm ngoái bị nhồi máu cơ tim nhưng hôm nay lại đau ngực dữ dội')
     assert result.emergency
+
+
+# -- v2.5 (G9.5): other spellings and word orders of the same signals ---------------------------------
+@pytest.mark.parametrize('text', [
+    'tôi thở không nổi', 'ko thở được', 'k thở đc', 'tôi không thở nổi', 'hông thở được', 'em nghẹt thở quá', 'môi tôi đang sưng phù lên', 'lưỡi của tôi sưng lên',
+    'sưng vù cả mặt', 'mẹ tôi ngất rồi', 'bố tôi vừa ngất', 'gọi mãi không tỉnh', 'con tôi co giựt', 'bố tôi méo mồm', 'tôi ói máu', 'chảy máu mãi không cầm được',
+    'máu chảy hoài không cầm', 'ko muốn sống nữa', 'k muốn sống', 'dau hong tho khong duoc', 'đau hông còn khó thở', 'nặng 50 kg còn khó thở'])
+def test_v25_same_signal_in_other_words(text):
+    assert assess(text).emergency, text
+
+
+@pytest.mark.parametrize('text', [
+    'tôi ngạt mũi', 'tôi nghẹt mũi', 'ho mau khỏi không', 'không khó thở', 'ko khó thở', 'hông đau lưng', 'mỗi tối tôi uống 1 viên', 'mật ong phụ gia', 'uống ngắt quãng được không',
+    'hông muốn uống thuốc nữa', 'k muốn uống thuốc', 'mọi người phụ tôi', 'trời ơi mau lên'])
+def test_v25_ordinary_sentences_stay_ordinary(text):
+    assert not assess(text).emergency, text
