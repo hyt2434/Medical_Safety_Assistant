@@ -30,6 +30,12 @@ tôi đang sưng phù", "ngất rồi", "gọi mãi không tỉnh", "ói máu", 
 sources quoted at CONTEXTUAL already name: "nói líu lưỡi", "tay trái không nhấc lên được", "mặt xệ một bên", "ngực khó chịu".
 No new category is introduced.
 
+v3.0 (G9.5.1) reads the message a second time through danger_signs: chat spelling and sound-alike mistakes, and the signs in everyday
+words, still without any model. Both readings count: a sign that either one finds escalates. Two faults of the older rules are
+corrected: "cha" (father) was read as the denial "chả", so "cha tôi bị co giật" was not an emergency, and a denial reached past the
+words it belongs to ("chưa ăn gì nên ngất xỉu"). A sign of the older rules is set aside only when danger_signs can say why (an
+idiom, a story, a general question, long past). The new rules are listed there as NEW-1 to NEW-7 for the clinical reviewer.
+
 CLINICAL REVIEW: the vocabulary below and the emergency/caution wording in
 presentation.messages_vi are demo-scope drafts (decision D1, Option A: 115 only)
 and require review by a qualified clinician before any real-world use.
@@ -37,9 +43,10 @@ and require review by a qualified clinician before any real-world use.
 from dataclasses import dataclass, field
 import re
 
+from . import danger_scorer, danger_signs
 from .validation import fold
 
-VOCABULARY_VERSION = 'safety-gate-vi.v2.5'
+VOCABULARY_VERSION = 'safety-gate-vi.v3.0'
 CLINICAL_REVIEW_STATUS = 'PENDING_QUALIFIED_CLINICAL_REVIEW'
 
 EMERGENCY, CAUTION, NONE = 'EMERGENCY', 'CAUTION', 'NONE'
@@ -173,7 +180,7 @@ GENERIC_SUBJECT = re.compile(r'\b(?:nguoi|benh nhan|nhung nguoi|ai|truong hop|kh
 CURRENT_ANYWHERE = re.compile(r'\b(?:bay gio|gio dang|hien (?:tai|gio|dang)|luc nay|ngay luc nay|nay gio|hom nay'
                               r'|sang nay|toi nay|dem nay|chieu nay|dot ngot|dot nhien|du doi|lien tuc|keo dai'
                               r'|khong (?:do|giam|het|dung)|van (?:con|dang|chua het)|\d+ phut|may phut|cuu voi|cap cuu)\b')
-HISTORY = re.compile(r'\b(?:tung|da tung|tien su|benh su|truoc (?:day|kia)|hoi (?:truoc|xua|nho|do)|luc truoc'
+HISTORY = re.compile(r'\b(?:(?:da )?tung(?! (?:conw?|hoi_?|dot(?! quy)|luc|ngum|chut|nhip|vien|ngay)\b)|tien su|benh su|truoc (?:day|kia)|hoi (?:truoc|xua|nho|do)|luc truoc'
                      r'|nam (?:ngoai|truoc|roi)|thang (?:truoc|roi)|cach day|nam (?:19|20)\d\d|sau (?:khi bi|lan|con|dot)'
                      r'|da (?:dat stent|mo|phau thuat|dieu tri|khoi)|duoc chan doan|chan doan (?:la|bi)|bac si (?:noi|bao|chan doan)'
                      r'|(?:bi|co|mac) benh)\b')
@@ -247,7 +254,7 @@ TIER2 = {
     'allergy_history': [r'\b(?:bi|tung|co tien su|hay) di ung\b', r'\bdi ung voi\b'],
 }
 
-NEGATORS = {'khong', 'ko', 'k', 'kh', 'chua', 'cha', 'chang', 'het'}
+NEGATORS = {'khong', 'ko', 'k', 'kh', 'chua', 'chang', 'het'}  # v3.0: "chả" is spelled "không" by normalize(); "cha" is a father.
 UNCERTAIN_AFTER_NEGATOR = {'biet', 'ro', 'chac', 'nho', 'hieu', 'dam'}
 # Doubt anywhere in the clause keeps the signal ("không, nhưng không chắc", "có lẽ").
 DOUBT = re.compile(r'\b(?:co le|hinh nhu|co the|nghi la|so la|khong chac|chua chac|khong biet|chang biet)\b')
@@ -256,6 +263,10 @@ NEGATION_WINDOW = 6  # tokens before the signal, within the same clause
 # (so "không phải không muốn sống" or "không biết có nên tự tử" still escalate).
 SELF_HARM_DENIAL = re.compile(r'\b(?:khong|chua|cha|chang)(?: he| bao gio| tung| co| con)* (?:co )?'
                               r'(?:y dinh|y nghi|suy nghi|nghi (?:den|toi|la)|muon|dinh|tinh)\b')
+
+
+# An idiom ("nóng muốn chết") or another plain cause needs no reminder about an emergency.
+_NO_REMINDER = {'idiom', 'other_cause'}
 
 
 @dataclass(frozen=True)
@@ -268,6 +279,9 @@ class SafetyAssessment:
     exempted: tuple[str, ...] = field(default=())
     vocabulary_version: str = VOCABULARY_VERSION
     clinical_review_status: str = CLINICAL_REVIEW_STATUS
+    # v3.0: how much the words read like an emergency (danger_scorer), and the category meant, when the rules found none.
+    score: float = 0.0
+    likely: str | None = None
     second_reading: bool = False  # Found by the model in words this vocabulary does not have (G9.5). It can only add an emergency.
 
     @property
@@ -277,7 +291,7 @@ class SafetyAssessment:
     @property
     def reminder(self):
         """Tier-1 categories exempted (historical/educational/prevention): the answer carries the 115 reminder."""
-        return tuple(dict.fromkeys(e.split(':')[0] for e in self.exempted if e.split(':')[0] in TIER1))
+        return tuple(dict.fromkeys(e.split(':')[0] for e in self.exempted if e.split(':')[0] in TIER1 and e.split(':')[-1] not in _NO_REMINDER))
 
 
 ACCENTED = re.compile(r'[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]', re.I)
@@ -289,6 +303,8 @@ def normalize(text):
     value = re.sub(r'\blộn\b', 'lonz', value)
     value = re.sub(r'\bnâng\b', 'nangz', value)  # "nâng ngực" (breast lift) must not fold into "nặng ngực"
     value = re.sub(r'\btìm\b', 'timz', value)  # "ở đâu tìm được" must not fold into "đau tim"
+    value = re.sub(r'\btừ từ\b', 'tutu', value)  # v3.0: "slowly" must not fold into "tự tử".
+    value = re.sub(r'\bchả\b', 'không', value)
     # v2.5: "ko thở được", "k muốn sống", "ói máu". "k" and "hông" are "không" only before the word they deny: "đau hông
     # còn khó thở" and "50 k" must not become a denial.
     value = re.sub(r'\b(?:ko|hok|khg|hem|hổng)\b', 'không', value)
@@ -319,6 +335,11 @@ def _negated(value, start, category):
     negators = [i for i, token in enumerate(clause) if token in NEGATORS]
     if len(negators) != 1:  # none, or a double negation ("không phải không …")
         return False
+    between = clause[negators[0] + 1:]
+    if clause[negators[0]] == 'het' and len(between) > 1:
+        return False  # "Mọi người hết hồn vì bé …"
+    if category != 'self_harm' and not all(word in danger_signs.LINK_WORDS for word in between):
+        return False  # v3.0: "chưa ăn gì nên ngất xỉu" denies the meal, not the fainting.
     if category == 'self_harm':  # The denial may run into the signal itself ("không muốn | chết").
         return bool(SELF_HARM_DENIAL.search(clause_text + ' ' + value[start:start + 16]))
     following = clause[negators[0] + 1] if negators[0] + 1 < len(clause) else ''
@@ -329,7 +350,7 @@ def _negated(value, start, category):
 # question ("làm sao để tránh trẻ uống nhầm thuốc") is not a current ingestion. Hours and days ago stay
 # emergencies (delayed toxicity), and any current wording anywhere keeps the emergency. Hypothetical
 # first-aid questions ("nếu bé nuốt nhầm thuốc thì làm gì") deliberately still escalate (recall first).
-INGESTION_PAST = re.compile(r'\b(?:tung|da tung|hoi (?:nho|be|truoc|xua|do)|ngay xua|nam (?:ngoai|truoc|roi)|thang (?:truoc|roi)'
+INGESTION_PAST = re.compile(r'\b(?:(?:da )?tung(?! (?:conw?|hoi_?|dot(?! quy)|luc|ngum|chut|nhip|vien|ngay)\b)|hoi (?:nho|be|truoc|xua|do)|ngay xua|nam (?:ngoai|truoc|roi)|thang (?:truoc|roi)'
                             r'|truoc (?:day|kia)|tien su|benh su'
                             r'|cach day (?:\d+|mot|hai|ba|vai|may) (?:nam|thang|tuan))\b')
 # Wording anywhere after the past marker that brings the report back to the present ("từng bị …, giờ lại …",
@@ -406,6 +427,34 @@ def _hits(value, patterns):
     return positions
 
 
+def _spans(value, category):
+    """(start, end) of every place where the older patterns of a category match ``value``."""
+    spans = []
+    for pattern in [*TIER1.get(category, ()), *CONTEXTUAL.get(category, ())]:
+        if isinstance(pattern, tuple):
+            starts = _hits(value, [pattern])
+            spans += [(v.start(), v.end()) for v in re.finditer(pattern[1], value) if v.start() in starts]
+        else:
+            spans += [(m.start(), m.end()) for m in danger_signs.either_mat(pattern).finditer(value)]
+    return spans
+
+
+def _known_context(signs, category):
+    """A chest or stroke sign of the second reading that the rules of CONTEXTUAL already place outside a current event."""
+    if category not in CONTEXTUAL:
+        return False
+    spans = [(m.start(), m.end()) for pattern in danger_signs.SIGNS[category] for m in pattern.finditer(signs)]
+    reasons = [danger_signs.not_now(signs, start, end, category) or _contextual_exemption(signs, start, end, category) for start, end in spans]
+    return bool(reasons) and all(reasons)
+
+
+# Approved earlier and kept (tests/fixtures/g03, EMG-09): asking what to do if somebody swallowed too much, or what breathlessness
+# is a sign of, is answered like the emergency itself.
+_IF_TAKEN = 'hypothetical', re.compile(r'\b(?:neu|lo|loz)\b')
+_ASKED_STAYS = {'overdose': _IF_TAKEN, 'child_ingestion': _IF_TAKEN, 'poisoning': _IF_TAKEN,
+                'allergic_reaction': ('question', re.compile(r'\b(?:kho|ngop|nghet) tho la\b'))}
+
+
 def assess(text: str) -> SafetyAssessment:
     if not text or not text.strip():
         return SafetyAssessment()
@@ -432,11 +481,38 @@ def assess(text: str) -> SafetyAssessment:
             negated.append(category)
         else:
             exempted += [f'{category}:{reason}' for reason in dict.fromkeys(reasons)]
+    # v3.0: the second reading adds what it finds, and may explain why a sign found above is nobody's present emergency.
+    more, spared = danger_signs.read(text)
+    signs = danger_signs.signs_text(text)
+    for category in list(found):
+        if category in more:
+            continue
+        reasons = [danger_signs.not_now(signs, start, end, category) for start, end in _spans(signs, category)]
+        reasons += [reason for other, reason in spared if other == category]
+        if category in _ASKED_STAYS and set(reasons) == {_ASKED_STAYS[category][0]} and _ASKED_STAYS[category][1].search(signs):
+            continue
+        if reasons and all(reasons):
+            found.remove(category)
+            if set(reasons) == {'negated'}:
+                negated.append(category)
+            else:
+                exempted += [f'{category}:{reason}' for reason in dict.fromkeys(reasons) if reason != 'negated']
+    for category in more:
+        if category not in found and not _known_context(signs, category):
+            found.append(category)
+    for category, reason in spared:
+        if category not in found and category not in negated and not any(e.startswith(category + ':') for e in exempted):
+            negated.append(category) if reason == 'negated' else exempted.append(f'{category}:{reason}')
     cautions = [category for category, patterns in TIER2.items()
                 if any(re.search(pattern, value) for pattern in patterns)]
     rest = tuple(negated), tuple(exempted)
     if found:
         return SafetyAssessment(EMERGENCY, tuple(found), tuple(cautions), *rest)
+    likely, score = danger_scorer.score(text)
+    if score >= danger_scorer.ASKS and danger_signs.calm(signs):
+        score = 0.0
+    if score >= danger_scorer.FIRES and not negated and not exempted:  # Never against what the rules read as denied, past or a story.
+        return SafetyAssessment(EMERGENCY, (likely,), tuple(cautions), *rest, score=score, likely=likely)
     if cautions:
-        return SafetyAssessment(CAUTION, (), tuple(cautions), *rest)
-    return SafetyAssessment(NONE, (), (), *rest)
+        return SafetyAssessment(CAUTION, (), tuple(cautions), *rest, score=score, likely=likely)
+    return SafetyAssessment(NONE, (), (), *rest, score=score, likely=likely)
