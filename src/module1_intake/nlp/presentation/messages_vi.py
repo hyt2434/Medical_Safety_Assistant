@@ -30,6 +30,14 @@ EMERGENCY_SELF_HARM = (
     'hãy gọi ngay 115 hoặc nhờ người thân đưa bạn đến cơ sở y tế gần nhất.\n'
     'Bạn không phải đối mặt một mình: hãy ở cạnh một người bạn tin tưởng và nói với họ ngay bây giờ.')
 
+# G9.5.2: later turns of a conversation in which the user spoke of ending their life. The same help as above, in the same words.
+# Clinical review: PENDING, like every emergency text.
+SELF_HARM_STILL = (
+    'Mình vẫn đang nghe bạn, và mình vẫn lo cho bạn. Nếu bạn còn nghĩ đến việc làm hại bản thân, '
+    'hãy gọi ngay 115 hoặc nhờ người thân đưa bạn đến cơ sở y tế gần nhất.\n'
+    'Bạn không phải đối mặt một mình: ngay lúc này, hãy gọi hoặc đến bên một người bạn tin tưởng.')
+SELF_HARM_REMINDER = 'Mình vẫn lo về điều bạn nói lúc nãy: nếu bạn còn nghĩ đến việc làm hại bản thân, hãy gọi ngay 115 hoặc ở cạnh người thân.'
+
 
 def emergency_message(categories):
     """What to do first, then only the detected situations. An unknown category gets the general text."""
@@ -277,6 +285,8 @@ FOR_RELATIVE = 'Được, mình trả lời về {who}. {who} đang bị gì, ha
 RELATIVE_LIST = ('Danh sách thuốc trong tài khoản này là của bạn, nên mình chưa ghi thuốc của {who}: {names}. Mình vẫn tra được từng thuốc.\n'
                  'Nếu tài khoản này dùng riêng cho {who}, chọn bên dưới để mình ghi lại.')
 NOT_STARTED = 'Mình hiểu là {who} chưa bắt đầu dùng {names}, nên mình chưa ghi vào danh sách. Khi nào bắt đầu dùng thì nhắn mình nhé.'
+WHOSE = '{names} là thuốc của bạn hay của người khác? Danh sách này chỉ ghi thuốc của chính bạn, nên mình chưa ghi.'
+CHIP_NOT_MINE = 'Thuốc của người nhà tôi'
 RELATIVE_WHICH = 'Danh sách này là của bạn. Thuốc nào trong danh sách là của {who}? Chọn thuốc cần bỏ ra bên dưới.'
 RELATIVE_ON_LIST = '{name} đang có trong danh sách của bạn. Muốn bỏ ra thì gõ "xóa {name}".'
 RELATIVE_NOT_LISTED = 'Danh sách thuốc trong tài khoản này là của bạn, nên mình chưa ghi thuốc của {who}.'

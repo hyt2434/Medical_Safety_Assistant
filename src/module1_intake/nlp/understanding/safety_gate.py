@@ -361,7 +361,7 @@ PRESENT_SHIFT = re.compile(r'\b(?:gio|bay gio|hien|nay|lai|van|tiep|dang|vua)\b'
 # "lại / đang / vừa / vẫn" always are.
 RECOVERED = re.compile(r'\b(?:gio|bay gio|hien (?:tai|gio)|nay)(?: (?:da|thi|cung))?'
                        r' (?:khoe|on|binh thuong|khong sao|het|khoi|nen|can|co can|co anh huong|co sao|co bi gi|luu y'
-                       r'|co nguy|co hai|co de lai)\w*')
+                       r'|co nguy|co hai|co de lai)\w*|\bkhong(?: con| he| thay)? bi lai\b')
 INGESTION_PREVENTION = re.compile(r'\b(?:phong (?:ngua|tranh|khi)|ngan ngua|de tranh|tranh (?:de|cho|viec)|lam sao de (?:tranh|khong)'
                                   r'|cat thuoc|cat giu thuoc|bao quan thuoc|de thuoc (?:o dau|xa|tranh))\b')
 INGESTION_CURRENT = re.compile(r'\b(?:vua|vua moi|ban nay|luc nay|bay gio|hom nay|sang nay|trua nay|chieu nay|toi nay|dem nay'
@@ -396,7 +396,8 @@ def _educational(value, start):
 
 def _ingestion_exemption(value, start, category='child_ingestion'):
     """'historical' / 'prevention' / 'educational' for a tier-1 hit outside a current event, else None."""
-    if category not in HISTORY_EXEMPTIBLE or INGESTION_CURRENT.search(value) or CURRENT_ANYWHERE.search(value):
+    told = re.sub(r'\bkhong(?: con| he| thay)? bi lai\b', ' ', value)  # "Lâu rồi không bị lại" is no "again".
+    if category not in HISTORY_EXEMPTIBLE or INGESTION_CURRENT.search(told) or CURRENT_ANYWHERE.search(told):
         return None
     sentence = re.split(r'[.;?!]', value[:start])[-1]
     past = list(INGESTION_PAST.finditer(sentence))

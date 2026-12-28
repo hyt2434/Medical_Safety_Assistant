@@ -380,7 +380,8 @@ class ApplicationService(HealthConversation):
         if decision.route != router.EMERGENCY:
             # G9.5: symptoms and general conversation first, so they are not taken for a list of medicines.
             talked = self._health_talk(request, workflow, decision, _voice)
-            return self._watched(request, talked if talked is not None else self._also_said(request, self._medication_turn(request, workflow, decision, _voice)))
+            answered = self._watched(request, talked if talked is not None else self._also_said(request, self._medication_turn(request, workflow, decision, _voice)))
+            return self._after_self_harm(answered, workflow)
         return self._medication_turn(request, workflow, decision, _voice)
 
     def _medication_turn(self, request, workflow, decision, _voice):

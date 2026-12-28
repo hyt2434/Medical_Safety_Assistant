@@ -23,6 +23,7 @@ from ..understanding.medicine_names import is_class_name
 from ..understanding.providers import OllamaProvider
 from ..understanding.routing import explicit_backend_action
 from ..understanding.safety_gate import EMERGENCY, SafetyAssessment, assess as assess_safety
+from ..understanding.ownership import unclear as unclear_taker
 from ..understanding.validation import STRENGTH, fold, record_request_marker
 
 # Which medicine to take is never answered, so sentences of a document that advise one are not used.
@@ -172,6 +173,8 @@ class HealthConversation:
                      workflow=None, coverage='HEALTH_TALK', refusal=None, heard=None):
         if symptoms and not any(s.page for s in symptoms) and not _DISEASE.search(fold(_join([s.name for s in symptoms]))):
             chips = [c for c in chips if not _ASKS_DOCUMENTS.match(c)]  # No topic is about it, so the offer would lead to "chưa nói rõ".
+        if route == router.SMALL_TALK and self._spoke_of_self_harm(workflow):  # Never small talk after that.
+            lines, question, chips = [M.SELF_HARM_STILL], None, ()
         text = '\n'.join(filter(None, [*lines, question]))
         blocks = [b for b in [*(document.display_blocks if document else ()), chips_block(chips)] if b]
         answer = Answer(text=text, status='PARTIAL' if document is None or not document.evidence_refs else document.status, coverage=coverage,
@@ -296,6 +299,8 @@ class HealthConversation:
                 and self._read_last[0] == text and self._read_last[1][0] == 'COMPLAINT':  # "Khàn tiếng sau khi hát karaoke": no medicine is meant.
             names, written, decision = [], [], replace(decision, route=router.CLARIFY, reason='unknown', unknown=())
         turn = talk.read(text, tuple(names))
+        if asked_whose := self._whose_answer(request, workflow, decision, turn, names, _voice):
+            return asked_whose
         beside = turn.subject == talk.SELF and talk.read(text).subject not in {None, talk.SELF}  # "Cái đó của vợ tôi, tôi uống Y": two people in one turn.
         if not (turn.symptoms or turn.named or turn.gone or turn.absent or turn.asks or turn.chat or turn.subject not in {None, talk.SELF} or turn.account or turn.since
                 or turn.other or turn.no_medicine or names and (check_talk.planned(text, written) or beside) or turn.yes or turn.no or turn.better or turn.not_better or turn.back or turn.question or talk.only_age(text) or self._unread_turn(workflow, decision, text, names, rows) or _INSISTS.search(fold(text)) or decision.reason == 'unknown' or self._catalog_context(workflow).get('health')
@@ -428,6 +433,39 @@ class HealthConversation:
         if turn.chat and decision.route != router.APP_HELP and not (rows and memory.topic is None):
             return self._small_talk(request, decision, turn, memory, known, reply)
         return None
+
+    def _whose_answer(self, request, workflow, decision, turn, names, _voice):
+        """A medicine whose taker is not clearly the writer is asked about, never recorded (G9.5.2); and the answer to that question."""
+        text, reply = request.text, dict(workflow=workflow, _voice=_voice)
+        last = next((m['text_content'] for m in reversed(self._messages(workflow)) if m['role'] == 'ASSISTANT'), '')
+        waited = next((m['text_content'] for m in reversed(self._messages(workflow)) if m['role'] == 'USER'), '') if M.WHOSE.split('{names}')[1] in last else ''
+        if waited and not names and not turn.symptoms and not turn.question and len(text.split()) <= 8:
+            written = self._names_said(waited)[1]
+            written = unclear_taker(waited, written) or written
+            value = fold(text).lower().strip(' .!')
+            if not re.search(r'\b(?:khong|ko|chua|dau) (?:phai|co)\b', value) and re.fullmatch(r'(?:(?:da|vang|u|a|la|thuoc|do|nay|cai|chinh|day|thi) )*(?:cua )?(?:toi|minh|em|tui|chau|con)(?: (?:uong|dung|xai|do|day|a|ma|nhe|nha|luon|chu))*', value):
+                return self._health_turn(request, decision, [M.HEALTH_USING.format(who='Bạn', names=_join(written)), M.HEALTH_RECORD],
+                                         chips=[M.CHIP_RECORD_MINE.format(name=written[0])] if len(written) == 1 else self._record_chips(None, None, written), **reply)
+            if turn.subject not in {None, talk.SELF} or re.search(r'\b(?:nguoi (?:khac|nha|than|quen)|khong phai (?:cua )?(?:toi|minh|em|tui))\b', value) or value.startswith('cua '):
+                return self._relative_list(request, decision, turn.subject if turn.subject not in {None, talk.SELF} else talk.SOMEONE, [], written, turn, reply)
+        if not names or turn.symptoms or turn.subject not in {None, talk.SELF} or turn.account or decision.route != router.LEGACY:
+            return None
+        written = self._names_said(text)[1]
+        doubtful = unclear_taker(text, written)
+        if not doubtful or len(talk.takers(text, tuple(names))) > 1 or self._memory(workflow).account is not None:
+            return None
+        chips = [M.CHIP_RECORD_MINE.format(name=n) for n in written[:4]]  # Never one tap for the medicines of two people.
+        clear = [n for n in written if n not in doubtful]
+        return self._health_turn(request, decision, [M.HEALTH_USING.format(who='Bạn', names=_join(clear)) + ' ' + M.HEALTH_RECORD] if clear else [], question=M.WHOSE.format(names=_join(doubtful)), chips=[*chips, M.CHIP_NOT_MINE], coverage='CLARIFICATION', **reply)
+
+    def _spoke_of_self_harm(self, workflow):
+        return any(m['role'] == 'ASSISTANT' and M.EMERGENCY_SELF_HARM.split('\n')[0] in m['text_content'] for m in self._messages(workflow))
+
+    def _after_self_harm(self, response, workflow):
+        """After the user spoke of ending their life, every later answer of the conversation keeps the way to help in sight (G9.5.2)."""
+        if response.route == router.EMERGENCY or any(t.split('\n')[0] in response.assistant_message for t in (M.EMERGENCY_SELF_HARM, M.SELF_HARM_STILL)) or not self._spoke_of_self_harm(workflow):
+            return response
+        return self._add_line(response, M.SELF_HARM_REMINDER)
 
     @staticmethod
     def _about_the_talk(decision, text):

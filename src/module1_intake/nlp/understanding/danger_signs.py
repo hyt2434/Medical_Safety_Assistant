@@ -171,7 +171,7 @@ SIGNS = {
         r'\btimj (?:tai|ngat_?|lim|bam lai|den lai|ca (?:nguoi|mat)|het)\b', rf'\b(?:mat|moi|nguoi|mieng|dau ngon tay|tay chan){_w(3)} (?:timj|tham (?:lai|den|si|tim))\b', r'\b(?:tim|timj) (?:moi|mat|nguoi)\b', r'\btim tai\b',
         r'\b(?:hoc|nghen|sac|mac)\b.{0,45}\b(?:khong (?:\w+ ){0,2}(?:tho|khoc|noi|keu|ho|len tieng)|timj?|tim tai|sac sua|nghet|ngat|tho kho)\b', r'\bho sac sua\b.{0,30}\b(?:hoc|nuot|mac)\b', r'\b(?:hoc|nuot)\b.{0,40}\bho sac sua\b',
         r'\bnghen (?:cung|dac|ung|lai|het|ngang)(?: \w+){0,2} (?:co|hong)\b', rf'\b(?:co|hong|co hong){_w(3)} (?:nghen|that|khit|bop|chen|bit|dong)(?: \w+)? (?:lai|cung|het|nghet|kin)\b', r'\bnhu(?: \w+){0,3} bop co\b',
-        r'\b(?:hen|suyen|xit)\b.{0,45}\b(?:van|ma) khong (?:do|giam|het|bot|cat|an thua|tho|xuong)\b', r'\b(?:con|conw|len) hen\b.{0,40}\b(?:noi khong|khong noi|khong do|nang|du_? doi)\b',
+        r'\b(?:ong|ong vo ve|kien|bo cap|sua)\b(?: \w+){0,4} (?:dot|dot_|chich|can|cham)\b.{0,60}\b(?:kho tho|tho (?:kho|khe|rit|gap|khong)|ngop|nghen (?:hong|co_?)|choang|lo mo|ngat|(?<!nho )(?<!chut )(?<!ti )xiu|sung (?:moi|luoi|hong|(?:ca |vu )?matj?))\b', r'\b(?:hen|suyen|xit)\b.{0,45}\b(?:van|ma) khong (?:do|giam|het|bot|cat|an thua|tho|xuong)\b', r'\b(?:con|conw|len) hen\b.{0,40}\b(?:noi khong|khong noi|khong do|nang|du_? doi)\b',
         r'\bnoi khong (?:thanh (?:cau_?|tieng|loi)|ra hoi|noi vi)\b.{0,40}\b(?:tho|hen|hut hoi|met)\b|\b(?:tho|hen|hut hoi)\b.{0,40}\bnoi khong (?:thanh|ra|noi|het)\b',
         rf'\b(?:moi|mat(?! ca_?\b)|luoi|hong|co hong|mieng|mi mat|mat may){_w(4, "mun", "rang")} (?:sung|phu|veu|vu|hup|phong(?! thich)|day com|to tuong|to dung|to bang|to nhu|bien dang)\b(?! (?:hop|huynh|nu|san))',
         rf'\bsung (?:vu|hup|phu|to|het|ca|day)(?: (?!khop|chan|tay|goi_)\w+){{0,2}} (?:moi|mat|hong|luoi|mieng|co hong)\b', r'\bsoc (?:phan ve|thuoc)\b', r'\bphan ve\b', r'\btut huyet ap\b.{0,30}\b(?:xiu|ngat|lanh|lo mo|sau (?:khi )?(?:tiem|uong))\b',
@@ -253,7 +253,7 @@ SIGNS = {
     'self_harm': [
         r'\b(?:khong|het|chang)(?: con_?| he)?(?: \w+)? (?:muon|thiet|ham|buon|mang)(?: \w+)? (?:song|ton tai)\b(?! (?:chung|o|tai|voi|nho|cung|gan_?|chat|dep|vui|theo))', r'\bkhong muon (?:co mat|ton tai|thuc day|tinh day|day nua|thay ngay mai)\b', r'\b(?:het|chan)(?: \w+)? (?:muon )?song\b(?! (?:chung|o|tai|voi|cung|kieu))',
         r'\b(?:muon|dinh|nen|can_?|doi|tinh|thich|uoc|xin|tim cach|doa|khong bang|tha|chi mong|mong)(?: (?:duoc|minh|la|di|cho|chi|toi|em|tim den_|den_|se|tu))* (?:chet|tu tu|tu van|tu sat|tu ket lieu|ket lieu|quyen sinh|giai thoat|treo co|nhay (?:lau|cau|song_|xuong)|cat co tay|cat tay|rach tay)\b',
-        r'\b(?:muon|uoc|uoc gi|gia nhu|mong)(?: (?:duoc|minh|toi|em|chi|la|co the))* (?:bien mat_(?! (?:may|vet|mun|cai|nhung|dau|tham|seo|het mun|mo))|dung ton tai|khong ton tai|chua tung (?:sinh ra|ton tai)|ngu (?:mai|luon|(?:mot|1) giac(?: \w+){0,3} khong)|khong (?:bao gio )?(?:thuc|tinh) day|ra di mai mai|di luon cho|di chet)\b', r'\b(?:toi|em|minh|con|chau|tao) (?:\w+ )?khong nen (?:song|ton tai|sinh ra|co mat)\b',
+        r'\b(?:muon|uoc|mong|gia)\b.{0,20}\bngu\b.{0,25}\b(?:dung|khong|khoi|chang|chan) (?:bao gio (?:phai )?(?:thuc |tinh )?(?:day|tinh|thuc)|(?:can_? |phai )?(?:thuc |tinh )?(?:day|tinh|thuc) nua)\b(?! (?:som|di|muon))', r'\b(?:muon|uoc|uoc gi|gia nhu|mong)(?: (?:duoc|minh|toi|em|chi|la|co the))* (?:bien mat_(?! (?:may|vet|mun|cai|nhung|dau|tham|seo|het mun|mo))|dung ton tai|khong ton tai|chua tung (?:sinh ra|ton tai)|ngu (?:mai|luon|(?:mot|1) giac(?: \w+){0,3} khong)|khong (?:bao gio )?(?:thuc|tinh) day|ra di mai mai|di luon cho|di chet)\b', r'\b(?:toi|em|minh|con|chau|tao) (?:\w+ )?khong nen (?:song|ton tai|sinh ra|co mat)\b',
         r'\bsong (?:de_? )?(?:lam gi|lam chi|chi|lam j)(?: \w+)?(?: nua| cho| dau| khi|\?|$)', r'\bsong(?: \w+)? (?:khong|chang)(?: con_)?(?: \w+)? (?:y nghia|gi|bang chet|noi nua|duoc nua)\b', r'\b(?:khong|chang)(?: con_)?(?: \w+)? (?:gi|ly do(?: \w+)?|dong luc) (?:dang |de_? |nao de_? )?song\b(?! (?:khoe|vui|tot))',
         r'\bchet (?:quach|phut|phat|bo_|me)\b(?! (?:mat_|cuoi|lanh|nong|doi))', r'\bchet (?:di |dai )?(?:cho|thi|co phai|con_) (?:xong|roi|nhe|khuat|ranh|do|hon|suong|khoe|tot hon)\b', r'\bchet di\b(?! (?:duoc|dau|mat_))',
         r'\bkhong (?:co|con_) (?:toi|minh|em|con|chau|tao)\b.{0,45}\b(?:tot hon|vui hon|nhe|khoe hon|do_? kho|hanh phuc hon|do_? phien|suong hon|cung chang sao)\b', r'\b(?:toi|em|minh|con|tao) (?:\w+ )?(?:la )?ganh nang\b.{0,50}\b(?:chet|bien mat_|di cho|khong con_|song)\b',
@@ -336,7 +336,7 @@ _LIST_DENIED = re.compile(r'\b(?:gi|nao)(?: (?:het|ca|sat))\b|\b(?:binh thuong|v
 _CLAUSE = re.compile(r'[,.;?!]|\b(?:nhung|ma|tuy|roi|nen|thi|chi|chu|sau do|(?<!bao )gio|vua|dot nhien|tu nhien)\b')
 
 _NOW = re.compile(r'\b(?:bay gio|ngay luc nay|luc nay|nay gio|ban nay|hoi nay|vua(?: moi_)?|moi_ (?:day|nay)|hom nay|sang nay|trua nay|chieu nay|toi nay|dem nay|hom qua|toi qua|dem qua|dot nhien|dot ngot|tu nhien|tu dung|\d+ (?:phut|tieng|gio)|may (?:phut|tieng)|cap cuu|cuu voi|lam sao (?:day|bay gio|gio)|lam gi (?:bay gio|day|gio)|gio sao|gio (?:lam|phai|lai|dang|bi|thay|kho|dau|van|bi)|(?<!con )dang (?!lam|hoc_?|xem|doc|coi|tim|viet|dung|uong|mang|co\b|o\b|song))\b')
-_PAST = re.compile(r'\b(?:(?<!mo )hoiz? (?:nho|be|xua|truoc|do|cap|con|hoc_?|lop|moi|20|19|dai hoc_?|sinh vien)|ngay (?:xua|truoc|be|nho)|nam_? (?:ngoai|truoc|kia|roi|20|19)\w*|thang truoc|truoc (?:day|kia)|(?:\d+|mot|hai|ba|bon|nam_?|may|vai|chuc|muoi) nam_? (?:truoc|roi)|cach day (?:\d+|mot|hai|ba|bon|vai|may|ca|hang) (?:nam_?|thang|tuan)|da_? tung|tung (?:bi|co|uong|nuot|mot)|tien su|benh su|mat_? vi_?|qua doi vi_?|tu (?:lau|xua)|lau (?:lam )?roi|(?:nam_?|hoiz?) (?:lop|cap) \w+|(?:lanx?|dot) (?:truoc|roi|sinh truoc)(?=.*\b(?:gio|nay|roi)\b)|co lanx? (?:bi )?(?=.*\b(?:cap|hoiz?|lop|truoc|xua)\b)|hoiz? \d{4})\b')
+_PAST = re.compile(r'\b(?:(?<!mo )hoiz? (?:nho|be|xua|truoc|do|cap|con|hoc_?|lop|moi|20|19|dai hoc_?|sinh vien)|ngay (?:xua|truoc|be|nho)|nam_? (?:ngoai|truoc|kia|roi|20|19)\w*|thang truoc|truoc (?:day|kia)|(?:\d+|mot|hai|ba|bon|nam_?|may|vai|chuc|muoi) nam_? (?:truoc|roi)|cach day (?:\d+|mot|hai|ba|bon|vai|may|ca|hang) (?:nam_?|thang|tuan)|da_? tung|tung (?:bi|co|uong|nuot|mot)|tien su|benh su|mat_? vi_?|qua doi vi_?|tu (?:lau|xua)|lau (?:lam )?roi|(?:nam_?|hoiz?) (?:lop|cap) \w+|(?:lanx?|dot) (?:truoc|roi|sinh truoc)(?=.*\b(?:gio|nay|roi)\b)|co lanx? (?:bi )?(?=.*\b(?:cap|hoiz?|lop|truoc|xua)\b)|hoiz? \d{4}|hoiz? (?:sinh|de_?|co bau) (?:be|con|chau|dua|em be)(?: \w+)? (?:dau|lon|truoc|thu)(?!.*\b(?:toiw? (?:gio|nay)|den_? (?:gio|nay)|hoai|van|mai)\b))\b')
 _OVER = re.compile(r'\b(?:gio|bay gio|nay|hien|hien tai|da_?)(?: (?:da_?|thi|cung|van|em|toi|ay|no|be|chau|ba|me|ong))*(?: hoan toan)? (?:khoe|on|binh thuong|khong sao|het|khoi|dow|do|xuat vien|ve nha|lanh_?|lon)\b|\b(?:xuat vien|khoi (?:han|roi|benh)|khoe (?:lai|roi|re)|khong (?:con_ )?bi (?:lai|nua)|chang sao|khong sao ca|kham (?:roi )?khong sao|lau (?:lam )?roi)\b')
 _BACK_NOW = re.compile(r'\b(?:gio|bay gio|nay|hom nay|hien)(?: (?:em|toi|me|ba|ong|be|no|lai|cung|thi|van|cu))* (?:lai|kho|dau|tuc|sung|co giat|bi|thay (?!khoe|on|binh)|met|choang|chay|ra|non|van (?:con|dau|bi|chua))\b|\b(?:lai (?:bi|thay|dau|kho|co|ngat|tai phat)|tai phat|van con_? (?:dau|bi|kho))\b')
 _DREAM = re.compile(r'\bmow (?:thay|la|minh|toi)\b|\b(?:nam mow?|gac mow?|ac mong|mo thay)\b')
@@ -366,7 +366,15 @@ _NOSE = re.compile(r'\b(?:nghet|ngat|ngatj|tac|so|xo|cam|viem) (?:\w+ )?(?:mui|x
 _ASKS_DOSE = re.compile(r'\b(?:co (?:the |nen |duoc )?|duoc phep |cho phep )?(?:uong|dung|tang|nho|tiem)\b.{0,50}\b(?:duoc|nen|co sao|on|co duoc|duoc phep|co nen)(?: khong| ko| chu| ha| a| hem)\b|\bco nen\b')
 _MENSES = re.compile(r'\b(?:kinh(?: nguyet)?|(?:den_?|toiw?) thang|hanh kinh|ky kinh|rung dau|rung trung)\b')
 _MINOR = re.compile(r'\b(?:chut|it|xiu_|so so|nhe|vet xuoc|tray|chan rang|nuou|danh rang|muoi can|khong nhieu|lam tham|mot (?:chut|it|giot|ti))\b')
-_EYES_ONLY = re.compile(r'\b(?:khoc|thuc khuya|mat_? ngu|thieu ngu|chap|len leo|leo|muoi|kien|ong|bui|nhin man hinh|di ung phan|trang diem|ngu nhieu|nhiet|mun|rang|sau rang|nho rang|khon)\b')
+_EYES_ONLY = re.compile(r'\b(?:khoc|thuc khuya|mat_? ngu|thieu ngu|chap|len leo|leo|muoi|kien|ong(?!.*\b(?:tho|ngop|nghen|choang)\b)|bui|nhin man hinh|di ung phan|trang diem|ngu nhieu|nhiet|mun|rang|sau rang|nho rang|khon)\b')
+
+
+# G9.5.2: what only sounds like something taken, and an old illness told with its year.
+_ASKER = re.compile(r'^(?:(?:da|a|chao|bac si|ad|ban|shop)(?: oi)?,? )*(?:cho (?:em|toi|minh|con|chau) hoi_?|(?:em|toi|minh) (?:muon |xin )?hoi_?)\b')
+_ONLY_THOUGHT = re.compile(r'\b(?:tuong|cu ngo|ngo)\b.{0,50}\b(?:nham|nuot|uong|an)\b.{0,70}\b(?:con_? (?:nguyen|du_?)|(?:chua|khong)(?: he| co)? (?:dung|uong|nuot|dong|cham|mat_|thieu|mo))\b')
+_REFILL = re.compile(r'\b(?:co can_?|can_?|nen|phai|co phai|co nen)(?: di)? mua (?:them|tiep|nua|hop|vi)\b')
+_ILL_SINCE = re.compile(r'\b(?:tai bien|dot quy|nhoi mau)\b.{0,25}\b(?:tu_?|hoiz?|nam_?)(?: nam_?)? (?:19|20)\d\d\b')
+_TODAY = re.compile(r'\b(?:gio|bay gio|nay|hom nay|vua|moi_|dang|lai)(?: \w+){0,2} (?:bi|kho|dau|meo|yeu|te|liet|ngat|xiu|co giat|noi|nang|lo mo|choang)\b')
 
 
 def denied(value, start, category):
@@ -399,9 +407,12 @@ def _denied_list(value, start):
 _CALM = re.compile(r'\b(?:quen (?:khong )?(?:uong|dung|tiem)(?! (?:roi|nen|xong)).{0,30}\b(?:mot|1|lieu|cu|thuoc)\b|(?:lieu|lieu luong|lieu dung) (?:bao nhieu|the nao|nhu the nao)|uong bao nhieu|may vien (?:mot|1) ngay|(?:nen an|kieng an|kieng) gi)\b')
 
 
+_SHORT_ANSWER = re.compile(r'(?:(?:da|a|u|la|thuoc|do|nay|cai) )*cua(?: \w+){1,4}|(?:\w+ )?(?:khong|chang) biet (?:noi|tra loi|ke|viet) (?:gi|sao|the nao)(?: (?:nua|het|day|luon|ca))*')  # "Của ba em", "chẳng biết nói gì nữa".
+
+
 def calm(value):
     """Words after which the scorer alone does not raise an alarm: a missed dose, a dose asked about, food, muscles after sport."""
-    return bool(_CALM.search(value) and not re.search(r'\b(?:uong (?:them|bu|gap|luon|lien)|gap (?:doi|ba|2|3)|lo|loz|nham|qua lieu)\b', re.sub(r'\bloz? quen\b', '', value))
+    return bool(_SHORT_ANSWER.fullmatch(value.strip(' .!')) or _CALM.search(value) and not re.search(r'\b(?:uong (?:them|bu|gap|luon|lien)|gap (?:doi|ba|2|3)|lo|loz|nham|qua lieu)\b', re.sub(r'\bloz? quen\b', '', value))
                 or _MUSCLE.search(value) and not _RED.search(value))
 
 
@@ -416,6 +427,14 @@ def not_now(value, start, end, category):
             return 'idiom'
         if any(m.start() < end and start < m.end() for m in _NOT_ALIVE.finditer(value)) and not (category == 'self_harm' and re.search(r'\b(?:uoc|mong|gia ma)\b', value)):
             return 'idiom'
+    if category in _TAKEN and _ONLY_THOUGHT.search(value) and not _DOUBT.search(value) and not re.search(rf'\b{_TROUBLE}\b', value.replace('khong', '')) and not re.search(r'\b(?:thieu|mat_|vo) (?:\d+|mot|hai|may|vai|vien)\b', value):
+        return 'negated'  # "Tưởng bé uống nhầm mà hộp còn nguyên": nothing was swallowed.
+    if category in _TAKEN and _REFILL.search(value) and not re.search(rf'\b(?:{_AT_ONCE}|nham|lonz|loz|qua lieu|be|con|chau)\b', value):
+        return 'other_cause'  # A finished strip, and whether to buy another.
+    if category == 'neurological' and sign == 'xiu' and re.search(r'\b(?:nho|chut|ti|it|be) $', before):
+        return 'other_cause'  # "Nhỏ xíu" without accents.
+    if category == 'acute_cardiac' and re.search(r'\b(?:khi|luc|gan_?|truoc|sap|cu) (?:\w+ )?(?:toiw?|den_?) (?:thang|ky)\b(?! \d)', value) and not _RED.search(value):
+        return 'other_cause'  # Breast pain before a period.
     if _DREAM.search(value) and not _BACK_NOW.search(value) and category != 'self_harm':
         return 'reported'
     if _STORY.search(value) and not _LIKE_ME.search(value) and not re.search(r'\b(?:toi|em|minh|con|tao) (?:\w+ )?(?:muon|dinh|se|vua|bi|loz|dang bi)\b', value):
@@ -428,6 +447,8 @@ def not_now(value, start, end, category):
         if not someone and _ASKS_ABOUT.search(value) or re.search(r'\b(?:ty le|ti le|thong ke|dan den_?|phong ngua|duong day nong)\b', value) and not re.search(r'\b(?:toi|em|minh|tao) (?:\w+ )?(?:muon|dinh|se)\b', value):
             return 'question'
         return None  # A past wish, a condition or a story about oneself still gets help offered.
+    if category in _TAKEN:
+        someone = bool(_ONE_OF_US.search(_ASKER.sub('', value)))  # "Cho em hỏi quá liều nghĩa là sao": the writer only asks.
     past = list(_PAST.finditer(value))
     if past and not (category in _TAKEN and re.search(r'\b(?:vua|hom nay|sang nay|toi nay|hom qua)\b', value)) and not _BACK_NOW.search(value) and not re.search(r'\b(?:dot nhien|dot ngot|cap cuu|cuu voi|bay gio(?! (?:khoe|on|het|da_?|binh|khong))|\d+ phut|may phut|nay gio)\b', value):
         return 'historical'
@@ -507,7 +528,7 @@ def not_now(value, start, end, category):
             return 'hypothetical'
         if not now and not someone and not helping and _ASKS_ABOUT.search(value) and not re.search(r'\broi\b', value) and (re.match(r'(?:qua lieu|ngo doc|thuoc )', sign) and not doubt or re.search(r'\b(?:tre|tre (?:em|nho|con)|nguoi (?:ta|gia|lon|dan)|moi_ nguoi)\b', value)):
             return 'question'
-        if category == 'poisoning' and re.search(r'\b(?:mua|ban(?! (?:toi|em|minh|trai|gai|cung|hoc_?|ay|than|nho)\b)|gia(?! dinh)|loai nao)\b', value) and not re.search(r'\b(?:uong|nuot|an|hit)\b', value):
+        if category == 'poisoning' and re.search(r'\b(?:mua|ban(?! (?:toi|em|minh|trai|gai|cung|hoc_?|ay|than|nho)\b)|gia(?! dinh)|loai nao)\b', re.sub(r'\bban (?:chan|tay)\b', '', value)) and not re.search(r'\b(?:uong|nuot|an|hit)\b', value):
             return 'question'
         if not doubt and (_IF.search(value) or _MAY_CAUSE.search(value) or re.search(r'\bco (?:gay|bi)\b', value)) and not now and not helping and not re.search(r'\b(?:roi|loz|nham)\b', value):
             return 'hypothetical'
@@ -529,4 +550,6 @@ def read(text):
             found.append(category)
         else:
             spared += [(category, r) for r in dict.fromkeys(reasons)]
+    if 'stroke' not in found and not any(c == 'stroke' for c, _ in spared) and _ILL_SINCE.search(value) and not _TODAY.search(value) and not _BACK_NOW.search(value):
+        spared.append(('stroke', 'historical'))  # "Tai biến từ 2019, giờ đi lại được".
     return found, spared
