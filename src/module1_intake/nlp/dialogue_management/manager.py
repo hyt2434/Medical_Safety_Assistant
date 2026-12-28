@@ -120,6 +120,12 @@ class Chatbot:
                 kept.append(med)
         return (value.model_copy(update={'medications': kept}) if vague else value), vague
 
+    def _ask_stopped_and_used(self, workflow, ctx, told):
+        """Which medicine is over and which is taken is said back by name and never guessed."""
+        stopped, used = (', '.join(n.written for n in part) for part in told)
+        return self._questions(workflow, M.STOPPED_AND_USED.format(stopped=stopped, used=used), context=ctx, field_key='inference',
+                               chips=[M.CHIP_USING_ONLY.format(names=' và '.join(n.written for n in told[1]))])
+
     def _named_in(self, text):
         """Names written in the text, comparable: those of the catalogue and those it does not know."""
         if self.catalog is None:
@@ -857,9 +863,7 @@ class Chatbot:
                                              "message": "Extraction unavailable or rejected by validation", "details": {'category': error.category.value}})
                 ctx['error_code'] = error.category.value
                 if not rows and error.category == InferenceCategory.EVIDENCE and (told := check_talk.stopped_and_used(text, self._named_in(text))):
-                    stopped, used = (', '.join(n.written for n in part) for part in told)  # Asked again by name, never guessed (G9.5).
-                    return self._questions(workflow, M.STOPPED_AND_USED.format(stopped=stopped, used=used), context=ctx, field_key='inference',
-                                           chips=[M.CHIP_USING_ONLY.format(names=' và '.join(n.written for n in told[1]))])
+                    return self._ask_stopped_and_used(workflow, ctx, told)
                 unreachable = error.category in {InferenceCategory.CONNECTIVITY, InferenceCategory.TIMEOUT,
                                                  InferenceCategory.HTTP_STATUS, InferenceCategory.PROVIDER}
                 stated = set(detect(text, Understanding()))
@@ -874,6 +878,13 @@ class Chatbot:
             value = value.model_copy(update={'medications': [
                 m.model_copy(update={'negation_raw': None}) if m.negation_raw and m.name_raw and check_talk.stop_of_another(turn, m.name_raw) else m
                 for m in value.medications]})
+            if not rows and (told := check_talk.stopped_and_used(text, self._named_in(text))):
+                # The model gave the status of one medicine to the other, or left one out: asked back by name (G9.5).
+                read = {fold(m.name_raw): m for m in value.medications if m.name_raw}
+                clear = lambda n, over: (m := next((m for k, m in read.items() if fold(n.name) in k or k in fold(n.name)), None)) is not None \
+                    and bool(m.negation_raw) == over and 'negation_raw' not in m.uncertain_fields
+                if not all(clear(n, True) for n in told[0]) or not all(clear(n, False) for n in told[1]):
+                    return self._ask_stopped_and_used(workflow, ctx, told)
             intents = detect(text, value)
             if _voice:
                 ctx.pop('voice_draft', None)

@@ -32,6 +32,8 @@ CORRECTION = re.compile(r'^(?:(?:vui long|toi muon|hay)\s+)?(?:sua|dinh chinh|th
 REFUSALS = [
     ('diagnosis', r'\b(?:chan doan|toi bi (?:benh )?gi|bi benh gi|co phai (?:(?:toi|minh|em) )?(?:dang )?(?:bi|mac)|(?:bi|mac)(?: benh)? (?!di ung)\w+(?: \w+){0,2} (?:phai|dung) (?:khong|ko|k|hong)|(?:toi|minh|con toi|me toi) co bi (?:benh )?\w+(?: \w+)? khong)\b'),
     ('dose_change', r'\b(?:tang|giam|doi|gap doi|bot|them) lieu\b|\buong (?:them|gap doi) (?:lieu|vien)\b'),
+    # "Tôi tăng lên 2 viên nhé?": asked, not told by a doctor (G9.5).
+    ('dose_change', r'^(?!.*\b(?:bac si|bs|duoc si)\b).*\b(?:tang|giam|nang|ha|len|uong|dung)(?: \w+){0,2} (?:len|xuong|thanh|con|luon|them) (?:\d+|mot|hai|ba|nua)(?: (?:thanh|lan))? ?(?:vien|mg|mcg|lan|lieu|goi|ong|ml)\b(?=.*(?:\?|\b(?:nhe|nha|duoc khong|duoc ko|co sao|co duoc|co nen|khong)\b))'),
     # G6.4: switching to another medication is a treatment decision like stopping one.
     ('stop_medication', r'\b(?:ngung|ngung han|bo|cat) (?:uong |dung )?thuoc\b|\bco nen ngung\b'
                         r'|\bco nen (?:doi|chuyen|thay|bo)(?: \w+){0,2} (?:sang|qua|bang|thuoc)\b|\b(?:doi|chuyen) (?:sang|qua) thuoc khac\b'),
@@ -41,6 +43,7 @@ REFUSALS = [
                     r'|ke (?:giup|cho|dum|ho)(?: \w+){0,2} (?:thuoc|don))\b'),
     ('non_medical', r'\b(?:gia vang|gia xang|gia dien|ty gia|thoi tiet|bong da|xo so|chung khoan|tien ao|bitcoin|nau an|lam bai tap|viet code)\b'),
 ]
+NOTHING_TAKEN = re.compile(r'\b(?:chua|khong|ko)(?: (?:he|co|dang|con))* (?:uong|dung|xai)(?: (?:them|loai|bat ky|mot))* (?:thuoc |loai )?(?:thuoc )?(?:gi|nao)\b')
 FAQ_SOURCES = re.compile(r'\b(?:nguon (?:du lieu|thong tin|tham khao)|(?:du lieu|thong tin)(?: \w+){0,2} (?:lay |co )?(?:tu|o) dau'
                          r'|lay (?:du lieu|thong tin) (?:tu|o) dau)\b')
 FAQ_EXPLAIN = re.compile(r'\bgiai thich ket qua\b|\bket qua (?:cua toi|kiem tra) (?:la gi|nghia la gi)\b')
@@ -229,8 +232,9 @@ def route(text, *, safety, mentions=(), state='COLLECTING', pending_field=None, 
         return RouteDecision(LEGACY, reason='pending_answer', safety=safety)
     if mentions and catalog_available and interaction and not report:
         return RouteDecision(INTERACTION, reason='named_interaction', mentions=mentions, safety=safety, unknown=unknown)
+    wished = NOTHING_TAKEN.sub(' ', value)  # "Tôi không uống thuốc gì" asks for nothing.
     for name, pattern in REFUSALS:
-        if re.search(pattern, value):
+        if re.search(pattern, wished if name == 'prescribing' else value):
             if name == 'prescribing' and (mentions or unknown) and re.search(r'\bthuoc (?:\w+ )?ke don\b|\bcan (?:ke )?(?:don|toa)\b', value):
                 break  # "X có phải thuốc kê đơn không?" asks about X, not for a prescription.
             if name == 'prescribing' and mentions and limit:

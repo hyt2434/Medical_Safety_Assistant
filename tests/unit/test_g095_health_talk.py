@@ -277,3 +277,8 @@ def test_a_medicine_that_is_over_beside_one_in_use(text, stopped, used):
     found = check_talk.stopped_and_used(text, ['Aspirin', 'Coversyl', 'Panadol', 'Norvasc'])
     assert [[n.written for n in part] for part in found] == [stopped, used]
     assert check_talk.stopped_and_used('Tôi uống Aspirin và Coversyl', ['Aspirin', 'Coversyl']) is None
+
+
+@pytest.mark.parametrize('text', ['về tôi trước đi', 'hỏi cho tôi trước'])
+def test_the_user_first(text):
+    assert talk.read(text).subject == talk.SELF

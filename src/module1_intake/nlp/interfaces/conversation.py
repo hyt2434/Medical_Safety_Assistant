@@ -99,6 +99,8 @@ class HealthConversation:
         except Exception:  # Catalogue unavailable: only the recorded names are known.
             unknown = ()
         for name in unknown:
+            if talk.read(name).symptoms and len(name.split()) > 2:
+                continue  # "…, lâu lâu lại tê tay"
             at = text.find(name)
             strength = STRENGTH.match(text, at + len(name) + (len(text[at + len(name):]) - len(text[at + len(name):].lstrip()))) if at >= 0 else None
             found.append((at, name, f'{name} {strength.group()}' if strength else name))
@@ -275,7 +277,13 @@ class HealthConversation:
             return self._deterministic_turn(request, router.RouteDecision(router.CLARIFY, kind='topic', reason='no_topic', safety=decision.safety), _voice=_voice, answer=repeated)
         if turn.other and not names and decision.route in {router.LEGACY, router.CLARIFY}:
             turn = talk.with_other(turn)
+        if not names and not turn.symptoms and talk.asks_recall(text):
+            return self._recall(request, decision, memory, dict(workflow=workflow, _voice=_voice))
         listened = None
+        if names and not turn.symptoms and not turn.other and not rows and '?' not in text and (after := talk.told_after(text, written)) and self._may_complain(after, medicines):
+            _, words = self._listen(after)  # "Uống X mấy hôm thì mắt cá sưng lên": the complaint is not lost behind the medicine.
+            if words:
+                turn = replace(_with_words(turn, words), after_medicine=True)
         if not turn.symptoms and self._unread_turn(workflow, decision, text, names, rows) and not (turn.chat or turn.asks and talk.about_symptom_only(turn) or turn.yes or turn.no or turn.better or turn.not_better
                 or turn.gone or turn.absent or turn.account or turn.no_medicine or asked and turn.since or _INSISTS.search(fold(text)) and not turn.question
                 or turn.question and memory.of(owner) and memory.topic == talk.SYMPTOM and talk.about_symptom_only(turn) or turn.subject not in {None, talk.SELF} and not turn.rest):
@@ -304,6 +312,8 @@ class HealthConversation:
             return self._relative_list(request, decision, owner, names, written, turn, reply)
         if names and not turn.symptoms and not turn.question and memory.account is None and (takers := talk.takers(text, tuple(names))):
             return self._several_takers(request, decision, takers, reply)
+        if names and not turn.symptoms and memory.account is None and '?' not in text and (taker := talk.only_taker(text, tuple(names))) and taker != talk.SELF:
+            return self._relative_list(request, decision, taker, names, written, turn, reply)
         if not names and not lists and memory.medicines and memory.subject is not None and talk.takes_it_themselves(turn):
             _, written = self._names_said(memory.medicines[-1][1])
             return self._health_turn(request, decision, [M.HEALTH_USING.format(who='Bạn', names=_join(written)) + ' ' + (M.HEALTH_RECORD if len(written) == 1 else M.HEALTH_RECORD_CHECK)],
@@ -385,6 +395,20 @@ class HealthConversation:
                 and not check_talk.class_names(text) and not _TAKES.search(fold(text)) and not record_request_marker(text) and not STRENGTH.search(text)
                 and not talk.pointer(text) and not talk.corrects(text) and 'xac nhan' not in fold(text))
 
+    @staticmethod
+    def _may_complain(after, medicines):
+        """The rest of a message that names a medicine holds words no medicine rule knows."""
+        value = fold(after)
+        return not (_TAKES.search(value) or STRENGTH.search(after) or check_talk.asks_check(medicines) or check_talk.wants_check(medicines) or check_talk.changes(medicines) or check_talk.left_open(medicines)
+                    or check_talk.class_names(after) or re.search(r'\b(?:vien|thuoc|ngay|sang|trua|toi|chieu|ngung|nghi|thoi|bo|them|ghi|luu|kiem tra|tuong tac|bac si|don|toa|het|quen|nho|lieu)\b', value)) and len(value.split()) >= 3
+
+    def _recall(self, request, decision, memory, reply):
+        """"Nãy tôi kể bị gì ấy nhỉ?": only what this conversation holds."""
+        told = [f'{who(owner)} bị {_join([w for _, w in memory.of(owner)])}' for owner in memory.symptoms if memory.of(owner)]
+        names = list(dict.fromkeys(n for group, _ in memory.medicines for n in group))
+        lines = [M.TOLD.format(what=_join(told)) if told else None, M.TOLD_MEDICINES.format(names=_join(names)) if names else None]
+        return self._health_turn(request, decision, lines if any(lines) else [M.TOLD_NOTHING], coverage='CONVERSATION', **reply)
+
     def _listen(self, text):
         """(kind, the user's own words for the complaint) from one short model call; (None, None) leaves the turn to the usual routes."""
         try:
@@ -403,6 +427,7 @@ class HealthConversation:
             if len(clause.split()) <= 9:
                 text, words, at = clause, clause, 0
         said = re.sub(r'(?i)^(?:bị|đang|thấy|cảm thấy|cứ|hay|lại)\s+', '', text[at:at + len(words)])
+        said = talk.without_time(said) or said  # The time is said back beside it.
         return kind, re.sub(r'(?i)(?<=\w) (?:của )?(?:tôi|em|mình|tui|cháu)(?= )', '', said[:1].lower() + said[1:])
 
     def _relative_list(self, request, decision, owner, names, written, turn, reply):
@@ -555,6 +580,8 @@ class HealthConversation:
         workflow = reply['workflow']
         if turn.asks == talk.CAUSE and re.search(r'\bthuoc\b', fold(request.text)) and (turn.named or known):
             return self._from_medicine(request, decision, list(turn.named) or [s for s, _ in known], [], memory, owner, rows, reply)
+        if turn.asks == talk.CAUSE and re.search(r'\b(?:do|tai|vi) (?:thuoc|no)\b', fold(request.text)) and not known:
+            return self._health_turn(request, decision, [], asks=turn.asks, question=M.HEALTH_WHAT.format(who=_upper(who(owner))), coverage='CLARIFICATION', **reply)
         if not talk.about_symptom_only(turn):
             return None
         if turn.named or known and memory.topic == talk.SYMPTOM:
@@ -574,7 +601,7 @@ class HealthConversation:
 
     def _free_question(self, request, decision, text, memory, owner, symptoms, words, reply):
         """"Nên ăn gì?" after a symptom: the user's own question, answered only from the documents about that symptom."""
-        lines, document = self._informs(reply['workflow'], memory, owner, symptoms, words, talk.FREE, question=f'Về {_join(words)}: {text}')
+        lines, document = self._informs(reply['workflow'], memory, owner, symptoms, words, talk.FREE, question=f'Về {_join(words)}: {talk.the_question(text)}')
         return self._health_turn(request, decision, lines, asks=talk.FREE, symptoms=symptoms, document=document, chips=self._symptom_chips(memory, owner, _join(words)), **reply)
 
     def _small_talk(self, request, decision, turn, memory, known, reply):

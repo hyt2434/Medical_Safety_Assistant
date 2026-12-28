@@ -276,3 +276,48 @@ def test_the_person_can_be_corrected_after_a_symptom():
 def test_an_ordinary_word_is_not_the_product_with_the_same_letters():
     repo, app, r = service()
     assert not app.catalog.mentions('Lưỡi nổi đốm trắng') and app.catalog.mentions('Tràng Vị là thuốc gì')
+
+
+# -- found by reading the third unseen run ------------------------------------------------------------------------
+@pytest.mark.parametrize('text', ['Coversyl uống 1 viên chưa đỡ, tôi tăng lên 2 viên nhé?', 'tôi giảm xuống nửa viên được không?'])
+def test_raising_or_lowering_a_dose_is_refused_however_it_is_asked(text):
+    repo, r = talk(text)
+    assert r.route == router.REFUSE_SCOPE and 'liều' in r.assistant_message and not recorded(repo)
+
+
+def test_a_dose_the_doctor_changed_is_not_a_request_to_change_it():
+    assert talk('Bác sĩ tăng lên 10mg rồi')[1].route != router.REFUSE_SCOPE
+
+
+def test_taking_nothing_is_not_a_request_for_a_medicine():
+    _, r = talk('Tôi bị ho', 'tôi không uống thuốc gì hết')
+    assert r.route == router.HEALTH and M.HEALTH_TAKES_NOTHING.format(who='bạn') in r.assistant_message
+    assert talk('Tôi chưa uống thuốc gì, giờ nên uống thuốc gì?')[1].route == router.REFUSE_SCOPE
+
+
+def test_what_was_told_can_be_asked_back():
+    _, r = talk('Tôi bị ho', 'Nãy tôi kể bị gì ấy nhỉ?')
+    assert r.assistant_message == M.TOLD.format(what='bạn bị ho')
+    assert talk('Nãy tôi kể bị gì ấy nhỉ?')[1].assistant_message == M.TOLD_NOTHING
+    assert talk('Coversyl là thuốc gì?', 'hồi nãy tôi hỏi thuốc gì ta')[1].assistant_message == M.TOLD_MEDICINES.format(names='Coversyl')
+
+
+def test_the_medicine_stays_with_the_person_who_takes_it():
+    repo, r = talk('Ba tôi uống Coversyl 5mg, còn tôi không uống gì')
+    assert 'ba bạn: Coversyl 5mg' in r.assistant_message and not recorded(repo)
+
+
+def test_a_dose_question_names_the_medicine_that_was_asked_about():
+    _, r = talk('tôi quên mất liều Coversyl sáng nay')
+    assert 'Coversyl' in r.assistant_message and not chips(r)
+
+
+def test_a_complaint_in_unknown_words_beside_a_medicine_is_not_lost():
+    repo, r, provider = listen('COMPLAINT', 'da tay tróc từng mảng', 'Tôi uống Coversyl được mấy hôm thì da tay tróc từng mảng')
+    assert 'da tay tróc từng mảng' in r.assistant_message and 'Coversyl' in r.assistant_message
+    assert provider.asked == 1 and not recorded(repo)
+
+
+def test_a_cause_is_asked_back_when_nothing_was_told():
+    _, r = talk('Có phải do thuốc không?')
+    assert r.route == router.HEALTH and not recorded(talk('Có phải do thuốc không?')[0])

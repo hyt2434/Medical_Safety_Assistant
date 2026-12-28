@@ -643,7 +643,7 @@ class CatalogLookup:
             if len(asked) + len(unknown) > 1:
                 lines.append(f'• {self._name(mention)}' + (f': {product.ingredients}' if product else ''))
             elif product:
-                lines.append('• ' + M.INGREDIENTS_LINE.format(value=product.ingredients))
+                lines += [M.USAGE_ASKED.format(name=self._name(mention)), '• ' + M.INGREDIENTS_LINE.format(value=product.ingredients)]
             else:
                 lines.append(M.USAGE_ASKED.format(name=self._name(mention)))  # The medicine asked about is always named.
         notice, _ = self.unknown_notice(unknown)
