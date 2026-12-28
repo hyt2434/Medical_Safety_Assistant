@@ -369,6 +369,9 @@ class ApplicationService(HealthConversation):
         if workflow['context'].get('voice_draft') and _voice is None and not safety.emergency:
             raise ValueError('Review, edit, submit or discard the pending voice draft first')
         decision = self._route(request.text, workflow, safety)
+        looked = self._second_look(request.text, workflow, safety, decision)
+        if looked is not safety:
+            decision = self._route(request.text, workflow, looked)
         if decision.route != router.EMERGENCY:
             # G9.5: symptoms and general conversation first, so they are not taken for a list of medicines.
             talked = self._health_talk(request, workflow, decision, _voice)

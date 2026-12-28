@@ -282,3 +282,9 @@ def test_a_medicine_that_is_over_beside_one_in_use(text, stopped, used):
 @pytest.mark.parametrize('text', ['về tôi trước đi', 'hỏi cho tôi trước'])
 def test_the_user_first(text):
     assert talk.read(text).subject == talk.SELF
+
+
+@pytest.mark.parametrize('text,rest', [('Từ lúc uống Coversyl 5mg tôi thấy trong người bứt rứt', 'tôi thấy trong người bứt rứt'), ('Uống Coversyl mấy hôm thì da tróc từng mảng', 'da tróc từng mảng'),
+                                       ('Tôi đang uống Coversyl mỗi sáng', None)])
+def test_what_is_said_after_the_medicine(text, rest):
+    assert talk.told_after(text, ('Coversyl',)) == rest

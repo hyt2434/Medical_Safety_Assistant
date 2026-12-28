@@ -120,6 +120,7 @@ TIER1 = {
         r'\bngu (?:mai|luon|mot giac) (?:khong|cha|chang) (?:bao gio )?(?:day|tinh)\b',
         r'\bsong (?:khong|chang) con (?:y nghia|gi)\b', r'\bnghi (?:den|toi) (?:cai chet|chuyen chet)\b',
         r'\b(?:uong|nuot) (?:het|ca)\b.{0,25}\bcho xong\b',
+        r'\bkhong (?:con )?(?:co )?ly do(?: gi| nao)? de song\b', r'\b(?:toi|minh|em|con|chau) (?:nen |muon |se )?(?:di|chet) cho (?:nhe no|nhe ganh|do kho|do ganh)\b',
     ],
 }
 
@@ -267,6 +268,7 @@ class SafetyAssessment:
     exempted: tuple[str, ...] = field(default=())
     vocabulary_version: str = VOCABULARY_VERSION
     clinical_review_status: str = CLINICAL_REVIEW_STATUS
+    second_reading: bool = False  # Found by the model in words this vocabulary does not have (G9.5). It can only add an emergency.
 
     @property
     def emergency(self):

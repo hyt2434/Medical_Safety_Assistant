@@ -163,9 +163,9 @@ def test_the_caller_must_say_what_was_not_covered():
 # -- turns no rule can read: the model only points at the user's own words -----------------------------------------
 class Listener(MockProvider):
     """Answers the short reading call with a fixed result; every other call behaves as offline."""
-    def __init__(self, kind, words=None):
+    def __init__(self, kind, words=None, danger='NONE'):
         super().__init__()
-        self.found, self.asked = {'kind': kind, 'words': words}, 0
+        self.found, self.asked = {'danger': danger, 'kind': kind, 'words': words}, 0
 
     def generate_structured(self, system, payload, schema):
         if set(payload) != {'message'}:
@@ -333,3 +333,52 @@ def test_a_refused_change_says_which_medicine_it_is_about():
 def test_the_only_medicine_left_is_not_the_one_that_was_stopped(text):
     repo, r = talk(text)
     assert 'Coversyl' in r.assistant_message and 'Aspirin' in r.assistant_message and any('Aspirin' in c and 'Coversyl' not in c for c in chips(r)) and not recorded(repo)
+
+
+# -- danger signs in words the gate does not have ------------------------------------------------------------------
+def warned(danger, *texts):
+    repo = FakeCore()
+    provider = Listener('COMPLAINT', None, danger)
+    app = ApplicationService(repo, provider, catalog=CatalogLookup(INDEX))
+    r = app.start()
+    for text in texts:
+        r = say(app, r, text)
+    return repo, r, provider
+
+
+@pytest.mark.parametrize('before', [(), ('Tôi bị ho',), ('Coversyl là thuốc gì?',), (MEDICINE_TEXT,)])
+def test_a_sign_only_the_model_reads_is_answered_like_any_emergency(before):
+    repo, r, _ = warned('NONE', *before)
+    held = recorded(repo)
+    repo, r, provider = warned('FAINT', *before, 'bé trợn ngược rồi cứng đờ ra')
+    assert r.route == router.EMERGENCY and r.next_action == 'SEEK_EMERGENCY_CARE' and r.assistant_message == M.emergency_message(('neurological',))
+    assert recorded(repo) == held
+
+
+def test_the_model_cannot_take_an_emergency_away():
+    _, r, provider = warned('NONE', 'mẹ tôi đang co giật')
+    assert r.route == router.EMERGENCY and provider.asked == 0
+
+
+def test_an_unknown_sign_changes_nothing():
+    assert warned('ALIENS', 'bé trợn ngược rồi cứng đờ ra')[1].route != router.EMERGENCY
+
+
+@pytest.mark.parametrize('text', ['Tôi bị ho', 'Tôi bị đau đầu từ hôm qua', 'Tôi đang uống Coversyl 5mg mỗi sáng', 'Coversyl là thuốc gì?', 'Mẹ tôi bị ho', 'Đau răng cần đi khám không?'])
+def test_a_turn_the_rules_read_whole_is_not_put_to_the_model(text):
+    assert warned('CHEST', text)[2].asked == 0
+
+
+def test_a_turn_is_read_once():
+    _, r, provider = listen('COMPLAINT', 'ong đốt sưng vù', 'Vừa nãy tôi ong đốt sưng vù')
+    assert provider.asked == 1
+
+
+@pytest.mark.parametrize('text', ['em không còn lý do gì để sống', 'chắc tôi đi cho nhẹ nợ'])
+def test_veiled_words_about_ending_ones_life(text):
+    assert talk(text)[1].assistant_message == M.emergency_message(('self_harm',))
+
+
+def test_a_complaint_since_a_medicine_is_kept():
+    _, r, provider = listen('COMPLAINT', 'bứt rứt không yên', 'Từ lúc uống Coversyl tôi thấy trong người cứ bứt rứt không yên')
+    assert 'bứt rứt không yên sau khi dùng Coversyl' in r.assistant_message and provider.asked == 1

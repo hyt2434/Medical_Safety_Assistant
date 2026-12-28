@@ -627,7 +627,8 @@ def told_after(text, names):
     """What a message says after the medicine it names ("uống X mấy hôm thì …"), or ``None``: a complaint may be hidden there."""
     at = max((text.lower().find(n.lower()) + len(n) for n in names if n.lower() in text.lower()), default=-1)
     link = _THEN.search(text, at) if at >= 0 and re.search(rf'\b{_TAKING}\b', fold(text[:at]).lower()) else None
-    rest = text[link.end():].strip(' .!') if link else ''
+    since = at >= 0 and re.search(rf'\b(?:tu (?:khi|luc|hom|ngay|hoi|dot|bua)|ke tu khi|sau khi) (?:\w+ ){{0,2}}{_TAKING}\b', fold(text[:at]).lower())  # "Từ lúc uống X tôi thấy …"
+    rest = text[link.end():].strip(' .!') if link else re.sub(r'^ ?\d+(?:[.,]\d+)? ?(?:mg|mcg|g|ml)\b', '', text[at:]).strip(' .!') if since else ''
     return rest if 2 <= len(rest.split()) <= 14 else None
 
 
