@@ -87,7 +87,7 @@ def test_application_identification_then_explicit_safety_and_retained_grounding(
     rows = repo.snapshot_context(r.snapshot_id)
     assert sum(len(row['component_context']['mapping_refs']) for row in rows) == 3
     assert finding_shown(r.assistant_message, r.qa_results, 'DDI', 'MAJOR')
-    assert check_coverage_shown(r.assistant_message, r.qa_results, 'PARTIAL')
+    assert check_coverage_shown(r.assistant_message, r.qa_results, 'PARTIAL', uncovered=['Core Fixture 2'])
     assert issue_shown(r.assistant_message, r.qa_results, 'MULTIPLE_OR_INCOMPLETE_CORE_TARGETS')
     assert r.evidence_refs and all(ref.scope for ref in r.evidence_refs)
     restored = ApplicationService(repo, MockProvider(), dataset_build=build, dataset=dataset,
@@ -145,7 +145,7 @@ def test_unresolved_and_missing_reference_attributes_remain_visible_in_safety(se
     assert issue_shown(r.assistant_message, r.qa_results, 'SUPPLIED_QUALIFIER_MISSING_IN_REFERENCE')
     assert count(repo, 'safety_assessments') == 0
     r = action(service, r, 'ASSESS')
-    assert r.assessment_id and check_coverage_shown(r.assistant_message, r.qa_results, 'UNASSESSED')
+    assert r.assessment_id and check_coverage_shown(r.assistant_message, r.qa_results, 'UNASSESSED', uncovered=['Core Fixture 0', 'Unlisted Fixture', 'Core Fixture 3'])
     findings = repo._all('SELECT * FROM msa.safety_findings WHERE assessment_id=%s', (r.assessment_id,))
     assert findings and all(f['finding_type'] == 'UNRESOLVED' for f in findings)
 

@@ -173,7 +173,7 @@ def test_full_application_real_ddi_grounding_and_idempotency(real, ddinter, reco
             assert source['record']['original_level'] == source['source_severity']
             assert source['artifact_sha256'] == source['record']['evidence']['csv_sha256']
     assert finding_shown(r.assistant_message, r.qa_results, 'DDI', 'MAJOR')
-    assert check_coverage_shown(r.assistant_message, r.qa_results, 'PARTIAL')
+    assert check_coverage_shown(r.assistant_message, r.qa_results, 'PARTIAL', uncovered=())
     assert r.evidence_refs and any('safety_findings/' in e.locator for e in r.evidence_refs)
     # G8.3: the details view names both medicines and the DDInter name of each, taken from the stored evidence.
     view = service.details(r.workflow_id)['assessment']

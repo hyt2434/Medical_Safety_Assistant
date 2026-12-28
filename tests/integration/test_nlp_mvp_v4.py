@@ -220,7 +220,7 @@ def test_real_core_explicit_module2_and_module3_adapters_with_existing_synthetic
     assert assessment['execution_status'] == 'COMPLETED'
     assert result['safe_to_take'] is None and result['no_interactions'] is None
     answer = service.answer_assessment(r.workflow_id, assessment['id'], 'Kết quả có nguồn?')
-    assert answer.status == 'PARTIAL' and answer.evidence_refs and check_coverage_shown(answer.text, [answer], 'PARTIAL')
+    assert answer.status == 'PARTIAL' and answer.evidence_refs and check_coverage_shown(answer.text, [answer], 'PARTIAL', uncovered=())
     assert finding_shown(answer.text, [answer], 'DDI', 'MAJOR')  # Explicit synthetic source finding, not a clinical claim.
     repeated, _ = service.assess_snapshot(r.workflow_id, snapshot['id'], fixtures.dataset(), request_key=key)
     assert repeated['id'] == assessment['id']
