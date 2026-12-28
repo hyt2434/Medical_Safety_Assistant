@@ -280,7 +280,8 @@ class HealthConversation:
         names, written = self._names_said(text, [r['medication_fields'].get('name_raw') for r in rows])
         turn = talk.read(text, tuple(names))
         if not (turn.symptoms or turn.named or turn.gone or turn.absent or turn.asks or turn.chat or turn.subject not in {None, talk.SELF} or turn.account or turn.since
-                or turn.other or turn.no_medicine or turn.yes or turn.no or turn.better or turn.not_better or turn.back or turn.question or self._unread_turn(workflow, decision, text, names, rows) or _INSISTS.search(fold(text)) or decision.reason == 'unknown' or self._catalog_context(workflow).get('health')):
+                or turn.other or turn.no_medicine or turn.yes or turn.no or turn.better or turn.not_better or turn.back or turn.question or self._unread_turn(workflow, decision, text, names, rows) or _INSISTS.search(fold(text)) or decision.reason == 'unknown' or self._catalog_context(workflow).get('health')
+                or names and talk.told_after(text, written)):
             return None
         memory = self._memory(workflow)
         for group in decision.safety.caution_categories:
