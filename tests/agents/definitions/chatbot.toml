@@ -18,6 +18,7 @@ tests = [
     "tests/unit/test_g091_named_medicines.py",
     "tests/unit/test_g092_patient_ux.py",
     "tests/unit/test_g094_*.py",
+    "tests/unit/test_g095_*.py",
     "tests/unit/test_g4_performance.py",
     "tests/unit/test_nlp*.py",
     "tests/unit/test_presentation.py",

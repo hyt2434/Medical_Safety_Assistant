@@ -1,0 +1,153 @@
+"""G9.5: the independent conversation. Synthetic talk on the in-memory core; the mock provider answers no document question,
+so what is checked here is the conversation itself: what is kept, asked, offered and never recorded."""
+import pytest
+
+from module1_intake.nlp.presentation import messages_vi as M
+from module1_intake.nlp.understanding import turn_router as router
+from tests.integration.chat_assertions import check_coverage_shown, incomplete_shown
+from tests.unit.test_chat_stabilization import assistant_messages, needs_snapshot, say, service
+
+pytestmark = needs_snapshot
+
+
+def talk(*texts):
+    repo, app, r = service()
+    for text in texts:
+        r = say(app, r, text)
+    return repo, r
+
+
+def chips(r):
+    return [o for b in r.display_blocks or [] if b['type'] == 'chips' for o in b['options']]
+
+
+def recorded(repo):
+    return [row['medication_fields'].get('name_raw') for row in repo.tables.get('medication_entry_versions', {}).values()]
+
+
+# -- a symptom is a conversation, not an intake form ----------------------------------------------
+@pytest.mark.parametrize('text,word', [('Tôi bị ho.', 'Ho'), ('Tôi bị đau đầu từ hôm qua.', 'Đau đầu'), ('toi bi sot', 'Sốt')])
+def test_a_symptom_is_answered_as_a_symptom(text, word):
+    repo, r = talk(text)
+    assert r.route == router.HEALTH and word.lower() in r.assistant_message.lower() and not recorded(repo)
+    assert 'hàm lượng' not in r.assistant_message and r.assistant_message.count('?') <= 1
+
+
+def test_only_what_is_missing_is_asked():
+    assert 'bị lâu chưa' in talk('Tôi bị ho')[1].assistant_message
+    with_since = talk('Tôi bị ho 3 ngày nay')[1].assistant_message
+    assert 'bao lâu' not in with_since and 'thuốc nào' in with_since
+    assert '?' not in talk('Tôi bị ho 3 ngày nay, chưa uống thuốc gì')[1].assistant_message
+
+
+def test_the_same_note_is_not_repeated():
+    repo, _ = talk('Tôi bị ho', 'Tôi bị cả đau đầu nữa')
+    texts = [m['text_content'] for m in assistant_messages(repo)]
+    assert sum(M.HEALTH_WORSE in t for t in texts) == 1
+
+
+def test_a_medicine_beside_a_symptom_is_said_back_and_recorded_only_on_request():
+    repo, r = talk('Tôi bị ho, đang uống Panadol, có sao không?')
+    assert 'ho' in r.assistant_message and 'Panadol' in r.assistant_message and not recorded(repo)
+    offered = [c for c in chips(r) if 'Panadol' in c and 'danh sách' in c]
+    assert offered == [M.CHIP_RECORD.format(name='Panadol')]
+
+
+def test_a_symptom_after_a_medicine_is_not_judged():
+    _, r = talk('Tôi uống Coversyl xong thấy chóng mặt')
+    assert 'Coversyl' in r.assistant_message and 'không xác định được có phải do thuốc' in r.assistant_message
+    assert '115' in r.assistant_message
+    _, r = talk('Tôi uống thuốc này xong thấy chóng mặt')
+    assert M.HEALTH_AFTER_WHICH.format(who='Bạn') in r.assistant_message and 'thuốc nào' in r.assistant_message
+
+
+@pytest.mark.parametrize('text', ['Tôi bị ho, nên uống thuốc gì?', 'tôi đau đầu, có thuốc gì không?', 'Tôi bị ho, tăng liều Panadol được không?'])
+def test_choosing_a_medicine_or_a_dose_stays_refused(text):
+    repo, r = talk(text)
+    assert r.route in {router.REFUSE_SCOPE, router.MED_LIMIT, router.HEALTH} and not recorded(repo)
+    assert 'bác sĩ' in r.assistant_message
+    assert not any(word in r.assistant_message for word in ('bạn nên uống', 'Bạn nên uống', 'hãy uống', 'tăng lên'))
+
+
+# -- pointing back, topics and corrections -----------------------------------------------------------
+def test_the_visit_question_is_about_the_symptom_that_was_told():
+    _, r = talk('Tôi bị ho 3 ngày nay', 'Có cần đi khám ngay không?')
+    assert r.route == router.HEALTH and 'ho' in r.assistant_message and '115' in r.assistant_message
+    _, r = talk('Có cần đi khám ngay không?')
+    assert M.HEALTH_WHAT.format(who='Bạn') in r.assistant_message and '115' in r.assistant_message
+
+
+def test_a_topic_can_be_left_and_taken_up_again():
+    repo, r = talk('Tôi bị ho', 'Coversyl là thuốc gì?')
+    assert r.route == router.MED_LOOKUP and 'Coversyl' in r.assistant_message
+    _, r = talk('Tôi bị ho', 'Coversyl là thuốc gì?', 'Vậy ho thì có cần đi khám không?')
+    assert r.route == router.HEALTH and 'ho' in r.assistant_message
+    _, r = talk('Coversyl là thuốc gì?', 'Tôi bị ho', 'Còn thuốc lúc nãy thì sao?')
+    assert 'Coversyl' in r.assistant_message
+
+
+def test_a_correction_moves_the_question_to_the_other_medicine():
+    _, r = talk('Coversyl là thuốc gì?', 'Panadol dùng để làm gì?', 'Không phải thuốc đó, ý tôi là thuốc kia')
+    assert 'Coversyl' in r.assistant_message
+
+
+# -- relatives -----------------------------------------------------------------------------------------
+def test_the_medicines_of_a_relative_do_not_enter_the_users_list():
+    repo, r = talk('Tôi hỏi cho mẹ tôi', 'Mẹ tôi đang uống Coversyl')
+    assert not recorded(repo) and 'Coversyl' in r.assistant_message and 'mẹ bạn' in r.assistant_message.lower()
+
+
+def test_each_person_keeps_their_own_symptoms():
+    _, r = talk('Tôi bị ho', 'Mẹ tôi bị đau đầu', 'Mẹ tôi có cần đi khám không?')
+    assert 'đau đầu' in r.assistant_message and 'mẹ bạn' in r.assistant_message and not r.assistant_message.startswith('Ho')
+
+
+def test_a_child_gets_no_text_written_for_adults():
+    _, r = talk('Con tôi 2 tuổi bị sốt', 'Nên làm gì?')
+    assert 'cho người lớn' in r.assistant_message or 'bác sĩ nhi' in r.assistant_message
+    assert not [ref for answer in r.qa_results for ref in answer.evidence_refs]
+
+
+# -- general conversation --------------------------------------------------------------------------------
+@pytest.mark.parametrize('text', ['Bạn có phải bác sĩ không?', 'Tôi buồn quá', 'Tạm biệt nhé', 'hôm nay trời đẹp ghê'])
+def test_general_talk_is_not_pushed_into_intake(text):
+    repo, r = talk(text)
+    assert not recorded(repo) and 'hàm lượng' not in r.assistant_message and 'tên thuốc' not in r.assistant_message.lower()
+
+
+# -- emergency first ---------------------------------------------------------------------------------------
+@pytest.mark.parametrize('before', [(), ('Tôi bị ho',), ('Coversyl là thuốc gì?',), ('Tôi hỏi cho mẹ tôi',), ('Tôi đang uống Coversyl 5mg',), ('Bạn là ai?',)])
+@pytest.mark.parametrize('text', ['Giờ tôi khó thở quá', 'mẹ tôi đang co giật'])
+def test_an_emergency_is_answered_first_in_every_topic(before, text):
+    _, r = talk(*before, text)
+    assert r.route == router.EMERGENCY and r.assistant_message.split('.')[0].count('115') == 1
+
+
+# -- conversations do not mix -------------------------------------------------------------------------------
+def test_another_conversation_remembers_nothing():
+    repo, app, first = service()
+    first = say(app, first, 'Tôi bị ho')
+    second = say(app, app.start(), 'Có cần đi khám ngay không?')
+    assert 'bị ho' not in second.assistant_message and not second.assistant_message.lower().startswith('ho')
+    assert 'ho' in say(app, first, 'Có cần đi khám ngay không?').assistant_message
+
+
+# -- the helper of the real-data tests: an incomplete check cannot pass on an unrelated warning ------------------
+GENERAL = 'Kết quả của bạn.\n' + M.CHECK_NOT_SAFE
+
+
+def test_the_general_warning_does_not_stand_for_a_named_gap():
+    assert not incomplete_shown(GENERAL, ('Thuốc A',))
+    assert incomplete_shown(GENERAL + '\n' + M.CHECK_INCOMPLETE.format(names='Thuốc A'), ('Thuốc A',))
+    assert not incomplete_shown(GENERAL + '\n' + M.CHECK_INCOMPLETE.format(names='Thuốc A'), ('Thuốc A', 'Thuốc B'))
+
+
+def test_an_unexpected_gap_and_a_missing_warning_fail_too():
+    assert incomplete_shown(GENERAL)
+    assert not incomplete_shown(GENERAL + '\n' + M.CHECK_INCOMPLETE.format(names='Thuốc A'))
+    assert not incomplete_shown('Không thấy cảnh báo.')
+
+
+def test_the_caller_must_say_what_was_not_covered():
+    with pytest.raises(TypeError):
+        check_coverage_shown(GENERAL, [], 'PARTIAL')
