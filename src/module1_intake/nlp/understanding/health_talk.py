@@ -275,7 +275,7 @@ _RELATIVE = [re.compile(rf'(?<!\w)(?P<kin>{_KIN}) {_OWNER}(?!\w)'),
              re.compile(r'(?<!\w)(?P<kin>em|cả nhà) (?:tôi|mình|tui|nhà tôi|nhà mình)(?!\w)'),
              re.compile(r'(?<!\w)(?P<kin>mẹ|má|bố|cha|tía|bà nội|bà ngoại|ông nội|ông ngoại|ông xã|bà xã|vợ|chồng|bé|con trai|con gái|em bé|bạn trai|bạn gái|người yêu|cháu nội|cháu ngoại|cả nhà) (?:bị|đang|thấy|lại|cũng|uống|dùng|hay|vừa|mới|thì)(?!\w)'),
              re.compile(r'(?<!\w)(?:đứa|thằng|nhỏ|con|người|cô|ông|bà) (?P<kin>bạn)(?!\w)|(?<!\w)(?P<kin2>mẹ|má|bố|cha|vợ|chồng|bé|em bé) (?:có|còn|cứ|không|chưa|bữa|hôm|ho|sốt|đau|nên|cần|phải|nhà)(?!\w)'),
-             re.compile(r'(?<!\w)(?:hỏi|xem|tra|kiểm tra|mua|lo)(?: \w+)? (?:cho|giùm|giúp|dùm|hộ) (?P<kin>mẹ|má|bố|ba|cha|bà|ông|vợ|chồng|con|bé|cháu|bạn|người yêu|người nhà)(?!\w)')]
+             re.compile(r'(?<!\w)(?:hỏi|xem|tra|kiểm tra|mua|lo)(?: \w+)? (?:cho (?P<kin>mẹ|má|bố|ba|cha|bà|ông|vợ|chồng|con|bé|cháu|bạn|người yêu|người nhà)|(?:giùm|giúp|dùm|hộ) (?P<kin2>mẹ|má|bố|ba|cha|bà|ông|vợ|chồng|bé|bạn|người yêu|người nhà))(?!\w)')]  # "Bác xem hộ con": the writer.
 _PLAIN_RELATIVE = re.compile(r'\b(?P<kin>me|ma|bo|cha|ba noi|ba ngoai|ong noi|ong ngoai|vo|chong|con trai|con gai|chau noi|chau ngoai|em trai|em gai|anh trai|chi gai|ban trai|ban gai|nguoi yeu|nguoi nha|be|ba|ong|con|chau|ban)'
                              r' (?:toi|minh|em|tui|nha toi|nha em|nha minh|cua toi|cua em|cua minh)\b(?! (?:an|uong) )')
 _PLAIN_KIN = {'me': 'mẹ', 'ma': 'mẹ', 'bo': 'bố', 'cha': 'cha', 'ba noi': 'bà nội', 'ba ngoai': 'bà ngoại', 'ong noi': 'ông nội', 'ong ngoai': 'ông ngoại', 'vo': 'vợ', 'chong': 'chồng', 'con trai': 'con trai',

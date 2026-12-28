@@ -112,7 +112,7 @@ UNREAD_NOTHING = ('Mình chưa ghi được thuốc nào trong tin nhắn này: 
 VAGUE_MEDICATION = ('{lead}"{text}" là cách gọi chung, chưa phải tên thuốc, nên mình chưa ghi. '
                     'Bạn xem trên hộp hoặc đơn rồi gõ tên thuốc giúp mình (kèm hàm lượng, dạng thuốc). '
                     'Chưa có tên thì hỏi dược sĩ, hoặc gõ "' + SKIP_UNREAD + '".')
-VAGUE_LEAD = 'Mình đã ghi các thuốc có tên. '
+VAGUE_LEAD = 'Mình đã ghi {names}. '
 VAGUE_NAME = '"{text}" là cách gọi chung, chưa phải tên thuốc.'
 UNREAD_BLOCKER = 'Chưa ghi được: "{text}". Viết lại thuốc này, hoặc gõ "' + SKIP_UNREAD + '" khi được hỏi.'
 UNREAD_STILL = 'Chưa ghi được: {texts}.'
@@ -284,6 +284,7 @@ CHIP_PERSON = '{who} bị {what} thì nên làm gì?'
 CHIP_RECORD = 'Ghi thuốc {name} vào danh sách'
 CHIP_AFTER = 'Tôi thấy {what} sau khi uống {name}'
 CHIP_ACCOUNT = 'Tài khoản này dùng cho {kin} tôi. {kin} tôi đang uống {names}'
+CHIP_ACCOUNT_CHECK = ', kiểm tra tương tác giúp tôi'
 WHO = {'người nhà': 'người nhà của bạn', 'bạn': 'người bạn của bạn', 'bé': 'bé', 'em bé': 'bé', 'cháu': 'cháu', 'cả nhà': 'cả nhà bạn'}
 NOT_CLEAR = 'Mình chưa hiểu rõ ý bạn. Bạn nói lại theo cách khác giúp mình nhé: bạn đang khó chịu ở đâu, hay muốn hỏi về thuốc nào?'
 SMALL_TALK_OTHER = 'Mình nghe đây. Mình giúp được chuyện sức khỏe và thuốc: bạn cứ hỏi, hoặc kể mình nghe trong người thế nào nhé.'

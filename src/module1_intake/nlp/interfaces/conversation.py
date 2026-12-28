@@ -485,8 +485,10 @@ class HealthConversation:
         unnamed = M.RELATIVE_UNNAMED.format(names=', '.join(f'"{n}"' for n in vague)) if vague else None
         if not written:
             return self._health_turn(request, decision, [M.RELATIVE_NOT_LISTED.format(who=who(owner)), unnamed], **reply)
-        chip = _upper_sentences(M.CHIP_ACCOUNT.format(kin=owner, names=' và '.join(written)))
-        return self._health_turn(request, decision, [M.RELATIVE_LIST.format(who=who(owner), names=', '.join(written)), unnamed],
+        medicines = self.bot.read_turn(request.text, [])
+        check = check_talk.asks_check(medicines) or len(written) > 1 and check_talk.wants_check(medicines)  # The question is not passed over: it has no answer yet.
+        chip = _upper_sentences(M.CHIP_ACCOUNT.format(kin=owner, names=' và '.join(written))) + (M.CHIP_ACCOUNT_CHECK if check else '')
+        return self._health_turn(request, decision, [M.CHECK_LIST_FIRST if check else None, M.RELATIVE_LIST.format(who=who(owner), names=', '.join(written)), unnamed],
                                  chips=[*(f'{n} là thuốc gì?' for n in names[:3]), chip], **reply)
 
     def _several_takers(self, request, decision, takers, rows, reply):

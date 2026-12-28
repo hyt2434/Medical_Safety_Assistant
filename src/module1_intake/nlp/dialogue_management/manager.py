@@ -276,7 +276,7 @@ class Chatbot:
             # G8.6 B1: never confirmable while a medicine of the user's message is missing; asked until settled.
             text = ctx['unread_medications'][0]
             ctx.get('question_attempts', {}).pop('unread_medication', None)
-            question = (M.UNREAD_UNKNOWN if not text else M.VAGUE_MEDICATION.format(lead=M.VAGUE_LEAD if rows else '', text=text)
+            question = (M.UNREAD_UNKNOWN if not text else M.VAGUE_MEDICATION.format(lead=M.VAGUE_LEAD.format(names=', '.join(filter(None, (medication(r).name_raw for r in rows))) or 'các thuốc có tên') if rows else '', text=text)
                         if self._is_class(text) else M.UNREAD_MEDICATION.format(text=text) if rows else
                         M.UNREAD_NOTHING.format(texts=', '.join(f'"{t}"' for t in ctx['unread_medications'] if t), text=text))
             if ctx.get('review_lead'):

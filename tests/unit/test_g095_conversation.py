@@ -424,3 +424,22 @@ def test_a_foreign_word_is_not_a_medicine_when_the_turn_is_a_complaint():
 
 def test_an_ordinary_phrase_is_not_an_ingredient():
     assert not CatalogLookup(INDEX).mentions('Chừng nào mới lo?')
+
+
+# -- kept from G9.4 -----------------------------------------------------------------------------------------------
+@pytest.mark.parametrize('text', ['Mẹ mình được kê Vascam 5mg và Domesim 20mg. Xem giúp hai thuốc này có kỵ nhau không', 'bà ngoại em uống Vascam 5mg, Domesim 20mg, có tương tác không ạ'])
+def test_a_check_for_a_relative_is_answered_and_one_choice_away(text):
+    repo, r = talk(text)
+    assert M.CHECK_LIST_FIRST in r.assistant_message and not recorded(repo) and chips(r)[-1].endswith(M.CHIP_ACCOUNT_CHECK)
+    repo, r = talk(text, chips(r)[-1])
+    assert len(r.entries) == 2  # Recorded once the account is said to be hers.
+
+
+def test_the_writer_who_says_con_to_a_doctor_is_the_user():
+    _, r = talk('Bác xem hộ con Vascam 5mg uống với Domesim 20mg được không, con đang uống cả hai')
+    assert 'con bạn' not in r.assistant_message
+
+
+def test_the_medicine_that_was_recorded_is_named_beside_the_unnamed_one():
+    _, r = talk('Tôi đang uống Vascam 5mg viên nén và vitamin')
+    assert 'Mình đã ghi Vascam. "vitamin"' in r.assistant_message
