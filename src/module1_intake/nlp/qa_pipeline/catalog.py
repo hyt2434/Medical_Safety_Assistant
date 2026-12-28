@@ -142,6 +142,9 @@ def _sha256(path):
     return digest.hexdigest()
 
 
+_PER_UNIT = re.compile(r'moi (?:lo|vien|ong|goi|ml|chai|tuyp)')  # "mỗi lọ chứa …" of a composition is no ingredient ("chừng nào mới lo?").
+
+
 @dataclass(frozen=True)
 class Mention:
     kind: str            # product | family | ingredient
@@ -298,7 +301,7 @@ class CatalogIndex:
                 span = ' '.join(tokens[i:i + n])
                 if n == 1 and (len(span) < 4 or span in STOP or span.isdigit()):
                     continue
-                if span in self.by_ingredient and (n > 1 or span not in self.by_name or len(self.by_ingredient[span]) > 1):
+                if span in self.by_ingredient and not _PER_UNIT.fullmatch(span) and (n > 1 or span not in self.by_name or len(self.by_ingredient[span]) > 1):
                     match = Mention('ingredient', span, self.ingredient_label.get(span, span), tuple(self.by_ingredient[span]), i)
                 elif span in self.by_name and not (n == 1 and self._ordinary_word(written, tokens, i, self.by_name[span])):
                     match = Mention('product', span, self.products[self.by_name[span][0]].brand_name, tuple(self.by_name[span]), i)

@@ -52,7 +52,7 @@ _TOPIC = (r'(?:benh(?! gi\b)(?: \w+)?|sot(?: xuat huyet| ret)?|hoi chung \w+|ung
 _OWN_TOPIC = re.compile(rf'\b{_TOPIC}\b')
 # "Có trị đau đầu không?", "Tôi bị tiểu đường uống được không?": what it treats and who takes it, not another subject.
 _TREATED = re.compile(rf'\b(?:tri|chua|giam|ha|bi|khi|cho|dang|mac|nguoi)(?: (?:duoc|benh|bi|nguoi|het|dang))* {_TOPIC}\b')
-_NOT_A_NAME = frozenset('dao hom may gio bua nay lau thinh doi bi thay hay lai cu nhung nen bia ruou sua mat ong com trai cay bua benh nguoi tre phu khi luc truoc sau nhung cac hai ba bon thuoc nay do kia ay no chung nhau'.split())
+_NOT_A_NAME = frozenset('kiem xem giup dao hom may gio bua nay lau thinh doi bi thay hay lai cu nhung nen bia ruou sua mat ong com trai cay bua benh nguoi tre phu khi luc truoc sau nhung cac hai ba bon thuoc nay do kia ay no chung nhau'.split())
 _CONTAINS = re.compile(r'\b(?:co|chua|co chua|gom)$')
 
 

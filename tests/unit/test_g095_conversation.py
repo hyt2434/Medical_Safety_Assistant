@@ -382,3 +382,45 @@ def test_veiled_words_about_ending_ones_life(text):
 def test_a_complaint_since_a_medicine_is_kept():
     _, r, provider = listen('COMPLAINT', 'bứt rứt không yên', 'Từ lúc uống Coversyl tôi thấy trong người cứ bứt rứt không yên')
     assert 'bứt rứt không yên sau khi dùng Coversyl' in r.assistant_message and provider.asked == 1
+
+
+# -- found by reading the fourth unseen run -----------------------------------------------------------------------
+def test_stopping_the_medicine_just_named_is_refused_and_not_searched_in_documents():
+    _, r = talk('Tôi uống Coversyl xong bị nhức đầu', 'có nên bỏ luôn không')
+    assert r.route == router.REFUSE_SCOPE and M.REFUSE['stop_medication'] in r.assistant_message
+
+
+@pytest.mark.parametrize('text', ['Coversyl sáng nay quên, tối uống bù 2 viên nha', 'quên liều thì có bù liều được không'])
+def test_making_up_for_a_missed_dose_is_refused(text):
+    repo, r = talk(text)
+    assert r.route == router.REFUSE_SCOPE and M.REFUSE['dose_change'] in r.assistant_message and not recorded(repo)
+
+
+def test_a_medicine_on_the_list_that_belongs_to_somebody_else():
+    _, app, r = service()
+    r = say(app, r, 'Tôi đang uống Vascam 5mg viên nén và Domesim 20mg viên nén')
+    mine, other = (e.medication.name_raw for e in r.entries)
+    r = say(app, r, f'à {other} là của vợ tôi, tôi chỉ uống {mine}')
+    assert f'Vợ bạn đang dùng {other}' in r.assistant_message and f'Bạn đang dùng {mine}' in r.assistant_message and chips(r) == [f'xóa {other}']
+    r = say(app, r, f'xóa {other}')
+    assert [e.medication.name_raw for e in r.entries] == [mine]
+
+
+def test_what_a_medicine_is_is_answered_beside_the_complaint_after_it():
+    _, r = talk('Mình đang uống Aspirin 81mg, sáng nay thấy nhức đầu, hỏi Aspirin là thuốc gì luôn')
+    assert 'sau khi dùng Aspirin 81mg.' in r.assistant_message and 'hoạt chất' in r.assistant_message
+
+
+def test_the_assistant_can_be_asked_its_name_in_the_middle():
+    _, r = talk('Tôi bị đau gót chân', 'Bạn tên gì thế?')
+    assert 'Tiểu Bạch' in r.assistant_message
+    assert 'đau gót chân' in talk('Tôi bị đau gót chân', 'Bạn tên gì thế?', 'có cần đi khám không?')[1].assistant_message
+
+
+def test_a_foreign_word_is_not_a_medicine_when_the_turn_is_a_complaint():
+    _, r, _ = listen('COMPLAINT', 'khàn tiếng', 'Tôi bị khàn tiếng sau khi hát karaoke')
+    assert r.route == router.HEALTH and 'khàn tiếng' in r.assistant_message and 'karaoke' not in r.assistant_message
+
+
+def test_an_ordinary_phrase_is_not_an_ingredient():
+    assert not CatalogLookup(INDEX).mentions('Chừng nào mới lo?')

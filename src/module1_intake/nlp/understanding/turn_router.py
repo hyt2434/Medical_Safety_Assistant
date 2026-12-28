@@ -35,7 +35,9 @@ REFUSALS = [
     # "Tôi tăng lên 2 viên nhé?": asked, not told by a doctor (G9.5).
     ('dose_change', r'^(?!.*\b(?:bac si|bs|duoc si)\b).*\b(?:tang|giam|nang|ha|len|uong|dung)(?: \w+){0,2} (?:len|xuong|thanh|con|luon|them) (?:\d+|mot|hai|ba|nua)(?: (?:thanh|lan))? ?(?:vien|mg|mcg|lan|lieu|goi|ong|ml)\b(?=.*(?:\?|\b(?:nhe|nha|duoc khong|duoc ko|co sao|co duoc|co nen|khong)\b))'),
     # G6.4: switching to another medication is a treatment decision like stopping one.
-    ('stop_medication', r'\b(?:ngung|ngung han|bo|cat) (?:uong |dung )?thuoc\b|\bco nen ngung\b'
+    ('dose_change', r'\b(?:uong|dung) (?:bu|gop|don)\b(?: \w+){0,3} (?:vien|lieu|lan)\b|\b(?:uong|dung) (?:bu|gop) (?:duoc|co sao|nhe|nha|khong)\b|\bbu lieu\b'),
+    # "Có nên bỏ luôn không?" about the medicine just named.
+    ('stop_medication', r'\bco nen (?:bo|nghi|ngung)(?: (?:luon|han|uong|nua|no|di|tam))* (?:khong|ko|k|hong|hay)\b|\b(?:ngung|ngung han|bo|cat) (?:uong |dung )?thuoc\b|\bco nen ngung\b'
                         r'|\bco nen (?:doi|chuyen|thay|bo)(?: \w+){0,2} (?:sang|qua|bang|thuoc)\b|\b(?:doi|chuyen) (?:sang|qua) thuoc khac\b'),
     ('prescribing', r'\b(?:nen (?:uong|dung|mua) (?:thuoc|loai)(?: \w+){0,3} (?:gi|nao)|uong thuoc gi|dung thuoc gi|thuoc (?:gi|nao) (?:tot|tri|chua|de|cho)'
                     r'|ke don|ke thuoc|cho (?:toi|minh|em) (?:xin )?(?:thuoc|don)|mua thuoc gi|thay thuoc (?:khac|nao)'

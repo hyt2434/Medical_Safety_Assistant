@@ -273,6 +273,7 @@ HEALTH_ALSO = 'Bạn cũng nói {who} bị {what}. Muốn hỏi thêm về việ
 FOR_RELATIVE = 'Được, mình trả lời về {who}. {who} đang bị gì, hay bạn muốn hỏi về thuốc nào?'
 RELATIVE_LIST = ('Danh sách thuốc trong tài khoản này là của bạn, nên mình chưa ghi thuốc của {who}: {names}. Mình vẫn tra được từng thuốc.\n'
                  'Nếu tài khoản này dùng riêng cho {who}, chọn bên dưới để mình ghi lại.')
+RELATIVE_ON_LIST = '{name} đang có trong danh sách của bạn. Muốn bỏ ra thì gõ "xóa {name}".'
 RELATIVE_NOT_LISTED = 'Danh sách thuốc trong tài khoản này là của bạn, nên mình chưa ghi thuốc của {who}.'
 RELATIVE_UNNAMED = '{names} là cách gọi chung, chưa phải tên thuốc. Bạn xem tên trên hộp rồi gõ giúp mình nhé.'
 ACCOUNT_OF = 'Mình hiểu rồi, danh sách trong tài khoản này là của {who}. {who} đang dùng những thuốc nào?'

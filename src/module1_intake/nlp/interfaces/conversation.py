@@ -120,6 +120,7 @@ class HealthConversation:
             found.append((at, name, f'{name} {strength.group()}' if strength else name))
         if not found or re.search(r'\b(?:va|voi|kem|them|con|,)\b', fold(text)):
             found += [(text.find(n), n, n) for n in check_talk.class_names(text) if not any(n in w or w in n for _, _, w in found)]
+        found = [f for f in found if not any(fold(f[1]) == fold(g[1]) and len(g[2]) > len(f[2]) for g in found)]  # "X 5mg … X là thuốc gì"
         found.sort()
         return [name for _, name, _ in found], [written for _, _, written in found]
 
@@ -276,8 +277,13 @@ class HealthConversation:
         rows = self.bot.store.entries(workflow)
         if (decision.reason == 'workflow_control' or parse_correction(text) is not None) and (rows or not talk.corrects(text)):
             return None  # "Nhầm, bố tôi mới bị ho" corrects the talk, not a list that is still empty.
+        if rows and re.match(r'xoa\b', fold(text)):
+            return None  # A medicine leaves the list, whoever the talk is about.
         medicines = self.bot.read_turn(text, rows)
         names, written = self._names_said(text, [r['medication_fields'].get('name_raw') for r in rows])
+        if names and not rows and not decision.mentions and not self._mentions(text) and not _TAKES.search(fold(text)) and not STRENGTH.search(text) and 'thuoc' not in fold(text) \
+                and self._read_last[0] == text and self._read_last[1][0] == 'COMPLAINT':  # "Khàn tiếng sau khi hát karaoke": no medicine is meant.
+            names, written, decision = [], [], replace(decision, route=router.CLARIFY, reason='unknown', unknown=())
         turn = talk.read(text, tuple(names))
         if not (turn.symptoms or turn.named or turn.gone or turn.absent or turn.asks or turn.chat or turn.subject not in {None, talk.SELF} or turn.account or turn.since
                 or turn.other or turn.no_medicine or turn.yes or turn.no or turn.better or turn.not_better or turn.back or turn.question or self._unread_turn(workflow, decision, text, names, rows) or _INSISTS.search(fold(text)) or decision.reason == 'unknown' or self._catalog_context(workflow).get('health')
@@ -322,11 +328,11 @@ class HealthConversation:
         states_use = bool(names) and (check_talk.states_use(medicines) or bool(_TAKES.search(fold(text))) and not turn.question)
         if turn.account and not turn.symptoms:
             return None if names else self._health_turn(request, decision, [_upper_sentences(M.ACCOUNT_OF.format(who=who(turn.account)))], **reply)
+        if names and not turn.symptoms and not turn.question and memory.account is None and (takers := talk.takers(text, tuple(names))):
+            return self._several_takers(request, decision, takers, rows, reply)
         if owner is not None and memory.account != owner and names and not turn.symptoms and (
                 states_use or lists or not turn.question and decision.route == router.LEGACY) and decision.route not in {router.MED_LOOKUP, router.MED_USAGE}:
             return self._relative_list(request, decision, owner, names, written, turn, reply)
-        if names and not turn.symptoms and not turn.question and memory.account is None and (takers := talk.takers(text, tuple(names))):
-            return self._several_takers(request, decision, takers, reply)
         if names and not turn.symptoms and memory.account is None and '?' not in text and (taker := talk.only_taker(text, tuple(names))) and taker != talk.SELF:
             return self._relative_list(request, decision, taker, names, written, turn, reply)
         if not names and not lists and memory.medicines and memory.subject is not None and talk.takes_it_themselves(turn):
@@ -369,10 +375,11 @@ class HealthConversation:
             answered = self._asks_turn(request, decision, turn, medicines, memory, owner, known, rows, reply)
             if answered is not None:
                 return answered
-        if (turn.question and known and memory.topic == talk.SYMPTOM and not turn.asks and not names and not decision.unknown and talk.about_symptom_only(turn)
+        about_bot = turn.chat in {talk.IDENTITY, talk.NOT_A_DOCTOR, talk.HOW_ARE_YOU, talk.BYE}
+        if (turn.question and known and not about_bot and memory.topic == talk.SYMPTOM and not turn.asks and not names and not decision.unknown and talk.about_symptom_only(turn)
                 and not talk.pointer(text) and decision.route in {router.DOC_RAG, router.CLARIFY, router.LEGACY} and not turn.named and not turn.no):
             return self._free_question(request, decision, text, memory, owner, symptoms, words, reply)
-        if turn.question and known and memory.topic == talk.SYMPTOM and not turn.asks and not names and not turn.named and self._about_the_talk(decision, text):
+        if turn.question and known and not about_bot and memory.topic == talk.SYMPTOM and not turn.asks and not names and not turn.named and self._about_the_talk(decision, text):
             return self._free_question(request, decision, text, memory, owner, symptoms, words, reply)
         if decision.follow_up and not names and (talked := self._catalog_context(workflow).get('surface')):
             names = written = [talked]  # "Tôi uống nó được không?"
@@ -482,15 +489,19 @@ class HealthConversation:
         return self._health_turn(request, decision, [M.RELATIVE_LIST.format(who=who(owner), names=', '.join(written)), unnamed],
                                  chips=[*(f'{n} là thuốc gì?' for n in names[:3]), chip], **reply)
 
-    def _several_takers(self, request, decision, takers, reply):
+    def _several_takers(self, request, decision, takers, rows, reply):
         """Each person's medicines are said back apart; only the user's own can enter this list, and only on the user's choice."""
         told = {}
         for subject, piece in takers:
             told.setdefault(None if subject == talk.SELF else subject, []).extend(self._names_said(piece)[1])
         lines = [M.HEALTH_USING.format(who=_upper(who(owner)), names=_join(names)) for owner, names in told.items()]
-        lines += [M.RELATIVE_NOT_LISTED.format(who=_join([who(owner) for owner in told if owner is not None]))]
-        chips = self._record_chips(None, None, told.get(None, []))
-        return self._health_turn(request, decision, [*lines, M.HEALTH_RECORD if chips else None], chips=chips, **reply)
+        listed = {fold(r['medication_fields'].get('name_raw') or '') for r in rows}
+        on_list = lambda name: any(n and n in fold(name) for n in listed)
+        theirs = [n for owner, names in told.items() if owner is not None for n in names if on_list(n)]  # "À X là của vợ tôi": already on this list.
+        apart = [who(owner) for owner, names in told.items() if owner is not None and not all(map(on_list, names))]
+        lines += [M.RELATIVE_NOT_LISTED.format(who=_join(apart))] if apart else []
+        chips = self._record_chips(None, None, [n for n in told.get(None, []) if not on_list(n)])
+        return self._health_turn(request, decision, [*lines, *(M.RELATIVE_ON_LIST.format(name=n) for n in theirs), M.HEALTH_RECORD if chips else None], chips=[*chips, *(f'xóa {n}' for n in theirs)], **reply)
 
     @staticmethod
     def _told(memory, owner, what):
@@ -583,6 +594,10 @@ class HealthConversation:
             options = list(dict.fromkeys(filter(None, told or active)))
             names = written = options if len(options) == 1 else []
         lines = [M.HEALTH_AFTER.format(who=person, what=what, names=_join(written) if written else 'thuốc'), M.HEALTH_115.format(who=who(owner))]
+        if names and _WHAT_IS.search(fold(request.text)) and (known := self._mentions(request.text)):
+            asked = decision if decision.route in {router.MED_LOOKUP, router.MED_USAGE} else replace(decision, route=router.MED_LOOKUP, mentions=known)
+            answer = self._deterministic_answer(asked, request.text, reply['workflow'])  # "… thấy nhức đầu, X là thuốc gì?": both are answered.
+            return self._health_turn(request, decision, [*lines, answer.text], symptoms=symptoms, document=answer, chips=self._symptom_chips(memory, owner, what), **reply)
         if names:
             return self._health_turn(request, decision, lines, symptoms=symptoms, chips=[*(f'{n} là thuốc gì?' for n in names[:2]), *self._symptom_chips(memory, owner, what)], **reply)
         return self._health_turn(request, decision, lines, symptoms=symptoms, asked=['which'], question=M.HEALTH_AFTER_WHICH.format(who=person),
