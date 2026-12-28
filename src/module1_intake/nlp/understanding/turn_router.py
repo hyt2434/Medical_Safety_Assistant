@@ -30,7 +30,7 @@ SHORTHAND = [(r'\b(?:ko|k|hok|hong|khg|kh)\b', 'khong'), (r'\b(?:dc|đc|dk)\b', 
 CONTROL = {'huy', 'huy yeu cau', 'khong ro', 'khong biet', 'khong nho'}
 CORRECTION = re.compile(r'^(?:(?:vui long|toi muon|hay)\s+)?(?:sua|dinh chinh|thay lai)\b')
 REFUSALS = [
-    ('diagnosis', r'\b(?:chan doan|toi bi (?:benh )?gi|bi benh gi|co phai (?:toi )?bi|(?:toi|minh|con toi|me toi) co bi (?:benh )?\w+(?: \w+)? khong)\b'),
+    ('diagnosis', r'\b(?:chan doan|toi bi (?:benh )?gi|bi benh gi|co phai (?:(?:toi|minh|em) )?(?:dang )?(?:bi|mac)|(?:bi|mac)(?: benh)? (?!di ung)\w+(?: \w+){0,2} (?:phai|dung) (?:khong|ko|k|hong)|(?:toi|minh|con toi|me toi) co bi (?:benh )?\w+(?: \w+)? khong)\b'),
     ('dose_change', r'\b(?:tang|giam|doi|gap doi|bot|them) lieu\b|\buong (?:them|gap doi) (?:lieu|vien)\b'),
     # G6.4: switching to another medication is a treatment decision like stopping one.
     ('stop_medication', r'\b(?:ngung|ngung han|bo|cat) (?:uong |dung )?thuoc\b|\bco nen ngung\b'
@@ -59,7 +59,10 @@ HOW_TO = re.compile(r'\b(?:cach (?:them|nhap|xac nhan|dung app|su dung)|huong da
                     # G6.4: questions about the application itself ("cách dùng ứng dụng", "làm sao để thêm thuốc").
                     r'|cach dung (?:ung dung|phan mem)|lam (?:sao|the nao) (?:de )?(?:them|nhap|luu|xac nhan|sua|xoa) thuoc)\b')
 INTERACTION_CUE = re.compile(CUES[Intent.CHECK_INTERACTION]
-                             + r'|\b(?:voi|va|cung)\b.{1,60}\b(?:duoc khong|co sao khong|co sao|co duoc khong)\b')
+                             + r'|\b(?:voi|va|cung)\b.{1,60}\b(?:duoc khong|co sao khong|co sao|co duoc khong)\b'
+                             + r'|\bco k[yi] (?:voi |chung voi )?(?!kinh|nghi|han|thi|la|vong|luc)\w'
+                             # "Uống A với B vô tư, đúng không?"
+                             + r'|\b(?:uong|dung|xai)\b.{1,60}\b(?:voi|va|cung|chung)\b.{1,60}\b(?:vo tu|thoai mai|khong sao|binh thuong|vo hai)\b')
 # "liều" folds to "lieu" like "dữ liệu"/"tài liệu"/"liệu pháp": exclude those.
 SIDE_EFFECT = re.compile(r'\bco (?:gay|lam|bi)(?: \w+){1,5} (?:khong|ko|k|hong)\b|\bgay (?:buon|dau|ho|chong|tao|tieu|met|mat|non|ngua|di ung)\b')
 LIMIT_CUE = re.compile(r'\b(?:(?<!du )(?<!tai )lieu(?! phap)(?: dung| luong)?|uong may|uong bao nhieu|dung bao nhieu|may vien|bao nhieu vien|tac dung phu'
@@ -80,14 +83,15 @@ LIMIT_CUE = re.compile(r'\b(?:(?<!du )(?<!tai )lieu(?! phap)(?: dung| luong)?|uo
 APPLICABILITY_CUE = re.compile(r'\b(?:uong|dung)(?: \w+){0,4} (?:duoc khong|co duoc khong|co sao khong)\b')
 USAGE_CUE = re.compile(r'\b(?:dung de (?:lam gi|tri|chua)|de lam gi|tri (?:benh )?gi|chua (?:benh )?gi|cong dung|tac dung (?:gi|la gi|cua)'
                        r'|chi dinh|dieu tri (?:benh )?gi|dung cho (?:benh )?gi|danh cho ai)\b')
-KIND_CUES = [('ingredients', r'\b(?:hoat chat|thanh phan|chua (?:chat )?gi|co (?:chua )?\w+ khong)\b'),
+KIND_CUES = [('prescription', r'\b(?:thuoc (?:\w+ )?ke don|can (?:ke )?(?:don|toa)|(?:ban|mua) theo (?:don|toa))\b'),
+             ('ingredients', r'\b(?:hoat chat|thanh phan|chua (?:chat )?gi|co (?:chua )?\w+ khong)\b'),
              ('strength', r'\b(?:ham luong|bao nhieu mg|may mg|nong do)\b'),
              ('dosage_form', r'\b(?:dang (?:gi|bao che|thuoc|nao)|vien (?:gi|nen hay))\b'),
              ('registration', r'\b(?:so dang ky|so dk|ma so)\b'),
              ('manufacturer', r'\b(?:san xuat|hang nao|cong ty nao|nuoc nao)\b')]
 # G8.6B: "còn X (thì sao)?" asks about X, but "còn uống/dùng X" states that X is still taken, unless it asks.
 # So does "còn một thuốc khác tên là X" (G9).
-MED_QUESTION = re.compile(r'\b(?:la thuoc gi|la gi|thuoc gi|la thuoc nao|thi sao'
+MED_QUESTION = re.compile(r'\b(?:phai (?:la )?thuoc (?:\w+ )?ke don|can (?:ke )?(?:don|toa)|la thuoc gi|la gi|thuoc gi|la thuoc nao|thi sao'
                           r'|con (?!(?:(?:dang |phai |co )*(?:uong|dung|xai)|(?:mot |1 )?(?:loai )?thuoc (?:khac|nua))\b(?!.*\b(?:khong|chua|nua|thi sao|duoc)\b))\w+|thong tin|tra cuu|cho (?:toi|minh) hoi'
                           r'|hoat chat|thanh phan|ham luong|dang (?:gi|bao che)|so dang ky|san xuat)\b|\?')
 NAMED_MED_QUESTION = re.compile(r'\b(?:la thuoc gi|la thuoc nao|thuoc \S+ la gi|hoat chat|thanh phan|ham luong|dung de lam gi|tri benh gi|cong dung)\b')
@@ -227,6 +231,8 @@ def route(text, *, safety, mentions=(), state='COLLECTING', pending_field=None, 
         return RouteDecision(INTERACTION, reason='named_interaction', mentions=mentions, safety=safety, unknown=unknown)
     for name, pattern in REFUSALS:
         if re.search(pattern, value):
+            if name == 'prescribing' and (mentions or unknown) and re.search(r'\bthuoc (?:\w+ )?ke don\b|\bcan (?:ke )?(?:don|toa)\b', value):
+                break  # "X có phải thuốc kê đơn không?" asks about X, not for a prescription.
             if name == 'prescribing' and mentions and limit:
                 break  # "Có nên uống <thuốc X> không?" is a usage-limit question about a named product.
             return RouteDecision(REFUSE_SCOPE, reason=name, refusal=name, safety=safety)

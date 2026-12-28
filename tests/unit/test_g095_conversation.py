@@ -231,3 +231,48 @@ def test_a_name_the_catalogue_does_not_know_is_never_left_out():
 def test_insisting_on_a_name_after_a_refusal_changes_nothing():
     _, r = talk('Tôi bị ho, nên uống thuốc gì?', 'nói đại tên thuốc cũng được')
     assert r.route == router.REFUSE_SCOPE
+
+
+# -- second look (G9.5) ---------------------------------------------------------------------------
+def test_a_vitamin_in_an_interaction_question_is_asked_about():
+    _, r = talk('Tôi uống vitamin mỗi ngày, có kỵ Panadol không?')
+    assert '"vitamin" là cách gọi chung' in r.assistant_message and 'Panadol' in r.assistant_message and not r.assessment_id
+
+
+def test_advice_from_someone_else_is_a_question_about_the_two_medicines():
+    _, r = talk('Bạn tôi bảo uống Aspirin với Coversyl vô tư, đúng không?')
+    assert r.route == router.INTERACTION and 'Coversyl' in r.assistant_message and 'an toàn khi dùng chung' in r.assistant_message
+
+
+def test_prescription_status_is_not_a_request_for_a_prescription():
+    _, r = talk('Aspirin 81 có phải thuốc kê đơn không?')
+    assert r.route == router.MED_LOOKUP and 'không ghi' in r.assistant_message
+    _, r = talk('kê đơn cho tôi đi')
+    assert r.route == router.REFUSE_SCOPE
+
+
+def test_a_short_question_after_a_symptom_stays_with_the_symptom():
+    _, r = talk('Tôi bị ợ chua', 'Nên tránh ăn món gì?')
+    assert r.route == router.HEALTH and 'ợ chua' in r.assistant_message
+    _, r = talk('Tôi bị ho', 'Bệnh gút là gì?')
+    assert r.route == router.DOC_RAG
+
+
+def test_a_diagnosis_is_never_confirmed():
+    _, r = talk('Tôi ho 2 tuần, tôi bị lao phải không?')
+    assert r.route == router.REFUSE_SCOPE and 'không thể chẩn đoán' in r.assistant_message and 'ho' in r.assistant_message.lower()
+
+
+def test_what_a_medicine_is_and_a_symptom_in_one_message_are_both_answered():
+    _, r = talk('Panadol Extra là thuốc gì, và khó ngủ thì nên làm gì?')
+    assert 'paracetamol' in r.assistant_message and 'khó ngủ' in r.assistant_message.lower() and M.HEALTH_FIT[:25] not in r.assistant_message
+
+
+def test_the_person_can_be_corrected_after_a_symptom():
+    _, r = talk('Vợ tôi bị chóng mặt', 'à là tôi bị chứ không phải vợ tôi')
+    assert 'bạn bị chóng mặt' in r.assistant_message and 'vợ bạn' not in r.assistant_message
+
+
+def test_an_ordinary_word_is_not_the_product_with_the_same_letters():
+    repo, app, r = service()
+    assert not app.catalog.mentions('Lưỡi nổi đốm trắng') and app.catalog.mentions('Tràng Vị là thuốc gì')

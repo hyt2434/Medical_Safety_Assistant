@@ -22,7 +22,7 @@ helicobacter pylori ebola zika rubella herpes hiv aids hpv stent insulin hormone
 scan test xray doppler ecg eeg mri hba1c marathon yoga gym keto cafe coffee cocktail whisky vodka soda
 admin shop app chat bot chatbot online offline email web website google facebook zalo youtube tiktok video link please thank thanks hello
 okay oke haha hihi hehe huhu alo sorry doctor pharmacy tablet capsule siro brand generic
-dung nghieng khuyu nguyen tieubach'''.split())
+hnay hqua hwa hjo bjo hnao hsao ngta nchung nch mngi mng thkinh bthg trog khog nhg dung nghieng khuyu nguyen tieubach'''.split())
 _UNITS = frozenset('mg mcg ug g gam gram ml l iu ui vien nen nang sui bao phim goi ong lo chai hop vi tuyp loai dang ham luong'.split())
 _JOIN = frozenset({'va', 'voi', 'hay', 'hoac', 'cung'})
 _MODIFIERS = frozenset({'extra', 'plus', 'forte', 'fort', 'max', 'duo', 'retard', 'kid', 'kids', 'baby', 'mr', 'sr', 'xr', 'er', 'cr', 'odt'})
@@ -52,7 +52,7 @@ _TOPIC = (r'(?:benh(?! gi\b)(?: \w+)?|sot(?: xuat huyet| ret)?|hoi chung \w+|ung
 _OWN_TOPIC = re.compile(rf'\b{_TOPIC}\b')
 # "Có trị đau đầu không?", "Tôi bị tiểu đường uống được không?": what it treats and who takes it, not another subject.
 _TREATED = re.compile(rf'\b(?:tri|chua|giam|ha|bi|khi|cho|dang|mac|nguoi)(?: (?:duoc|benh|bi|nguoi|het|dang))* {_TOPIC}\b')
-_NOT_A_NAME = frozenset('bia ruou sua mat ong com trai cay bua benh nguoi tre phu khi luc truoc sau nhung cac hai ba bon thuoc nay do kia ay no chung nhau'.split())
+_NOT_A_NAME = frozenset('lau thinh doi bi thay hay lai cu nhung nen bia ruou sua mat ong com trai cay bua benh nguoi tre phu khi luc truoc sau nhung cac hai ba bon thuoc nay do kia ay no chung nhau'.split())
 _CONTAINS = re.compile(r'\b(?:co|chua|co chua|gom)$')
 
 
@@ -78,9 +78,9 @@ def tokens(text):
 
 
 def _foreign(text, token, ordinary):
-    """A Latin word of a product-like shape: neither a Vietnamese syllable nor an ordinary word of such a question."""
+    """A Latin word of a product-like shape: neither a Vietnamese syllable, a drawn-out word ("aduuu") nor an ordinary word of such a question."""
     word = text[token.start:token.end]
-    return (word.isascii() and word.isalpha() and len(word) >= 4 and not VI_SYLLABLE.match(token.key)
+    return (word.isascii() and word.isalpha() and len(word) >= 4 and not re.search(r'(.)\1\1', token.key) and not VI_SYLLABLE.match(token.key)
             and token.key not in SOURCE_NAMES and token.key not in _OTHER_WORDS and token.key not in ordinary)
 
 
@@ -146,7 +146,7 @@ def unknown_names(text, mentions=(), *, ordinary=frozenset(), is_class=None):
             comma, joined = _separated(text, words, end), words[end].key in _JOIN
             if comma is not None and (comma or joined):
                 item = _name_words(text, words, end + joined, 1)
-                while item and words[item[0]].key == 'thuoc':
+                while item and words[item[0]].key in {'thuoc', 'them', 'vien', 'loai'}:
                     item = item[1:]
                 surface = _surface(text, words, item)
                 if _is_name(words, item, named) and not (comma and not joined and is_class and is_class(surface)):

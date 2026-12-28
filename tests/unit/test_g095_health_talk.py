@@ -231,3 +231,49 @@ def test_the_medicine_just_asked_about(text):
 @pytest.mark.parametrize('text', ['men vi sinh với vitamin nhóm B', 'vitamin và canxi'])
 def test_several_kinds_together_are_no_name_either(text):
     assert medicine_names.is_class_name(text)
+
+
+# -- second look (G9.5): who is ill, how old, since when ----------------------------------------
+@pytest.mark.parametrize('text,who', [
+    ('Thằng em tôi bị nôn', 'em'), ('Cháu ngoại tôi sốt', 'cháu ngoại'), ('con út nhà tôi ho', 'con'), ('Cả nhà tôi bị tiêu chảy', 'cả nhà'),
+    ('Tôi bị ho chứ không phải chồng tôi', talk.SELF), ('Bệnh này có lây cho con tôi không?', None), ('Bạn tôi bảo uống Panadol đi', None), ('Mẹ tôi nói đau đầu quá', 'mẹ')])
+def test_the_person_named_is_not_always_the_one_who_is_ill(text, who):
+    assert talk.read(text).subject == who
+
+
+def test_the_age_of_a_child_is_not_the_length_of_the_illness():
+    assert talk.read('Cháu ngoại tôi mới 7 tháng, sốt').since is None
+    assert talk.read('Bé 9 tháng bị ho 3 ngày nay').since == '3 ngày nay'
+
+
+def test_two_people_with_the_same_complaint():
+    assert [p.subject for p in talk.parts('Tôi với chồng tôi đều bị sốt')] == [talk.SELF, 'chồng']
+    assert [p.subject for p in talk.parts('Bố ho tôi cũng ho')] == ['bố', talk.SELF]
+
+
+def test_a_complaint_moves_to_the_right_person():
+    memory = talk.Memory()
+    for text in ('Vợ tôi bị mất ngủ', 'à tôi bị chứ không phải vợ tôi'):
+        memory.add(talk.read(text))
+    assert [s.key for s, _ in memory.of(None)] == ['insomnia'] and not memory.of('vợ')
+
+
+@pytest.mark.parametrize('text', ['à quên, giờ hết rồi', 'đỡ rồi cảm ơn bạn', 'may quá khỏi rồi'])
+def test_it_is_over(text):
+    assert talk.read(text).better
+
+
+@pytest.mark.parametrize('text,names', [
+    ('Hôm nay tôi đau quáaaa trờiiii', ()), ('hnay met qua', ()), ('uống Panadol với Coversyl, thỉnh thoảng tê tay', ('Coversyl',))])
+def test_ordinary_words_are_not_unknown_medicines(text, names):
+    from module1_intake.nlp.qa_pipeline.catalog import Mention
+    known = [Mention('product', 'panadol', 'Panadol', ('x',), 1)] if 'Panadol' in text else []
+    assert medicine_names.unknown_names(text, known) == names
+
+
+@pytest.mark.parametrize('text,stopped,used', [
+    ('Aspirin tôi ngưng lâu rồi, giờ chỉ dùng Coversyl 5mg', ['Aspirin'], ['Coversyl 5mg']), ('Trước uống Panadol, nay bỏ rồi, còn uống Norvasc 5mg', ['Panadol'], ['Norvasc 5mg'])])
+def test_a_medicine_that_is_over_beside_one_in_use(text, stopped, used):
+    found = check_talk.stopped_and_used(text, ['Aspirin', 'Coversyl', 'Panadol', 'Norvasc'])
+    assert [[n.written for n in part] for part in found] == [stopped, used]
+    assert check_talk.stopped_and_used('Tôi uống Aspirin và Coversyl', ['Aspirin', 'Coversyl']) is None

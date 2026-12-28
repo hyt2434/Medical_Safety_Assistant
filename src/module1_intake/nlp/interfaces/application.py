@@ -690,6 +690,8 @@ class ApplicationService(HealthConversation):
                                 document_question=document_question(text), suggestions=suggestions, unknown=unknown)
         if decision.route in {router.INTERACTION, router.MED_LIMIT} and (mentions or unknown):  # "Panadol với vitamin …": both are answered.
             beside = [n for n in check_talk.beside_names(text, [m.surface for m in mentions]) if not any(fold(u) in fold(n) or fold(n) in fold(u) for u in unknown)]
+            if decision.route == router.INTERACTION and len(mentions) + len(unknown) == 1 and not beside:
+                beside = check_talk.class_names(text)  # "Tôi uống vitamin mỗi ngày, có tương tác với Aspirin không?"
             whole = [next((n for n in check_talk.class_names(text) if fold(u) in fold(n)), u) for u in unknown]
             decision = replace(decision, unknown=tuple(dict.fromkeys([*whole, *beside])))
         return decision

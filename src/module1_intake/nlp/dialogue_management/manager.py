@@ -120,6 +120,16 @@ class Chatbot:
                 kept.append(med)
         return (value.model_copy(update={'medications': kept}) if vague else value), vague
 
+    def _named_in(self, text):
+        """Names written in the text, comparable: those of the catalogue and those it does not know."""
+        if self.catalog is None:
+            return ()
+        try:
+            known = tuple(self.catalog.mentions(text))
+            return (*(m.key for m in known), *self.catalog.unknown_names(text, known))
+        except Exception:  # Catalogue unavailable: the usual question is asked.
+            return ()
+
     def _known_name(self, text: str) -> bool:
         try:
             return self._known_brand(text)
@@ -846,6 +856,10 @@ class Chatbot:
                     status="FAILED", errors={"schema": "error.v4", "code": "UNTRUSTED_INFERENCE",
                                              "message": "Extraction unavailable or rejected by validation", "details": {'category': error.category.value}})
                 ctx['error_code'] = error.category.value
+                if not rows and error.category == InferenceCategory.EVIDENCE and (told := check_talk.stopped_and_used(text, self._named_in(text))):
+                    stopped, used = (', '.join(n.written for n in part) for part in told)  # Asked again by name, never guessed (G9.5).
+                    return self._questions(workflow, M.STOPPED_AND_USED.format(stopped=stopped, used=used), context=ctx, field_key='inference',
+                                           chips=[M.CHIP_USING_ONLY.format(names=' và '.join(n.written for n in told[1]))])
                 unreachable = error.category in {InferenceCategory.CONNECTIVITY, InferenceCategory.TIMEOUT,
                                                  InferenceCategory.HTTP_STATUS, InferenceCategory.PROVIDER}
                 stated = set(detect(text, Understanding()))
@@ -936,6 +950,9 @@ class Chatbot:
                     ctx['resume_intake_after_qa'] = True
                 ctx['qa_targets'] = targets
                 ctx['qa_question'], ctx['qa_kind'] = text, question_kind(text)
+                unnamed = [n for n in check_talk.class_names(text) if is_class_name(n)]
+                if unnamed:  # "Vitamin … có tương tác với Aspirin không?": which one is asked, not "which medicines" (G9.5).
+                    return self._questions(workflow, M.NAMES_VAGUE.format(names=', '.join(f'"{n}"' for n in unnamed)), context=ctx, field_key='interaction_target')
                 return self._questions(workflow, M.INTERACTION_TARGET_MORE if targets else
                     M.INTERACTION_TARGET_ANY, context=ctx, field_key='interaction_target')
             if Intent.MEDICATION_QA in qa_intents and len(targets) != 1:

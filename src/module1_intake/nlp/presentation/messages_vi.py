@@ -258,6 +258,8 @@ HEALTH_NOT_EXAMINED = 'Mình không khám được qua chat, nên không nói ch
 HEALTH_DOCUMENT = 'Tài liệu về {what} ghi:'
 SOURCE_ONE = 'Nguồn: MedlinePlus – {title}'
 HEALTH_NO_DOCUMENT = 'Tài liệu mình có chưa trả lời được câu này về {what}. Bạn hỏi bác sĩ hoặc dược sĩ nhé.'
+HEALTH_NO_PAGE = 'Mình chưa có tài liệu riêng về {what}. Bạn hỏi bác sĩ hoặc dược sĩ nếu cần hướng dẫn thêm nhé.'
+HEALTH_TAKES_NOTHING = 'Mình hiểu rồi, {who} chưa dùng thuốc nào.'
 HEALTH_NO_WHEN = 'Tài liệu mình có chưa nói rõ khi nào cần đi khám vì {what}. ' + HEALTH_WORSE
 HEALTH_CHILD = 'Tài liệu mình có là cho người lớn, nên mình không áp dụng cho {who}. Bạn hỏi bác sĩ nhi nhé. ' + HEALTH_WORSE
 HEALTH_PREGNANT = 'Tài liệu chung có thể không hợp khi đang mang thai, nên mình không áp dụng. Bạn hỏi bác sĩ đang theo dõi thai nhé.'
@@ -278,7 +280,7 @@ CHIP_PERSON = '{who} bị {what} thì nên làm gì?'
 CHIP_RECORD = 'Ghi thuốc {name} vào danh sách'
 CHIP_AFTER = 'Tôi thấy {what} sau khi uống {name}'
 CHIP_ACCOUNT = 'Tài khoản này dùng cho {kin} tôi. {kin} tôi đang uống {names}'
-WHO = {'người nhà': 'người nhà của bạn', 'bạn': 'người bạn của bạn', 'bé': 'bé', 'em bé': 'bé', 'cháu': 'cháu'}
+WHO = {'người nhà': 'người nhà của bạn', 'bạn': 'người bạn của bạn', 'bé': 'bé', 'em bé': 'bé', 'cháu': 'cháu', 'cả nhà': 'cả nhà bạn'}
 NOT_CLEAR = 'Mình chưa hiểu rõ ý bạn. Bạn nói lại theo cách khác giúp mình nhé: bạn đang khó chịu ở đâu, hay muốn hỏi về thuốc nào?'
 SMALL_TALK_OTHER = 'Mình nghe đây. Mình giúp được chuyện sức khỏe và thuốc: bạn cứ hỏi, hoặc kể mình nghe trong người thế nào nhé.'
 SMALL_TALK = {
@@ -481,6 +483,9 @@ CURRENT_USE_UNCLEAR = ('Lưu ý: mình chưa rõ bạn hiện còn dùng {names}
                        'Bạn kiểm tra lại trước khi xác nhận (nếu đã ngừng, hãy ghi rõ "đã ngừng").')
 
 
+STOPPED_AND_USED = 'Mình hiểu bạn không còn dùng {stopped}, nên chưa ghi thuốc này. Bạn đang dùng {used}, đúng không? Đúng thì chọn bên dưới để mình ghi lại.'
+CHIP_USING_ONLY = 'Tôi đang uống {names}'
+NO_PRESCRIPTION_DATA = 'Danh mục mình dùng không ghi {name} có cần đơn bác sĩ hay không. Bạn hỏi dược sĩ nhé.'
 EXTRACTION_REJECTED = ('Mình chưa đọc chắc chắn được thông tin thuốc. Bạn thử viết mỗi thuốc một dòng, '
                        'kèm lại thông tin dùng chung cho từng thuốc (hàm lượng, cách dùng), hoặc dùng nhập thủ công.')
 

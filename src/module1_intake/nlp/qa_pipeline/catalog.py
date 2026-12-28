@@ -23,10 +23,11 @@ import json
 import logging
 from pathlib import Path
 import re
+import unicodedata
 
 from ..presentation import messages_vi as M
 from ..presentation.renderer import chips_block, medication_card, render_answer, sources_block
-from ..understanding.medicine_names import asked_about, is_class_name, own_words, unknown_names
+from ..understanding.medicine_names import VI_SYLLABLE, asked_about, is_class_name, own_words, tokens as word_tokens, unknown_names
 from ..understanding.validation import fold
 from .contracts import Answer, EvidenceRef
 from shared.resource_cache import FileStateCache
@@ -289,6 +290,7 @@ class CatalogIndex:
     # -- matching ------------------------------------------------------------
     def mentions(self, text):
         tokens = key(text).split()
+        written = [text[w.start:w.end] for w in word_tokens(text)[1]] if text.isascii() is False else []
         found, i = [], 0
         while i < len(tokens):
             match = None
@@ -298,12 +300,12 @@ class CatalogIndex:
                     continue
                 if span in self.by_ingredient and (n > 1 or span not in self.by_name or len(self.by_ingredient[span]) > 1):
                     match = Mention('ingredient', span, self.ingredient_label.get(span, span), tuple(self.by_ingredient[span]), i)
-                elif span in self.by_name:
+                elif span in self.by_name and not (n == 1 and self._ordinary_word(written, tokens, i, self.by_name[span])):
                     match = Mention('product', span, self.products[self.by_name[span][0]].brand_name, tuple(self.by_name[span]), i)
                 if match:
                     i += n
                     break
-            if match is None and tokens[i] in self.by_first and tokens[i] not in STOP:
+            if match is None and tokens[i] in self.by_first and tokens[i] not in STOP and not self._ordinary_word(written, tokens, i, self.by_first[tokens[i]]):
                 ids = self.by_first[tokens[i]]
                 if len(ids) <= FAMILY_LIMIT:
                     match = Mention('family', tokens[i], tokens[i].capitalize(), tuple(ids), i)
@@ -313,6 +315,13 @@ class CatalogIndex:
             if match and not any(m.key == match.key for m in found):
                 found.append(match)
         return found
+
+    def _ordinary_word(self, written, tokens, i, ids):
+        """"Đốm trắng" is not the product "Trang": a Vietnamese word written with its accents names only a product spelled the same way."""
+        if len(written) != len(tokens) or not VI_SYLLABLE.match(tokens[i]) or written[i].isascii():
+            return False
+        marks = lambda word: sorted(unicodedata.normalize('NFD', word.lower()))
+        return all(marks(self.products[p].brand_name.split()[0]) != marks(written[i]) for p in ids)
 
     @cached_property
     def ordinary_words(self):
@@ -459,6 +468,8 @@ class CatalogLookup:
                          .format(name=name, ingredient=label))
         elif kind == 'ingredients' and product.ingredients:
             lines.append(f'{name} có hoạt chất: {product.ingredients}.')
+        elif kind == 'prescription':
+            lines.append(M.NO_PRESCRIPTION_DATA.format(name=self._label(product)))
         elif kind == 'strength' and product.strength:
             lines.append(f'Hàm lượng của {name}: {product.strength}.')
         elif kind == 'dosage_form' and product.dosage_form:

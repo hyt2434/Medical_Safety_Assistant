@@ -37,6 +37,11 @@ class Named:
 
 
 @dataclass(frozen=True)
+class _Name:
+    key: str
+
+
+@dataclass(frozen=True)
 class Turn:
     words: str                    # accent-free words; "@" stands for a medicine, "#" for a strength on its own
     named: tuple[Named, ...]
@@ -340,7 +345,7 @@ _DONE = re.compile(r'\b(?:da|roi|het roi|hom qua|hom kia|tuan truoc|thang truoc)
 _STOP_WORD = re.compile(r'(?<!quen )\b(?:nghi|cat|ngung|thoi|bo(?! (?:lo|quen|sot|me|toi|minh|em|chau|con)\b))(?: (?!dang\b)\w+){0,2} @')
 
 
-_STOP_AFTER = re.compile(rf'(?:(?: ,)? (?:gio|nay|bay gio|hien gio|hien tai))?(?: thi)?(?: {_PERSON})?(?: da)? (?:khong(?: con)? (?:uong|dung|xai)|ngung|nghi|thoi)\b(?! (?:duoc|khong)\b)')
+_STOP_AFTER = re.compile(rf'(?:(?: ,)? (?:gio|nay|bay gio|hien gio|hien tai))?(?: thi)?(?: {_PERSON})?(?: da)? (?:khong(?: con)? (?:uong|dung|xai)|ngung|nghi|thoi|bo(?! (?:lo|quen|sot|bua|me|toi|minh|em)\b))\b(?! (?:duoc|khong)\b)')
 # "X bác sĩ cắt rồi", "X thì bác sĩ cho nghỉ".
 _CUT_AFTER = re.compile(r'(?: thi)?(?: (?:da|vua|moi|bi))? (?:bac si|bs|duoc si|benh vien)(?: \w+)?(?: (?:da|vua|moi))? (?:cat|(?:cho|bao|keu|dan|noi|yeu cau)(?: (?:toi|minh|em|con|chau))? (?:ngung|nghi|thoi|cat|khong))\b')
 _IN_USE = re.compile(r'\b(?:doi|chuyen|thay|gio|nay|dang|moi|them|uong|dung|xai)\b')
@@ -387,6 +392,14 @@ def left_open(turn):
         if match or unsure:
             found.append(named)
     return found
+
+
+def stopped_and_used(text, names):
+    """(stopped, still taken) when a statement says one medicine is over and names another one in use, else ``None``. Only for asking back."""
+    turn = read(text, (), [_Name(_comparable(n)) for n in names])
+    over = left_open(turn)
+    used = [n for n in turn.named if n not in over]
+    return (over, used) if over and used and not _unsure(text) else None
 
 
 def only_maybe_stopped(turn):
