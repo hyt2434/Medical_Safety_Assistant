@@ -179,3 +179,18 @@ def test_v25_same_signal_in_other_words(text):
     'hông muốn uống thuốc nữa', 'k muốn uống thuốc', 'mọi người phụ tôi', 'trời ơi mau lên'])
 def test_v25_ordinary_sentences_stay_ordinary(text):
     assert not assess(text).emergency, text
+
+
+# The stroke and chest signs that the sources quoted in the module name, in everyday words.
+@pytest.mark.parametrize('text', [
+    'bà nói líu cả lưỡi', 'chân phải ông không cử động được', 'không giơ nổi tay phải lên nữa', 'chồng tôi tê một bên mặt từ sáng', 'bà yếu hẳn một bên tay',
+    'mặt ông bị xệ một bên', 'khó chịu trong ngực quá', 'ngực tôi hơi khó chịu', 'như có gì đè lên ngực'])
+def test_v25_stroke_and_chest_signs_in_everyday_words(text):
+    assert assess(text).emergency, text
+
+
+@pytest.mark.parametrize('text', [
+    'tôi không bị khó chịu ở ngực', 'vai đau tay không giơ lên được', 'tôi thấy khó chịu trong người', 'bụng khó chịu', 'con em nói ngọng từ nhỏ',
+    'đột quỵ có dấu hiệu gì', 'tay phải tôi bị ngứa', 'mặt bên phải nổi mụn', 'thuốc này có gây tê lưỡi không'])
+def test_v25_other_complaints_of_the_same_parts_stay_ordinary(text):
+    assert not assess(text).emergency, text

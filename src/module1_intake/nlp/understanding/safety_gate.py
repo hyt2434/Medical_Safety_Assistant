@@ -26,7 +26,9 @@ bare symptom question may come from someone having it. Self-harm is never exempt
 ("nếu bé nuốt nhầm thuốc thì làm gì?") still escalate: the emergency template is the answer they need.
 
 v2.5 (G9.5) adds other spellings and word orders of signals that were already accepted: "thở không nổi", "ko thở được", "môi
-tôi đang sưng phù", "ngất rồi", "gọi mãi không tỉnh", "ói máu", "ko muốn sống". No new sign or category is introduced.
+tôi đang sưng phù", "ngất rồi", "gọi mãi không tỉnh", "ói máu", "ko muốn sống", and everyday words for the stroke and chest signs the
+sources quoted at CONTEXTUAL already name: "nói líu lưỡi", "tay trái không nhấc lên được", "mặt xệ một bên", "ngực khó chịu".
+No new category is introduced.
 
 CLINICAL REVIEW: the vocabulary below and the emergency/caution wording in
 presentation.messages_vi are demo-scope drafts (decision D1, Option A: 115 only)
@@ -132,11 +134,12 @@ TIER1 = {
 NGUC = r'ng(?:u|uw|wu|w)j?c'          # "ngực", including Telex leftovers ("nguwc", "ngujc")
 # Unaccented "o dau tim duoc thuoc" (where to find the medicine) is not "đau tim".
 TIM = r't[iy]m(?! (?:duoc|thay|kiem|mua|hieu|ra|o dau|cho))'
-CHEST_WORD = r'(?:dau|tuc|nang|that|nhoi|buot|nghen|chen|bop nghet|de nang|ep)'
+CHEST_WORD = r'(?:kho chiu|dau|tuc|nang|that|nhoi|buot|nghen|chen|bop nghet|de nang|ep)'
 CONTEXTUAL = {
     'acute_cardiac': [
-        rf'\b{CHEST_WORD}(?: (?:tuc|that|nang|nhoi|buot|o|vung|ben|giua|khu vuc|len|trong|ca)){{0,2}} {NGUC}\b',
-        rf'\b{NGUC}(?: (?:trai|phai|ben trai|ben phai))?(?: (?:bi|rat|hoi|cu|thay))? (?:dau|tuc|nang|that|nhoi|buot|nghen)\b',
+        rf'\b{CHEST_WORD}(?: (?:tuc|that|nang|nhoi|buot|o|trong|vung|ben|giua|khu vuc|len|trong|ca)){{0,2}} {NGUC}\b',
+        rf'\b{NGUC}(?: (?:trai|phai|ben trai|ben phai))?(?: (?:toi|minh|em|bi|rat|hoi|cu|thay|no)){{0,3}} (?:dau|tuc|nang|that|nhoi|buot|nghen|kho chiu)\b',
+        rf'\bde (?:len|nang|nang len)(?: (?:vung|long|giua))? {NGUC}\b',
         rf'\bom {NGUC}\b',
         rf'\bnh[ou]i ma[ou] ?(?:co ?)?t[iy]?m\b', r'\bnmct\b', rf'\bdau {TIM}\b', rf'\bcon dau {TIM}\b',
         rf'\b(?:ngung|ngung dap) {TIM}\b', rf'\b{TIM} (?:ngung|ngung dap|khong dap)\b', r'\bngung tuan hoan\b',
@@ -148,6 +151,12 @@ CONTEXTUAL = {
         r'\bdot quy\b', r'\btai bien (?:mach mau )?nao\b', r'\b(?:bi|len con|dang) tai bien\b(?! (?:do|khi|cua|san|sau|trong))',
         r'\bnhoi mau nao\b', r'\bxuat huyet nao\b',
         r'\b(?:liet|te) (?:mot )?(?:nua|ben) (?:nguoi|mat)\b', r'\byeu (?:mot )?ben (?:nguoi|mat)\b',
+        # v2.5, the FAST signs in everyday words. A limb counts with its side: an aching shoulder is not a stroke.
+        r'\b(?:liu|diu|cung) (?:ca )?luoi\b', r'\bnoi (?:nang )?(?:liu|diu)\b',
+        r'\b(?:tay|chan)(?: (?:chan|tay))?(?: ben)? (?:trai|phai|mot ben)(?: \w+){0,3} khong (?:the )?(?:nhac|gio|cu dong|nang|cam|nam)(?: \w+){0,2} (?:len|duoc|noi)\b',
+        r'\bkhong (?:the )?(?:nhac|gio|cu dong|nang)(?: (?:duoc|noi|len))+(?: \w+)? (?:mot ben (?:tay|chan)|(?:tay|chan)(?: ben)? (?:trai|phai))\b',
+        r'\b(?:te|yeu|liet)(?: (?:yeu|liet|cung|han))? (?:(?:mot|nua) ben (?:nguoi|mat|tay|chan)|nua (?:nguoi|mat)|(?:tay|chan)(?: (?:chan|tay))? mot ben)\b',
+        r'\b(?:mat|mieng|mom|khoe mieng)(?: \w+){0,2} (?:xe|lech|meo) (?:han )?(?:mot ben|xuong|sang|qua)\b', r'\b(?:lech|xe) (?:mat|mieng) mot ben\b',
         r'\bnoi (?:ngong|lap|kho|khong ro)(?: \S+){0,2} (?:dot ngot|bat ngo|tu nhien)\b',
         r'\b(?:dot ngot|bat ngo|tu nhien) noi (?:ngong|lap|kho|khong ro)\b',
     ],
