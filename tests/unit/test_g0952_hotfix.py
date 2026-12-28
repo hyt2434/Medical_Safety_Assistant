@@ -64,6 +64,12 @@ def test_the_medicines_of_two_people_are_never_offered_together():
     assert names(other) == [] and 'Aspirin' not in other.assistant_message
 
 
+@pytest.mark.parametrize('text', ['Hôm qua bệnh viện cho tôi Lipitor 5mg về uống', 'bac si ke cho toi Lipitor ve uong', 'Sau khi mổ bệnh viện phát cho em Lipitor uống mỗi sáng',
+                                  'Tôi mang các hộp này đến để đối chiếu: Lipitor (Bột pha hỗn dịch uống). Sau khi xác nhận, xin kiểm tra danh sách.'])
+def test_what_the_writer_was_given_is_the_writers(text):
+    assert unclear(text, ['Lipitor']) == []
+
+
 def test_only_the_doubtful_medicine_is_named():
     assert unclear('Tôi uống Aspirin, ông già em uống Lipitor', ['Aspirin', 'Lipitor']) == ['Lipitor']
 
