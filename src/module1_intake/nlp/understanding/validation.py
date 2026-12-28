@@ -43,7 +43,8 @@ TIMING = re.compile(r"\b(?:sang|trua|chieu|toi|dem|an|ngu|luc|gio)\b|\d{1,2}:\d{
 ONLY_TIMING = re.compile(r"(?:(?:moi|buoi|luc|vao|truoc|sau|trong|khi|bua|bua an|an|di ngu|ngu|sang|trua|chieu|toi|dem|va)(?:\s+|$))+")
 RECORD_REQUEST = re.compile(
     r"^(?:(?:vui long|hay|giup toi|toi muon|toi can)\s+)?"
-    r"(?:luu(?: lai)?|them thuoc|them vao (?:danh sach|ho so)|ghi nhan|ghi thuoc|nhap thuoc)\b")
+    r"(?:luu(?: lai)?|them thuoc|them vao (?:danh sach|ho so)|ghi nhan|ghi thuoc|nhap thuoc"
+    r"|(?:ghi|them)(?: lai)? (?:giup|ho|dum|gium|cho) (?:toi|minh|em)(?! biet))\b")
 DAYPART = re.compile(r"\b(?:sang|trua|chieu|toi|dem)\b")
 CONJOINED_DAYPARTS = re.compile(r"(?:sang|trua|chieu|toi|dem)(?:\s+va\s+(?:sang|trua|chieu|toi|dem))+")
 GROUPED_DAYPARTS = re.compile(

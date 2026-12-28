@@ -283,8 +283,12 @@ def route(text, *, safety, mentions=(), state='COLLECTING', pending_field=None, 
         # Approval restrictions cannot be bypassed through documents (G5): without a catalog
         # match this stays a deterministic lookup answer, whatever the corpus says.
         return RouteDecision(MED_LOOKUP, kind=kind, reason='unknown_name', safety=safety, unknown=unknown)
-    what_about = re.search(r'\bcon \w.*\bthi sao\b', value)
-    if unknown and asks and catalog_available and (what_about or not document_question) and not mentions and not report and not interaction and not procedure:
+    # "Còn Coversyl?": the same question about a name the catalogue does not know.
+    what_about = re.search(r'\bcon \w.*\bthi sao\b|^(?:(?:the|vay|ma) )?(?:the |vay )?con (?:thuoc |ca )?\w[^?]{1,40}\?$', value)
+    taken = unknown and re.search(rf"\b(?:uong|dung|xai|tiem|boi) (?:thuoc |them |vien )?(?:{'|'.join(re.escape(normalize(n)) for n in unknown)})\b", value)
+    if taken and limit and catalog_available and not mentions and not report and not interaction and not procedure:
+        return RouteDecision(MED_LIMIT, kind=kind, reason='unknown_name', safety=safety, unknown=unknown)  # "Cho bé uống X được không?": a medicine, not a document.
+    if unknown and (asks or what_about) and catalog_available and (what_about or not document_question) and not mentions and not report and not interaction and not procedure:
         return RouteDecision(MED_LOOKUP, kind=kind, reason='unknown_name', safety=safety, unknown=unknown)
     if document_question and not mentions and not interaction and AMBIGUOUS_TOPIC.search(value):
         return RouteDecision(CLARIFY, kind='topic', reason='ambiguous_reference', safety=safety)

@@ -181,3 +181,53 @@ def test_every_document_named_for_a_symptom_exists_in_the_approved_corpus():
     missing = [page for page in pages if not retriever.topic([page]).facts]
     assert pages and not missing
     assert not retriever.topic(['No such topic']).facts
+
+
+# -- second round: ways of saying the first unseen set showed to be missing -----------------------
+@pytest.mark.parametrize('text,names', [
+    ('Mắt phải của em cứ đỏ rồi cộm', ['đỏ mắt']), ('Đau lưng chứ không phải đau hông', ['đau lưng']), ('em bun non wa', ['buồn nôn']), ('Tôi bị đau hông', ['đau hông'])])
+def test_word_order_and_typos(text, names):
+    assert [w for _, w in talk.read(text).said] == names
+
+
+def test_an_age_is_not_a_duration_and_a_time_alone_is_not_a_complaint():
+    assert talk.read('Cháu 7 tháng tuổi bị ho').since is None
+    turn = talk.read('moi bi trua nay thoi')
+    assert turn.other is None and turn.since == 'trưa nay'
+
+
+@pytest.mark.parametrize('text,subject', [
+    ('Ông xã em bị sốt', 'ông xã'), ('nhỏ bạn bị nổi mẩn', 'bạn'), ('ck mk bị ho', 'chồng'), ('còn em thì bị đau họng', talk.SELF), ('Sếp tôi bị đau đầu', 'sếp')])
+def test_more_people(text, subject):
+    assert talk.read(text).subject == subject
+
+
+@pytest.mark.parametrize('text,asks', [('Có cần đi siêu âm không?', talk.SEE_DOCTOR), ('co can di bv ko', talk.SEE_DOCTOR), ('co s ko', talk.SERIOUS), ('Sao con tôi cứ ho hoài vậy?', talk.CAUSE)])
+def test_more_questions(text, asks):
+    assert talk.read(text).asks == asks
+
+
+def test_what_a_medicine_treats_is_not_the_cause_of_a_symptom():
+    assert talk.read('Coversyl trị bệnh gì?').asks is None
+
+
+def test_a_drink_is_not_a_medicine():
+    assert not talk.read('Uống trà sữa xong tim đập nhanh').after_medicine
+    assert talk.read('Uống thuốc xong tim đập nhanh').after_medicine
+    assert talk.read('Từ khi chuyển sang Coversyl tôi bị ho', ('Coversyl',)).after_medicine
+
+
+def test_the_medicines_of_two_people_are_kept_apart():
+    names = ('Aspirin', 'Coversyl')
+    assert [s for s, _ in talk.takers('Mẹ tôi uống Aspirin, còn tôi uống Coversyl', names)] == ['mẹ', talk.SELF]
+    assert not talk.takers('Tôi uống Aspirin, còn tối thì uống Coversyl', names)
+
+
+@pytest.mark.parametrize('text', ['Còn thuốc tôi vừa hỏi thì sao?', 'thuốc mình mới nói có dạng gì'])
+def test_the_medicine_just_asked_about(text):
+    assert talk.pointer(text).kind == talk.EARLIER
+
+
+@pytest.mark.parametrize('text', ['men vi sinh với vitamin nhóm B', 'vitamin và canxi'])
+def test_several_kinds_together_are_no_name_either(text):
+    assert medicine_names.is_class_name(text)

@@ -910,6 +910,8 @@ class ApplicationService(HealthConversation):
             # Help, thanks and refusals leave the subject as it is; anything else sets it anew.
             talk = (talk if talk is not None else self._catalog_context(workflow) if decision.route in {router.APP_HELP, router.FAQ, router.REFUSE_SCOPE, router.EMERGENCY}
                     else self._new_catalog_context(decision, request.text, answer))
+            if heard := self._catalog_context(workflow).get('heard'):
+                talk = {'heard': heard, **talk}  # Complaints read by the model stay known for this conversation.
             self.repo.append_message(workflow['conversation_id'], 'USER', request.text, message_metadata(_voice))
             if workflow['state'] == 'COMPLETED':
                 saved = self._saved_action(workflow)
@@ -1075,7 +1077,9 @@ class ApplicationService(HealthConversation):
                 response.display_blocks = []
                 return self._retain_response(workflow, self._decorate(response, decision))
             ctx = deepcopy(workflow['context'])
-            ctx.pop('catalog_context', None)  # The talk has moved on: a later "nó" is not the medicine from before.
+            heard = (ctx.pop('catalog_context', None) or {}).get('heard')  # The talk has moved on: a later "nó" is not the medicine from before.
+            if heard:
+                ctx['catalog_context'] = {'heard': heard}
             if _voice:
                 ctx.pop('voice_draft', None)
             ctx.update(qa_results=[answer.model_dump(mode='json')], dialogue_act='ASK_QUESTION',

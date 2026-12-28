@@ -240,11 +240,11 @@ _CLASS = (r'(?:khang sinh|khang viem|chong viem|giam dau|ha sot|khang histamin|c
           r'|dau dau|dau lung|dau khop|dau rang|dau hong|viem hong|viem xoang|xoang|khop|xuong khop|gout|gut|cam(?: cum| lanh)?|cum|sot|suyen|hen(?: suyen)?|phoi'
           r'|an than|ngu|mat ngu|than kinh|tram cam|chong tram cam|roi loan tien dinh|tien dinh|chong mat|dong kinh|tuyen giap|gan|than|than kinh|mat|mui|tai|da lieu|bo mau|bo'
           r'|tranh thai|noi tiet|tay giun|giun|say xe|chong say|khang acid|khang virus|khang nam|nam|statins?|nsaids?|corticoids?|vitamin tong hop'
-          r'|(?:multi ?)?vitamins?|tpcn|thuc pham (?:chuc nang|bo sung)|omega(?: 3)?|dau ca|men (?:vi sinh|tieu hoa)|collagen|canxi|calci|thao duoc'
+          r'|(?:multi ?)?vitamins?(?: nhom b)?|tpcn|thuc pham (?:chuc nang|bo sung)|omega(?: 3)?|dau ca|men (?:vi sinh|tieu hoa)|collagen|canxi|calci|thao duoc'
           r'|dong y|tay y|nam|bac|ta|bo (?:gan|than|mat|nao|mau|khop|phoi)|ngoai(?: da)?|cap cuu|dac tri)')
 _LOOK = r'(?:(?:mau )?(?:trang|do|xanh|vang|hong|tim|den|nau|cam)|tron|dai|nho|to|con nhong|bao phim|nen|nang|sui)'
 _VAGUE = re.compile(rf'(?:(?:mot|hai|ba|vai|may|\d+)\s+)?(?:(?:loai|nhom|vien|goi|chai|lo|hop|vi)\s+)*(?:thuoc\s*)?(?:(?:loai|nhom|de|dieu tri|chua|tri|ho tro|chong|uong|benh|dac tri|ngua|phong)\s+)*'
-                    rf'(?:{_CLASS}|{_LOOK})?(?:\s+(?:va\s+)?(?:{_CLASS}|{_LOOK}))*(?:\s+(?:nay|do|kia|gi do|bac si ke|theo don|hang ngay))?')
+                    rf'(?:{_CLASS}|{_LOOK})?(?:\s+(?:(?:va|voi|cung|kem|hay|hoac)\s+)?(?:{_CLASS}|{_LOOK}))*(?:\s+(?:nay|do|kia|gi do|bac si ke|theo don|hang ngay))?')
 
 
 def is_class_name(name):
@@ -257,7 +257,7 @@ def is_class_name(name):
 # "Sắt" and "kẽm" count only with their accents ("sát", "kèm", "kem").
 _MINERAL = re.compile(r'(?:(?:viên|thuốc)(?: uống)? )?(?:bổ sung )?(?:sắt|kẽm)')
 _SUPPLEMENT = re.compile(
-    r'(?<!\w)(?:(?:viên|vien|thuốc|thuoc)(?: (?:uống|uong))?\s+)?(?:(?:multi ?)?vitamins?(?:\s+(?:tổng hợp|tong hop))?(?!\s*-?\s*(?:[a-k]\d{0,2}|pp|\d[a-z]?)(?!\w))'
+    r'(?<!\w)(?:(?:viên|vien|thuốc|thuoc)(?: (?:uống|uong))?\s+)?(?:(?:multi ?)?vitamins?(?:\s+(?:tổng hợp|tong hop|nhóm b|nhom b)(?!\w))?(?!\s*-?\s*(?:[a-k]\d{0,2}|pp|\d[a-z]?)(?!\w))'
     r'|tpcn|(?:thực phẩm|thuc pham)\s+(?:chức năng|chuc nang|bổ sung|bo sung)|omega(?:[ -]?3(?![ -]?6))?|dầu cá|(?:(?<=uong )|(?<=va )|(?<=voi )|(?<=them )|(?<=vien ))dau ca'
     r'|men\s+(?:vi sinh|tiêu hóa|tiêu hoá|tieu hoa)|collagen|canxi|calci|thảo dược|thao duoc|(?<!thiếu )(?:sắt|kẽm))(?!\w)')
 

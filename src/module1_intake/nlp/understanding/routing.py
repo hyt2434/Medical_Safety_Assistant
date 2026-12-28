@@ -33,7 +33,7 @@ _HELP_TURN = re.compile(rf'(?:{_GREETING}(?:[,.!]\s*|\s+))?(?:{_ADDRESSEE}\s+)?(
 
 
 # G9.2: a whole turn that only says thanks. Anything more keeps its own route.
-_THANKS_TURN = re.compile(rf'(?:(?:vang|da|ok|oke)[,.]?\s+)?(?:(?:toi|minh|em)\s+)?cam on(?:\s+{_ADDRESSEE})?(?:\s+(?:rat )?nhieu)?(?:\s+(?:a|nhe|nha|nhi))?')
+_THANKS_TURN = re.compile(rf'(?:(?:vang|da|ok|oke|thoi|thoi ke|ke|roi|a|u|uh|duoc roi|hieu roi)[,.]?\s+)*(?:(?:toi|minh|em)\s+)?cam on(?:\s+{_ADDRESSEE})?(?:\s+(?:rat )?nhieu)?(?:\s+(?:da|vi da) (?:lang )?nghe)?(?:\s+(?:a|nhe|nha|nhi))?')
 # G9.2: the words of the confirmation page ("Xác nhận danh sách") confirm in the chat too. "Đúng", "dừng" and "đừng" fold
 # to the same letters, and "đã" to the same as "dạ", so none of them is accepted beside the command.
 _CONFIRM_TURN = re.compile(r'(?:(?:ok|oke|vang)[,.]?\s+)?(?:(?:toi|minh|em)\s+)?xac nhan'

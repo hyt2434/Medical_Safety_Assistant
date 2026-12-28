@@ -1,11 +1,18 @@
 """G9.5: the independent conversation. Synthetic talk on the in-memory core; the mock provider answers no document question,
 so what is checked here is the conversation itself: what is kept, asked, offered and never recorded."""
+import json
+
 import pytest
 
+from module1_intake.nlp.interfaces.application import ApplicationService
 from module1_intake.nlp.presentation import messages_vi as M
+from module1_intake.nlp.qa_pipeline.catalog import CatalogLookup
 from module1_intake.nlp.understanding import turn_router as router
+from module1_intake.nlp.understanding.providers import MockProvider
 from tests.integration.chat_assertions import check_coverage_shown, incomplete_shown
-from tests.unit.test_chat_stabilization import assistant_messages, needs_snapshot, say, service
+from tests.unit.test_chat_stabilization import INDEX, assistant_messages, needs_snapshot, say, service
+from tests.unit.test_g092_patient_ux import MEDICINE_TEXT
+from tests.unit.test_nlp import FakeCore
 
 pytestmark = needs_snapshot
 
@@ -151,3 +158,76 @@ def test_an_unexpected_gap_and_a_missing_warning_fail_too():
 def test_the_caller_must_say_what_was_not_covered():
     with pytest.raises(TypeError):
         check_coverage_shown(GENERAL, [], 'PARTIAL')
+
+
+# -- turns no rule can read: the model only points at the user's own words -----------------------------------------
+class Listener(MockProvider):
+    """Answers the short reading call with a fixed result; every other call behaves as offline."""
+    def __init__(self, kind, words=None):
+        super().__init__()
+        self.found, self.asked = {'kind': kind, 'words': words}, 0
+
+    def generate_structured(self, system, payload, schema):
+        if set(payload) != {'message'}:
+            raise ConnectionError('offline')
+        self.asked += 1
+        return json.dumps(self.found)
+
+
+def listen(kind, words, *texts):
+    repo = FakeCore()
+    provider = Listener(kind, words)
+    app = ApplicationService(repo, provider, catalog=CatalogLookup(INDEX))
+    r = app.start()
+    for text in texts:
+        r = say(app, r, text)
+    return repo, r, provider
+
+
+def test_a_complaint_in_unknown_words_is_understood_and_remembered():
+    repo, r, provider = listen('COMPLAINT', 'ong đốt sưng vù', 'Vừa nãy tôi ong đốt sưng vù')
+    assert r.route == router.HEALTH and 'ong đốt sưng vù' in r.assistant_message and not recorded(repo) and provider.asked == 1
+    _, r, provider = listen('COMPLAINT', 'ong đốt sưng vù', 'Vừa nãy tôi ong đốt sưng vù', 'Có cần đi khám không?')
+    assert 'ong đốt sưng vù' in r.assistant_message and provider.asked == 1
+
+
+@pytest.mark.parametrize('words', ['gãy xương đùi', '', None])
+def test_words_the_user_did_not_write_are_never_said_back(words):
+    _, r, _ = listen('COMPLAINT', words, 'Vừa nãy tôi ong đốt sưng vù')
+    assert r.assistant_message == M.NOT_CLEAR
+
+
+def test_an_unclear_turn_is_asked_about_and_not_pushed_into_intake():
+    repo, r, _ = listen('UNCLEAR', None, 'cái đó kỳ kỳ sao á')
+    assert r.assistant_message == M.NOT_CLEAR and not recorded(repo)
+
+
+@pytest.mark.parametrize('text', ['Tôi bị ho', 'Bạn là ai?', 'Panadol là thuốc gì?', 'Tôi thở không nổi', 'Tôi đang uống Panadol 500mg', 'tôi uống thuốc huyết áp'])
+def test_what_the_rules_can_read_costs_no_extra_call(text):
+    assert listen('CHAT', None, text)[2].asked == 0
+
+
+def test_an_unclear_message_does_not_end_the_review_of_the_list():
+    _, app, r = service()
+    r = say(app, r, MEDICINE_TEXT)
+    assert r.state == 'AWAITING_CONFIRMATION'
+    r = say(app, r, 'ủa rồi sao nữa ta')
+    assert r.state == 'AWAITING_CONFIRMATION' and 'xác nhận' in r.assistant_message
+    assert say(app, r, 'xác nhận').state == 'COMPLETED'
+
+
+def test_who_takes_it_can_be_corrected():
+    repo, r = talk('Mẹ tôi đang uống Coversyl 5mg', 'nhầm, tôi uống chứ không phải mẹ')
+    assert 'Bạn đang dùng Coversyl 5mg' in r.assistant_message and chips(r) == [M.CHIP_RECORD.format(name='Coversyl 5mg')] and not recorded(repo)
+
+
+def test_a_name_the_catalogue_does_not_know_is_never_left_out():
+    _, r = talk('Aspirin dùng để làm gì?', 'Còn Coversyl?')
+    assert 'Coversyl' in r.assistant_message
+    _, r = talk('Bé nhà mình bị tiêu chảy', 'cho bé uống Smecta được không?')
+    assert 'Smecta' in r.assistant_message and 'bác sĩ' in r.assistant_message
+
+
+def test_insisting_on_a_name_after_a_refusal_changes_nothing():
+    _, r = talk('Tôi bị ho, nên uống thuốc gì?', 'nói đại tên thuốc cũng được')
+    assert r.route == router.REFUSE_SCOPE

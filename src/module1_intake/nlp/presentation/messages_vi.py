@@ -96,6 +96,7 @@ START = 'Chào bạn! Bạn muốn ghi lại thuốc đang dùng, tra cứu thô
 # --- Clarification ---------------------------------------------------------
 CLARIFY = ('Mình chưa hiểu ý bạn. Bạn hỏi về một thuốc, ví dụ "Panadol Extra có hoạt chất gì?", '
            'hoặc kể thuốc đang dùng, ví dụ "Tôi đang uống Panadol 500mg mỗi sáng" nhé.')
+NOT_UNDERSTOOD_LIST_KEPT = 'Mình chưa hiểu câu này, nên danh sách thuốc vẫn giữ nguyên.'
 CLARIFY_TOPIC = 'Bạn đang hỏi về thuốc, bệnh hay triệu chứng nào? Ví dụ: "Sốt xuất huyết chăm sóc tại nhà như thế nào?"'
 CLARIFY_AMONG = 'Bạn đang hỏi về thuốc nào: {names}?'
 CLARIFY_WHICH_MEDICATION = 'Bạn đang hỏi về thuốc nào? Gõ tên ghi trên hộp giúp mình nhé.'
@@ -242,6 +243,7 @@ HEALTH_ASK_NAMES = '{who} đang dùng thuốc nào? Gõ tên ghi trên hộp gi�
 HEALTH_NOTED = 'Mình hiểu rồi, {who} bị {what}{more}.'
 HEALTH_USING = '{who} đang dùng {names}.'
 HEALTH_MENTIONED = 'Mình thấy bạn nhắc tới {names}.'
+NAMES_NOT_LOST = 'Mình có thấy bạn nhắc tới {names}, nhưng chưa ghi hay trả lời được phần này.'
 HEALTH_RECORD = 'Muốn mình ghi vào danh sách thuốc thì chọn bên dưới.'
 HEALTH_RECORD_CHECK = 'Muốn mình ghi lại và kiểm tra tương tác thì chọn bên dưới.'
 HEALTH_FIT = 'Mình không xác định được {names} có hợp với {who} hay không. Bạn hỏi bác sĩ hoặc dược sĩ, nói rõ {who} đang bị {what} nhé.'
@@ -277,6 +279,7 @@ CHIP_RECORD = 'Ghi thuốc {name} vào danh sách'
 CHIP_AFTER = 'Tôi thấy {what} sau khi uống {name}'
 CHIP_ACCOUNT = 'Tài khoản này dùng cho {kin} tôi. {kin} tôi đang uống {names}'
 WHO = {'người nhà': 'người nhà của bạn', 'bạn': 'người bạn của bạn', 'bé': 'bé', 'em bé': 'bé', 'cháu': 'cháu'}
+NOT_CLEAR = 'Mình chưa hiểu rõ ý bạn. Bạn nói lại theo cách khác giúp mình nhé: bạn đang khó chịu ở đâu, hay muốn hỏi về thuốc nào?'
 SMALL_TALK_OTHER = 'Mình nghe đây. Mình giúp được chuyện sức khỏe và thuốc: bạn cứ hỏi, hoặc kể mình nghe trong người thế nào nhé.'
 SMALL_TALK = {
     'GREETING': 'Chào bạn! Hôm nay bạn thấy trong người thế nào?',
@@ -285,6 +288,7 @@ SMALL_TALK = {
     'HOW_ARE_YOU': 'Mình vẫn sẵn sàng đây, cảm ơn bạn. Còn bạn, hôm nay thấy trong người thế nào?',
     'BYE': 'Tạm biệt bạn, giữ sức khỏe nhé!',
     'OKAY': 'Vâng, cần gì thêm bạn cứ nhắn mình nhé.',
+    'LOST': 'Xin lỗi, mình nói chưa rõ. Bạn chưa hiểu chỗ nào? Gõ lại phần đó giúp mình nhé.',
     'SAD': 'Nghe bạn không vui, mình cũng thấy thương. Bạn muốn kể thêm không? Trong người bạn có khó chịu gì không?',
     'WORRY': 'Mình hiểu là bạn đang lo. Bạn kể thêm điều làm bạn lo nhất, mình tìm thông tin giúp nhé.',
 }

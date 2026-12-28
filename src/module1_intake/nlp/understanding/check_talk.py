@@ -340,7 +340,7 @@ _DONE = re.compile(r'\b(?:da|roi|het roi|hom qua|hom kia|tuan truoc|thang truoc)
 _STOP_WORD = re.compile(r'(?<!quen )\b(?:nghi|cat|ngung|thoi|bo(?! (?:lo|quen|sot|me|toi|minh|em|chau|con)\b))(?: (?!dang\b)\w+){0,2} @')
 
 
-_STOP_AFTER = re.compile(rf'(?: thi)?(?: {_PERSON})?(?: da)? (?:khong(?: con)? (?:uong|dung|xai)|ngung|nghi|thoi)\b(?! (?:duoc|khong)\b)')
+_STOP_AFTER = re.compile(rf'(?:(?: ,)? (?:gio|nay|bay gio|hien gio|hien tai))?(?: thi)?(?: {_PERSON})?(?: da)? (?:khong(?: con)? (?:uong|dung|xai)|ngung|nghi|thoi)\b(?! (?:duoc|khong)\b)')
 # "X bác sĩ cắt rồi", "X thì bác sĩ cho nghỉ".
 _CUT_AFTER = re.compile(r'(?: thi)?(?: (?:da|vua|moi|bi))? (?:bac si|bs|duoc si|benh vien)(?: \w+)?(?: (?:da|vua|moi))? (?:cat|(?:cho|bao|keu|dan|noi|yeu cau)(?: (?:toi|minh|em|con|chau))? (?:ngung|nghi|thoi|cat|khong))\b')
 _IN_USE = re.compile(r'\b(?:doi|chuyen|thay|gio|nay|dang|moi|them|uong|dung|xai)\b')

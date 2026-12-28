@@ -16,8 +16,8 @@ from .validation import fold
 # What a turn asks about a symptom.
 SEE_DOCTOR, WHAT_TO_DO, SERIOUS, CAUSE, FREE = 'SEE_DOCTOR', 'WHAT_TO_DO', 'SERIOUS', 'CAUSE', 'FREE'
 # Whole turns of general conversation.
-IDENTITY, NOT_A_DOCTOR, HOW_ARE_YOU, BYE, OKAY, WORRY, SAD, GREETING = (
-    'IDENTITY', 'NOT_A_DOCTOR', 'HOW_ARE_YOU', 'BYE', 'OKAY', 'WORRY', 'SAD', 'GREETING')
+IDENTITY, NOT_A_DOCTOR, HOW_ARE_YOU, BYE, OKAY, WORRY, SAD, LOST, GREETING = (
+    'IDENTITY', 'NOT_A_DOCTOR', 'HOW_ARE_YOU', 'BYE', 'OKAY', 'WORRY', 'SAD', 'LOST', 'GREETING')
 SELF = 'SELF'
 
 
@@ -47,7 +47,7 @@ _VOCABULARY = [
     _s('sneezing', 'hắt hơi', None, 'hắt xì', 'nhảy mũi'),
     _s('dizziness', 'chóng mặt', 'Dizziness and Vertigo', 'trống mặt', 'chống mặt', 'hoa mắt', 'choáng', 'choáng váng', 'xây xẩm', 'quay cuồng', 'váng đầu',
        'đầu quay', 'đầu óc quay cuồng', 'chóng mặt hoa mắt'),
-    _s('nausea', 'buồn nôn', 'Nausea and Vomiting', 'nôn', 'nôn ói', 'ói', 'ói mửa', 'nôn mửa', 'mắc ói', 'muốn ói', 'muốn nôn', 'buồn ói', 'nôn nao'),
+    _s('nausea', 'buồn nôn', 'Nausea and Vomiting', 'bùn nôn', 'nôn', 'nôn ói', 'ói', 'ói mửa', 'nôn mửa', 'mắc ói', 'muốn ói', 'muốn nôn', 'buồn ói', 'nôn nao'),
     _s('diarrhea', 'tiêu chảy', 'Diarrhea', 'ỉa chảy', 'bị đi ngoài', 'đi ngoài nhiều', 'đi ngoài liên tục', 'đi ngoài mấy', 'đi cầu lỏng', 'đi lỏng', 'đi ngoài lỏng', 'đi phân lỏng', 'tào tháo đuổi', 'tào tháo rượt'),
     _s('constipation', 'táo bón', 'Constipation', 'bị táo', 'không đi cầu được', 'khó đi cầu'),
     _s('abdominal_pain', 'đau bụng', 'Abdominal Pain', 'bụng đau', 'quặn bụng', 'đau quặn bụng', 'bụng quặn đau', 'bụng đau quặn', 'đau quặn', 'đau bao tử', 'đau dạ dày', 'nhói bụng', 'xót ruột'),
@@ -84,7 +84,7 @@ _OWN_WORDS = frozenset(('ho khan', 'ho có đờm', 'nhức đầu', 'đau nửa
                         'nhức lưng', 'đau thắt lưng', 'vọp bẻ', 'run chân', 'run rẩy', 'hồi hộp', 'bồn chồn', 'bất an', 'đánh trống ngực', 'tim đập mạnh', 'biếng ăn', 'lừ đừ', 'không khỏe', 'khó ở'))
 _SAID = {'bị cảm': 'cảm', 'bị cảm cúm': 'cảm cúm'}
 # "đau / nhức / mỏi / tê …" with a part of the body that has no topic of its own above.
-_FEELS = {'đau', 'nhức', 'mỏi', 'tê', 'sưng', 'rát', 'ngứa', 'tê bì', 'đau nhức', 'nhức mỏi', 'đau mỏi', 'căng cứng'}
+_FEELS = {'đau', 'nhức', 'mỏi', 'tê', 'sưng', 'rát', 'ngứa', 'tê bì', 'đau nhức', 'nhức mỏi', 'đau mỏi', 'căng cứng', 'đỏ', 'sưng đau', 'cộm', 'bầm', 'chảy máu'}
 _PARTS = ['vai', 'cổ', 'gáy', 'vai gáy', 'cổ vai gáy', 'gối', 'đầu gối', 'khớp', 'răng', 'tai', 'mắt', 'chân', 'tay', 'tay chân', 'chân tay', 'bắp chân', 'cơ', 'hông', 'gót chân',
           'bàn chân', 'bàn tay', 'cổ tay', 'cổ chân', 'ngón tay', 'ngón chân', 'lòng bàn tay', 'lòng bàn chân', 'người', 'mình mẩy', 'khắp người', 'toàn thân', 'xương', 'xương khớp', 'háng', 'mông', 'nướu', 'lợi', 'lưỡi',
           'bẹn', 'sườn', 'hàm', 'da', 'khuỷu tay', 'bả vai']
@@ -110,10 +110,10 @@ class _Word:
 _SHORT = {'k': 'không', 'ko': 'không', 'kg': 'không', 'hok': 'không', 'hong': 'không', 'hông': 'không', 'khg': 'không', 'kh': 'không', 'hem': 'không', 'hổng': 'không', 'bi': 'bị',
           'dc': 'được', 'đc': 'được', 'dk': 'được', 'đk': 'được', 'j': 'gì', 'z': 'vậy', 'v': 'vậy', 'zậy': 'vậy', 'mk': 'mình', 'mik': 'mình', 'mìk': 'mình', 't': 'tôi', 'tui': 'tôi', 'e': 'em', 'r': 'rồi',
           'rùi': 'rồi', 'gòi': 'rồi', 'bs': 'bác sĩ', 'hqua': 'hôm qua', 'hnay': 'hôm nay', 'đag': 'đang', 'dag': 'đang', 'wa': 'quá', 'qá': 'quá', 'qua': 'qua', 'lm': 'làm', 'ntn': 'như thế nào',
-          'đi': 'đi', 'uốg': 'uống', 'uog': 'uống', 'thíu': 'thiếu', 'h': 'giờ', 'xog': 'xong', 'bùn': 'buồn', 'pải': 'phải', 'fải': 'phải', 'phãi': 'phải', 'thui': 'thôi', 'hỉu': 'hiểu', 'j': 'gì', 'trc': 'trước', 'ns': 'nói', 'cx': 'cũng', 'nx': 'nữa', 'nch': 'nói chuyện', 'mún': 'muốn', 'hum': 'hôm', 'nhìu': 'nhiều', 'vs': 'với', 'ny': 'người yêu', 'má': 'má'}
+          'đi': 'đi', 'uốg': 'uống', 'uog': 'uống', 'thíu': 'thiếu', 'h': 'giờ', 'xog': 'xong', 'bùn': 'buồn', 'pải': 'phải', 'fải': 'phải', 'phãi': 'phải', 'thui': 'thôi', 'hỉu': 'hiểu', 'j': 'gì', 'trc': 'trước', 'ns': 'nói', 'cx': 'cũng', 'nx': 'nữa', 'nch': 'nói chuyện', 'mún': 'muốn', 'hum': 'hôm', 'nhìu': 'nhiều', 'vs': 'với', 'ny': 'người yêu', 'nhứt': 'nhức', 's': 'sao', 'bv': 'bệnh viện', 'mih': 'mình', 'mìn': 'mình', 'tr': 'trời', 'wé': 'quá', 'we': 'quá', 'bjo': 'bây giờ', 'bh': 'bây giờ', 'ngta': 'người ta', 'uốn': 'uống', 'thuoc': 'thuoc'}
 
 
-def _words(text):
+def _words(text, short=_SHORT):
     found, clause, last = [], 0, 0
     for match in re.finditer(r'\w+', text):
         raw = match.group()
@@ -121,7 +121,7 @@ def _words(text):
         last = match.end()
         # "Hông" / "hong" is "không" in chat, but the hip or the throat after "đau", "rát" …
         body = raw.lower() in {'hong', 'hông'} and found and found[-1].plain in {'dau', 'rat', 'viem', 'ngua', 'nhuc', 'moi', 'te', 'kho', 'sung'}
-        for part in (raw if body else _SHORT.get(raw.lower(), raw)).split():
+        for part in (raw if body else short.get(raw.lower(), raw)).split():
             found.append(_Word(raw, fold(part).lower(), _key(part), match.start(), match.end(), clause))
     return found
 
@@ -149,7 +149,7 @@ def _index():
                 entries.append((Symptom(f'local:{fold(phrase)}', phrase, page=page), phrase))
                 entries.append((Symptom(f'local:{fold(phrase)}', phrase, page=page), f'{part} {feels}'))  # "Răng tôi đau quá"
     for symptom, phrase in entries:
-        words = _words(phrase)
+        words = _words(phrase, {})  # "hông" is a part of the body here, not "không".
         loose = phrase.split()[0] in _PART_FIRST and phrase.split()[-1] in _FEELS_LAST
         table.setdefault(words[0].plain, []).append((symptom, words, loose, phrase))
     for options in table.values():
@@ -178,6 +178,8 @@ _AFTER_NEVER = {'ho': {'tro', 'khau', 'so', 'la', 'ten', 'hang', 'noi', 'bao', '
 
 def _single_ok(words, i, accented):
     plain = words[i].plain
+    if words[i].raw[:1].isupper() and i + 1 < len(words) and words[i + 1].raw[:1].isupper():
+        return False  # "Ho Chi Minh"
     if accented and words[i].raw.isascii() and plain not in {'ho', 'stress'} or not accented:
         before = words[i - 1].plain if i else None
         after = words[i + 1].plain if i + 1 < len(words) else None
@@ -262,10 +264,11 @@ def _status(words, hit, accented, question=False):
 
 # -- whose -----------------------------------------------------------------------------------------------------------
 _OWNER = r'(?:tôi|mình|em|tui|tớ|cháu|con|anh|chị|nhà tôi|nhà em|nhà mình|nhà tui|của tôi|của em|của mình|của tui)'
-_KIN = (r'(?:mẹ|má|bố|ba|cha|tía|bà nội|bà ngoại|ông nội|ông ngoại|bà|ông|vợ|chồng|con trai|con gái|con|bé|cháu|em trai|em gái|anh trai|chị gái|anh|chị|cô|dì|chú|cậu|mợ|thím'
-        r'|bạn trai|bạn gái|người yêu|bạn|người nhà|hàng xóm|đồng nghiệp|bác)')
+_KIN = (r'(?:ông xã|bà xã|mẹ|má|bố|ba|cha|tía|bà nội|bà ngoại|ông nội|ông ngoại|bà|ông|vợ|chồng|con trai|con gái|con|bé|cháu|em trai|em gái|anh trai|chị gái|anh|chị|cô|dì|chú|cậu|mợ|thím'
+        r'|bạn trai|bạn gái|người yêu|bạn|người nhà|hàng xóm|đồng nghiệp|sếp|chị dâu|em dâu|anh rể|em rể|bố chồng|mẹ chồng|bố vợ|mẹ vợ|bác)')
 _RELATIVE = [re.compile(rf'(?<!\w)(?P<kin>{_KIN}) {_OWNER}(?!\w)'),
-             re.compile(r'(?<!\w)(?P<kin>mẹ|má|bố|cha|tía|bà nội|bà ngoại|ông nội|ông ngoại|vợ|chồng|bé|con trai|con gái|em bé|bạn trai|bạn gái|người yêu) (?:bị|đang|thấy|lại|cũng|uống|dùng|hay|vừa|mới|thì)(?!\w)'),
+             re.compile(r'(?<!\w)(?P<kin>mẹ|má|bố|cha|tía|bà nội|bà ngoại|ông nội|ông ngoại|ông xã|bà xã|vợ|chồng|bé|con trai|con gái|em bé|bạn trai|bạn gái|người yêu) (?:bị|đang|thấy|lại|cũng|uống|dùng|hay|vừa|mới|thì)(?!\w)'),
+             re.compile(r'(?<!\w)(?:đứa|thằng|nhỏ|con|người|cô|ông|bà) (?P<kin>bạn)(?!\w)|(?<!\w)(?P<kin2>mẹ|má|bố|cha|vợ|chồng|bé|em bé) (?:có|còn|cứ|không|chưa|bữa|hôm|ho|sốt|đau|nên|cần|phải|nhà)(?!\w)'),
              re.compile(r'(?<!\w)(?:hỏi|xem|tra|kiểm tra|mua|lo)(?: \w+)? (?:cho|giùm|giúp|dùm|hộ) (?P<kin>mẹ|má|bố|ba|cha|bà|ông|vợ|chồng|con|bé|cháu|bạn|người yêu|người nhà)(?!\w)')]
 _PLAIN_RELATIVE = re.compile(r'\b(?P<kin>me|ma|bo|cha|ba noi|ba ngoai|ong noi|ong ngoai|vo|chong|con trai|con gai|em trai|em gai|anh trai|chi gai|ban trai|ban gai|nguoi yeu|nguoi nha|be|ba|ong|con|chau|ban)'
                              r' (?:toi|minh|em|tui|nha toi|nha em|nha minh|cua toi|cua em|cua minh)\b(?! (?:an|uong) )')
@@ -274,21 +277,23 @@ _PLAIN_KIN = {'me': 'mẹ', 'ma': 'mẹ', 'bo': 'bố', 'cha': 'cha', 'ba noi': 
               'nguoi nha': 'người nhà', 'be': 'bé', 'ba': 'người nhà', 'ong': 'ông', 'con': 'con', 'chau': 'cháu', 'ban': 'bạn'}
 CHILD = frozenset({'con', 'bé', 'cháu', 'con trai', 'con gái', 'em bé'})
 _SELF = re.compile(r'(?:(?<!\w)(?:tôi|mình|tui|tớ|toi|minh)|^(?:em|t|cháu|con|e))(?: (?:cũng|thì|đang|lại|hay|vẫn|mới|vừa|cung|thi|dang|lai|van|moi|vua|còn|con|có|co|đã|da|không|khong|chỉ|chi))* (?:bị|thấy|uống|dùng|cảm thấy|đau|mệt|ho|sốt|nhức|hết|đỡ|khỏi|bớt|bi|thay|uong|dung|met|het|do|khoi|bot)(?!\w)'
-                   r'|(?<!\w)(?:còn|con) (?:tôi|mình|toi|minh) (?:thì|thi)(?!\w)|(?<!\w)(?:của|cho|cua) (?:chính|chinh) (?:tôi|mình|toi|minh)(?!\w)')
+                   r'|(?<!\w)(?:còn|con) (?:tôi|mình|tui|em|toi|minh) (?:thì|thi|bị|bi|đang|dang|uống|uong|dùng|dung)(?!\w)|(?<!\w)(?:của|cho|cua) (?:chính|chinh) (?:tôi|mình|toi|minh)(?!\w)')
 _ACCOUNT = re.compile(r'\b(?:tai khoan|danh sach|ho so)(?: \w+)? (?:nay )?(?:la )?(?:danh |dung |lap |tao )?(?:cua|cho) (?P<kin>\w+(?: \w+)?)')
 
 
 def _relative(text, accented):
     value = ' '.join(unicodedata.normalize('NFC', text).lower().split())
+    value = re.sub(r'\b(?:mik|mk|mih|tui|e|vk|ck|ox|bx)\b', lambda m: {'e': 'em', 'tui': 'toi', 'vk': 'vo', 'ck': 'chong', 'ox': 'chong', 'bx': 'vo'}.get(m.group(), 'minh') if not accented else {'e': 'em', 'tui': 'tôi', 'vk': 'vợ', 'ck': 'chồng', 'ox': 'chồng', 'bx': 'vợ'}.get(m.group(), 'mình'), value)
     if accented:
         for pattern in _RELATIVE:
             for match in pattern.finditer(value):
-                if match['kin'] == 'ba' and re.search(r'(?:\d|thứ) ?$', value[:match.start()]):
+                kin = match['kin'] or match['kin2'] if 'kin2' in pattern.groupindex else match['kin']
+                if kin == 'ba' and re.search(r'(?:\d|thứ) ?$', value[:match.start()]):
                     continue
                 before = value[:match.start()].split()[-1:]
-                if match['kin'] == 'bạn' and before == ['chào'] or match['kin'] == 'bác' and value[match.end():].startswith(' sĩ'):
+                if kin == 'bạn' and before == ['chào'] or kin == 'bác' and value[match.end():].startswith(' sĩ'):
                     continue
-                return match['kin']
+                return kin
         if re.search(r'[à-ỹđ]', value):
             return None
     match = _PLAIN_RELATIVE.search(fold(value))
@@ -301,17 +306,18 @@ def _relative(text, accented):
 # -- since when, how high --------------------------------------------------------------------------------------------
 _COUNT = r'(?:\d+|một|mot|hai|ba|bốn|bon|năm|nam|sáu|sau|bảy|bay|mấy|may|vài|vai|nửa|nua|cả|ca|chục|chuc)'
 _SINCE = re.compile(
-    rf'(?<!\w)(?<!thai )(?<!bầu )(?<!bau )(?:(?:từ|tu|được|duoc|khoảng|khoang|hơn|hon|gần|gan|suốt|suot|cũng|cung|tầm|tam|mới|moi) )*{_COUNT}(?: {_COUNT})? ?(?:hôm|hom|ngày|ngay|tuần|tuan|tháng|thang|tiếng|tieng|giờ|gio|buổi|buoi|bữa|bua)(?!\w)(?: (?:nay|rồi|roi|qua|liền|lien|trước|truoc))*'
+    rf'(?<!\w)(?<!thai )(?<!bầu )(?<!bau )(?:(?:từ|tu|được|duoc|khoảng|khoang|hơn|hon|gần|gan|suốt|suot|cũng|cung|tầm|tam|mới|moi) )*{_COUNT}(?: {_COUNT})? ?(?:hôm|hom|ngày|ngay|tuần|tuan|tháng|thang|tiếng|tieng|giờ|gio|buổi|buoi|bữa|bua)(?!\w)(?! (?:tuổi|tuoi)(?!\w))(?: (?:nay|rồi|roi|qua|liền|lien|trước|truoc))*'
     r'|(?:từ|tu|hồi|hoi|lúc|luc) (?:hôm qua|hom qua|hôm kia|hom kia|hôm trước|hom truoc|sáng|sang|trưa|trua|chiều|chieu|tối qua|toi qua|đêm qua|dem qua|tối|đêm|dem|tuần trước|tuan truoc|tháng trước|thang truoc)(?!\w)(?: (?:nay|giờ|gio|tới giờ|đến giờ|toi gio|den gio))*'
-    r'|(?<!\w)(?:hôm qua|hom qua|sáng nay|sang nay|tối qua|toi qua|đêm qua|dem qua|chiều nay|chieu nay|trưa nay|trua nay|nãy giờ|nay gio|dạo này|dao nay|hôm nay|hom nay|lâu rồi|lau roi|từ lâu|tu lau|mới bị|moi bi|mới đây|moi day|gần đây|gan day)(?!\w)', re.I)
+    r'|(?<!\w)(?:sáng|sang|trưa|trua|chiều|chieu|tối|toi|đêm|dem|ngày|ngay|hôm|hom) (?:nào|nao) (?:cũng|cung)(?!\w)|(?<!\w)(?:hôm qua|hom qua|sáng nay|sang nay|tối qua|toi qua|đêm qua|dem qua|chiều nay|chieu nay|trưa nay|trua nay|nãy giờ|nay gio|dạo này|dao nay|hôm nay|hom nay|lâu rồi|lau roi|từ lâu|tu lau|mới bị|moi bi|mới đây|moi day|gần đây|gan day)(?!\w)', re.I)
 _SINCE_WORDS = {'ngay': 'ngày', 'tuan': 'tuần', 'thang': 'tháng', 'hom': 'hôm', 'roi': 'rồi', 'tu': 'từ', 'sang': 'sáng', 'trua': 'trưa', 'chieu': 'chiều', 'toi': 'tối', 'dem': 'đêm', 'may': 'mấy', 'ca': 'cả',
                 'gio': 'giờ', 'tieng': 'tiếng', 'bua': 'bữa', 'buoi': 'buổi', 'truoc': 'trước', 'lau': 'lâu', 'dao': 'dạo', 'gan': 'gần', 'day': 'đây', 'suot': 'suốt', 'moi': 'mới', 'nua': 'nửa', 'duoc': 'được',
-                'vai': 'vài', 'mot': 'một', 'bon': 'bốn', 'bay': 'bảy', 'sau': 'sáu', 'nam': 'năm', 'chuc': 'chục', 'khoang': 'khoảng', 'hon': 'hơn', 'lien': 'liền', 'hoi': 'hồi', 'bi': 'bị', 'luc': 'lúc'}
+                'vai': 'vài', 'mot': 'một', 'bon': 'bốn', 'bay': 'bảy', 'sau': 'sáu', 'nam': 'năm', 'chuc': 'chục', 'khoang': 'khoảng', 'hon': 'hơn', 'lien': 'liền', 'hoi': 'hồi', 'bi': 'bị', 'luc': 'lúc', 'nao': 'nào', 'cung': 'cũng', 'ngay': 'ngày'}
 
 
 def _accent_since(words):
     """The time given without accents is said back with them; the words themselves come from a closed list."""
-    return words if not words.isascii() else ' '.join(_SINCE_WORDS.get(w, w) for w in words.split())
+    words = re.sub(r'(nào cũng|nao cung)$', r'\1 vậy', words)
+    return words if not words.isascii() and 'nao cung' not in words else ' '.join(_SINCE_WORDS.get(w, w) for w in words.split())
 
 
 _DEGREES = re.compile(r'(?<![\d.,])(3[5-9]|4[0-2])(?:[.,](\d))?\s*(?:độ|do|°|oc)(?!\w)', re.I)
@@ -319,9 +325,9 @@ _NO_MEDICINE = re.compile(r'\b(?:(?:chua|khong|ko)(?: he| co| dang)* (?:uong|dun
 
 # -- what is asked ---------------------------------------------------------------------------------------------------
 _ASK = [
-    (SEE_DOCTOR, re.compile(r'\b(?:(?:co|lieu co|bay gio co|gio co)? ?(?:can|nen|phai|can phai)(?: \w+){0,2} (?:di )?(?:kham|vien|benh vien|gap bac si|bac si|cap cuu|nhap vien)(?: \w+){0,3}'
+    (SEE_DOCTOR, re.compile(r'\b(?:(?:co|lieu co|bay gio co|gio co)? ?(?:can|nen|phai|can phai)(?: \w+){0,2} (?:di )?(?:kham|vien|benh vien|gap bac si|bac si|cap cuu|nhap vien|chup (?:phim|x ?quang|ct|mri)|sieu am|xet nghiem|noi soi)(?: \w+){0,3}'
                             r'|(?:khi|luc|chung|bao) (?:nao|gio)(?: \w+){0,5} (?:di )?(?:kham|vien|benh vien|gap bac si|bac si)|di kham(?: \w+)? (?:khong|chua)|kham (?:ngay|lien|gap)? ?khong)')),
-    (CAUSE, re.compile(r'\b(?:tai sao|vi sao|sao (?:(?:toi|minh|em|tui|me|bo|con|be|\w+ toi) )?(?:cu |hay |lai |bi |tu nhien )+(?!hoi)|do dau|nguyen nhan|benh gi|(?:co phai|phai chang|hay) (?:la )?(?:do|tai|vi)|la do (?:gi|dau)|do (?:gi|cai gi|thuoc))\b')),
+    (CAUSE, re.compile(r'\b(?:tai sao|vi sao|sao (?:(?:toi|minh|em|tui|me|bo|con|be|\w+ toi) )?(?:cu |hay |lai |bi |tu nhien )+(?!hoi)|do dau|nguyen nhan|(?<!tri )(?<!chua )(?<!ngua )(?<!cho )benh gi|(?:co phai|phai chang|hay) (?:la )?(?:do|tai|vi)|la do (?:gi|dau)|do (?:gi|cai gi|thuoc))\b')),
     (WHAT_TO_DO, re.compile(r'\b(?:(?:phai|nen|can|can phai|biet|thi)? ?(?:lam (?:gi|sao|the nao)|xu ly (?:sao|the nao|ra sao)|cham soc (?:sao|the nao|ra sao|nhu the nao))|tinh sao|gio sao|lam sao (?:de |cho )?(?:het|do|bot|khoi)'
                             r'|(?:cach|meo)(?: nao| gi)?(?: de| cho)? ?(?:giam|het|do|bot|khoi|tri|chua)|co cach (?:nao|gi))\b')),
     (SERIOUS, re.compile(r'\b(?:co sao (?:khong|ko)|(?:co )?(?:nen|can|phai|dang) lo(?: lang)?(?: \w+)? (?:khong|ko)|sao khong|(?:co )?(?:nguy hiem|nghiem trong|dang lo|dang ngai|nang|on|binh thuong)(?: \w+)? (?:khong|ko)|co bi gi khong|co van de gi)\b')),
@@ -330,7 +336,7 @@ _QUESTION = re.compile(r'\?|\b(?:an|kieng|tranh|uong nuoc|nen|can) (?:\w+ )?(?:g
 _FILLER = _FOLLOW_UP | frozenset('''kham vien si gap lien ngay cap cuu chua hon roi thi ma nen can phai vay the gio luc nay day a oi troi voi luon may sao gi do co lam sao de het bot khoi giam cach meo
 xu ly nang nhe nguy hiem nghiem trong dang lo ngai on binh thuong van de bi thay cam nhieu qua lam ghe hoai suot nguoi trong minh toi em
 trieu chung tinh trang cham soc nha tai o benh vien lai cu tu nhien hom qua nua va kem theo la khong nao tin an uong kieng tam goi nghi ngoi lay truyen bao lau moi tap the duc di hoc lam viec ra ngoai
-song nuoc am sua chao trai cay do lanh cay tinh do thuc pham ho toa neu ma thoi dau'''.split())
+song nuoc am sua chao trai cay do lanh cay tinh do thuc pham ho toa neu ma thoi dau ta zi di zay vay ui oi troi he hen nghen luon bay gio mai mot ne nek a'''.split())
 
 # -- general conversation --------------------------------------------------------------------------------------------
 _END = r'(?:\s+(?:a|ah|ak|nhe|nha|nhi|ha|vay|the|ban|ban oi|em|anh|chi|tieu bach|bot|nho|hen|nghe|roi|qua|lam|day|do|khong|ko|luon|di|cho|minh|toi))*'
@@ -340,10 +346,11 @@ _CHAT = [
     (NOT_A_DOCTOR, rf'(?:ban|em|bot|tieu bach)? ?(?:co phai|phai|co|la)(?: la)? (?:bac si|duoc si)(?: that)?(?: khong| ha| a)?{_END}'),
     (HOW_ARE_YOU, rf'(?:ban|em|bot|tieu bach) (?:khoe|co khoe|an com|dang lam gi|the nao)(?: chua| khong)?{_END}'),
     (BYE, rf'(?:(?:thoi|a|ok|da) )?(?:tam biet|bye|bai|bye bye|bai bai|pp|hen gap lai|chao tam biet|thoi (?:toi|minh|em) di day|ngu ngon|chuc ngu ngon){_END}'),
-    (OKAY, r'(?:(?:ok|oke|okie|okay|okela|u|uh|uhm|um|vang|da|duoc roi|duoc|hieu roi|biet roi|the a|vay a|a the a|ra vay|hay qua|tot qua|tuyet|haha|hihi|hehe|kk|kkk|uh huh|ro roi|minh hieu roi|toi hieu roi|toi biet roi|minh biet roi|a|roi)[ ,.!]*)+(?:a|nha|nhe|ban)?'),
+    (OKAY, r'(?:(?:ok|oke|okie|okay|okela|u|uh|uhm|um|vang|da|duoc roi|duoc|hieu roi|biet roi|the a|vay a|a the a|ra vay|hay qua|tot qua|tuyet|haha|hihi|hehe|kk|kkk|uh huh|ro roi|minh hieu roi|toi hieu roi|toi biet roi|minh biet roi|a|roi)[ ,.!]*)+(?:a|nha|nhe|ban)?|(?:(?:ok|oke|vang|da|thoi|u|uh|duoc) )*(?:de )?(?:khi|luc) (?:nao|khac)(?: \w+){0,3} (?:minh|toi|em)?(?: se)? ?(?:nhan|hoi|quay lai|ghe)(?: \w+){0,2}'),
     (WORRY, rf'(?:(?:toi|minh|em|t) )?(?:(?:dang|thay|cung|cu|hoi) )*(?:lo|lo lang|lo qua|so|so qua|hoang|roi qua|roi)(?: (?:qua|lam|ghe|that|thiet|su|vi|ve|ket qua|cai|nay|do|so|lang|hai))*{_END}'),
 ]
 _CHAT.append((SAD, rf'(?:(?:toi|minh|em|t|hom nay|dao nay) )*(?:(?:dang|thay|cung|cu|hoi) )*(?:buon|chan|chan nan|co don|nan|muon khoc)(?: (?:qua|lam|ghe|that|thiet|su|doi))*{_END}'))
+_CHAT.append((LOST, rf'(?:(?:toi|minh|em|t|la sao|noi gi) )*(?:(?:chua|khong|chang) (?:hieu|ro)(?: (?:gi|lam|y|cho nay|cau nay|ban noi gi|ca|het))*|kho hieu|noi (?:ro|don gian|de hieu)(?: \w+)? (?:hon|di|lai)(?: (?:duoc khong|di|giup))*|(?:ban|bot) noi (?:gi|ro hon|de hieu hon)(?: (?:duoc khong|vay|the))*){_END}'))
 _CHAT = [(kind, re.compile(pattern)) for kind, pattern in _CHAT]
 _YES = re.compile(r'(?:(?:da|vang|u|uh)[, ]+)?(?:co|co chu|co a|co dang (?:uong|dung)|dang (?:uong|dung)|co uong)(?: (?:a|nhe|ban|day))*')
 _NO = re.compile(r'(?:(?:da|vang|a|u)[, ]+)?(?:khong|ko|k|chua|khong co|khong a|khong he|chua co|khong co gi|khong gi ca)(?: (?:a|nhe|ban|dau|ca|het))*')
@@ -372,6 +379,7 @@ class HealthTurn:
     no: bool = False
     better: bool = False
     not_better: bool = False
+    back: bool = False                       # "quay lại chuyện hồi nãy"
     rest: tuple[str, ...] = field(default=())  # words that are neither a symptom, nor what is asked, nor small words
 
 
@@ -386,12 +394,18 @@ def _complaint(text):
     if not match:
         return None
     what = re.sub(r'(?i)(?: (?:quá|lắm|ghê|nữa|rồi|ạ|nha|nhé|luôn|hoài|suốt|vậy|thế|trời|qua|lam|roi|hoai|nua|nhiều|nhieu))+$', '', _SINCE.sub('', match['what']).strip()).strip()
+    if all(w in _FILLER for w in fold(what).lower().split()):
+        return None  # "Mới bị sáng nay thôi": when, not what.
     return None if not 1 <= len(what.split()) <= 5 or _NO_COMPLAINT.search(fold(what).lower()) else Symptom(f'other:{fold(what).lower()}', what)
 
 
-_TAKING = r'(?:uong|dung|xai|tiem|chich|boi|nho|ngam|dat)'
-_AFTER_TAKING = re.compile(rf'\b(?:tu (?:khi|luc|hom|ngay|hoi)|sau khi|sau|moi khi|cu) (?:\w+ ){{0,2}}{_TAKING}\b|\b{_TAKING}\b(?! (?:duoc|dc) (?:khong|ko)).{{0,70}}?\b(?:xong|vao|thi|thay|la bi|roi bi|lam|khien|nen bi|bi)\b')
+_TAKING = r'(?:uong|dung|xai|tiem|chich|boi|nho|ngam|dat|doi (?:qua|sang)|chuyen (?:qua|sang)|doi thuoc)'
+_AFTER_TAKING = re.compile(rf'\b(?:tu (?:khi|luc|hom|ngay|hoi|dot|bua)|sau khi|sau|moi khi|cu) (?:\w+ ){{0,2}}{_TAKING}\b|\b{_TAKING}\b(?! (?:duoc|dc) (?:khong|ko)).{{0,70}}?\b(?:vo (?:cai|la|thi|bi|thay|xong)|xong|vao|thi|thay|la bi|roi bi|lam|khien|nen bi|bi)\b')
+_DRINKS = re.compile(r'\b(?:uong|dung) (?:\w+ ){0,2}?(?:nuoc|ca phe|cafe|coffee|tra|ruou|bia|sua|sinh to|cocktail|soda|coca|pepsi)\b')
 _STILL = re.compile(r'\b(?:van|chua (?:do|het|khoi|bot)|khong (?:do|het|khoi|bot|giam|an thua)|ma van|chang do)\b')
+
+
+_BACK = re.compile(r'\b(?:quay lai|tro lai|noi tiep|tiep tuc|ve)(?: (?:chuyen|vu|cai|van de|viec|cau hoi|benh|trieu chung))+(?: (?:hoi|luc|ban|khi|nay|truoc|cu|cua|toi|minh|em|do|dau tien))*\b|\bnhu (?:hoi|luc|ban) nay (?:noi|ke)\b')
 
 
 def _in_name(text, words, hit, names):
@@ -430,9 +444,12 @@ def read(text, names=()):
             link = None  # "Đang uống X và bị ho" says nothing about the order.
         after = ' '.join(w.plain for w in words[first:])
         link = link or re.search(rf'\b(?:sau khi|tu khi|tu luc|tu hom|khi vua|sau) (?:\w+ )?{_TAKING}\b', after)
+    if link and not names and _DRINKS.search(folded) and not re.search(r'\b(?:thuoc|vien|toa)\b', folded):
+        link = None  # "Uống cà phê xong tim đập nhanh" is not about a medicine.
     fever = _DEGREES.search(text)
     said = tuple((s.key, f'{s.name} {fever.group(1)}{"," + fever.group(2) if fever.group(2) else ""} độ' if s.key == 'fever' and fever else s.said or s.name) for s in stated)
-    since = _SINCE.search(text)
+    times = list(_SINCE.finditer(text))
+    since = next((m for m in times if fold(m.group()).lower().strip() not in {'moi bi', 'moi day'}), times[0] if times else None)
     whole = re.sub(r'[^\w\s]', ' ', folded)
     whole = ' '.join(whole.split())
     chat = None if spans else next((kind for kind, pattern in _CHAT if pattern.fullmatch(whole)), None)
@@ -443,6 +460,8 @@ def read(text, names=()):
     used = {n for i, end, _, _ in spans for n in range(i, end)}
     asked = next((pattern.search(plain) or pattern.search(folded) for kind, pattern in _ASK if kind == asks), None) if asks else None
     known = set(asked.group().split()) if asked else set()
+    if back := _BACK.search(folded):
+        known |= set(back.group().split()) | {'dau'}
     rest = tuple(w.plain for n, w in enumerate(words) if n not in used and w.plain not in _FILLER and w.plain not in known and not w.plain.isdigit())
     relative = _relative(text, accented)
     if relative:
@@ -459,7 +478,7 @@ def read(text, names=()):
         account=account or None, since=_accent_since(since.group().strip().lower()) if since else None, after_medicine=bool(link) and not _STILL.search(plain), asks=asks,
         question=question or asks is not None, chat=chat, no_medicine=no_medicine, yes=bool(_YES.fullmatch(whole)),
         no=bool(_NO.fullmatch(whole)), better=bool(_FEELS_BETTER.fullmatch(whole)) and not re.search(r'\bdo dau\b', whole),
-        not_better=bool(_NOT_BETTER.fullmatch(whole)), rest=rest, other=None if spans else _complaint(text))
+        not_better=bool(_NOT_BETTER.fullmatch(whole)), back=bool(_BACK.search(folded)), rest=rest, other=None if spans else _complaint(text))
 
 
 # -- the conversation so far -----------------------------------------------------------------------------------------
@@ -538,6 +557,24 @@ def parts(text, names=()):
     return found if len({t.subject for t in found}) > 1 and all(t.subject for t in found) else []
 
 
+def takers(text, names):
+    """[(person, piece of the text)] when one message gives the medicines of different people: "chồng mình uống A, còn mình uống B"."""
+    found = []
+    for piece in filter(str.strip, _PEOPLE.split(text)):
+        turn = read(piece, names)
+        if turn.subject and any(name.lower() in piece.lower() for name in names):
+            found.append((turn.subject, piece.strip()))
+    return found if len({subject for subject, _ in found}) > 1 else []
+
+
+_NOT_THEM = re.compile(rf'\b(?:khong phai|dau phai)(?: la)?(?: cua)? (?:me|ma|bo|ba|cha|ong|vo|chong|con|be|chau|ban|anh|chi)\b')
+
+
+def takes_it_themselves(turn):
+    """"Tôi uống chứ không phải mẹ": the medicine just named is the user's own."""
+    return turn.subject == SELF and bool(_NOT_THEM.search(fold(turn.text).lower()))
+
+
 def with_other(turn):
     """The turn with the complaint it states in other words read as a symptom."""
     return replace(turn, symptoms=(turn.other,), said=((turn.other.key, turn.other.name),)) if turn.other and not turn.symptoms else turn
@@ -552,7 +589,7 @@ def about_symptom_only(turn):
 EARLIER, OTHER, FIRST = 'EARLIER', 'OTHER', 'FIRST'
 _POINTERS = [
     (FIRST, re.compile(r'\b(?:cai |loai |vien )?(?:thuoc|loai|cai) (?:dau tien|dau|luc dau|hoi dau|ban dau)\b')),
-    (EARLIER, re.compile(r'\b(?:cai |loai |vien )?(?:thuoc|loai|cai|vien)(?: \w+){0,2} (?:luc nay|hoi nay|ban nay|khi nay|nay gio|vua nay|vua roi|luc truoc|truoc do|truoc|hoi truoc|noi tren|o tren|da hoi|moi hoi)\b')),
+    (EARLIER, re.compile(r'\b(?:cai |loai |vien )?(?:thuoc|loai|cai|vien)(?: \w+){0,2} (?:luc nay|hoi nay|ban nay|khi nay|nay gio|vua nay|vua roi|luc truoc|truoc do|truoc|hoi truoc|noi tren|o tren|da hoi|moi hoi|(?:toi |minh |em )?(?:vua|moi|da) (?:hoi|noi|nhac|ke|tra|nhan))\b')),
     (OTHER, re.compile(r'\b(?:cai |loai |vien )?(?:thuoc|loai|cai|vien) (?:kia|con lai|khac kia)\b')),
 ]
 _REJECTS = re.compile(r'\b(?:khong phai|y (?:toi|minh|em) (?:la|noi|hoi)|(?:toi|minh|em) (?:hoi|noi|muon hoi)(?: ve)?|nham)\b')
@@ -585,7 +622,7 @@ def pointer(text):
 def corrects(text):
     """"Không phải thuốc đó, ý tôi là Coversyl": the turn replaces the medicine of the previous question."""
     value = fold(text).lower()
-    return bool(re.match(r'\W*(?:(?:a|ah|o|oi|da|khong|ko|xin loi|nham(?: roi)?)[ ,]+)*(?:khong phai|y (?:toi|minh|em)(?: la| noi| hoi)|nham)', value)) and not _CHANGES_LIST.search(value)
+    return bool(re.search(r'^\W*(?:(?:a|ah|o|oi|da|khong|ko|xin loi|nham(?: roi)?)[ ,]+)*(?:khong phai|y (?:toi|minh|em)(?: la| noi| hoi)|(?:(?:viet|go|noi|ghi|bam|danh)(?: may)? )?(?:nham|lon|sai)\b)|\bchu (?:khong phai|dau phai|khong co)\b', value)) and not _CHANGES_LIST.search(value)
 
 
 

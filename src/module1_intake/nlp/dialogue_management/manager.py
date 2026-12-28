@@ -251,7 +251,8 @@ class Chatbot:
         notice = ctx.pop('validation_notice', None)
         lead = notice + '\n' if notice else ''
         if ctx.get('awaiting_purpose') and not ctx.get('unread_medications'):  # A vague medicine is asked about first (V05).
-            return self._questions(workflow, lead + M.PURPOSE, context=ctx, field_key='purpose',
+            told = ctx.pop('review_lead', None)
+            return self._questions(workflow, lead + (told + '\n' if told else '') + M.PURPOSE, context=ctx, field_key='purpose',
                                    chips=['Lưu thông tin thuốc này', 'Kiểm tra tương tác'] if rows else ())
         # G8.8: a correction by chat or form may have made a recorded medicine the one that was waiting.
         self.settle_unread(ctx, [medication(r) for r in rows], [])
@@ -981,6 +982,10 @@ class Chatbot:
                 self._unread(ctx, decisions, pending, text, [], rows, False)
                 if ctx.get('unread_medications', []) != before:
                     return self._intake_progress(workflow, ctx, rows)
+            if rows and not qa_intents and not vague and not value.medications and not any(c.record_request_raw for c in value.intents):
+                # A message that was not understood ends neither the review nor the question that is open (G9.5).
+                ctx['review_lead'] = M.NOT_UNDERSTOOD_LIST_KEPT
+                return self._intake_progress(workflow, ctx, rows)
             if clarification_required(intents, value):
                 return self._questions(workflow, M.CLARIFY_TASK, context=ctx, field_key='task_intent')
             if not value.medications:
