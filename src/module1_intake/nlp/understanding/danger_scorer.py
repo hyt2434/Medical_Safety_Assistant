@@ -17,7 +17,7 @@ from pathlib import Path
 
 from .danger_signs import signs_text
 
-FIRES, ALONE, ASKS = 0.70, 0.50, 0.30
+FIRES, ALONE, ASKS = 0.80, 0.60, 0.30
 _WEIGHTS = Path(__file__).with_name('danger_weights.json')
 
 

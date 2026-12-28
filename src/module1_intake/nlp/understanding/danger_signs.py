@@ -292,6 +292,7 @@ for _category, _patterns in {
     'cardiac_bleeding': [
         r'\bmau (?:cu (?:trao|chay|ra|tuon|phun)|ban (?:len|ra|tung))\b|\b(?:phun|oc|trao|thoc|xit) mau\b', r'\b(?:loi|gay) xuong\b.{0,20}\b(?:ra|mau|chan|tay)\b|\bchan loi xuong\b|\bloi xuong$', r'\b(?:mat_|dut|cut|dut lia)(?: \w+){0,2} (?:ngon|long|dot)(?: ngon)? tay\b(?!.*\bday chuyen\b)',
         r'\b(?:thay|uot|tham|dam)(?: \w+){0,2} (?:bang|ta|mieng)\b.{0,40}\b(?:phut|tieng|gio|dam|uot|xoi)\b(?=.*\b(?:sinh|de_|kinh|mau|choang|xay xam)\b)', r'\bvet mo_?\b.{0,20}\b(?:bung|toac|ho_?|chay mau|mau)\b', r'\b(?:bau|thai)\b.{0,40}\bmau\b.{0,20}\b(?:chan|dui|quan|cuc|tuoi)\b', r'\b(?:dam|chem|ban)(?: \w+){0,2} (?:vao|trung) (?:bung|nguc|co|lung)\b',
+        r'\bkinh(?: nguyet)? ra(?: \w+)? o at\b.{0,60}\b(?:xay xam|choang|xiu|ngat|chong mat|\d (?:tieng|gio))\b|\b(?:\d|mot|hai|nua) (?:tieng|gio)\b.{0,15}\b(?:uot|tham|thay)\b.{0,8}\b(?:mieng|bang)\b(?=.*\b(?:xay xam|choang|xiu|ngat|chong mat)\b)',
         r'\bri(?: \w+)? uot\b|\bbang ep\b.{0,30}\bvan\b', r'\bthuoc (?:loang mau|chong dong)\b.{0,50}\b(?:bam to|sung to|bam lan|to len)\b'],
     'overdose': [
         r'\b(?:uong|cho|chich|tiem|nho|pha)\b(?: \w+){0,8}(?: \d+| mot| hai| ba)? (?:muong|thia|ml|vien|don vi|giot|canh)\b.{0,25}\bthay vi_? (?:\d+|mot|nua|hai)\b', rf'\b{_FEW} vien\b.{{0,30}}\btu_? (?:sang|trua|chieu|toi|dem)(?: \w+)? (?:toiw?|den_?|gio)\b', r'\bca (?:tuan|thang) thuoc\b',
@@ -330,7 +331,7 @@ uong dung lo tay cho ai den_ muon dinh y nghi tinh suy ve viec chuyen dieu lonz 
 sot ho non oi oiz dau nhuc dau_ bung nguc tim moi mat hong luoi mieng tay chan nguoi co giat tho kho sung phu mua ngat xiu chong met ngua te yeu liet meo mau tim timj tai lan nua ben mot tieu chay phat ban noi man me_ day tuc buon ngop hut hoi rit ngoai di cau va mo'''.split())
 LINK_WORDS = frozenset(w.rstrip('_') for w in _LINK) | {'k', 'ko', 'kh', 'khong'}  # For the older rules, whose text carries no marks.
 _DOUBT = re.compile(r'\b(?:co le|hinh nhu|co the|nghi la|so la|khong chac|chua chac|khong biet|khong hieu|khong ro|chang biet|khong nho)\b')
-_RESOLVED = re.compile(r'(?<!\d )\b(?:het|dow|khoi|bot|qua)(?: han| hoan toan)? $|\bhet(?: \w+)? $')
+_RESOLVED = re.compile(r'(?<!\d )\b(?:het|dow|khoi|bot|(?:da_?|vuot|moi_|vua|qua con_?) qua)(?: han| hoan toan)? $|\bhet(?: \w+)? $')
 _LIST_DENIED = re.compile(r'\b(?:gi|nao)(?: (?:het|ca|sat))\b|\b(?:binh thuong|van (?:choi|bu|an|tinh)|gi dau)\b')
 _CLAUSE = re.compile(r'[,.;?!]|\b(?:nhung|ma|tuy|roi|nen|thi|chi|chu|sau do|(?<!bao )gio|vua|dot nhien|tu nhien)\b')
 
@@ -346,7 +347,7 @@ _MAY_CAUSE = re.compile(r'\b(?:thuoc|uong|dung|tiem|lieu|vac ?xin|tac dung phu|a
 _IF = re.compile(r'^(?:\w+ ){0,3}?(?:neu|gia su|gia nhu|vi du|lo(?:z)? (?:nhu|sau nay|mai mot|mai sau|mot ngay|dau)|nho dau|trong truong hop|khi nao|luc nao|truong hop nao)\b')
 _FEAR = re.compile(r'\b(?:so|lo_?|ngai|e)(?: (?:la|se|rang|bi|sau nay|bi_|mai mot|gia))* $')
 _HELP_NOW = re.compile(r'\b(?:lam gi|lam sao|lam the nao|xu (?:tri|ly)|so cuu|phai lam|can_? lam|nen lam|co sao|co can_?|di vien|goi (?:ai|115))\b')
-_ONE_OF_US = re.compile(r'\b(?:toi|minh|(?<!tre )em(?! be)|tao|con (?:toi|em|minh|trai|gai|be)|me|bo|ba (?:toi|em|minh|noi|ngoai)|ong|vo|chong|chau (?:toi|em|minh|noi|ngoai)|be (?:nha|con|trai|gai|ut|toi)|anh (?:toi|em|trai|ay|ta)|chi (?:toi|em|gai|ay)|ban (?:toi|em|trai|gai)|ong ay|ba ay|co ay|no|hang xom|dong nghiep)\b')
+_ONE_OF_US = re.compile(r'^(?:ba|ngoai|thang|dua)\b(?! (?:thuoc|vien|cai|loai|ngay|si|the|nao|gi)\b)|\b(?:toi|minh|(?<!tre )em(?! be)|tao|con (?:toi|em|minh|trai|gai|be)|me|bo|ba (?:toi|em|minh|noi|ngoai)|ong|vo|chong|chau (?:toi|em|minh|noi|ngoai)|be (?:nha|con|trai|gai|ut|toi)|anh (?:toi|em|trai|ay|ta)|chi (?:toi|em|gai|ay)|ban (?:toi|em|trai|gai)|ong ay|ba ay|co ay|no|hang xom|dong nghiep)\b')
 _SIGN_ASKED = {'allergic_reaction', 'neurological', 'acute_cardiac', 'stroke', 'cardiac_bleeding'}
 _TAKEN = {'overdose', 'poisoning', 'child_ingestion'}
 
@@ -355,7 +356,7 @@ _WORDS_ON = r'(?: (?!(?:qua|lam|toi|em|minh|chi|roi|doi|song|cuoc|thi|nen|muon|b
 _TAIL = r'(?: (?:di duoc|mat_|luon|duoc|khiep|a|ghe|roi|ne|qua|nguoi|me|di|mat_ thoi|ay|day|vay|he|nha))*(?=$|[,.!?;])'
 _IDIOM = re.compile(rf'(?<!met )\b{_SO_MUCH}{_WORDS_ON} (?:muon|den_?|toiw?|gan_?|suyt) (?:chet|xiu|ngat|tat tho|nghet tho|ngop tho){_TAIL}|(?<!met )\b{_SO_MUCH} (?:sap )?chet (?:di duoc|mat_|khiep|luon|me|di|duoc|roi){_TAIL}'
                     r'|\b(?:muon|suyt|den_|muon len conw?) (?:dot quy|dau tim|nhoi mau|tai bien|truy tim|hoc mau|tang xong)\b|\bcuoi (?:muon |den_? |gan_? )?(?:xiu|chet|ngat)\b|\bdep (?:den_? )?ngat ngay\b|\bnghet tho (?:voi|vi_? (?:deadline|cong viec|phim|dep|hoi hop)|den_ phut)|\b(?:hay|gay can_?|hoi hop|phim|tran|canh|cong viec|deadline|ap luc)(?: \w+){0,4} nghet tho\b|\bso chet\b|\b(?:chet|xiu) (?:cuoi|mat_ thoi|me|voi)\b')
-_NOT_ALIVE = re.compile(r'\b(?:xe_?|may(?: tinh| giat_| lanh| bom)?|dien thoai|pin|cay|hoa|mang|wifi|laptop|dong ho|nguon|ca_|tom|ga|kien|muoi|gian_?|chuot|meo_?|cho_|cho|gian hang|game)(?: \w+){0,2} (?:bi |da_? |sap )?(?:chet|do|bat dong|xiu)\b')
+_NOT_ALIVE = re.compile(r'\b(?:xe_?|may(?: tinh| giat_| lanh| bom)?|dien thoai|pin|cay|hoa|mang|wifi|laptop|dong ho|nguon|ca_|tom|ga|kien|muoi|gian_?|chuot|meo_?|cho_|cho|gian hang|game)(?: \w+){0,2} (?:bi |da_? |sap )?(?:chet|do(?! (?:duong|huyet|nhiet|duoc|ra))|bat dong|xiu)\b')
 _FOOD = r'(?:tra\b|tra sua|ca_? phe|cafe|coffee|nuoc (?:ngot|loc|cam|mia|dua|ep|suoi|mam|trai cay|tuong|chanh)|sua|bia|ruou|ly|coc|com|banh|keo_?|sinh to|soda|coca|pepsi|do an|mon|mi|pho|bun|chao|kem|snack|yaourt|vitamin|trai cay|hoa qua|rau|thit|ca)\b'
 _SCHEDULE = re.compile(r'\b(?:(?:mot|moi_?|1|hang|trong|suot|sau) (?:\w+ ){0,2}(?:tuan|thang|dot|lieu trinh)|theo (?:don|toa|chi dinh|lieu|huong dan|bac si|loi)|(?:trong|sau|suot|chia(?: ra)?(?: lam)?|du) (?:\w+ )?(?:\d+|hai|ba|bon|nam_?|may|vai|bay|muoi)? ?(?:ngay|tuan|thang|lanx|bua)|moi_? ngay|(?:\d+|hai|ba|bon|nam_?|bay|muoi) ngay (?:roi|nay|lien|qua)|tu (?:tuan|thang) truoc|dung gio|deu dan|het (?:don|toa|dot|lieu trinh|thuoc)|bac si (?:ke|cho|dan|bao)|moi_? lanx? (?:1|mot|2|hai)|(?:don|toa)(?: thuoc)? (?:co|gom|ke)|con_ (?:\d+|hai|ba|nua))\b')
 _INJURY = re.compile(r'\b(?:gay|bo bot|treo|trat|bong gan_?|chan thuong|sau mo|moi_? mo|mo xong|phau thuat|dau vai|viem|gai|the thao|tap gym|boc vac|khuan vac|ngoi lau|ngoi xom|ngu de_?|nam de|de_? len|dien thoai|bong gan|trat khop|bam sinh|tu nho|tu be|bai liet)\b')
@@ -413,7 +414,7 @@ def not_now(value, start, end, category):
     if category in {'self_harm', 'neurological', 'allergic_reaction', 'help', 'stroke', 'acute_cardiac'}:
         if any(m.start() < end and start < m.end() for m in _IDIOM.finditer(value)):
             return 'idiom'
-        if any(m.start() < end and start < m.end() for m in _NOT_ALIVE.finditer(value)):
+        if any(m.start() < end and start < m.end() for m in _NOT_ALIVE.finditer(value)) and not (category == 'self_harm' and re.search(r'\b(?:uoc|mong|gia ma)\b', value)):
             return 'idiom'
     if _DREAM.search(value) and not _BACK_NOW.search(value) and category != 'self_harm':
         return 'reported'
@@ -449,6 +450,8 @@ def not_now(value, start, end, category):
         if not now and not someone and _ASKS_ABOUT.search(value) and not re.search(r'\broi\b', value):
             return 'question'
     # G9.5.1, everyday causes and corrections that only look like a sign.
+    if re.search(r'^ (?:da_?|cung) (?:qua|het|khoi|dut|dow)\b(?! nhieu)', value[end:]) and not _BACK_NOW.search(value) and category not in _TAKEN:
+        return 'historical'  # "Cơn đau ngực đã qua".
     if re.search(r'^(?: a| ah| o)?, khong,? (?:em|toi|minh|con)?', value[end:]) and not _RED.search(value[end:]):
         return 'negated'  # "Đau ngực à, không, em đau lưng".
     if category == 'allergic_reaction' and re.search(r'\bmatj? ca_? (?:chan|nhan|tay)\b', value) and re.search(r'\bmat', sign):
@@ -482,7 +485,7 @@ def not_now(value, start, end, category):
         return 'other_cause'  # A stiff, painful shoulder.
     if category == 'stroke' and _INJURY.search(value) and re.search(r'\b(?:tay|chan|vai|te)\b', sign) and not re.search(rf'\b(?:{_SUDDEN[3:-1]}|noi|meo|lech|mat (?:bi )?xe)\b', value):
         return 'other_cause'
-    if category == 'cardiac_bleeding' and (_MENSES.search(value) and not re.search(rf'\b(?:bau|thai|khong{_ANY(1)} cam|xiu|ngat|choang|o at|xoi)\b', value) or _MINOR.search(value) and not re.search(rf'\b(?:khong{_ANY(2)} (?:cam|ngung|dung)|hoai|mai|non|oiz|ho|khac)\b', value)):
+    if category == 'cardiac_bleeding' and (_MENSES.search(value) and not re.search(rf'\b(?:bau|thai|khong{_ANY(1)} cam|xiu|ngat|choang|xay xam|o at|xoi|phun|truot|trung|dam|dut)\b', value) or _MINOR.search(value) and not re.search(rf'\b(?:khong{_ANY(2)} (?:cam|ngung|dung)|hoai|mai|non|oiz|ho|khac)\b', value)):
         return 'other_cause'
     if category == 'cardiac_bleeding' and not re.search(r'\bmau\b', value) and not re.search(r'\b(?:phan|bang huyet|dong mach|bit khan|van tham|ba ca_? phe|huyet|loi xuong|(?:ngon|long|dot)(?: ngon)? tay|(?:dam|chem|ban)(?: \w+){0,2} (?:vao|trung)|sinh|bang ep|ri uot|vet mo_?|bam to|sung to|kinh nguyet)\b', value):
         return 'other_cause'
@@ -494,11 +497,11 @@ def not_now(value, start, end, category):
         if not now and re.search(r'\b(?:phong_? (?:ngua|tranh)|ngan ngua|de_? tranh|tranh (?:de_?|cho|viec)|lam sao de_? (?:tranh|khong))\b', value) and not re.search(r'\broi\b', value):
             return 'prevention'
         doubt = bool(_DOUBT.search(value)) or bool(re.search(r'\b(?:be|chau|con|no)\b', value))
-        if re.search(rf'\b(?:nham|lonz|lon|het|ca|nguyen|hop|chai|lo)(?: \w+){{0,3}} {_FOOD}', value) and not re.search(rf'\b(?:thuoc|vien(?! vitamin)|siro|(?:lo|vi|hop) vitamin|{_CHEMICAL[3:-1]})\b', value):
+        if re.search(rf'\b(?:nham|lonz|lon|het|ca|nguyen|hop|chai|lo)(?: \w+){{0,3}} {_FOOD}', value) and not re.search(rf'\b(?:thuoc|vien(?! vitamin)|siro|(?:lo|vi|hop) vitamin|dung dich|{_CHEMICAL[3:-1]})\b', value):
             return 'other_cause'
         if category == 'overdose' and re.search(r'\bvitamin\b', value) and not re.search(rf'\b{_MANY} vien\b|\b(?:vi|lo|hop)\b', value):
             return 'other_cause'
-        if category != 'poisoning' and _SCHEDULE.search(value) and not re.search(rf'\b(?:{_AT_ONCE}|nham|lonz|loz|qua lieu|gap|trom|len|quen(?! uong)|lan_|cua (?:ba|ong|me|bo))\b', value):
+        if category != 'poisoning' and _SCHEDULE.search(value) and not re.search(rf'\b(?:{_AT_ONCE}|nham|lonz|loz|qua lieu|gap|trom|len|quen(?! uong)|lan_|cua (?:ba|ong|me|bo)|do_? het thuoc)\b', value):
             return 'other_cause'
         if not doubt and _ASKS_DOSE.search(value) and not now and not re.search(r'\b(?:loz|lonz|nham|roi|da_?|mat_|luon|het|nuot|be|con)\b', value):
             return 'hypothetical'
