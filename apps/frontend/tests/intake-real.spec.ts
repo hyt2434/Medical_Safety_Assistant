@@ -62,9 +62,9 @@ async function confirmAndAssess(page:Page,review:{workflow_id:string},baseline:u
   const confirmation=page.waitForResponse(r=>r.url().endsWith('/api/v1/intake/confirm'));
   await page.getByRole('button',{name:'Xác nhận danh sách',exact:true}).dblclick();
   expect((await confirmation).status()).toBe(200);
-  await expect(page.getByRole('button',{name:'Nhận diện và đánh giá tương tác',exact:true})).toBeEnabled();
+  await expect(page.getByRole('button',{name:'Kiểm tra tương tác',exact:true})).toBeEnabled();
   const assessed=page.waitForResponse(r=>r.url().endsWith('/api/v1/intake/actions'));
-  await page.getByRole('button',{name:'Nhận diện và đánh giá tương tác',exact:true}).click();
+  await page.getByRole('button',{name:'Kiểm tra tương tác',exact:true}).click();
   const response=await assessed;expect(response.status()).toBe(200);const result=await response.json();
   const actual=oracle(review.workflow_id,control?result.assessment_id:undefined);
   if(control) {

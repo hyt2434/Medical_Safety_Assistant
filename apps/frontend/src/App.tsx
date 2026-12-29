@@ -12,7 +12,6 @@ import {
 } from "react-router-dom";
 import { Bell, Menu, LogOut, X } from "lucide-react";
 import { Brand, Modal } from "./components";
-import { ProfileReminder } from "./ProfileReminder";
 import { AccountPage } from "./pages/Account";
 import { NavigationTrail } from "./NavigationTrail";
 import { TieuBachLauncher } from "./TieuBach";
@@ -23,12 +22,10 @@ import { useDemo } from "./state";
 import { Landing, Login, Policy } from "./pages/Public";
 import {
   ReviewTracking,
-  MedicineDetail,
   DoseHistory,
   MedicationHistory,
   HealthSummary,
   ShareSummary,
-  Caregivers,
   ReminderEditor,
   ReviewerHome,
   ReviewRecord,
@@ -289,7 +286,6 @@ function Shell() {
         <NavigationTrail />
         <FlowNavigation />
         <Outlet />
-        <ProfileReminder />
       </main>
       <TieuBachLauncher />
       <Footer />
@@ -298,7 +294,7 @@ function Shell() {
       {logoutOpen && (
         <Modal title="Đăng xuất?" onClose={() => setLogoutOpen(false)}>
           <p>
-            Bạn cần đăng nhập lại để xem lịch nhắc và hồ sơ của mình.
+            Bạn sẽ cần đăng nhập lại để xem thông tin của mình.
           </p>
           <div className="actions">
             <button
@@ -379,13 +375,14 @@ export function App() {
             <Route path="/profile" element={<Profile />} />
             <Route path="/review-request" element={<RequestReview />} />
             <Route path="/review-tracking" element={<ReviewTracking />} />
-            <Route path="/medications/:id" element={<MedicineDetail />} />
+            <Route path="/medications/:id" element={<Navigate to="/medications" replace />} />
             <Route path="/cabinet" element={<Cabinet />} />
             <Route path="/medication-history" element={<MedicationHistory />} />
             <Route path="/dose-history" element={<DoseHistory />} />
             <Route path="/health-summary" element={<HealthSummary />} />
             <Route path="/share-summary" element={<ShareSummary />} />
-            <Route path="/caregivers" element={<Caregivers />} />
+            {/* G9.2: hidden until invitations really reach a caregiver. The page stays in Flows.tsx. */}
+            <Route path="/caregivers" element={<Navigate to="/profile" replace />} />
             <Route path="/reminders/new" element={<ReminderEditor />} />
             <Route path="/reminders/edit/:id" element={<ReminderEditor />} />
           </Route>
@@ -472,12 +469,11 @@ function FlowNavigation() {
   const { state } = useDemo();
   let links: string[][] = [];
   if (state.activeContext === "patient") {
-    if (/^\/(profile|health-summary|share-summary|caregivers)/.test(pathname))
+    if (/^\/(profile|health-summary|share-summary)/.test(pathname))
       links = [
         ["/profile", "Hồ sơ & tùy chọn"],
         ["/health-summary", "Tóm tắt sức khỏe"],
         ["/share-summary", "Chia sẻ với HCP"],
-        ["/caregivers", "Người thân"],
       ];
     if (/^\/(medications|cabinet|medication-history)/.test(pathname))
       links = [

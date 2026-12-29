@@ -31,7 +31,7 @@ test("MAN/VER: manual intake → confirm → assessment shows the Major interact
   await expect(patient).toHaveURL(/\/results/);
 
   const assessed = patient.waitForResponse((r) => r.url().endsWith("/api/v1/intake/actions"));
-  await patient.getByRole("button", { name: "Nhận diện và đánh giá tương tác", exact: true }).click();
+  await patient.getByRole("button", { name: "Kiểm tra tương tác", exact: true }).click();
   expect((await assessed).status()).toBe(200);
   const result = patient.getByRole("region", { name: "Kết quả tương tác thực tế" });
   await expect(result).toBeVisible();

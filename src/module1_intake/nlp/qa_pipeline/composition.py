@@ -180,12 +180,13 @@ class GroundedComposer:
                 lines.append('Có thể là: ' + '; '.join(names) + '. Hãy đối chiếu tên đầy đủ, hàm lượng và dạng thuốc trên nhãn.')
         if not lines:
             lines.append(M.NO_EVIDENCE)
+        shown = result.limitations if chosen else M.without_general_note(result.limitations)
         refs = [fact.source for fact in chosen]
         blocks = list(result.display_blocks)
         block = sources_block(refs)
         if block and not any(b.get('type') == 'sources' for b in blocks):
             blocks.append(block)
-        return Answer(text=render_answer(lines, result.limitations, refs), status=result.status, coverage=result.coverage,
+        return Answer(text=render_answer(lines, shown, refs), status=result.status, coverage=result.coverage,
             evidence_refs=refs, candidates=result.candidates[:5],
             limitations=result.limitations, composition=composition, facts=list(result.data), display_blocks=blocks)
 
@@ -218,7 +219,7 @@ class GroundedComposer:
                 raise ValueError('Invalid document answer')
             plan = DocumentPlan.model_validate_json(raw)
             if not plan.statements:
-                return Answer(text='\n'.join([M.DOC_NO_EVIDENCE, *friendly_limitations(limitations)]),
+                return Answer(text='\n'.join([M.DOC_NO_EVIDENCE, *friendly_limitations(M.without_general_note(limitations))]),
                     status='UNAVAILABLE', coverage='NO_DOCUMENT_EVIDENCE', limitations=limitations)
             # Citation membership is structural validation, not entailment.
             # Check the actual Vietnamese claims against their exact quotes

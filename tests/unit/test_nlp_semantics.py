@@ -314,7 +314,7 @@ def test_shared_information_requires_restatement_without_distributing_or_losing_
     assert held.ambiguous and not held.medications
     repo, bot, reply = conversation(MockProvider([raw.model_dump_json()] * 2))
     reply = send(bot, reply, text)
-    assert reply.state == 'CLARIFYING' and 'thông tin dùng chung' in reply.text
+    assert reply.state == 'CLARIFYING' and 'mỗi thuốc một dòng' in reply.text
     assert not repo.tables.get('medication_entry_versions')
     assert not repo.tables.get('entry_matches') and not repo.tables.get('safety_assessments')
     assert any(r['text_content'] == text for r in repo.tables['conversation_messages'].values())
@@ -334,7 +334,7 @@ def test_explicit_shared_ambiguity_cannot_make_partial_medication_entries():
     raw = Understanding(ambiguous=True)
     repo, bot, reply = conversation(MockProvider([raw.model_dump_json()]))
     reply = send(bot, reply, text)
-    assert reply.state == 'CLARIFYING' and 'thông tin dùng chung' in reply.text
+    assert reply.state == 'CLARIFYING' and 'mỗi thuốc một dòng' in reply.text
     assert not repo.tables.get('medication_entry_versions')
 
 

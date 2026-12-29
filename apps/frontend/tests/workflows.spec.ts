@@ -239,13 +239,16 @@ test("filters, local upload, profile, guard and empty dates", { tag: ["@UI"] }, 
     .getByLabel("Chọn ảnh toa thuốc", { exact: true })
     .setInputFiles("public/assets/prescription-sample.png");
   await expect(page.getByRole('region', { name: 'Bản nháp đã lưu trên máy chủ' })).toHaveCount(0);
+  // G9.2: the list is the saved records of this account, no longer sample medicines.
+  await page.route("**/api/v1/reminders/entries", (route) => route.fulfill({ json: ["Klar 500", "Stavid"].map((name) =>
+    ({ id: name, name, medication_fields: { name_raw: name, administrations: [] } })) }));
   await page.goto("/medications");
-  await page.getByLabel("Tìm thuốc hoặc hoạt chất").fill("Metformin");
-  await expect(page.locator(".medicine-cards .card")).toHaveCount(1);
-  await page.getByLabel("Tìm thuốc hoặc hoạt chất").fill("zzzzzzz");
-  await expect(
-    page.getByRole("heading", { name: "Không tìm thấy thuốc" }),
-  ).toBeVisible();
+  const mine = page.getByRole("region", { name: "Đang dùng" }).getByRole("listitem");
+  await expect(mine).toHaveCount(2);
+  await page.getByLabel("Tìm thuốc", { exact: true }).fill("klar");
+  await expect(mine).toHaveCount(1);
+  await page.getByLabel("Tìm thuốc", { exact: true }).fill("zzzzzzz");
+  await expect(page.getByRole("heading", { name: "Không tìm thấy thuốc" })).toBeVisible();
   await page.goto("/profile");
   await page.getByLabel("Cỡ chữ").selectOption("extra");
   await page.reload();
@@ -334,12 +337,13 @@ test("mobile menu, accessible dialog and admin navigation", { tag: ["@UI"] }, as
     .getByRole("navigation", { name: "Điều hướng chính" })
     .getByRole("link", { name: "Thuốc của tôi" })
     .click();
-  const add = page.getByRole("button", { name: "Thêm thuốc", exact: true });
-  await add.click();
+  await expect(page).toHaveURL("/medications");
+  const logout = page.getByRole("button", { name: "Đăng xuất", exact: true });
+  await logout.click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(add).toBeFocused();
+  await expect(logout).toBeFocused();
   await login(page, "admin");
   await expect(page).toHaveURL("/admin");
   await expect(

@@ -96,11 +96,11 @@ test("the reminder appears only while allergies or conditions are not declared",
   const { profile } = await profileFixture(page, { conditions: record("NONE_REPORTED", [], "first") });
   await page.request.post("/api/auth/login", { data: { email: "mai.demo@example.com", password: "Mai-patient-2026" } });
   await page.goto("/dashboard");
-  const reminder = page.getByRole("dialog", { name: "Hoàn thiện hồ sơ của bạn" });
+  const reminder = page.getByRole("region", { name: "Hoàn thiện hồ sơ" });
   // Never promise a better drug check: the check does not read the profile.
   await expect(reminder).toContainText("Hệ thống chưa dùng thông tin này khi kiểm tra tương tác thuốc");
   await expect(reminder).toBeVisible();
-  await page.getByRole("button", { name: "Điền hồ sơ" }).click();
+  await page.getByRole("link", { name: "Điền hồ sơ" }).click();
   await expect(page).toHaveURL("/profile");
   profile.allergies = record("UNKNOWN", [], "second");
   const answered = page.waitForResponse("**/api/v1/profile");
@@ -110,25 +110,27 @@ test("the reminder appears only while allergies or conditions are not declared",
   await expect(reminder).toHaveCount(0);
 });
 
-test("a late reminder never interrupts typing and is shown on the next page", { tag: ["@UC-18"] }, async ({ page }) => {
+test("a late profile answer never interrupts typing; the reminder waits on the dashboard", { tag: ["@UC-18"] }, async ({ page }) => {
   await fixture(page);
   await profileFixture(page);
   let release = () => {};
   const held = new Promise<void>((resolve) => { release = resolve; });
-  await page.route("**/api/v1/profile", async (route) => { await held; await route.fallback(); });
+  let asked = 0;
+  await page.route("**/api/v1/profile", async (route) => { asked += 1; await held; await route.fallback(); });
   await page.request.post("/api/auth/login", { data: { email: "mai.demo@example.com", password: "Mai-patient-2026" } });
   await page.goto("/intake?mode=manual");
   const search = page.getByLabel("Tìm thuốc trong danh mục", { exact: true });
   await expect(search).toBeEnabled(); // The form is locked until the saved list has loaded.
   await search.pressSequentially("Klar");
-  const loaded = page.waitForResponse("**/api/v1/profile");
-  release();
-  await loaded;
   await search.pressSequentially(" 500");
   await expect(search).toHaveValue("Klar 500");
-  const reminder = page.getByRole("dialog", { name: "Hoàn thiện hồ sơ của bạn" });
+  const reminder = page.getByRole("region", { name: "Hoàn thiện hồ sơ" });
   await expect(reminder).toHaveCount(0);
+  expect(asked).toBe(0); // G9.2: only the dashboard asks for the profile.
   await page.getByRole("navigation", { name: "Điều hướng chính" }).getByRole("link", { name: "Tổng quan" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(reminder).toHaveCount(0);
+  release();
   await expect(reminder).toBeVisible();
 });
 

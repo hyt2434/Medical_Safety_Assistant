@@ -6,7 +6,7 @@ import type { CatalogProduct, DisplayBlock, IntakeDetails, IntakeEntry, IntakeRe
 import { acknowledge, chatDraft, submission, track } from "./chatRecovery";
 import { useDemo } from "./state";
 import { Card, CardHeading, EmptyState, Notice, PageHeading, Stepper } from "./components";
-import { IntakeChat } from "./IntakeChat";
+import { IntakeChat, sendOnEnter } from "./IntakeChat";
 import { VoiceActivity } from "./VoiceActivity";
 import { VoiceReview, voiceErrors } from "./VoiceReview";
 import { SafetyResults } from "./SafetyResults";
@@ -476,7 +476,7 @@ function Workspace({ account, initialMode }: { account: string; initialMode: Mod
               <label className="field" key={String(label)}>{String(label)}<input value={String(value)} onChange={event => (change as (value: string) => void)(event.target.value)} /></label>)}</div>
             <button className="button" type="submit">Lưu thuốc vào bản nháp</button></>}
         </form>}
-        {mode === "chat" && <form onSubmit={event => { event.preventDefault(); sendMessage(message); }}><h2>Nhắn với Tiểu Bạch</h2><label className="field">Tin nhắn<textarea aria-label="Tin nhắn" value={message} maxLength={12000} onChange={event => setMessage(event.target.value)} placeholder="Nhập thuốc đang dùng hoặc câu hỏi về thuốc…" /></label>
+        {mode === "chat" && <form onSubmit={event => { event.preventDefault(); sendMessage(message); }}><h2>Nhắn với Tiểu Bạch</h2><label className="field">Tin nhắn<textarea aria-label="Tin nhắn" value={message} maxLength={12000} onChange={event => setMessage(event.target.value)} onKeyDown={event => sendOnEnter(event, () => sendMessage(message))} placeholder="Nhập thuốc đang dùng hoặc câu hỏi về thuốc…" /></label>
           <button className="button" disabled={!message.trim() || dirty.size > 0 || Boolean(voice?.draft)}>Gửi tin nhắn</button></form>}
         {mode === "image" && <div className="stack">
           <input ref={fileInput} className="sr-only" aria-label="Chọn ảnh toa thuốc" type="file" accept="image/jpeg,image/png,image/webp" onChange={event => loadImage(event.target.files?.[0])} />

@@ -1,47 +1,30 @@
-import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import { Modal } from "./components";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { Notice } from "./components";
 import { useDemo } from "./state";
 import { useProfileContext } from "./pages/HealthProfile";
 
+const snoozedUntil = (key: string) => {
+  try { return Number(localStorage.getItem(key)) || 0; } catch { return 0; }
+};
+
+/** Inline on the dashboard only: it never covers a page, takes the focus or enters the chat. */
 export function ProfileReminder() {
-  const { state, authStatus } = useDemo();
-  const { pathname } = useLocation();
-  const navigate = useNavigate();
-  const [dismissed, setDismissed] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
-  const id = state.accountId;
-  const patient = authStatus === "ready" && state.activeContext === "patient";
-  // Asked again after leaving the profile page; no reminder when the profile cannot be read.
-  const context = useProfileContext(patient && pathname !== "/profile", id);
-  useEffect(() => {
-    if (authStatus !== "ready") setDismissed(null);
-  }, [authStatus]);
-  useEffect(() => {
-    // Never on /results: the dialog would cover safety warnings.
-    if (!id || pathname === "/results" || dismissed === id || context !== "MISSING") {
-      setOpen(false);
-      return;
-    }
-    // The profile loads after the page: never take the focus from someone who is typing. Ask on the next page.
-    if (document.activeElement?.matches("input, textarea, select")) return;
-    let until = 0;
-    try { until = Number(localStorage.getItem(`profile-reminder:${id}`)) || 0; } catch { /* Memory dismissal still works when storage is blocked. */ }
-    setOpen(Date.now() >= until);
-  }, [id, pathname, context, dismissed]);
+  const { state } = useDemo();
+  const key = `profile-reminder:${state.accountId}`;
+  const [dismissed, setDismissed] = useState("");
+  // Nothing is shown when the profile cannot be read.
+  const missing = useProfileContext(Boolean(state.accountId), state.accountId) === "MISSING";
+  if (!missing || dismissed === key || Date.now() < snoozedUntil(key)) return null;
   function snooze() {
-    if (id) {
-      try { localStorage.setItem(`profile-reminder:${id}`, String(Date.now() + 7 * 86400000)); } catch { /* Keep dismissal for this visit. */ }
-      setDismissed(id);
-    }
-    setOpen(false);
+    try { localStorage.setItem(key, String(Date.now() + 7 * 86400000)); } catch { /* Dismissed for this visit only. */ }
+    setDismissed(key);
   }
-  if (!open) return null;
-  return <Modal title="Hoàn thiện hồ sơ của bạn" onClose={snooze}>
-    <p>Ghi lại dị ứng và bệnh nền để trao đổi với bác sĩ hoặc dược sĩ. Hệ thống chưa dùng thông tin này khi kiểm tra tương tác thuốc. Nếu chưa biết, bạn có thể chọn Chưa rõ.</p>
-    <div className="form-footer">
-      <button className="button secondary" onClick={snooze}>Nhắc lại sau 7 ngày</button>
-      <button className="button" onClick={() => { setOpen(false); navigate("/profile"); }}>Điền hồ sơ</button>
-    </div>
-  </Modal>;
+  return <section aria-label="Hoàn thiện hồ sơ">
+    <Notice title="Ghi lại dị ứng và bệnh nền">
+      <p>Để trao đổi với bác sĩ, dược sĩ. Hệ thống chưa dùng thông tin này khi kiểm tra tương tác thuốc.</p>
+      <div className="button-row"><Link className="button secondary" to="/profile">Điền hồ sơ</Link>
+        <button type="button" className="text-button" onClick={snooze}>Nhắc lại sau 7 ngày</button></div>
+    </Notice>
+  </section>;
 }

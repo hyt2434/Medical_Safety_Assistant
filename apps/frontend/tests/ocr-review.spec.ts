@@ -98,10 +98,10 @@ test('persisted OCR edits, revision and confirmation precede explicit safety req
   expect(state.calls.some(c=>c.path.endsWith('/confirm')||c.path.endsWith('/actions'))).toBe(false);
   await page.getByRole('button',{name:'Lưu thay đổi thuốc 1',exact:true}).click();
   await pane.getByRole('checkbox').check();await confirm.dblclick();
-  await expect(page.getByRole('button',{name:'Nhận diện và đánh giá tương tác',exact:true})).toBeEnabled();
+  await expect(page.getByRole('button',{name:'Kiểm tra tương tác',exact:true})).toBeEnabled();
   expect(state.calls.filter(c=>c.path.endsWith('/confirm'))).toHaveLength(1);
   expect(state.calls.filter(c=>c.path.endsWith('/actions'))).toHaveLength(0);
-  await page.getByRole('button',{name:'Nhận diện và đánh giá tương tác',exact:true}).click();
+  await page.getByRole('button',{name:'Kiểm tra tương tác',exact:true}).click();
   await expect(page.getByRole('region',{name:'Kết quả tương tác thực tế'})).toContainText('Kiểm tra chưa đầy đủ');
   await expect(page.getByRole('region',{name:'Kết quả tương tác thực tế'})).toContainText('không có nghĩa là an toàn');
   await page.getByRole('button',{name:'Sửa danh sách đã xác nhận',exact:true}).click();

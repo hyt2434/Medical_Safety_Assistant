@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Badge, Card, EmptyState, Field, Modal, Notice, PageHeading, TextLink } from "../components";
 import { historyApi } from "../api";
 import type { AssessmentHistory, HistoryItem, HistoryPage, MedicationVersions } from "../api";
@@ -10,13 +11,13 @@ import { checkNames, coverage, decisions, findingTypes, severities, type Tone } 
 const kinds = [["", "Tất cả"], ["MEDICATION", "Thuốc"], ["ASSESSMENT", "Kết quả kiểm tra"], ["REVIEW", "Phản hồi của bác sĩ"]];
 const kindLabels = { MEDICATION: "Xác nhận thuốc", ASSESSMENT: "Kiểm tra an toàn", REVIEW: "Phản hồi của bác sĩ" };
 const message = (error: unknown) => (error instanceof Error ? error.message : "Không thể tải lịch sử");
-const listed = (names: string[]) => names.map((name) => name || "Thuốc chưa rõ tên").join(", ") || "Không có thuốc";
+export const listedNames = (names: string[]) => names.map((name) => name || "Thuốc chưa rõ tên").join(", ") || "Không có thuốc";
 
-function summary(item: HistoryItem): { label: string; tone: Tone } {
+export function historySummary(item: HistoryItem): { label: string; tone: Tone } {
   if (item.kind === "MEDICATION") return { label: "Đã xác nhận", tone: "success" };
   if (item.kind === "REVIEW") return decisions[item.status];
   if (item.status === "RUNNING") return { label: "Chưa hoàn tất", tone: "neutral" };
-  if (item.severity) return { label: `${item.finding_count} cảnh báo, ${severities[item.severity].label.toLocaleLowerCase("vi")}`, tone: severities[item.severity].tone };
+  if (item.severity) return { label: `${item.finding_count} cảnh báo, ${(item.finding_count ?? 0) > 1 ? "cao nhất: " : ""}${severities[item.severity].label.toLocaleLowerCase("vi")}`, tone: severities[item.severity].tone };
   if (item.status === "FAILED") return { label: "Lỗi khi kiểm tra", tone: "warning" };
   // No finding says nothing when the medicines were not fully checked.
   return item.coverage === "ASSESSED" || item.coverage === "NOT_APPLICABLE"
@@ -32,7 +33,7 @@ function AssessmentDetail({ data }: { data: AssessmentHistory }) {
       {data.outdated && <Outdated />}
       {data.profile_changed && <ProfileChanged />}
       <p>{formatDate(data.at)}</p>
-      <p>Thuốc: {listed(data.names)}</p>
+      <p>Thuốc: {listedNames(data.names)}</p>
       <h3>Cảnh báo</h3>
       {data.findings.length ? (
         <ul className="history-findings">
@@ -40,7 +41,7 @@ function AssessmentDetail({ data }: { data: AssessmentHistory }) {
             <li key={finding.id}>
               <Badge tone={severities[finding.severity].tone}>{severities[finding.severity].label}</Badge>
               <strong>{findingTypes[finding.finding_type]}</strong>
-              {finding.names.length > 0 && <span>{listed(finding.names)}</span>}
+              {finding.names.length > 0 && <span>{listedNames(finding.names)}</span>}
             </li>
           ))}
         </ul>
@@ -117,7 +118,14 @@ export function MedicationHistory() {
   const [data, setData] = useState<HistoryPage | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const [target, setTarget] = useState<Target | null>(null);
+  // The dashboard links straight to one result; the server still checks who may open it.
+  const [params, setParams] = useSearchParams();
+  const linked = params.get("assessment");
+  const [target, setTarget] = useState<Target | null>(linked ? { kind: "ASSESSMENT", id: linked } : null);
+  function close() {
+    setTarget(null);
+    if (linked) setParams({}, { replace: true });
+  }
   useEffect(() => {
     let active = true;
     setError("");
@@ -176,20 +184,20 @@ export function MedicationHistory() {
           <>
             <ul className="history-list">
               {data.items.map((item) => {
-                const { label, tone } = summary(item);
+                const { label, tone } = historySummary(item);
                 const open: Target | null = item.kind === "MEDICATION" ? { kind: item.kind, id: item.id }
                   : item.assessment_id ? { kind: "ASSESSMENT", id: item.assessment_id } : null;
                 return (
                   <li key={item.kind + item.id}>
                     <div>
                       <small>{kindLabels[item.kind]}, {formatDate(item.at)}</small>
-                      <h2>{listed(item.names)}</h2>
+                      <h2>{listedNames(item.names)}</h2>
                       {item.notes && <p>{item.notes}</p>}
                       {item.outdated && <small>{item.kind === "MEDICATION" ? "Đã có bản mới hơn" : "Không còn khớp danh sách thuốc hiện tại"}</small>}
                       {item.profile_changed && <small>Hồ sơ sức khỏe đã thay đổi sau lần kiểm tra này</small>}
                     </div>
                     <Badge tone={tone}>{label}</Badge>
-                    {open && <button className="button secondary" aria-label={`Xem ${kindLabels[item.kind].toLocaleLowerCase("vi")}: ${listed(item.names)}`}
+                    {open && <button className="button secondary" aria-label={`Xem ${kindLabels[item.kind].toLocaleLowerCase("vi")}: ${listedNames(item.names)}`}
                       onClick={() => setTarget(open)}>Xem</button>}
                   </li>
                 );
@@ -205,7 +213,7 @@ export function MedicationHistory() {
           </>
         )}
       </Card>
-      {target && <Detail target={target} onClose={() => setTarget(null)} />}
+      {target && <Detail target={target} onClose={close} />}
     </>
   );
 }

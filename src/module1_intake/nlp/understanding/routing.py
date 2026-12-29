@@ -32,6 +32,27 @@ _HELP_TURN = re.compile(rf'(?:{_GREETING}(?:[,.!]\s*|\s+))?(?:{_ADDRESSEE}\s+)?(
                         rf'|{_GREETING}')
 
 
+# G9.2: a whole turn that only says thanks. Anything more keeps its own route.
+_THANKS_TURN = re.compile(rf'(?:(?:vang|da|ok|oke)[,.]?\s+)?(?:(?:toi|minh|em)\s+)?cam on(?:\s+{_ADDRESSEE})?(?:\s+(?:rat )?nhieu)?(?:\s+(?:a|nhe|nha|nhi))?')
+# G9.2: the words of the confirmation page ("Xác nhận danh sách") confirm in the chat too. "Đúng", "dừng" and "đừng" fold
+# to the same letters, and "đã" to the same as "dạ", so none of them is accepted beside the command.
+_CONFIRM_TURN = re.compile(r'(?:(?:ok|oke|vang)[,.]?\s+)?(?:(?:toi|minh|em)\s+)?xac nhan'
+                           r'(?:\s+(?:toa|danh sach|toa thuoc|danh sach thuoc)(?:\s+(?:nay|tren))?)?(?:\s+(?:nhe|nha|a))?')
+
+
+def _whole_turn(text: str) -> str:
+    return ' '.join(fold(text.strip()).rstrip('.!? ').split())
+
+
+def thanks(text: str) -> bool:
+    return bool(_THANKS_TURN.fullmatch(_whole_turn(text)))
+
+
+def is_confirmation(text: str) -> bool:
+    """An explicit, complete typed confirmation of the displayed list; never a question or a partial one."""
+    return '?' not in text and bool(_CONFIRM_TURN.fullmatch(_whole_turn(text)))
+
+
 def application_help(text: str) -> bool:
     """Only whole-turn greetings/capability questions; mixed medical turns fall through."""
     value = ' '.join(fold(text.strip()).rstrip('.!?').split())
@@ -119,7 +140,7 @@ def explicit_backend_action(text: str) -> str | None:
 def dialogue_act(text: str, value: Understanding) -> DialogueAct:
     normalized = fold(text.strip().rstrip('.!'))
     intents = {item.intent for item in value.intents}
-    if normalized in {'xac nhan', 'toi xac nhan'}:
+    if is_confirmation(text):
         return DialogueAct.CONFIRM
     if normalized in {'huy', 'huy yeu cau'}:
         return DialogueAct.CANCEL

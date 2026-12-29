@@ -26,7 +26,7 @@ async function confirmed(page: import('@playwright/test').Page, medication: Reco
 async function confirmAndAssess(page: import('@playwright/test').Page) {
   await page.getByRole('checkbox', { name: 'Tôi đã đối chiếu danh sách với toa gốc.' }).check();
   await page.getByRole('button', { name: 'Xác nhận danh sách', exact: true }).click();
-  await page.getByRole('button', { name: 'Nhận diện và đánh giá tương tác', exact: true }).click();
+  await page.getByRole('button', { name: 'Kiểm tra tương tác', exact: true }).click();
 }
 
 test('offered products are readable, never preselected, and need a choice plus a new confirmation (HTTP fixtures)', { tag: ["@UC-02", "@F-02.1"] }, async ({ page }) => {
